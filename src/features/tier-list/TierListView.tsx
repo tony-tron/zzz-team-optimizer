@@ -373,8 +373,21 @@ export function TierListView(): JSX.Element {
               <p className="text-xs text-[var(--text-secondary)]">
                 Dynamic rankings combining Meta Teams (≥{' '}
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {tierListParams.metaStrengthThreshold}
+                  {(
+                    tierList?.resolvedMetaThreshold ??
+                    tierListParams.metaStrengthThreshold
+                  ).toFixed(2)}
                 </span>
+                {tierListParams.metaThresholdMode === 'auto' ? (
+                  <span>
+                    {' '}
+                    · Auto Top{' '}
+                    {Number(
+                      ((tierListParams.metaAutoTopPercent ?? 0.05) * 100).toFixed(1)
+                    )}
+                    %
+                  </span>
+                ) : null}
                 ) and {topXHeaderLabel} team strength. Click any agent to inspect
                 or any team chip to jump to Teams Explorer.
               </p>
@@ -1005,6 +1018,7 @@ export function TierListView(): JSX.Element {
         isOpen={paramsDrawerOpen}
         onClose={() => setParamsDrawerOpen(false)}
         params={tierListParams}
+        resolvedMetaThreshold={tierList?.resolvedMetaThreshold}
         isCustomized={isTierListParamsCustomized}
         onApply={setTierListParams}
         onReset={resetTierListParams}

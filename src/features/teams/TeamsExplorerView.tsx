@@ -69,12 +69,14 @@ export function TeamsExplorerView(): JSX.Element {
     setUniversalEffects,
     pinnedTeamFilterCharIds,
     openCharacterDetail,
+    tierList,
   } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
   const { builtIdSet, tierListParams } = useUserProfile();
   const { isPhone, isFoldable } = useFormFactor();
 
-  const metaThreshold = tierListParams.metaStrengthThreshold;
+  const metaThreshold =
+    tierList?.resolvedMetaThreshold ?? tierListParams.metaStrengthThreshold;
 
   const [filterState, setFilterState] = useState<TeamFilterState>(() =>
     createInitialTeamFilterState(pinnedTeamFilterCharIds)
@@ -390,7 +392,7 @@ export function TeamsExplorerView(): JSX.Element {
                   sortHighlightedToTop: !prev.sortHighlightedToTop,
                 }))
               }
-              title="Sort teams with more Highlighted agents to the top (Sum 6)"
+              title="Sort teams with more Highlighted agents to the top"
               className={`st-touch-adaptive inline-flex min-h-[36px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors ${
                 filterState.sortHighlightedToTop
                   ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'

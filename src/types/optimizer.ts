@@ -117,6 +117,7 @@ export interface TierListResult {
   entries: CharacterTierEntry[];
   maxNumMetaTeams: number;
   maxTeamStrength: number;
+  resolvedMetaThreshold?: number;
   computeTimeMs: number;
 }
 

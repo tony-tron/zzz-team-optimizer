@@ -12,10 +12,20 @@ export interface TierParamsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   params: TierListParams;
+  resolvedMetaThreshold?: number;
   isCustomized: boolean;
   onApply: (next: TierListParams) => void;
   onReset: () => void;
 }
+
+const AUTO_TOP_PERCENT_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 0.01, label: 'Top 1%' },
+  { value: 0.025, label: 'Top 2.5%' },
+  { value: 0.05, label: 'Top 5% (Def)' },
+  { value: 0.1, label: 'Top 10%' },
+  { value: 0.15, label: 'Top 15%' },
+  { value: 0.2, label: 'Top 20%' },
+];
 
 interface BreakpointDraftRow {
   key: string;
@@ -37,10 +47,17 @@ export function TierParamsDrawer({
   isOpen,
   onClose,
   params,
+  resolvedMetaThreshold,
   isCustomized,
   onApply,
   onReset,
 }: TierParamsDrawerProps): JSX.Element {
+  const [metaMode, setMetaMode] = useState<'auto' | 'custom'>(
+    () => params.metaThresholdMode ?? 'custom'
+  );
+  const [metaAutoTopPercent, setMetaAutoTopPercent] = useState<number>(
+    () => params.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
+  );
   const [thresholdStr, setThresholdStr] = useState<string>(() =>
     String(params.metaStrengthThreshold)
   );
@@ -57,6 +74,10 @@ export function TierParamsDrawer({
   // Sync draft state whenever drawer opens or params change externally (e.g. Reset)
   useEffect(() => {
     if (!isOpen) return;
+    setMetaMode(params.metaThresholdMode ?? 'custom');
+    setMetaAutoTopPercent(
+      params.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
+    );
     setThresholdStr(String(params.metaStrengthThreshold));
     setWeightStr(String(params.tierScoreStrongerWeight));
     setTopXPctStr(
@@ -75,6 +96,8 @@ export function TierParamsDrawer({
 
     return {
       metaStrengthThreshold: parsedThreshold,
+      metaThresholdMode: metaMode,
+      metaAutoTopPercent,
       tierScoreStrongerWeight: parsedWeight,
       topXPercentStrongestTeam: Number.isFinite(parsedTopXPct)
         ? parsedTopXPct / 100
@@ -87,6 +110,8 @@ export function TierParamsDrawer({
       })),
     };
   }, [
+    metaMode,
+    metaAutoTopPercent,
     thresholdStr,
     weightStr,
     topXPctStr,
@@ -140,6 +165,8 @@ export function TierParamsDrawer({
 
   const handleReset = () => {
     onReset();
+    setMetaMode(DEFAULT_TIER_LIST_PARAMS.metaThresholdMode ?? 'auto');
+    setMetaAutoTopPercent(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05);
     setThresholdStr(String(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold));
     setWeightStr(String(DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight));
     setTopXPctStr(
@@ -218,32 +245,73 @@ export function TierParamsDrawer({
               Meta Team Strength Threshold
             </label>
             <span className="font-mono-num text-xs text-[var(--text-muted)]">
-              Default: {DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold}
+              Default: Auto (Top{' '}
+              {Number(
+                ((DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05) * 100).toFixed(1)
+              )}
+              %)
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             Teams with Total Strength at or above this threshold count toward an
             agent&apos;s Meta Teams score.
+            {metaMode === 'auto' && resolvedMetaThreshold !== undefined ? (
+              <>
+                {' '}
+                Currently resolves to{' '}
+                <span className="font-mono-num font-semibold text-[var(--accent-primary-text)]">
+                  ≥ {resolvedMetaThreshold.toFixed(2)}
+                </span>
+                .
+              </>
+            ) : null}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              id="tier-meta-threshold"
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              value={thresholdStr}
-              onChange={(e) => setThresholdStr(e.target.value)}
-              className="st-touch-adaptive font-mono-num w-28 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-            />
+            {/* Auto (Top X%) button + percentage dropdown */}
+            <div className="inline-flex items-center overflow-hidden rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)]">
+              <button
+                type="button"
+                aria-pressed={metaMode === 'auto'}
+                onClick={() => setMetaMode('auto')}
+                className={[
+                  'st-touch-adaptive px-2.5 py-1 text-xs font-semibold transition-colors',
+                  metaMode === 'auto'
+                    ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                Auto
+              </button>
+              <select
+                aria-label="Auto meta threshold top percentage"
+                value={String(metaAutoTopPercent)}
+                onChange={(e) => {
+                  setMetaMode('auto');
+                  setMetaAutoTopPercent(Number(e.target.value));
+                }}
+                className="st-touch-adaptive font-mono-num border-l border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
+              >
+                {AUTO_TOP_PERCENT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={String(opt.value)}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Fixed presets: 12, 13, 14 */}
             <div className="flex flex-wrap gap-1.5">
-              {[10, 12, 13, 14, 15].map((preset) => {
-                const active = Number(thresholdStr) === preset;
+              {[12, 13, 14].map((preset) => {
+                const active =
+                  metaMode === 'custom' && Number(thresholdStr) === preset;
                 return (
                   <button
                     key={preset}
                     type="button"
-                    onClick={() => setThresholdStr(String(preset))}
+                    onClick={() => {
+                      setMetaMode('custom');
+                      setThresholdStr(String(preset));
+                    }}
                     className={[
                       'st-touch-adaptive font-mono-num rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
                       active
@@ -252,12 +320,35 @@ export function TierParamsDrawer({
                     ].join(' ')}
                   >
                     {preset}
-                    {preset === DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold
-                      ? ' (Def)'
-                      : ''}
                   </button>
                 );
               })}
+            </div>
+
+            {/* Custom numeric input */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Custom
+              </span>
+              <input
+                id="tier-meta-threshold"
+                type="number"
+                min={0}
+                max={100}
+                step={0.5}
+                value={thresholdStr}
+                onFocus={() => setMetaMode('custom')}
+                onChange={(e) => {
+                  setMetaMode('custom');
+                  setThresholdStr(e.target.value);
+                }}
+                className={[
+                  'st-touch-adaptive font-mono-num w-24 rounded-sm border bg-[var(--bg-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none',
+                  metaMode === 'custom'
+                    ? 'border-[var(--border-active)]'
+                    : 'border-[var(--border-default)] opacity-75',
+                ].join(' ')}
+              />
             </div>
           </div>
         </section>

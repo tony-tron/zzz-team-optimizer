@@ -282,7 +282,8 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(explorerHtml).toContain('Sort Highlighted to Top');
     expect(explorerHtml).toContain('Include / Pin');
     expect(explorerHtml).toContain('Exclude / Ban');
-    expect(explorerHtml).toContain('Highlight (Sum 6)');
+    expect(explorerHtml).toContain('Highlight');
+    expect(explorerHtml).not.toContain('Sum 6');
 
     // 3. SSR Smoke Render of UniversalBuffBar with expanded EffectBlockListEditor
     const buffBarHtml = renderToStaticMarkup(

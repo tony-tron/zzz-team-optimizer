@@ -20,6 +20,42 @@ function resolveTier(
   return sortedBreakpoints[sortedBreakpoints.length - 1]?.tier ?? 'Tier 4';
 }
 
+export function resolveEffectiveMetaThreshold(
+  engine: OptimizerEngine,
+  params: Pick<
+    TierListParams,
+    | 'metaStrengthThreshold'
+    | 'metaThresholdMode'
+    | 'metaAutoTopPercent'
+    | 'onlyIncludeBuilt'
+    | 'onlyIncludeReleased'
+  >,
+  overrideBuiltMask?: Uint32Array
+): number {
+  if (params.metaThresholdMode !== 'auto') {
+    return params.metaStrengthThreshold;
+  }
+
+  const teamIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: params.onlyIncludeBuilt,
+    onlyIncludeReleased: params.onlyIncludeReleased,
+    overrideBuiltMask,
+  });
+
+  if (teamIds.length === 0) {
+    return params.metaStrengthThreshold;
+  }
+
+  const pct = Math.max(0, Math.min(1, params.metaAutoTopPercent ?? 0.05));
+  const idx = Math.min(
+    teamIds.length - 1,
+    Math.max(0, Math.floor(teamIds.length * pct))
+  );
+  const strengths = engine.getTeamStrengths();
+  const raw = strengths[teamIds[idx]!] ?? params.metaStrengthThreshold;
+  return Number(raw.toFixed(3));
+}
+
 export function computeTierList(
   engine: OptimizerEngine,
   params: TierListParams,
@@ -38,6 +74,7 @@ export function computeTierList(
       entries: [],
       maxNumMetaTeams: 0,
       maxTeamStrength: 0,
+      resolvedMetaThreshold: params.metaStrengthThreshold,
       computeTimeMs: performance.now() - t0,
     };
   }
@@ -57,7 +94,11 @@ export function computeTierList(
     () => []
   );
 
-  const metaThreshold = params.metaStrengthThreshold;
+  const metaThreshold = resolveEffectiveMetaThreshold(
+    engine,
+    params,
+    options?.overrideBuiltMask
+  );
 
   for (let pos = 0; pos < teamIds.length; pos++) {
     const teamId = teamIds[pos]!;
@@ -143,6 +184,7 @@ export function computeTierList(
     entries,
     maxNumMetaTeams,
     maxTeamStrength,
+    resolvedMetaThreshold: metaThreshold,
     computeTimeMs: performance.now() - t0,
   };
 }

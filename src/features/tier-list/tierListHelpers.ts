@@ -175,10 +175,27 @@ export function validateTierListParams(
       ? sortBreakpointsDescending(validBreakpoints)
       : sortBreakpointsDescending(DEFAULT_TIER_LIST_PARAMS.breakpoints);
 
+  const metaMode = draft.metaThresholdMode === 'auto' ? 'auto' : 'custom';
+  const rawAutoPct = Number(
+    draft.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
+  );
+  if (
+    metaMode === 'auto' &&
+    (!Number.isFinite(rawAutoPct) || rawAutoPct <= 0 || rawAutoPct > 1)
+  ) {
+    const msg = 'Auto Meta Top % must be between 0% and 100%.';
+    errors.push(msg);
+    fieldErrors.metaAutoTopPercent = msg;
+  }
+
   const normalized: TierListParams = {
     metaStrengthThreshold: Number.isFinite(threshold)
       ? Math.max(0, Math.min(100, threshold))
       : DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+    metaThresholdMode: metaMode,
+    metaAutoTopPercent: Number.isFinite(rawAutoPct)
+      ? Math.max(0.001, Math.min(1, rawAutoPct))
+      : DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05,
     tierScoreStrongerWeight: Number.isFinite(weight)
       ? Math.max(0, Math.min(1, weight))
       : DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight,

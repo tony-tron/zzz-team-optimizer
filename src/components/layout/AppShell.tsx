@@ -97,9 +97,11 @@ export interface AppShellProps {
 function DefaultSyncPill({
   state,
   compact = false,
+  onClick,
 }: {
   state: AppSyncState;
   compact?: boolean;
+  onClick?: () => void;
 }) {
   const config: Record<
     AppSyncState,
@@ -138,6 +140,26 @@ function DefaultSyncPill({
   };
 
   const info = config[state];
+  const tooltip =
+    state === 'error'
+      ? 'Sync error — click to open Settings & view details'
+      : `Sync status: ${info.label} (click to open Settings)`;
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={tooltip}
+        title={tooltip}
+        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-medium whitespace-nowrap transition-opacity hover:opacity-85 ${info.colorClass}`}
+      >
+        {info.icon}
+        {!compact ? <span>{info.label}</span> : <span className="sr-only">{info.label}</span>}
+      </button>
+    );
+  }
+
   return (
     <span
       aria-label={`Sync status: ${info.label}`}
@@ -221,7 +243,11 @@ export function AppShell({
 
   const resolvedSyncNode =
     syncStatus ?? (
-      <DefaultSyncPill state={syncState} compact={isPhone || isLaptop} />
+      <DefaultSyncPill
+        state={syncState}
+        compact={isPhone || isLaptop}
+        onClick={() => onTabChange('settings')}
+      />
     );
 
   const activeItem = tabs.find((t) => t.id === activeTab);

@@ -279,6 +279,15 @@ describe('Who To Build & What-If Candidate Selection Helpers', () => {
     expect(filteredRecs[0]!.rank).toBe(1);
 
     const tierRes = computeTierList(engine, DEFAULT_TIER_LIST_PARAMS);
+    expect(tierRes.resolvedMetaThreshold).toBeGreaterThan(0);
+    const top10Res = computeTierList(engine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      metaThresholdMode: 'auto',
+      metaAutoTopPercent: 0.1,
+    });
+    expect(top10Res.resolvedMetaThreshold).toBeLessThanOrEqual(
+      tierRes.resolvedMetaThreshold!
+    );
     const baselineRecs = buildBaselineRecommendationsFromTierList(
       tierRes,
       builtSet

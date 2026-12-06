@@ -7,7 +7,7 @@ import type {
 } from '@/types';
 import { cloneMask, setBit } from './bitset';
 import type { OptimizerEngine } from './scoring';
-import { computeTierList } from './tierList';
+import { computeTierList, resolveEffectiveMetaThreshold } from './tierList';
 
 function lowestTierName(params: TierListParams): string {
   if (params.breakpoints.length === 0) return 'Tier 4';
@@ -127,7 +127,11 @@ export function computeWhoToBuild(
     const strengths = engine.getTeamStrengths();
     const teamChars = engine.getTeamCharIndices();
     const characters = engine.getCharacters();
-    const threshold = params.metaStrengthThreshold;
+    const threshold = resolveEffectiveMetaThreshold(
+      engine,
+      { ...params, onlyIncludeBuilt: true, onlyIncludeReleased: false },
+      combinedMask
+    );
 
     let combinedMetaTeamsCount = 0;
     const combinedBestTeams: CompactTeamSummary[] = [];

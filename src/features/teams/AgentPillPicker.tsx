@@ -52,7 +52,7 @@ const MODE_META: Record<
     badgeText: 'BAN',
   },
   highlight: {
-    title: 'Highlight Agents (Sum 6)',
+    title: 'Highlight Agents',
     subtitle: 'Mark preferred agents and optionally float matching teams to the top.',
     activeClass:
       'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]',
@@ -199,7 +199,7 @@ export function AgentPillPicker({
           }`}
         >
           <SparklesIcon size={14} />
-          <span>Highlight (Sum 6)</span>
+          <span>Highlight</span>
           {highlightedCharacterIds.length > 0 ? (
             <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs leading-none text-[var(--text-primary)]">
               {highlightedCharacterIds.length}

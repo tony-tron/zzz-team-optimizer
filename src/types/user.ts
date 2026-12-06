@@ -12,8 +12,12 @@ export interface TierListBreakpoint {
   tier: string;
 }
 
+export type MetaThresholdMode = 'auto' | 'custom';
+
 export interface TierListParams {
   metaStrengthThreshold: number;
+  metaThresholdMode?: MetaThresholdMode;
+  metaAutoTopPercent?: number;
   tierScoreStrongerWeight: number;
   topXPercentStrongestTeam: number;
   onlyIncludeBuilt: boolean;

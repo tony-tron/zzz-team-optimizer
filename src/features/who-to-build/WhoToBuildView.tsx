@@ -252,6 +252,7 @@ export function WhoToBuildView(): JSX.Element {
     openCharacterDetail,
     jumpToTeamsWithCharacters,
     setActiveTab,
+    tierList,
   } = useOptimizer();
   const { builtIds, builtIdSet, toggleBuilt, tierListParams } =
     useUserProfile();
@@ -500,7 +501,10 @@ export function WhoToBuildView(): JSX.Element {
                 </span>{' '}
                 built), ranked by projected Tier Score and Meta Teams (≥{' '}
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {tierListParams.metaStrengthThreshold}
+                  {(
+                    tierList?.resolvedMetaThreshold ??
+                    tierListParams.metaStrengthThreshold
+                  ).toFixed(2)}
                 </span>
                 ) unlocked.
               </p>
@@ -802,7 +806,10 @@ export function WhoToBuildView(): JSX.Element {
             soloRecommendations={wtbResult?.recommendations ?? []}
             simulation={wtbResult?.whatIfSimulation}
             loading={computing}
-            metaStrengthThreshold={tierListParams.metaStrengthThreshold}
+            metaStrengthThreshold={
+              tierList?.resolvedMetaThreshold ??
+              tierListParams.metaStrengthThreshold
+            }
             onOpenCharacterDetail={openCharacterDetail}
             onJumpToTeam={jumpToTeamsWithCharacters}
           />

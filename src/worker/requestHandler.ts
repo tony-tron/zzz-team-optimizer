@@ -52,6 +52,9 @@ export class EngineWorkerHandler {
         }
         case 'COMPUTE_TIER_LIST': {
           const data = computeTierList(this.engine, request.params);
+          if (data.resolvedMetaThreshold !== undefined) {
+            this.engine.setMetaStrengthThreshold(data.resolvedMetaThreshold);
+          }
           return this.ok(request.requestId, 'COMPUTE_TIER_LIST', data);
         }
         case 'COMPUTE_WHO_TO_BUILD': {

@@ -23,6 +23,8 @@ export const CHARACTERS_BY_ID: ReadonlyMap<string, Character> = new Map(
 
 export const DEFAULT_TIER_LIST_PARAMS: TierListParams = {
   metaStrengthThreshold: 12,
+  metaThresholdMode: 'auto',
+  metaAutoTopPercent: 0.05,
   tierScoreStrongerWeight: 0.9,
   topXPercentStrongestTeam: 0.005,
   onlyIncludeBuilt: false,

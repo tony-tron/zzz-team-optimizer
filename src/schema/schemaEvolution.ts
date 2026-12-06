@@ -210,6 +210,21 @@ function sanitizeTierListParamsOverride(
     ) {
       return false;
     }
+    if (
+      candidate.metaThresholdMode !== undefined &&
+      candidate.metaThresholdMode !== 'auto' &&
+      candidate.metaThresholdMode !== 'custom'
+    ) {
+      return false;
+    }
+    if (
+      candidate.metaAutoTopPercent !== undefined &&
+      (!isFiniteNumber(candidate.metaAutoTopPercent) ||
+        candidate.metaAutoTopPercent < 0 ||
+        candidate.metaAutoTopPercent > 1)
+    ) {
+      return false;
+    }
     return candidate.breakpoints.every(
       (bp): bp is TierListBreakpoint =>
         isPlainObject(bp) &&
