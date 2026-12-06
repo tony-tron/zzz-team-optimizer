@@ -23,9 +23,37 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
-              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+              "type": "statEffect",
+              "label": "Attack · Wind DMG +30%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ],
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Attack · CRIT DMG +40%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 40
             },
             {
               "type": "statEffect",
@@ -41,7 +69,7 @@
                 "durationSec": 15
               },
               "stat": "resShredPct",
-              "amount": 20.0,
+              "amount": 20,
               "label": "EX Special: Ignore 20% Wind RES (15s)"
             }
           ],
@@ -59,9 +87,37 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
-              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+              "type": "statEffect",
+              "label": "Attack · Wind DMG +30%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ],
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Attack · CRIT DMG +40%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 40
             },
             {
               "type": "statEffect",
@@ -77,7 +133,7 @@
                 "durationSec": 15
               },
               "stat": "resShredPct",
-              "amount": 20.0,
+              "amount": 20,
               "label": "EX Special: Ignore 20% Wind RES (15s)"
             }
           ],
@@ -106,9 +162,37 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
-              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+              "type": "statEffect",
+              "label": "Attack · Wind DMG +30%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ],
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Attack · CRIT DMG +40%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Attack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 40
             },
             {
               "type": "statEffect",
@@ -124,7 +208,7 @@
                 "durationSec": 15
               },
               "stat": "resShredPct",
-              "amount": 20.0,
+              "amount": 20,
               "label": "EX Special: Ignore 20% Wind RES (15s)"
             }
           ],
@@ -142,9 +226,34 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "PerChar('armorer * (defBenefit * 0.15 + sharpDamageBonusBenefit * 0.15)')",
-              "label": "Armorer DEF +15% & Sharp DMG +15%"
+              "type": "statEffect",
+              "label": "Armorer DEF +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "defPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer Sharp DMG +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sharpDmgPct",
+              "amount": 15
             },
             {
               "type": "statEffect",
@@ -159,7 +268,7 @@
                 "kind": "always"
               },
               "stat": "resShredPct",
-              "amount": 10.0,
+              "amount": 10,
               "label": "Ignore 10% Fire & Electric RES"
             }
           ],
@@ -228,9 +337,32 @@
           ],
           "effects": [
             {
+              "type": "statEffect",
+              "label": "Anti-CRIT Boss Mechanic (CRIT DMG -125%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": -125
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5
+            },
+            {
               "type": "formula",
-              "expression": "-CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2) * 0.5 + Tags.includes('CounterAssist') * 0.5",
-              "label": "Newborn Chain - ??? - Stage Mechanics"
+              "expression": "Tags.includes('CounterAssist') * 0.5",
+              "label": "Counter Assist Mechanic Bonus"
             }
           ],
           "bossName": "Newborn Chain - ???"

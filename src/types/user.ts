@@ -31,10 +31,18 @@ export interface OverrideConflict<T = unknown> {
   upstreamVersion?: string;
 }
 
+export type RosterSortKey = 'releaseDate' | 'tier' | 'name';
+
+export interface RosterSortPreference {
+  by: RosterSortKey;
+  direction: 'asc' | 'desc';
+}
+
 export interface UserProfile {
   schemaVersion: 1;
   lastSeenChangelogVersion?: string;
   theme: ThemePreference;
+  rosterSort?: RosterSortPreference;
   builtIds: string[];
   overrides: {
     characters: Record<string, Record<string, OverrideEntry>>;

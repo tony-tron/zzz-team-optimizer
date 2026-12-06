@@ -96,6 +96,8 @@ export function FormulaChipBar({
   const [autocompleteDismissed, setAutocompleteDismissed] = useState<boolean>(false);
   const [activeAutocompleteIdx, setActiveAutocompleteIdx] = useState<number>(0);
   const [inspectedDoc, setInspectedDoc] = useState<FormulaSymbolDoc | null>(null);
+  const [undoStack, setUndoStack] = useState<Array<{ value: string; cursor: number }>>([]);
+  const [redoStack, setRedoStack] = useState<Array<{ value: string; cursor: number }>>([]);
 
   const isLocked = disabled || readOnly;
 
@@ -173,6 +175,38 @@ export function FormulaChipBar({
     }
   };
 
+  const commitChange = (nextValue: string) => {
+    if (nextValue === value) return;
+    setUndoStack((prev) => {
+      const next = [...prev, { value, cursor: selectionRange.start }];
+      return next.length > 100 ? next.slice(next.length - 100) : next;
+    });
+    setRedoStack([]);
+    onChange(nextValue);
+  };
+
+  const handleUndo = () => {
+    if (isLocked || undoStack.length === 0) return;
+    const previous = undoStack[undoStack.length - 1];
+    if (!previous) return;
+    setUndoStack((prev) => prev.slice(0, -1));
+    setRedoStack((prev) => [...prev, { value, cursor: cursorPos }]);
+    onChange(previous.value);
+    setAutocompleteDismissed(true);
+    restoreCaret(Math.min(previous.cursor, previous.value.length));
+  };
+
+  const handleRedo = () => {
+    if (isLocked || redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    if (!next) return;
+    setRedoStack((prev) => prev.slice(0, -1));
+    setUndoStack((prev) => [...prev, { value, cursor: cursorPos }]);
+    onChange(next.value);
+    setAutocompleteDismissed(true);
+    restoreCaret(Math.min(next.cursor, next.value.length));
+  };
+
   const handleChipClick = (entry: FormulaChipEntry) => {
     if (isLocked) return;
     const result = insertFormulaChip(
@@ -182,7 +216,7 @@ export function FormulaChipBar({
       entry.insertText,
       entry.cursorOffset
     );
-    onChange(result.nextValue);
+    commitChange(result.nextValue);
     setInspectedDoc(entry.doc);
     setAutocompleteDismissed(true);
     restoreCaret(result.nextCursor);
@@ -195,7 +229,7 @@ export function FormulaChipBar({
     const nextValue = `${value.slice(0, start)}${snippet}${value.slice(end)}`;
     const nextCursor =
       snippet === ' ?  : ' ? start + 3 : start + snippet.length;
-    onChange(nextValue);
+    commitChange(nextValue);
     setAutocompleteDismissed(true);
     restoreCaret(nextCursor);
   };
@@ -208,7 +242,7 @@ export function FormulaChipBar({
       entry.insertText,
       entry.cursorOffset
     );
-    onChange(result.nextValue);
+    commitChange(result.nextValue);
     setInspectedDoc(entry.doc);
     setAutocompleteDismissed(true);
     setActiveAutocompleteIdx(0);
@@ -216,6 +250,24 @@ export function FormulaChipBar({
   };
 
   const handleTextareaKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+      const lower = e.key.toLowerCase();
+      if (lower === 'z' && !e.shiftKey) {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+        return;
+      }
+      if ((lower === 'z' && e.shiftKey) || (lower === 'y' && !e.shiftKey)) {
+        if (redoStack.length > 0) {
+          e.preventDefault();
+          handleRedo();
+        }
+        return;
+      }
+    }
+
     if (autocompleteItems.length === 0) return;
 
     if (e.key === 'ArrowDown') {
@@ -241,7 +293,7 @@ export function FormulaChipBar({
   const handleApplyFix = (diagnostic: LintDiagnostic) => {
     if (isLocked || !diagnostic.suggestion) return;
     const fixed = applyDiagnosticSuggestion(value, diagnostic);
-    onChange(fixed);
+    commitChange(fixed);
     restoreCaret(fixed.length);
   };
 
@@ -305,11 +357,35 @@ export function FormulaChipBar({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {!isLocked && (
+            <>
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo formula edit"
+                className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ↶ Undo
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={redoStack.length === 0}
+                title="Redo (Ctrl+Shift+Z)"
+                aria-label="Redo formula edit"
+                className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ↷
+              </button>
+            </>
+          )}
           {!isLocked && value.length > 0 && (
             <button
               type="button"
               onClick={() => {
-                onChange('');
+                commitChange('');
                 restoreCaret(0);
               }}
               className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -395,7 +471,7 @@ export function FormulaChipBar({
             onChange={(e) => {
               const nextVal = e.target.value;
               const nextPos = e.target.selectionStart ?? nextVal.length;
-              onChange(nextVal);
+              commitChange(nextVal);
               setCursorPos(nextPos);
               setSelectionRange({
                 start: nextPos,

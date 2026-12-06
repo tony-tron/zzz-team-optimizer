@@ -11,6 +11,8 @@ import {
   type EndgamePreset,
   type EndgameStageSlot,
   type OverrideEntry,
+  type RosterSortKey,
+  type RosterSortPreference,
   type SelectableBuffOption,
   type ThemePreference,
   type TierListBreakpoint,
@@ -624,6 +626,35 @@ export function migrateUserProfile(
     warnings
   );
 
+  let rosterSort: RosterSortPreference | undefined;
+  if (working.rosterSort !== undefined) {
+    if (isPlainObject(working.rosterSort)) {
+      const validSortKeys: ReadonlySet<RosterSortKey> = new Set([
+        'releaseDate',
+        'tier',
+        'name',
+      ]);
+      const rawBy = working.rosterSort.by;
+      const rawDir = working.rosterSort.direction;
+      const by: RosterSortKey =
+        typeof rawBy === 'string' && validSortKeys.has(rawBy as RosterSortKey)
+          ? (rawBy as RosterSortKey)
+          : 'releaseDate';
+      const direction: 'asc' | 'desc' =
+        rawDir === 'asc' || rawDir === 'desc'
+          ? rawDir
+          : by === 'name'
+            ? 'asc'
+            : 'desc';
+      if (by !== rawBy) {
+        warnings.push(`Unknown rosterSort.by "${String(rawBy)}"; defaulted to "releaseDate".`);
+      }
+      rosterSort = { by, direction };
+    } else {
+      warnings.push('Invalid rosterSort preference; ignored.');
+    }
+  }
+
   let updatedAt = now;
   if (isValidIsoTimestamp(working.updatedAt)) {
     updatedAt = working.updatedAt;
@@ -634,6 +665,7 @@ export function migrateUserProfile(
   const profile: UserProfile = {
     schemaVersion: CURRENT_USER_SCHEMA_VERSION,
     theme,
+    ...(rosterSort ? { rosterSort } : {}),
     builtIds,
     overrides: {
       characters,

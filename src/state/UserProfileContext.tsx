@@ -62,6 +62,7 @@ import type {
   Character,
   EndgamePreset,
   OverrideConflict,
+  RosterSortPreference,
   ThemePreference,
   TierListParams,
   UserProfile,
@@ -69,12 +70,19 @@ import type {
 
 export const USER_PROFILE_STORAGE_KEY = 'zzz_user_profile_v1';
 
+export const DEFAULT_ROSTER_SORT: RosterSortPreference = {
+  by: 'releaseDate',
+  direction: 'desc',
+};
+
 export interface UserProfileContextValue {
   profile: UserProfile;
   migrationWarnings: string[];
   theme: ThemePreference;
   resolvedTheme: 'dark' | 'light';
   setTheme: (theme: ThemePreference) => void;
+  rosterSort: RosterSortPreference;
+  setRosterSort: (sort: RosterSortPreference) => void;
   builtIds: string[];
   builtIdSet: ReadonlySet<string>;
   isBuilt: (characterId: string) => boolean;
@@ -393,6 +401,28 @@ export function UserProfileProvider({
     [updateLocalProfile]
   );
 
+  const rosterSort = useMemo<RosterSortPreference>(
+    () => profile.rosterSort ?? DEFAULT_ROSTER_SORT,
+    [profile.rosterSort]
+  );
+
+  const setRosterSort = useCallback(
+    (nextSort: RosterSortPreference) => {
+      updateLocalProfile((prev) => {
+        const current = prev.rosterSort ?? DEFAULT_ROSTER_SORT;
+        if (current.by === nextSort.by && current.direction === nextSort.direction) {
+          return prev;
+        }
+        return {
+          ...prev,
+          rosterSort: nextSort,
+          updatedAt: new Date().toISOString(),
+        };
+      });
+    },
+    [updateLocalProfile]
+  );
+
   const builtIdSet = useMemo<ReadonlySet<string>>(
     () => new Set(profile.builtIds),
     [profile.builtIds]
@@ -624,6 +654,8 @@ export function UserProfileProvider({
       theme: profile.theme,
       resolvedTheme,
       setTheme,
+      rosterSort,
+      setRosterSort,
       builtIds: profile.builtIds,
       builtIdSet,
       isBuilt,
@@ -655,6 +687,8 @@ export function UserProfileProvider({
       migrationWarnings,
       resolvedTheme,
       setTheme,
+      rosterSort,
+      setRosterSort,
       builtIdSet,
       isBuilt,
       toggleBuilt,

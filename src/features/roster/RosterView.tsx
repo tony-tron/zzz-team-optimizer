@@ -57,6 +57,8 @@ export function RosterView(): JSX.Element {
   } = useOptimizer();
 
   const {
+    rosterSort,
+    setRosterSort,
     builtIdSet,
     toggleBuilt,
     setCharacterOverride,
@@ -78,8 +80,8 @@ export function RosterView(): JSX.Element {
   const [selectedAttributes, setSelectedAttributes] = useState<Attribute[]>([]);
   const [selectedSpecialties, setSelectedSpecialties] = useState<Specialty[]>([]);
   const [statusFilter, setStatusFilter] = useState<RosterStatusFilter>('all');
-  const [sortBy, setSortBy] = useState<RosterSortKey>('tier');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const sortBy = rosterSort.by;
+  const sortDirection = rosterSort.direction;
   const [filtersExpanded, setFiltersExpanded] = useState(true);
 
   const summary = useMemo(
@@ -191,8 +193,10 @@ export function RosterView(): JSX.Element {
   };
 
   const handleChangeSortKey = (nextSort: RosterSortKey) => {
-    setSortBy(nextSort);
-    setSortDirection(nextSort === 'name' ? 'asc' : 'desc');
+    setRosterSort({
+      by: nextSort,
+      direction: nextSort === 'name' ? 'asc' : 'desc',
+    });
   };
 
   const selectedCharacter: Character | null = selectedCharacterId
@@ -318,10 +322,21 @@ export function RosterView(): JSX.Element {
             <button
               type="button"
               onClick={() =>
-                setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+                setRosterSort({
+                  by: sortBy,
+                  direction: sortDirection === 'desc' ? 'asc' : 'desc',
+                })
               }
               aria-label={`Sort direction: ${sortDirection === 'desc' ? 'Descending' : 'Ascending'}`}
-              title={sortDirection === 'desc' ? 'Highest first' : 'Lowest / A-Z first'}
+              title={
+                sortBy === 'releaseDate'
+                  ? sortDirection === 'desc'
+                    ? 'Newest first'
+                    : 'Oldest first'
+                  : sortDirection === 'desc'
+                    ? 'Highest first'
+                    : 'Lowest / A-Z first'
+              }
               className="st-touch-adaptive inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 font-mono-num text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
             >
               {sortDirection === 'desc' ? '↓' : '↑'}
@@ -532,9 +547,9 @@ export function RosterView(): JSX.Element {
                 <div className="flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <div>
-                      <div className="text-xs text-[var(--text-muted)]">Base</div>
+                      <div className="text-xs text-[var(--text-muted)]">Field Time</div>
                       <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-                        {formatScoreValue(char.baseStrength, 2)}
+                        {formatScoreValue(char.fieldTime, 2)}
                       </div>
                     </div>
                     <div>

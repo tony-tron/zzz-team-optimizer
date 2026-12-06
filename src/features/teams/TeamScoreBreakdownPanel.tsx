@@ -147,11 +147,6 @@ export function TeamScoreBreakdownPanel({
     isHighlighted: highlightedSet.has(id),
   }));
 
-  const computedHighlightCount =
-    highlightedCharacterIds.length > 0
-      ? slotAgents.filter((s) => s.isHighlighted).length
-      : breakdown.highlightedCount;
-
   const isCrowded = breakdown.damageCrowdingFactor < 0.9999;
   const isMeta = breakdown.totalStrength >= metaStrengthThreshold;
 
@@ -539,26 +534,6 @@ export function TeamScoreBreakdownPanel({
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Sum 6 — Highlighted Count */}
-        <Card variant="subtle" padding="sm">
-          <CardContent className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-                Sum 6 — Highlighted Count
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Agents on this team matching your Highlight filter
-              </p>
-            </div>
-            <Badge
-              variant={computedHighlightCount > 0 ? 'info' : 'default'}
-              mono
-            >
-              {computedHighlightCount} / 3
-            </Badge>
           </CardContent>
         </Card>
       </div>

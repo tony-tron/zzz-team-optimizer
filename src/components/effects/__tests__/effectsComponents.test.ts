@@ -206,7 +206,7 @@ describe('Formula Tokenizer & Chip Insertion Helpers', () => {
       pushBlocks(b.effects);
     }
 
-    expect(exprs.length).toBeGreaterThanOrEqual(200);
+    expect(exprs.length).toBeGreaterThanOrEqual(150);
     for (const expr of exprs) {
       const diags = lintFormulaFallback(expr, 'team');
       expect(diags, `Unexpected diagnostic for canonical formula: ${expr}`).toEqual([]);

@@ -226,22 +226,17 @@ describe('Roster Filtering, Sorting & Summary Helpers', () => {
       sortRosterCharacters([billy, pulchra, nicole], 'tier', tierById).map((c) => c.id)
     ).toEqual(['nicole', 'pulchra', 'billy']);
 
+    // Default releaseDate descending (newest first: pulchra -> miyabi -> billy -> nicole)
     expect(
-      sortRosterCharacters([billy, pulchra, nicole], 'baseStrength', tierById).map(
+      sortRosterCharacters([nicole, billy, miyabi, pulchra]).map((c) => c.id)
+    ).toEqual(['pulchra', 'miyabi', 'billy', 'nicole']);
+
+    // releaseDate ascending (oldest / launch first)
+    expect(
+      sortRosterCharacters([pulchra, miyabi, billy, nicole], 'releaseDate', tierById, 'asc').map(
         (c) => c.id
       )
-    ).toEqual(['nicole', 'pulchra', 'billy']);
-
-    expect(
-      sortRosterCharacters([nicole, pulchra, billy], 'damageFocus', tierById).map(
-        (c) => c.id
-      )
-    ).toEqual(['billy', 'pulchra', 'nicole']);
-
-    // Tie on damageFocus (both 2.0) breaks by higher baseStrength (miyabi before billy)
-    expect(
-      sortRosterCharacters([billy, miyabi], 'damageFocus', tierById).map((c) => c.id)
-    ).toEqual(['miyabi', 'billy']);
+    ).toEqual(['nicole', 'billy', 'miyabi', 'pulchra']);
 
     expect(
       sortRosterCharacters([pulchra, nicole, billy], 'name', tierById).map((c) => c.id)

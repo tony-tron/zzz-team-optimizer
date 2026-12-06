@@ -231,9 +231,12 @@ export function mergeGuestAndCloudProfiles(
       guest.lastSeenChangelogVersion ?? cloud.lastSeenChangelogVersion;
   }
 
+  const rosterSort = guest.rosterSort ?? cloud.rosterSort;
+
   return {
     schemaVersion: CURRENT_USER_SCHEMA_VERSION,
     theme: guest.theme,
+    ...(rosterSort ? { rosterSort } : {}),
     builtIds,
     overrides: {
       characters: mergedCharacters,

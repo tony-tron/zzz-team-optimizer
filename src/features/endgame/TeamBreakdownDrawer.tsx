@@ -254,7 +254,7 @@ export function TeamBreakdownDrawer({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
-                6-Sum Base Team Strength
+                Base Team Score Breakdown
               </h3>
               <Badge variant="accent" mono size="md">
                 Base Total: {breakdown.totalStrength.toFixed(2)}
@@ -406,18 +406,6 @@ export function TeamBreakdownDrawer({
                     {breakdown.fieldTimePenalty.toFixed(2)})
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Sum 6 */}
-            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Sum 6 — Highlighted Agents
-                </span>
-                <span className="font-mono-num text-sm font-bold text-[var(--text-secondary)]">
-                  {breakdown.highlightedCount}
-                </span>
               </div>
             </div>
           </div>

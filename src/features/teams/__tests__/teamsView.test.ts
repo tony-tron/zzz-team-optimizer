@@ -326,7 +326,7 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(breakdownHtml).toContain(
       'Sum 5 — Damage Focus &amp; Field Time Penalties'
     );
-    expect(breakdownHtml).toContain('Sum 6 — Highlighted Count');
+    expect(breakdownHtml).not.toContain('Sum 6');
     expect(breakdownHtml).toContain('Team Combat Stats Inspector');
     expect(breakdownHtml).toContain('DamageCrowdingFactor');
   });

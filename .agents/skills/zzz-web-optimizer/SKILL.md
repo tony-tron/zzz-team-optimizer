@@ -1,0 +1,67 @@
+---
+name: zzz-web-optimizer
+description: Maintainer workflow and authoring rules for the Zenless Zone Zero Team Composition Optimizer web app (data/characters.json, data/rotations.json, data/sampleBuffs.json, data/changelog.json, 2-Tier EffectBlocks, unit calibrations, and schema evolution).
+---
+# ZZZ Web Optimizer Maintainer Skill
+
+Use this skill whenever adding new agents, updating Shiyu Defense / Deadly Assault rotations, authoring buffs, or evolving schemas in `tony-tron/zzz-team-optimizer`.
+
+---
+
+## 1. 2-Tier Effect Authoring Rule (Prefer Structured `statEffect` Over Raw Formulas)
+
+Always author new buffs, endgame stages, and agent synergy rules using **Tier 1 Structured `EffectBlock`s** (`statEffect`, `elementMod`, `flat`) with **real in-game numbers** whenever possible. Decompose multi-part in-game buff sentences into **separate `statEffect` cards** instead of packing multiple stats into a single raw `formula` string.
+
+- **Use `elementMod`** (or `slot.weak` / `slot.resistant` on `EndgameStageSlot`) for enemy elemental weaknesses & resistances — never write `Buff('...')` / `Nerf('...')` in canonical JSON.
+- **Use `statEffect`** for single-stat bonuses, specialty/attribute/action-scoped buffs, uptime triggers (`exSpecial`, `ultimate`, `anomaly`, `disorder`, `stun`, `chain`, `abloom`, `contamination`), stun-window multipliers, squad thresholds (`defensiveAssist >= 2`), and squad-count tables.
+- **Use `flat`** for unconditional constant strength bonuses/penalties.
+- **Use `formula` (Tier 2)** only for genuinely bespoke ~10–15% mechanics that cannot be represented cleanly by `statEffect` (e.g., `Tags.includes('CounterAssist') * 0.5`, `EtherVeilFocus * (...)`, `VortexFocus`, or custom nonlinear expressions). Always use clean built-ins (`Max`, `Min`, `Sqrt`, `Abs`, `Round` — not `Math.*`) and parenthesize comparisons/ternaries inside sums (e.g., `+ (NumDefensiveAssist >= 2)`).
+
+---
+
+## 2. Centralized In-Game Unit Calibration (`src/engine/calibration.ts`)
+
+Never hand-convert percentages inside `statEffect.amount`; always enter the **literal in-game number** (e.g. `15` for `+15% DEF`, `30` for `+30 Anomaly Proficiency`, `-125` for `-125% CRIT DMG`). The engine calibrates all units in one place (`src/engine/calibration.ts`):
+
+| `StatEffectKey` | In-Game Input Example | Compiled Engine Multiplier | Target Variable |
+| --- | --- | --- | --- |
+| `atkPct` | `15` (`+15% ATK`) | `amount * 0.025` (`0.375`) | `AttackBenefit` / `atkBenefit` |
+| `defPct` | `15` (`+15% DEF`) | `amount * 0.025` (`0.375`) | `DefenseBenefit` / `defBenefit` |
+| `hpPct` | `20` (`+20% HP`) | `amount * 0.02` (`0.4`) | `HPBenefit` / `hpBenefit` |
+| `flatAtk` | `500` (`+500 ATK`) | `amount / 1000` (`0.5`) | `AttackBenefit` / `atkBenefit` |
+| `dmgBonusPct` | `30` (`+30% DMG`) | `amount / 100` (`0.3`) | `DamageBonusBenefit` / `damageBonusBenefit` |
+| `critRatePct` | `15` (`+15% CRIT Rate`) | `amount / 100` (`0.15`) | `CritRateBenefit` / `critRateBenefit` |
+| `critDmgPct` | `40` (`+40% CRIT DMG`) | `amount / 100` (`0.4`) | `CritDamageBenefit` / `critDamageBenefit` |
+| `defShredPct` | `20` (`Ignore 20% DEF`) | `amount / 100` (`0.2`) | `DefenseShredBenefit` / `defShredBenefit` |
+| `resShredPct` | `20` (`Ignore 20% RES`) | `amount / 100` (`0.2`) | `ResistanceShredBenefit` / `resShredBenefit` |
+| `sheerDmgPct` | `15` (`+15% Sheer DMG`) | `amount / 100` (`0.15`) | `SheerDamage` / `sheerDamage` |
+| `anomalyDmgPct` | `25` (`+25% Anomaly DMG`) | `amount / 100` (`0.25`) | `TotalAnomalyDamage` / `anomalyDamage` |
+| `anomalyProficiency` | `30` (`+30 AP`) | `amount / 300` (`0.1`) | `TotalAnomalyDamage` / `anomalyDamage` |
+| `anomalyBuildupPct` | `20` (`+20% Buildup`) | `amount / 100` (`0.2`) | `TotalAnomalyBuildup` / `anomalyBuildup` |
+| `stunDmgMultPct` | `30` (`+30% Stun DMG Mult`) | `amount / 100` (`0.3`) | `StunDamageMultiplier*` |
+| `stunRecoveryReductionPct` | `10` (`-10% Recovery Speed`) | `StunUptime * (amount / 100)` | Combined with uptime trigger |
+| `decibels` | `500` (`+500 Decibels`) | `(amount / 3000) * UltimateFocus` | `UltimateFocus` |
+| `lacerationDmgPct` | `25` (`+25% Laceration DMG`) | `amount / 100` (`0.25`) | `LacerationDamageBonusBenefit` |
+| `sharpDmgPct` | `15` (`+15% Sharp DMG`) | `amount / 100` (`0.15`) | `SharpDamageBonusBenefit` |
+
+---
+
+## 3. Adding or Updating Characters (`data/characters.json`)
+
+1. **Append new agents to the end of `data/characters.json`** — array order defines canonical **Release Date** order in Roster sorting.
+2. **Invariants enforced by tests & `validateCharacterSchema`:**
+   - Stable kebab-case `id` (`"ye-shunguang"`, `"orphie-and-magus"`). Strip `(TBD)` from `name` and set `released: false` for unreleased agents.
+   - `baseStrength` MUST be a multiple of `0.25`.
+   - `fieldTime` MUST be `<= 2.0`.
+   - `damageBreakdown` sums automatically to `Damage Focus`; omit `benefits.damageBonus` unless intentionally overriding derived `Damage Focus`.
+   - Encode special mechanics via `traits` (never hardcode character names in `src/engine/`): `anomalySubtype` (`'frost' | 'honedEdge' | 'auricInk' | 'genesisFlare'`), `dynamicAttributeMode` (`'sunna' | 'yuzuha'`), `forceLeadSlot`, `ignoreStunWindowForMultiplier`.
+3. **Changelog attribution:** Always bump `latestVersion` and prepend a new entry in `data/changelog.json` listing `affectedCharacterIds` so users with sparse local/cloud overrides get accurate `"Upstream Updated (vX.Y.Z)"` conflict diffs.
+
+---
+
+## 4. Schema & Formula Evolution Rules
+
+- **Never break existing `UserProfile` documents** in `localStorage` or Firestore (`users/{uid}`).
+- When renaming a `Character` dot-path field, add the old-to-new mapping to `CHARACTER_FIELD_RENAME_MAP` in `src/schema/schemaEvolution.ts` so `migrateUserProfile` upgrades existing overrides automatically.
+- **Strict CSP:** Never introduce `eval`, `new Function`, or inline script execution anywhere in `src/`.
+- **Verification before committing:** Always run `npm run typecheck`, `npm run test:run`, and `npm run build` (`tsc -b && vite build`).

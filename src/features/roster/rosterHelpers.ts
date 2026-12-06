@@ -1,5 +1,5 @@
+import { CANONICAL_CHARACTERS } from '@/data';
 import {
-  getDerivedDamageFocus,
   type AdditionalAbilityCondition,
   type AgentNumericField,
   type AgentPredicate,
@@ -11,8 +11,15 @@ import {
   type CharacterTraits,
   type DamageBreakdown,
   type OverrideConflict,
+  type RosterSortKey,
   type Specialty,
 } from '@/types';
+
+export type { RosterSortKey };
+
+const CANONICAL_RELEASE_ORDER_BY_ID: ReadonlyMap<string, number> = new Map(
+  CANONICAL_CHARACTERS.map((char, index) => [char.id, index])
+);
 
 export type RosterStatusFilter =
   | 'all'
@@ -21,8 +28,6 @@ export type RosterStatusFilter =
   | 'customized'
   | 'conflicts'
   | 'unreleased';
-
-export type RosterSortKey = 'tier' | 'baseStrength' | 'damageFocus' | 'name';
 
 export interface RosterFilterCriteria {
   searchQuery: string;
@@ -66,9 +71,8 @@ export const ROSTER_STATUS_OPTIONS: readonly RosterStatusOption[] = [
 ] as const;
 
 export const ROSTER_SORT_OPTIONS: readonly { value: RosterSortKey; label: string }[] = [
+  { value: 'releaseDate', label: 'Release Date' },
   { value: 'tier', label: 'Tier Score' },
-  { value: 'baseStrength', label: 'Base Strength' },
-  { value: 'damageFocus', label: 'Damage Focus' },
   { value: 'name', label: 'Name' },
 ] as const;
 
@@ -269,22 +273,33 @@ export function filterRosterCharacters({
 }
 
 /**
- * Sorts filtered roster characters by tier score, base strength, damage focus, or name.
+ * Sorts filtered roster characters by release date (canonical order), tier score, or name.
  */
 export function sortRosterCharacters(
   characters: readonly Character[],
-  sortBy: RosterSortKey = 'tier',
+  sortBy: RosterSortKey = 'releaseDate',
   tierByCharacterId?: ReadonlyMap<string, CharacterTierEntry>,
-  sortDirection?: 'asc' | 'desc'
+  sortDirection?: 'asc' | 'desc',
+  releaseOrderById: ReadonlyMap<string, number> = CANONICAL_RELEASE_ORDER_BY_ID
 ): Character[] {
   const defaultDir = sortBy === 'name' ? 'asc' : 'desc';
   const dir = sortDirection ?? defaultDir;
   const mul = dir === 'asc' ? 1 : -1;
 
+  const fallbackIndex = new Map<string, number>(
+    characters.map((char, idx) => [char.id, idx])
+  );
+
   return [...characters].sort((a, b) => {
     let cmp = 0;
 
     switch (sortBy) {
+      case 'releaseDate': {
+        const idxA = releaseOrderById.get(a.id) ?? fallbackIndex.get(a.id) ?? 0;
+        const idxB = releaseOrderById.get(b.id) ?? fallbackIndex.get(b.id) ?? 0;
+        cmp = idxA - idxB;
+        break;
+      }
       case 'tier': {
         const tierA = tierByCharacterId?.get(a.id);
         const tierB = tierByCharacterId?.get(b.id);
@@ -298,16 +313,6 @@ export function sortRosterCharacters(
         }
         break;
       }
-      case 'baseStrength': {
-        cmp = a.baseStrength - b.baseStrength;
-        break;
-      }
-      case 'damageFocus': {
-        cmp =
-          getDerivedDamageFocus(a.damageBreakdown) -
-          getDerivedDamageFocus(b.damageBreakdown);
-        break;
-      }
       case 'name': {
         cmp = a.name.localeCompare(b.name);
         break;
@@ -318,10 +323,8 @@ export function sortRosterCharacters(
       return cmp * mul;
     }
 
-    if (sortBy !== 'baseStrength') {
-      const baseDiff = b.baseStrength - a.baseStrength;
-      if (baseDiff !== 0) return baseDiff;
-    }
+    const baseDiff = b.baseStrength - a.baseStrength;
+    if (baseDiff !== 0) return baseDiff;
     return a.name.localeCompare(b.name);
   });
 }
