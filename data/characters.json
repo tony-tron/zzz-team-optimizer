@@ -1,0 +1,5389 @@
+[
+  {
+    "id": "nicole",
+    "name": "Nicole",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Ether",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Cunning Hares",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Ether"
+        },
+        {
+          "field": "faction",
+          "value": "Cunning Hares"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "EtherDamage / Max(2, PerChar('fieldTime*ether'))"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "(DefenseShredBenefit * 1.5) / Max(2, FieldTime)"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "anby",
+    "name": "Anby",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Electric",
+    "coreStat": "Impact",
+    "attackType": "Slash",
+    "faction": "Cunning Hares",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "faction",
+          "value": "Cunning Hares"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 2.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "billy",
+    "name": "Billy",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Physical",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Cunning Hares",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Physical"
+        },
+        {
+          "field": "faction",
+          "value": "Cunning Hares"
+        }
+      ]
+    },
+    "baseStrength": 0.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.25,
+      "ultimate": 0.75,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "nekomata",
+    "name": "Nekomata",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Physical",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Cunning Hares",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Physical"
+        },
+        {
+          "field": "faction",
+          "value": "Cunning Hares"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "1 + PhysicalAnomalyBuildup*0.1"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Min(1, ForwardAssistFocus+BackwardAssistFocus)*0.5 + StunUptime*0.5 + UltimateEnablement*0.5 + ChainEnablement * 0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.25,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.75,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "lycaon",
+    "name": "Lycaon",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Ice",
+    "coreStat": "Impact",
+    "attackType": "Strike",
+    "faction": "Victoria Housekeeping",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Ice"
+        },
+        {
+          "field": "faction",
+          "value": "Victoria Housekeeping"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "PerChar('iceDamage * resShredBenefit * 0.25')"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 2.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "rina",
+    "name": "Rina",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Electric",
+    "coreStat": "PEN Ratio",
+    "attackType": "Strike",
+    "faction": "Victoria Housekeeping",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "faction",
+          "value": "Victoria Housekeeping"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "Min(1, ElectricAnomalyBuildup*13.0/60) * ElectricDamage*0.1"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DefenseShredBenefit*0.316 + AttackBenefit*0.5 + DefenseBenefit*0.5"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.5,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.25,
+      "def": 0.0,
+      "resShred": 0.25,
+      "defShred": 0.25,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "corin",
+    "name": "Corin",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Physical",
+    "coreStat": "CRIT DMG",
+    "attackType": "Slash",
+    "faction": "Victoria Housekeeping",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Physical"
+        },
+        {
+          "field": "faction",
+          "value": "Victoria Housekeeping"
+        }
+      ]
+    },
+    "baseStrength": 1.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime * 0.5"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.75,
+      "chainAttack": 0.0,
+      "ultimate": 0.75,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 1.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "koleda",
+    "name": "Koleda",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Fire",
+    "coreStat": "Impact",
+    "attackType": "Strike",
+    "faction": "Belobog Heavy Industries",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Fire"
+        },
+        {
+          "field": "faction",
+          "value": "Belobog Heavy Industries"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        },
+        {
+          "field": "specialty",
+          "value": "Armorer"
+        }
+      ]
+    },
+    "baseStrength": 2.25,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.5 + ChainDamage"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "LacerationDamageBonusBenefit*0.12 + PerChar('(1-armorer)*critDamageBenefit*0.35')"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 2.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "anton",
+    "name": "Anton",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Electric",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Belobog Heavy Industries",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "faction",
+          "value": "Belobog Heavy Industries"
+        }
+      ]
+    },
+    "baseStrength": 1.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.5,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.25,
+      "ultimate": 0.75,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "grace",
+    "name": "Grace",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Electric",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Pierce",
+    "faction": "Belobog Heavy Industries",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "faction",
+          "value": "Belobog Heavy Industries"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.5,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 1.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "ben",
+    "name": "Ben",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Fire",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Belobog Heavy Industries",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Fire"
+        },
+        {
+          "field": "faction",
+          "value": "Belobog Heavy Industries"
+        }
+      ]
+    },
+    "baseStrength": 0.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 1.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.5,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "soldier-11",
+    "name": "Soldier 11",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Fire",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Obol Squad",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Fire"
+        },
+        {
+          "field": "faction",
+          "value": "Obol Squad"
+        }
+      ]
+    },
+    "baseStrength": 3.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": ".2 + StunUptime*0.1*0.45 + 0.48"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "ChainEnablement"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.0,
+      "dashAttack": 0.25,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.25,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.25,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "soukaku",
+    "name": "Soukaku",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Ice",
+    "coreStat": "Energy Regen",
+    "attackType": "Slash",
+    "faction": "Hollow Special Operations Section 6",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Ice"
+        },
+        {
+          "field": "faction",
+          "value": "Hollow Special Operations Section 6"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "IceDamage * 0.75"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Min(1, AttackBenefit)"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.75,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.75,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "lucy",
+    "name": "Lucy",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Fire",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Sons of Calydon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Fire"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "atkPct",
+        "amount": 20.0
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 0.25,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "piper",
+    "name": "Piper",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Physical",
+    "coreStat": "Energy Regen",
+    "attackType": "Slash",
+    "faction": "Sons of Calydon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "attribute",
+          "value": "Physical"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "OffFieldDamage * 0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 1.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 1.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "ellen",
+    "name": "Ellen",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Ice",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Victoria Housekeeping",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Ice"
+        },
+        {
+          "field": "faction",
+          "value": "Victoria Housekeeping"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.6 + 0.48 + 0.1"
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.25,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.75,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "zhu-yuan",
+    "name": "Zhu Yuan",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Ether",
+    "coreStat": "CRIT DMG",
+    "attackType": "Pierce",
+    "faction": "Criminal Investigation Special Response Team",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "faction",
+          "value": "Criminal Investigation Special Response Team"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime * 0.5 + UltimateEnablement * 0.5"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.0,
+      "dashAttack": 0.25,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "qingyi",
+    "name": "Qingyi",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Electric",
+    "coreStat": "Impact",
+    "attackType": "Strike",
+    "faction": "Criminal Investigation Special Response Team",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "faction",
+          "value": "Criminal Investigation Special Response Team"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 1.0,
+    "stunBuildup": 2.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "jane-doe",
+    "name": "Jane Doe",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Physical",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Slash",
+    "faction": "Criminal Investigation Special Response Team",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Criminal Investigation Special Response Team"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.1,
+      "dashAttack": 0.1,
+      "dodgeCounter": 0.1,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.1,
+      "chainAttack": 0.0,
+      "ultimate": 0.1,
+      "anomalyDamage": 1.5,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "seth",
+    "name": "Seth",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Electric",
+    "coreStat": "Energy Regen",
+    "attackType": "Slash",
+    "faction": "Criminal Investigation Special Response Team",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "faction",
+          "value": "Criminal Investigation Special Response Team"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "numericCompare",
+        "field": "anomalyBuildup",
+        "op": ">",
+        "value": 1
+      },
+      "bonuses": [
+        1.0,
+        0.0
+      ]
+    },
+    "baseStrength": 1.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "anomalyDmgPct",
+        "amount": 50.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 1.0,
+      "healing": 0.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.5,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "caesar",
+    "name": "Caesar",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Physical",
+    "coreStat": "Impact",
+    "attackType": "Slash",
+    "faction": "Sons of Calydon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "assistType",
+          "value": "Defensive"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 2.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "burnice",
+    "name": "Burnice",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Fire",
+    "coreStat": "Energy Regen",
+    "attackType": "Pierce",
+    "faction": "Sons of Calydon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.25,
+      "anomalyDamage": 0.5,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.65,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.25,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.65,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "yanagi",
+    "name": "Yanagi",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Electric",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Slash",
+    "faction": "Hollow Special Operations Section 6",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "attribute",
+          "value": "Electric"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "PolarDisorder"
+    ],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DisorderFocus"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.5,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.25,
+      "anomalyDamage": 1.25,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "lighter",
+    "name": "Lighter",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Fire",
+    "coreStat": "Impact",
+    "attackType": "Strike",
+    "faction": "Sons of Calydon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "(FireDamage + IceDamage) * 0.75"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "PerChar('(fireDamage + iceDamage) * resShredBenefit * 0.15')"
+      }
+    ],
+    "fieldTime": 1.5,
+    "stunBuildup": 1.5,
+    "stunExtension": 0.5,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.75,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.75,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "harumasa",
+    "name": "Harumasa",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Electric",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Hollow Special Operations Section 6",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime*0.25 + TotalAnomalyBuildup*0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.6,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.1,
+      "chainAttack": 0.0,
+      "ultimate": 0.3,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "miyabi",
+    "name": "Miyabi",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Ice",
+    "coreStat": "Anomaly Proficiency",
+    "attackType": "Slash",
+    "faction": "Hollow Special Operations Section 6",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Hollow Special Operations Section 6"
+        }
+      ]
+    },
+    "traits": {
+      "anomalySubtype": "frost"
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DisorderFocus"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.6,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.1,
+      "chainAttack": 0.0,
+      "ultimate": 0.3,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.75,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.75,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "astra-yao",
+    "name": "Astra Yao",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Ether",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Stars of Lyra",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "AttackBenefit * 0.5 + DamageBonusBenefit * 0.2 + CritDamageBenefit * 0.25"
+      }
+    ],
+    "fieldTime": -0.5,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.5,
+      "quickAssist": 2.0,
+      "chain": 0.0,
+      "chainEnablement": 0.5,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 1.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "evelyn",
+    "name": "Evelyn",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Fire",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Stars of Lyra",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunBuildup * 0.5 + StunExtension * 0.25 + ChainEnablement + UltimateEnablement * 0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.25,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 1.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 1.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.5,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "soldier-0-anby",
+    "name": "Soldier 0 Anby",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Electric",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Silver Squad",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "numericCompare",
+        "field": "focus.aftershock",
+        "op": ">",
+        "value": 0
+      },
+      "bonuses": [
+        0.5,
+        0.0
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.2 + 0.5 + PerChar('Max(0, 1 - fieldTime * 0.5) * aftershockDamage * 0.5')"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "AftershockDamage"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.25,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.25,
+      "assistFollowup": 0.0,
+      "specialAttack": 1.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.5,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "pulchra",
+    "name": "Pulchra",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Physical",
+    "coreStat": "Impact",
+    "attackType": "Slash",
+    "faction": "Sons of Calydon",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "faction",
+          "value": "Sons of Calydon"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.5,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "trigger",
+    "name": "Trigger",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Electric",
+    "coreStat": "Impact",
+    "attackType": "Pierce",
+    "faction": "Obol Squad",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "attribute",
+          "value": "Electric"
+        }
+      ]
+    },
+    "baseStrength": 1.75,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 35.0
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.75,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.5,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 1.0,
+      "critRate": 0.5,
+      "critDamage": 0.5,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "vivian",
+    "name": "Vivian",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Ether",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Slash",
+    "faction": "Mockingbird",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "attribute",
+          "value": "Ether"
+        }
+      ]
+    },
+    "baseStrength": -3.0,
+    "tags": [
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "1 + DisorderFocus * 0.12 + DamageBonusBenefit * 0.12"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Min(3.5, TotalAnomalyBuildup - 2) * 0.25 + Min(1.5, TotalAnomalyDamage - 1.5) * 2 + EXSpecialFocus + DisorderFocus * 0.5"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.5,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.5,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 1.5,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.75,
+      "defShred": 0.75,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "hugo",
+    "name": "Hugo",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Ice",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Mockingbird",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "attribute",
+          "value": "Ice"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "fieldEquals",
+        "field": "specialty",
+        "value": "Stun"
+      },
+      "bonuses": [
+        0.0,
+        1.0
+      ]
+    },
+    "baseStrength": 1.25,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunBuildup * 0.5 + StunExtension * 0.25"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": -1.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 1.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "yixuan",
+    "name": "Yixuan",
+    "released": true,
+    "specialty": "Rupture",
+    "attribute": "Ether",
+    "coreStat": "CRIT Rate",
+    "attackType": "Strike",
+    "faction": "Yunkui Summit",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Defense"
+        }
+      ]
+    },
+    "traits": {
+      "anomalySubtype": "auricInk"
+    },
+    "baseStrength": 3.75,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime * 0.2"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 1.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 2.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "pan-yinhu",
+    "name": "Pan Yinhu",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Physical",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Yunkui Summit",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        },
+        {
+          "field": "faction",
+          "value": "Yunkui Summit"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "fieldEquals",
+        "field": "specialty",
+        "value": "Rupture"
+      },
+      "bonuses": [
+        2.0,
+        0.0
+      ]
+    },
+    "baseStrength": 1.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DamageBonusBenefit * 0.2 + UltimateEnablement * Tags.includes(\"WantsHealing\")"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 1.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 0.5,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "ju-fufu",
+    "name": "Ju Fufu",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Fire",
+    "coreStat": "CRIT Rate",
+    "attackType": "Strike",
+    "faction": "Yunkui Summit",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        }
+      ]
+    },
+    "baseStrength": 1.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "(UltimateFocus - 2) * 0.5 + PerChar('(attack + rupture) * ultimateFocus * 0.1') + ChainDamage * 0.1 + UltimateDamage * 0.25 + StunDamageMultiplier(0.2)"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "ChainDamage * 0.2 + PerChar('ultimate * 0.4 * ultimateFocus') + CritDamageBenefit * 0.5"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.75,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 1.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 1.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.5,
+      "critRate": 0.5,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 1.0,
+      "critRate": 0.5,
+      "critDamage": 0.5,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "yuzuha",
+    "name": "Yuzuha",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Physical",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Strike",
+    "faction": "Spook Shack",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Spook Shack"
+        }
+      ]
+    },
+    "traits": {
+      "dynamicAttributeMode": "yuzuha"
+    },
+    "baseStrength": 1.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "TotalAnomalyBuildup*0.05 + TotalAnomalyDamage*0.2"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "TotalAnomalyDamage * 0.75 + DamageBonusBenefit * 0.15 + EnergyRegenBenefit * 0.25 + AttackBenefit * 0.5"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.5,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.5,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.25,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 0.0,
+      "critRate": 0.5,
+      "critDamage": 0.5,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "alice",
+    "name": "Alice",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Physical",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Slash",
+    "faction": "Spook Shack",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "PolarDisorder"
+    ],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DisorderFocus"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.5,
+    "damageBreakdown": {
+      "basicAttack": 0.35,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.2,
+      "chainAttack": 0.0,
+      "ultimate": 0.2,
+      "anomalyDamage": 1.25,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "seed",
+    "name": "Seed",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Electric",
+    "coreStat": "CRIT DMG",
+    "attackType": "Strike",
+    "faction": "Obol Squad",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "and",
+        "predicates": [
+          {
+            "kind": "fieldEquals",
+            "field": "specialty",
+            "value": "Attack"
+          },
+          {
+            "kind": "numericCompare",
+            "field": "benefits.energyRegen",
+            "op": ">=",
+            "value": 0.5
+          }
+        ]
+      },
+      "bonuses": [
+        0.5,
+        0.0
+      ]
+    },
+    "baseStrength": 1.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 4.0
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.3,
+      "chainAttack": 0.0,
+      "ultimate": 0.7,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "orphie-and-magus",
+    "name": "Orphie & Magus",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Fire",
+    "coreStat": "Energy Regen",
+    "attackType": "",
+    "faction": "Obol Squad",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "PerChar('aftershockFocus * defShredBenefit * 0.25')"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "atkPct",
+        "amount": 20.0
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.5,
+      "exSpecialAttack": 1.3,
+      "chainAttack": 0.0,
+      "ultimate": 0.2,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "lucia",
+    "name": "Lucia",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Ether",
+    "coreStat": "Energy Regen",
+    "attackType": "Strike",
+    "faction": "Spook Shack",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 1.75,
+    "tags": [
+      "EtherVeilWellspring"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "critDmgPct",
+        "amount": 30.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "SheerDamage * 1.25 / Max(1, PerChar('rupture * fieldTime') / 2) + HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + DamageBonusBenefit * 0.2"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 1.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.5,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 1.0,
+      "abloom": 0.0,
+      "teamSheerForce": 1.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.5,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "manato",
+    "name": "Manato",
+    "released": true,
+    "specialty": "Rupture",
+    "attribute": "Fire",
+    "coreStat": "HP%",
+    "attackType": "Slash",
+    "faction": "Spook Shack",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 1.0,
+    "tags": [
+      "WantsHealing"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.5 + StunUptime * 0.25 + UltimateEnablement + ChainEnablement"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "HealingFocus * 0.25 + StunUptime * 0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.5,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "yidhari",
+    "name": "Yidhari",
+    "released": true,
+    "specialty": "Rupture",
+    "attribute": "Ice",
+    "coreStat": "CRIT Rate",
+    "attackType": "Strike",
+    "faction": "Spook Shack",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 2.25,
+    "tags": [
+      "EtherVeilWellspring",
+      "50%HP"
+    ],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 1.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime * 0.5 + HPBenefit * 0.2 / Max(1.5, PerChar('tags.includes(\"EtherVeilWellspring\")')) + Min(1, PerChar('tags.includes(\"EtherVeilWellspring\")') - 1) * 0.75"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.25,
+      "exSpecialAttack": 1.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.25,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 1.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "dialyn",
+    "name": "Dialyn",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Physical",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Krampus Compliance Authority",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "DamageBonusBenefit*0.4 + 0.125"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "UltimateDamage * 1.25"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 2.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -0.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.8,
+      "ultimate": 1.0,
+      "ultimateEnablement": 1.0,
+      "critRate": 0.1,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.25,
+      "def": 0.0,
+      "resShred": 0.25,
+      "defShred": 0.25,
+      "impact": 1.0,
+      "critRate": 0.25,
+      "critDamage": 0.25,
+      "energyRegen": 0.8,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "banyue",
+    "name": "Banyue",
+    "released": true,
+    "specialty": "Rupture",
+    "attribute": "Fire",
+    "coreStat": "CRIT Rate",
+    "attackType": "Strike",
+    "faction": "Krampus Compliance Authority",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 0.3
+      }
+    ],
+    "teamSynergy": [],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.75,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.2,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.75,
+      "chainAttack": 0.0,
+      "ultimate": 0.3,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "ye-shunguang",
+    "name": "Ye Shunguang",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Physical",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Yunkui Summit",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Defense"
+        }
+      ]
+    },
+    "traits": {
+      "anomalySubtype": "honedEdge",
+      "ignoreStunWindowForMultiplier": true
+    },
+    "baseStrength": 4.25,
+    "tags": [
+      "EtherVeilVerdict"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "Min(1.5, EtherVeilFocus-1)"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "UltimateEnablement"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.3,
+      "chainAttack": 0.0,
+      "ultimate": 0.7,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.5,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 1.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.5,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "zhao",
+    "name": "Zhao",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Ice",
+    "coreStat": "HP%",
+    "attackType": "Slash",
+    "faction": "Krampus Compliance Authority",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 2.0,
+    "tags": [
+      "EtherVeilWellspring"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 40.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.85"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 1.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.25,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 1.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.25,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "sunna",
+    "name": "Sunna",
+    "released": true,
+    "specialty": "Support",
+    "attribute": "Physical",
+    "coreStat": "Atk%",
+    "attackType": "Strike",
+    "faction": "Angels of Delusion",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "faction",
+          "value": "Angels of Delusion"
+        }
+      ]
+    },
+    "traits": {
+      "dynamicAttributeMode": "sunna"
+    },
+    "baseStrength": -0.75,
+    "tags": [
+      "EtherVeilDelusion"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "stunWindow",
+          "outsideWindow": true
+        },
+        "stat": "stunDmgMultPct",
+        "amount": 30.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "AttackBenefit*0.9 + StunUptime*0.25 + (EtherVeilFocus*2 + AnomalyBuffUptime(10))*0.25"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.5,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 2.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.5,
+      "quickAssist": 1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.3,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 2.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "aria",
+    "name": "Aria",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Ether",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Strike",
+    "faction": "Angels of Delusion",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Angels of Delusion"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "Abloom",
+      "EtherVeilDelusion"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "EtherVeilFocus*0.75 + EtherAnomalyBuildup*0.1"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "StunUptime*0.2 + TotalAnomalyBuildup*0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.5,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.25,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.5,
+      "abloom": 1.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "nangong",
+    "name": "Nangong",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Ether",
+    "coreStat": "Anomaly Proficiency",
+    "attackType": "Strike",
+    "faction": "Angels of Delusion",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Angels of Delusion"
+        }
+      ]
+    },
+    "baseStrength": 0.0,
+    "tags": [
+      "EtherVeilDelusion",
+      "PolarDisorder",
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "TotalAnomalyDamage*0.25*TotalAnomalyBuildup*0.2 + StunDamageMultiplier(0.3) + PerChar('name==\"Aria\"')*0.5"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DamageBonusBenefit*0.25 + TotalAnomalyBuildup*0.2 + Min(2, AbloomFocus)*0.15 + AttackBenefit*0.04"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 1.5,
+    "stunExtension": 0.5,
+    "anomalyBuildup": 1.75,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -0.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.75,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 1.0,
+      "abloom": 0.5,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 1.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "cissia",
+    "name": "Cissia",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Electric",
+    "coreStat": "Energy Regen",
+    "attackType": "Slash",
+    "faction": "Metropolitan Order Division",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "attribute",
+          "value": "Electric"
+        }
+      ]
+    },
+    "extraSynergy": {
+      "condition": {
+        "kind": "fieldEquals",
+        "field": "attribute",
+        "value": "Electric"
+      },
+      "bonuses": [
+        1.0,
+        0.0
+      ]
+    },
+    "baseStrength": 0.5,
+    "tags": [
+      "EtherVeilColdBlooded"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "CritDamageBenefit*0.4 + 0.1"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "PerChar('electric*defShredBenefit*0.25') + CritDamageBenefit*0.05"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.2,
+      "ultimate": 0.3,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.65,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 1.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.65,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "promeia",
+    "name": "Promeia",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Ice",
+    "coreStat": "Anomaly Mastery",
+    "attackType": "Slash",
+    "faction": "Krampus Compliance Authority",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 0.0,
+    "tags": [
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.15 + IceAnomalyBuildup*0.05 + PerChar('defShredBenefit*0.4*abloomFocus*damageFocus')"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "TotalAnomalyBuildup*0.25 + PerChar('abloomFocus*(damageFocus*0.15 + 0.1)') + DisorderFocus*0.5"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.25,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 1.25,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 1.5,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "starlight-billy",
+    "name": "Starlight Billy",
+    "released": true,
+    "specialty": "Rupture",
+    "attribute": "Physical",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Cunning Hares",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Defense"
+        }
+      ]
+    },
+    "baseStrength": 3.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 0.6
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime)*0.5 + UltimateEnablement*0.5 + ChainEnablement*0.25"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.2,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.2,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.3,
+      "exSpecialAttack": 0.4,
+      "chainAttack": 0.2,
+      "ultimate": 0.7,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 1.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 0.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "velina",
+    "name": "Velina",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Wind",
+    "coreStat": "Anomaly Proficiency",
+    "attackType": "Slash",
+    "faction": "Roscaelifer External Strategy Department",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "attribute",
+          "value": "Wind"
+        }
+      ]
+    },
+    "baseStrength": 0.0,
+    "tags": [
+      "Abloom"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.15 + UltimateFocus*0.25 + (WindAnomalyBuildup+ContaminationAnomalyBuildup)*0.07 + TotalAnomalyBuildup*0.0375"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "VortexFocus*1.5 + (WindAnomalyBuildup+ContaminationAnomalyBuildup)*0.07 + ContaminationDamageBonus"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.5,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.35,
+      "chainAttack": 0.0,
+      "ultimate": 0.15,
+      "anomalyDamage": 1.5,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.45,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 1.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.45,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "pyrois",
+    "name": "Pyrois",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Ether",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Phaethon",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 3.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.4 + StunBuildup*0.1 + ChainEnablement"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime)*0.1 + WindAnomalyBuildup*0.1"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.3,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.25,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 1.2,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.575,
+      "ultimate": 1.5,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 2.0,
+      "def": 0.0,
+      "resShred": 2.0,
+      "defShred": 2.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0,
+      "damageBonus": 1.0
+    }
+  },
+  {
+    "id": "norma",
+    "name": "Norma",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Fire",
+    "coreStat": "Atk%",
+    "attackType": "Strike",
+    "faction": "Roscaelifer External Strategy Department",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        },
+        {
+          "field": "faction",
+          "value": "Roscaelifer External Strategy Department"
+        }
+      ]
+    },
+    "baseStrength": 1.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "StunDamageMultiplierOutsideWindow(0.3) + DamageBonusBenefit*0.2 + 0.55"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "TeamSheerForce * 0.75"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 1.0,
+    "stunExtension": 0.5,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 1.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.25,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": -1.0,
+      "chain": 0.0,
+      "chainEnablement": 1.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.25,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.75,
+      "def": 0.0,
+      "resShred": 0.75,
+      "defShred": 0.75,
+      "impact": 1.0,
+      "critRate": 0.75,
+      "critDamage": 0.75,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "remielle",
+    "name": "Remielle",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Lumiflux",
+    "coreStat": "Anomaly Proficiency",
+    "attackType": "Slash",
+    "faction": "Covenant of Dayat",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Covenant of Dayat"
+        }
+      ]
+    },
+    "traits": {
+      "forceLeadSlot": true
+    },
+    "baseStrength": 3.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "AttackBenefit*1.35*[0, 0.15, 0.3, 1][NumAnomaly] + TotalAnomalyBuildup*0.0375"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "(NumAnomaly==3)*2.5 - DisorderFocus*2"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 0.5,
+    "stunExtension": 0.5,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.4,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.6,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 1.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "sigrid",
+    "name": "Sigrid",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Ice",
+    "coreStat": "CRIT Rate",
+    "attackType": "Pierce",
+    "faction": "Roscalifer Airspace Patrol",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Support"
+        }
+      ]
+    },
+    "baseStrength": 3.0,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.7 + ContaminationBuffUptime(30)*0.3"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime) + ChainEnablement*0.5"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.2,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.2,
+      "chainAttack": 0.4,
+      "ultimate": 0.2,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.4,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 2.0,
+      "defShred": 2.0,
+      "impact": 0.0,
+      "critRate": 0.5,
+      "critDamage": 1.5,
+      "energyRegen": 0.8,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "claret",
+    "name": "Claret",
+    "released": true,
+    "specialty": "Armorer",
+    "attribute": "Electric",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Roscalifer Flint Workshop",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Armorer"
+        },
+        {
+          "field": "attribute",
+          "value": "Electric"
+        }
+      ]
+    },
+    "baseStrength": 2.75,
+    "tags": [
+      "CounterAssist"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "ContaminationBuffUptime(18)*0.5 + LacerationDamageBonusBenefit*0.25"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime) / (PerChar('fieldTime*damageFocus') - 3) + ChainEnablement * 1.5 + GashBuildup * (1 / Max(2, PerChar('armorer * fieldTime')))"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.3,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 1.2,
+      "chainAttack": 0.0,
+      "ultimate": 0.5,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.65,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 1.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 1.5,
+      "resShred": 2.0,
+      "defShred": 2.0,
+      "impact": 0.0,
+      "critRate": 1.5,
+      "critDamage": 0.5,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.65
+    }
+  },
+  {
+    "id": "roxy",
+    "name": "Roxy",
+    "released": true,
+    "specialty": "Stun",
+    "attribute": "Wind",
+    "coreStat": "CRIT Rate",
+    "attackType": "Strike",
+    "faction": "Roscalifer Flint Workshop",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Attack"
+        },
+        {
+          "field": "specialty",
+          "value": "Rupture"
+        },
+        {
+          "field": "specialty",
+          "value": "Armorer"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "1 + StunDamageMultiplierOutsideWindow(0.3) + (WindDamage + MaxChar('(1 - wind) * damageBonusBenefit')) * 0.08"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "PerChar('(1 - armorer) * critDamageBenefit * 0.4 + armorer * lacerationDamageBonusBenefit * 0.2')"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 1.0,
+    "stunExtension": 0.5,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 1.0,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 1.0,
+      "ultimate": 0.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 0.5,
+      "defShred": 0.5,
+      "impact": 1.0,
+      "critRate": 1.0,
+      "critDamage": 0.5,
+      "energyRegen": 1.0,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "released": true,
+    "specialty": "Anomaly",
+    "attribute": "Fire",
+    "coreStat": "Anomaly Proficiency",
+    "attackType": "",
+    "faction": "Krampus Compliance Authority",
+    "assistType": "Evasive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        },
+        {
+          "field": "faction",
+          "value": "Krampus Compliance Authority"
+        }
+      ]
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "Abloom",
+      "CritAnomaly"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "anomalyDmgPct",
+        "amount": 15.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "TotalAnomalyDamage * 0.25 + VortexFocus"
+      }
+    ],
+    "fieldTime": 1.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 2.0,
+    "damageBreakdown": {
+      "basicAttack": 0.5,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.25,
+      "chainAttack": 0.0,
+      "ultimate": 0.25,
+      "anomalyDamage": 1.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.75,
+      "etherVeil": 0.0,
+      "abloom": 1.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.5,
+      "def": 0.0,
+      "resShred": 1.0,
+      "defShred": 1.0,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "severian",
+    "name": "Severian",
+    "released": true,
+    "specialty": "Attack",
+    "attribute": "Wind",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Metropolitan Order Division",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Support"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "faction",
+          "value": "Metropolitan Order Division"
+        }
+      ]
+    },
+    "baseStrength": 3.25,
+    "tags": [],
+    "synergyBonus": [
+      {
+        "type": "flat",
+        "value": 0.7
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime) + UltimateEnablement*0.5 + ((NumWind>1) ? 0.6 : 0)"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 1.2,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.2,
+      "chainAttack": 0.2,
+      "ultimate": 0.4,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.35,
+      "ultimate": 1.0,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 1.0,
+      "def": 0.0,
+      "resShred": 2.0,
+      "defShred": 2.0,
+      "impact": 0.0,
+      "critRate": 1.0,
+      "critDamage": 1.0,
+      "energyRegen": 0.35,
+      "sharpnessRegen": 0.0
+    }
+  },
+  {
+    "id": "sunbringer",
+    "name": "Sunbringer",
+    "released": true,
+    "specialty": "Armorer",
+    "attribute": "Fire",
+    "coreStat": "CRIT Rate",
+    "attackType": "Slash",
+    "faction": "Roscaelifer",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Stun"
+        },
+        {
+          "field": "specialty",
+          "value": "Defense"
+        },
+        {
+          "field": "specialty",
+          "value": "Armorer"
+        }
+      ]
+    },
+    "traits": {
+      "anomalySubtype": "genesisFlare"
+    },
+    "baseStrength": 2.5,
+    "tags": [
+      "CounterAssist"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "lacerationDmgPct",
+        "amount": 25.0
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime) + UltimateEnablement * 0.5 + GashBuildup * (1 / Max(2, PerChar('armorer * fieldTime')))"
+      }
+    ],
+    "fieldTime": 2.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.25,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.4,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.8,
+      "chainAttack": 0.2,
+      "ultimate": 0.6,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 0.0,
+      "healing": 0.0,
+      "quickAssist": 0.0,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 0.0,
+      "exSpecial": 0.65,
+      "ultimate": 1.5,
+      "ultimateEnablement": 0.0,
+      "critRate": 1.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 1.0
+    },
+    "benefits": {
+      "hp": 0.0,
+      "atk": 0.0,
+      "def": 1.5,
+      "resShred": 2.0,
+      "defShred": 2.0,
+      "impact": 0.0,
+      "critRate": 1.5,
+      "critDamage": 0.5,
+      "energyRegen": 0.0,
+      "sharpnessRegen": 0.65
+    }
+  },
+  {
+    "id": "robin",
+    "name": "Robin",
+    "released": true,
+    "specialty": "Defense",
+    "attribute": "Ether",
+    "coreStat": "HP%",
+    "attackType": "Strike",
+    "faction": "Unknown Realm",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "specialty",
+          "value": "Armorer"
+        },
+        {
+          "field": "specialty",
+          "value": "Stun"
+        }
+      ]
+    },
+    "baseStrength": 1.0,
+    "tags": [
+      "CounterAssist"
+    ],
+    "synergyBonus": [
+      {
+        "type": "formula",
+        "expression": "0.5 + PerChar('stun * atkBenefit * 0.65')"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DamageBonusBenefit * 0.2 + DefenseBenefit * 1.25 + DefenseShredBenefit * 0.35 + (SharpnessRegenBenefit + GashBuildup) * (0.5 / Max(2, PerChar('armorer * fieldTime')))"
+      }
+    ],
+    "fieldTime": 0.0,
+    "stunBuildup": 0.0,
+    "stunExtension": 0.0,
+    "anomalyBuildup": 1.0,
+    "damageBreakdown": {
+      "basicAttack": 0.0,
+      "dashAttack": 0.0,
+      "dodgeCounter": 0.0,
+      "assistFollowup": 0.0,
+      "specialAttack": 0.0,
+      "exSpecialAttack": 0.5,
+      "chainAttack": 0.0,
+      "ultimate": 0.0,
+      "anomalyDamage": 0.0,
+      "otherDamage": 0.0
+    },
+    "focus": {
+      "shield": 2.0,
+      "healing": 0.0,
+      "quickAssist": 1.5,
+      "chain": 0.0,
+      "chainEnablement": 0.0,
+      "aftershock": 1.0,
+      "exSpecial": 0.5,
+      "ultimate": 1.25,
+      "ultimateEnablement": 0.0,
+      "critRate": 0.0,
+      "etherVeil": 0.0,
+      "abloom": 0.0,
+      "teamSheerForce": 0.0,
+      "gashBuildup": 0.0
+    },
+    "benefits": {
+      "hp": 0.5,
+      "atk": 0.0,
+      "def": 0.0,
+      "resShred": 0.25,
+      "defShred": 0.25,
+      "impact": 0.0,
+      "critRate": 0.0,
+      "critDamage": 0.0,
+      "energyRegen": 0.5,
+      "sharpnessRegen": 0.0
+    }
+  }
+]

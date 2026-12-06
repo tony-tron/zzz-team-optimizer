@@ -1,0 +1,1718 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-05",
+  "buffs": [
+    {
+      "id": "aberration",
+      "name": "Aberration",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup * 0.2 + TotalAnomalyDamage * 0.2 + DisorderFocus * 0.4"
+        }
+      ]
+    },
+    {
+      "id": "adjudication",
+      "name": "Adjudication",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "Tags.includes('EtherVeil') * (AttackBenefit*0.5 + CritDamageBenefit*0.2) + StunDamageMultiplierOutsideWindow(0.3) + PerChar('(basicAttack+ultimate)*(0.1*physical*resShredBenefit + 0.1*defShredBenefit)')"
+        }
+      ]
+    },
+    {
+      "id": "artful",
+      "name": "Artful",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "DamageBonusBenefit * 0.1 + PhysicalDamage * 0.1 + HasAttributeAnomaly * DefenseShredBenefit * 0.1 + DisorderFocus * DefenseShredBenefit * 0.15"
+        }
+      ]
+    },
+    {
+      "id": "blazing-descent",
+      "name": "Blazing Descent",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "[0, 0, 0.05, 0.125][NumAnomaly] * TotalAnomalyDamage + Tags.includes(\"CritAnomaly\") * (TotalAnomalyDamage * 0.20 + FireAnomalyDamage * 0.10)"
+        }
+      ]
+    },
+    {
+      "id": "blazing-chill",
+      "name": "Blazing Chill",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "FireAnomalyBuildup * 0.125 + IceAnomalyBuildup * 0.125 + TotalAnomalyDamage * 0.25"
+        }
+      ]
+    },
+    {
+      "id": "blazing-radiance",
+      "name": "Blazing Radiance",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('anomaly * atkBenefit * 0.25') + FireAnomalyBuildup * 0.10 + Tags.includes(\"CritAnomaly\") * (TotalAnomalyBuildup * 0.15 + TotalAnomalyDamage * 0.10)"
+        }
+      ]
+    },
+    {
+      "id": "blazing-sweep",
+      "name": "Blazing Sweep",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + PerChar('ether*resShredBenefit*0.1')) + TotalAnomalyDamage*0.15 + PerChar('tags.includes(\"Abloom\")*damageFocus*0.15 + (chainFocus+ultimateFocus)*anomalyBuildup*0.05')"
+        }
+      ]
+    },
+    {
+      "id": "break-through",
+      "name": "Break Through",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SheerDamage * 0.15 + PerChar('(specialty==\"Rupture\") * resShredBenefit*0.15') + FireDamage * 0.4"
+        }
+      ]
+    },
+    {
+      "id": "breakthrough",
+      "name": "Breakthrough",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SheerDamage*0.15 + NumRupture*0.15 + Tags.includes('EtherVeil')*(EtherDamage*0.25 + StunDamageMultiplierOutsideWindow(0.25))"
+        }
+      ]
+    },
+    {
+      "id": "chasing-blade",
+      "name": "Chasing Blade",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AftershockDamage * (0.3 + CritDamageBenefit / 3 * 0.25) + Min(1, NumAttack * DefenseShredBenefit * 0.15)"
+        }
+      ]
+    },
+    {
+      "id": "chilling-edge",
+      "name": "Chilling Edge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(IceDamage+PhysicalDamage)*0.4 + AbloomDamage*0.2 + AnomalyBuffUptime(10)*(DefenseShredBenefit*0.15 + IceDamage*0.3)"
+        }
+      ]
+    },
+    {
+      "id": "cinders-of-corrosion",
+      "name": "Cinders of Corrosion",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "[0, 0, 20, 60][NumAnomaly]/300.0*TotalAnomalyDamage + [0, 0, 0.1, 0.2][NumAnomaly]*0.5*TotalAnomalyBuildup + AnomalyBuffUptime(10)*DefenseShredBenefit*0.1"
+        }
+      ]
+    },
+    {
+      "id": "clarity",
+      "name": "Clarity",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HPBenefit + SheerDamage * 0.15"
+        }
+      ]
+    },
+    {
+      "id": "collapse",
+      "name": "Collapse",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(DodgeCounterDamage + EXSpecialAttackDamage) * 0.3 + StunUptime * 0.1 + (CritDamageBenefit * 0.3 + DamageBonusBenefit * 0.25) * (StunUptime* 0.1)"
+        }
+      ]
+    },
+    {
+      "id": "collapse-2",
+      "name": "Collapse",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('(ether+physical)*damageBonusBenefit*0.25 + stun*stunBuildup*0.2') + StunDamageMultiplier(0.4) + StunUptime*0.015"
+        }
+      ]
+    },
+    {
+      "id": "combined-attack",
+      "name": "Combined Attack",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "CritDamageBenefit * (NumAttack >= 2 ? 0.6 : NumAttack == 1 ? 0.2 : 0) + PerChar('electric * (exSpecialAttack + ultimate) * 0.2 + attack * damageFocus * 0.3')"
+        }
+      ]
+    },
+    {
+      "id": "corroding-edge",
+      "name": "Corroding Edge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "ElectricDamage * 0.30 + SharpDamageBonusBenefit * 0.10 + PerChar('(attack || armorer) * (defShredBenefit * 0.20 + (specialAttack + exSpecialAttack) * 0.30)')"
+        }
+      ]
+    },
+    {
+      "id": "deconstruction",
+      "name": "Deconstruction",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage*45/300 + AnomalyBuffUptime(10)*DefenseShredBenefit*0.1 + DisorderFocus"
+        }
+      ]
+    },
+    {
+      "id": "decree",
+      "name": "Decree",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SheerDamage*0.2 + EXSpecialBuffUptime(15)*PerChar('rupture*(critDamageBenefit*0.5 + (exSpecialAttack+ultimate)*physical*resShredBenefit*0.3)')"
+        }
+      ]
+    },
+    {
+      "id": "defense-crusher",
+      "name": "Defense Crusher",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "StunBuildup * 0.2 + PerChar('attack * (atkBenefit * 0.5 + ultimateBuffUptime(20) * critDamageBenefit * 0.5)')"
+        }
+      ]
+    },
+    {
+      "id": "dream-delusion",
+      "name": "Dream Delusion",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "0.15 * TotalAnomalyDamage + AnomalyBuffUptime(10) * (DefenseShredBenefit * 0.1 + TotalAnomalyDamage * 0.2)"
+        }
+      ]
+    },
+    {
+      "id": "fiery-assault",
+      "name": "Fiery Assault",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "Min(2, NumAttack) * DamageBonusBenefit * 0.2 + PerChar('electric * critDamageBenefit * 0.15 + attack * critDamageBenefit * 0.4')"
+        }
+      ]
+    },
+    {
+      "id": "final-assault",
+      "name": "Final Assault",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateFocus * 0.1 + UltimateDamage * 0.3 + DefenseShredBenefit * 0.15"
+        }
+      ]
+    },
+    {
+      "id": "focus-energy",
+      "name": "Focus Energy",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AttackBenefit*0.4 + StunDamageMultiplierOutsideWindow(0.3) + Tags.includes('EtherVeil') * PerChar('resShredBenefit*physicalDamage*0.1 + defShredBenefit*0.15')"
+        }
+      ]
+    },
+    {
+      "id": "formation-breaker",
+      "name": "Formation Breaker",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "StunDamageMultiplier(0.35*1.1) + EXSpecialBuffUptime(20)*CritDamageBenefit*0.4"
+        }
+      ]
+    },
+    {
+      "id": "frigidity",
+      "name": "Frigidity",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "IceDamage * 0.15 + TotalAnomalyDamage * 0.2 + Min(1, DisorderBuffUptime(15) + AbloomBuffUptime(15)) * (TotalAnomalyDamage * 0.25 + DisorderFocus * 0.25 + TotalAnomalyBuildup * 0.075)"
+        }
+      ]
+    },
+    {
+      "id": "frost-night",
+      "name": "Frost Night",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(IceDamage+PhysicalDamage)*0.3 + AnomalyBuffUptime(20)*(AttackBenefit*0.625 + 0.1*UltimateFocus)"
+        }
+      ]
+    },
+    {
+      "id": "frost-reins",
+      "name": "Frost Reins",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('attack*(atkBenefit*0.625 + (ice+ether)*resShredBenefit*0.3*(basicAttack+exSpecialAttack+chainAttack))') + StunDamageMultiplier(0.4)"
+        }
+      ]
+    },
+    {
+      "id": "frostbite-breath",
+      "name": "Frostbite Breath",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(WindDamage+IceDamage)*0.2 + (TotalAnomalyDamage)*(20/300) + AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + TotalAnomalyDamage*0.1)"
+        }
+      ]
+    },
+    {
+      "id": "frosty-thunder",
+      "name": "Frosty Thunder",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(ElectricDamage + IceDamage) * 0.25 + PerChar('(basicAttack + dodgeCounter + dashAttack) * (0.4 + defShredBenefit * 0.15)')"
+        }
+      ]
+    },
+    {
+      "id": "gathering-point",
+      "name": "Gathering Point",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HPBenefit * 0.8 + UltimateDamage * 0.4 + EXSpecialFocus * 0.2 + EtherDamage * 0.45"
+        }
+      ]
+    },
+    {
+      "id": "graceful-mastery",
+      "name": "Graceful Mastery",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup * 0.05 + TotalAnomalyDamage * 0.15 + Min(1, TotalAnomalyBuildup* 0.375) * (0.15 * UltimateFocus * 0.5 + AttackBenefit * 0.75)"
+        }
+      ]
+    },
+    {
+      "id": "gleaming-frost",
+      "name": "Gleaming Frost",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('attack*ice*damageBonusBenefit*0.2') + CritDamageBenefit*0.3 + StunDamageMultiplier(0.2)"
+        }
+      ]
+    },
+    {
+      "id": "harnessing-change",
+      "name": "Harnessing Change",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateDamage*0.3 + UltimateBuffUptime(15)*AttackBenefit*0.375 + StunDamageMultiplier(0.35)"
+        }
+      ]
+    },
+    {
+      "id": "heartcrusher",
+      "name": "Heartcrusher",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "CritDamageBenefit*0.3 + PerChar('(specialty==\"Attack\")*(atkBenefit*0.25 + basicAttack*0.3 + defShredBenefit*0.15)')"
+        }
+      ]
+    },
+    {
+      "id": "huntdown",
+      "name": "Huntdown",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "DamageBonusBenefit*0.2 + CritDamageBenefit*0.2 + PerChar('attack*(atkBenefit*0.25+(basicAttack+ultimate)*(0.2+defShredBenefit*0.1))')"
+        }
+      ]
+    },
+    {
+      "id": "icy-raid",
+      "name": "Icy Raid",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(BasicAttackDamage+UltimateDamage)*0.3 + PerChar('ice*attack*(resShredBenefit*0.2 + exSpecialBuffUptime(15)*damageBonusBenefit*0.3)')"
+        }
+      ]
+    },
+    {
+      "id": "illusory-surge",
+      "name": "Illusory Surge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(EtherAnomalyBuildup + PhysicalAnomalyBuildup) * 0.1 + TotalAnomalyDamage * 0.2 + HasAttributeAnomaly * (DamageBonusBenefit * 0.15 + DefenseShredBenefit * 0.1)"
+        }
+      ]
+    },
+    {
+      "id": "interrupt",
+      "name": "Interrupt",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(BasicAttackDamage + DodgeCounterDamage + EXSpecialAttackDamage + DashAttackDamage) * 0.3 + (0.25 * AttackBenefit + CritDamageBenefit * 0.1) * 2"
+        }
+      ]
+    },
+    {
+      "id": "knife-edge",
+      "name": "Knife Edge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "DefenseBenefit * 0.375 + SharpDamageBonusBenefit * 0.15 + PerChar('stun * exSpecialFocus * stunBuildup * 0.2') + EXSpecialBuffUptime(15) * (ElectricDamage + WindDamage) * 0.3"
+        }
+      ]
+    },
+    {
+      "id": "lingering-illness",
+      "name": "Lingering Illness",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(StunUptime * 0.25 + ChainFocus * 0.25) * Min(2, 1 + AttackBenefit * 0.15 + CritDamageBenefit * 0.15)"
+        }
+      ]
+    },
+    {
+      "id": "meditation",
+      "name": "Meditation",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HPBenefit * 1.2 + UltimateDamage * 0.4 + UltimateBuffUptime(20) * ((EtherDamage + IceDamage) * 0.4 + EXSpecialFocus * 0.15)"
+        }
+      ]
+    },
+    {
+      "id": "metamorph",
+      "name": "Metamorph",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AnomalyBuffUptime(20)*(AttackBenefit*0.375 + StunUptime*0.15) + StunBuffUptime(30)*(EnergyRegenBenefit + PerChar('tags.includes(\"Abloom\")*damageFocus*0.3'))"
+        }
+      ]
+    },
+    {
+      "id": "metamorphosis",
+      "name": "Metamorphosis",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(FireAnomalyBuildup + EtherAnomalyBuildup) * 0.1 + TotalAnomalyDamage * 0.5"
+        }
+      ]
+    },
+    {
+      "id": "mutation",
+      "name": "Mutation",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AttackBenefit*0.625 + TotalAnomalyDamage*0.15 + AnomalyBuffUptime(15) * (ResistanceShredBenefit*0.1 + TotalAnomalyDamage*0.3)"
+        }
+      ]
+    },
+    {
+      "id": "mutation-2",
+      "name": "Mutation",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "[0, 0, 1, 3][NumAnomaly]*(TotalAnomalyDamage*0.1 + AttackBenefit*0.125) + TotalAnomalyDamage*0.2"
+        }
+      ]
+    },
+    {
+      "id": "northern-wind",
+      "name": "Northern Wind",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AttackBenefit*0.25 + Min(1,VortexFocus)*(AttackBenefit*0.375 + TotalAnomalyDamage*0.1) + Min(1, (WindAnomalyBuildup+IceAnomalyBuildup)/2)*(DefenseShredBenefit*0.1)"
+        }
+      ]
+    },
+    {
+      "id": "oblivion",
+      "name": "Oblivion",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "StunBuildup*0.2 + (UltimateDamage+ChainDamage)*0.3 + ChainBuffUptime(20/3)*(AttackBenefit*0.25 + CritDamageBenefit*0.15)*3"
+        }
+      ]
+    },
+    {
+      "id": "onslaught",
+      "name": "Onslaught",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('attack*(etherDamage+iceDamage)*0.35 + (basicAttack+ultimate)*(0.2+defShredBenefit*0.1) + (Min(1, 0.1+exSpecialBuffUptime(20)))*(critDamageBenefit*0.45)')"
+        }
+      ]
+    },
+    {
+      "id": "overwhelming-might",
+      "name": "Overwhelming Might",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HPBenefit*1.2 + UltimateDamage*0.4 + UltimateBuffUptime(20) * (EXSpecialFocus*0.15 + (EtherDamage+FireDamage)*0.4)"
+        }
+      ]
+    },
+    {
+      "id": "perfect-rhythm",
+      "name": "Perfect Rhythm",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('stun * stunBuildup * 0.15') + StunBuffUptime(15) * StunUptime * 0.1 + TotalAnomalyDamage * 0.15 + TotalAnomalyDamage * 0.25 * StunUptime * 0.11"
+        }
+      ]
+    },
+    {
+      "id": "pinnacle",
+      "name": "Pinnacle",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SheerDamage * 0.1 + NumRupture * 0.1 + Tags.includes('EtherVeil') * (SheerDamage * 0.3 + StunUptime * 0.25)"
+        }
+      ]
+    },
+    {
+      "id": "power-boost",
+      "name": "Power Boost",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(ElectricDamage + PhysicalDamage) * 0.15 + Min(1.5, TotalAnomalyBuildup - 3) * (AttackBenefit * 0.1 + UltimateFocus * 0.1)"
+        }
+      ]
+    },
+    {
+      "id": "power-on",
+      "name": "Power On",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(AssistFollowupDamage + EXSpecialAttackDamage + UltimateDamage) * 0.4 + (QuickAssistFocus * 0.25 + ChainFocus * 0.25 + StunUptime * 0.25) * (UltimateFocus * 0.25 + DefenseShredBenefit * 0.25)"
+        }
+      ]
+    },
+    {
+      "id": "psychics",
+      "name": "Psychics",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + PerChar('ether*resShredBenefit*0.15 + (exSpecialAttack+chainAttack+ultimate)*0.5*anomalyBuildup*0.04 + tags.includes(\"Abloom\")*damageFocus*0.2'))"
+        }
+      ]
+    },
+    {
+      "id": "radiant-sky",
+      "name": "Radiant Sky",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('stun * (stunBuildup * 0.20 + energyRegenBenefit * 0.20)') + SharpDamageBonusBenefit * 0.30 + PerChar('(electric + ether) * resShredBenefit * 0.20')"
+        }
+      ]
+    },
+    {
+      "id": "raging-storm",
+      "name": "Raging Storm",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(EXSpecialAttackDamage + UltimateDamage) * 0.5 + Min(1, EXSpecialFocus + AftershockFocus) * (CritDamageBenefit * 0.25 + DefenseShredBenefit * 0.25)"
+        }
+      ]
+    },
+    {
+      "id": "raging-waves",
+      "name": "Raging Waves",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('(specialty==\"Rupture\") * (iceDamage * resShredBenefit * (tags.includes(\"50%HP\") ? 0.25 : 0.1))') + Tags.includes(\"EtherVeil\") * (SheerDamage * 0.2 + CritDamageBenefit * 0.3)"
+        }
+      ]
+    },
+    {
+      "id": "rapid-aid",
+      "name": "Rapid Aid",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "EnergyRegenBenefit * 0.25 + QuickAssistFocus * AttackBenefit * 0.25"
+        }
+      ]
+    },
+    {
+      "id": "ride-the-current",
+      "name": "Ride the Current",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "Tags.includes(\"EtherVeil\") * (AttackBenefit*0.375 + PerChar('(basicAttack+ultimate)*defShredBenefit*0.15')) + (NumSupport>0) * (PhysicalDamage*0.2 + CritDamageBenefit*0.4)"
+        }
+      ]
+    },
+    {
+      "id": "scorching-frost",
+      "name": "Scorching Frost",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage*0.1 + AbloomDamage*0.1 + AbloomBuffUptime(15) * PerChar('iceDamage*(resShredBenefit*0.25 + 0.3)')"
+        }
+      ]
+    },
+    {
+      "id": "sever-pulse",
+      "name": "Sever Pulse",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateDamage * 0.3 + StunUptime* 0.1 * DamageBonusBenefit* 0.5 + PerChar('stun * exSpecialFocus') * ResistanceShredBenefit * 0.2"
+        }
+      ]
+    },
+    {
+      "id": "sharp-rupture",
+      "name": "Sharp Rupture",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "DefenseShredBenefit*0.05 + PerChar('electric*resShredBenefit*0.15 + sharpDamageBonusBenefit*0.2 + defBenefit*0.25')"
+        }
+      ]
+    },
+    {
+      "id": "shatter",
+      "name": "Shatter",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SheerDamage*0.2 + HPBenefit*0.6 + PerChar('rupture*exSpecialBuffUptime(15)*(critDamageBenefit*0.4 + (exSpecialAttack+ultimate)*0.15*(physical+ether)*resShredBenefit)')"
+        }
+      ]
+    },
+    {
+      "id": "shatterboon",
+      "name": "Shatterboon",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(ElectricDamage + PhysicalDamage)*0.2 + PerChar('(basicAttack+chainAttack+ultimate) * critDamageBenefit*0.3') + Tags.includes(\"EtherVeil\")*(AttackBenefit*0.25+DefenseShredBenefit*0.15)"
+        }
+      ]
+    },
+    {
+      "id": "singular-blade",
+      "name": "Singular Blade",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage*0.165 + AnomalyBuffUptime(15)*(CritDamageBenefit*0.6 + DefenseShredBenefit*0.1)"
+        }
+      ]
+    },
+    {
+      "id": "sneak-attack",
+      "name": "Sneak Attack",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AttackBenefit*0.25 + TotalAnomalyDamage*0.1 + CritDamageBenefit*0.4 + AnomalyBuffUptime(10)*(DefenseShredBenefit*0.1)"
+        }
+      ]
+    },
+    {
+      "id": "sonata",
+      "name": "Sonata",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(UltimateDamage + EXSpecialAttackDamage) * 0.5 + 0.25"
+        }
+      ]
+    },
+    {
+      "id": "special-rupture",
+      "name": "Special Rupture",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateDamage*0.3 + UltimateBuffUptime(20)*(SheerDamage*0.1 + CritDamageBenefit*0.25) + StunDamageMultiplier(0.2)"
+        }
+      ]
+    },
+    {
+      "id": "spirit-break",
+      "name": "Spirit Break",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup * 0.3 * 0.25 + Min(1, DisorderFocus) * (0.4 + EnergyRegenBenefit * 0.4 + AttackBenefit * 0.625)"
+        }
+      ]
+    },
+    {
+      "id": "storm-tribulation",
+      "name": "Storm Tribulation",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "WindDamage * 0.40 + PerChar('wind * critDamageBenefit * 0.40') + PerChar('attack * (atkBenefit * 0.625 + basicAttack * 0.40)')"
+        }
+      ]
+    },
+    {
+      "id": "sudden-nightfall",
+      "name": "Sudden Nightfall",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerChar('(basicAttack+dodgeCounter+ultimate)*(0.2 + ice*resShredBenefit*0.3)') + DisorderBuffUptime(20)*(CritDamageBenefit*0.5 + StunUptime*0.15 + StunDamageMultiplierOutsideWindow(0.3))"
+        }
+      ]
+    },
+    {
+      "id": "swift-advance",
+      "name": "Swift Advance",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HasAftershock * 0.5 + ChainDamage * 0.5 + CritDamageBenefit * 0.25"
+        }
+      ]
+    },
+    {
+      "id": "swift-strike",
+      "name": "Swift Strike",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AttackBenefit * (NumAttack>=2 ? 0.625 : NumAttack==1 ? 0.25 : 0) + PerChar('basicAttack*(0.4+electric*resShredBenefit*0.2)')"
+        }
+      ]
+    },
+    {
+      "id": "tempering-body",
+      "name": "Tempering Body",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')"
+        }
+      ]
+    },
+    {
+      "id": "transformation-charge",
+      "name": "Transformation Charge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(EtherAnomalyBuildup + PhysicalAnomalyBuildup) * 0.1 + TotalAnomalyDamage * 0.5"
+        }
+      ]
+    },
+    {
+      "id": "ultimate-edge",
+      "name": "Ultimate Edge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "SharpDamageBonusBenefit*0.15 + DefenseBenefit*0.15*2.5 + PerChar('electric*resShredBenefit*0.2')"
+        }
+      ]
+    },
+    {
+      "id": "united-strength",
+      "name": "United Strength",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(NumAnomaly==2?30 : NumAnomaly==3?70 : 0)*TotalAnomalyDamage/300 + (NumAnomaly==2?0.1 : NumAnomaly==3?0.25 : 0)*TotalAnomalyDamage"
+        }
+      ]
+    },
+    {
+      "id": "worn-out",
+      "name": "Worn Out",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "StunUptime * 0.1 + ChainDamage * 0.5 + (StunUptime * 0.1 + ChainFocus * 0.5) * (DamageBonusBenefit * 0.25 + AttackBenefit * 0.5)"
+        }
+      ]
+    },
+    {
+      "id": "blasphemer",
+      "name": "Blasphemer",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        },
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup * 0.10 + Min(1, AnomalyBuffUptime(10) + StunBuffUptime(30)) * (TotalAnomalyDamage * 0.30 + TotalAnomalyBuildup * 0.05)"
+        }
+      ],
+      "subtitle": "Element Modifiers + Mechanics",
+      "bossGroup": "blasphemer"
+    },
+    {
+      "id": "dead-end-butcher-elements",
+      "name": "Dead End Butcher",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ice",
+            "Ether"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "dead-end-butcher"
+    },
+    {
+      "id": "dead-end-butcher-mechanics",
+      "name": "Dead End Butcher",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(CritDamageBenefit*0.25 - TotalAnomalyDamage*0.15)*4"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "dead-end-butcher"
+    },
+    {
+      "id": "discordant-solo-vesper-elements",
+      "name": "Discordant Solo - Vesper",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ether",
+            "Wind"
+          ],
+          "resistant": [
+            "Ice",
+            "Fire"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "discordant-solo-vesper"
+    },
+    {
+      "id": "discordant-solo-vesper-mechanics",
+      "name": "Discordant Solo - Vesper",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup*0.0375 + TotalAnomalyDamage*0.3 + Min(1, EtherVeilFocus)*StunDamageMultiplierOutsideWindow(0.3) + (NumDefensiveAssist >= 2)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "discordant-solo-vesper"
+    },
+    {
+      "id": "etheric-other-truvia",
+      "name": "Etheric Other - Truvia",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        },
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup * 0.10 + Min(1, AnomalyBuffUptime(10) + StunBuffUptime(20)) * (TotalAnomalyDamage * 0.30 + TotalAnomalyBuildup * 0.05)"
+        }
+      ],
+      "subtitle": "Element Modifiers + Mechanics",
+      "bossGroup": "etheric-other-truvia"
+    },
+    {
+      "id": "girtablullu-elements",
+      "name": "Girtablullu",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "girtablullu"
+    },
+    {
+      "id": "girtablullu-mechanics",
+      "name": "Girtablullu",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "PerAttributeAnomalyBuffUptime(30/2)*(TotalAnomalyDamage*0.08)*2 + Min(1, NumDefensiveAssist*0.5) + TotalAnomalyDamage*60/300"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "girtablullu"
+    },
+    {
+      "id": "girtablullu-elements-2",
+      "name": "Girtablullu",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Wind"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "girtablullu"
+    },
+    {
+      "id": "girtablullu-mechanics-2",
+      "name": "Girtablullu",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(TotalAnomalyDamage*0.075 + VortexFocus*0.05 + 1 + StunUptime*0.1*(TotalAnomalyDamage*0.05+DamageBonusBenefit*0.1))*AnomalyBuffUptime(10)*3"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "girtablullu"
+    },
+    {
+      "id": "infernal-revenant-elements",
+      "name": "Infernal Revenant",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ice",
+            "Wind"
+          ],
+          "resistant": [
+            "Physical"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "infernal-revenant"
+    },
+    {
+      "id": "infernal-revenant-mechanics",
+      "name": "Infernal Revenant",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.75 + Min(1, NumDefensiveAssist*0.5)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "infernal-revenant"
+    },
+    {
+      "id": "kusarikku-elements",
+      "name": "Kusarikku",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "kusarikku"
+    },
+    {
+      "id": "kusarikku-mechanics",
+      "name": "Kusarikku",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-TotalAnomalyDamage*0.4 + (Min(1, NumDefensiveAssist*0.5)*2 + StunBuffUptime(30)*2)*LacerationDamageBonusBenefit*0.1 + Min(1, NumDefensiveAssist*0.5) + Tags.includes('CounterAssist')*0.5"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "kusarikku"
+    },
+    {
+      "id": "marionette-elements",
+      "name": "Marionette",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ether",
+            "Ice"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "marionette"
+    },
+    {
+      "id": "marionette-mechanics",
+      "name": "Marionette",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "StunUptime * 0.25 + (IceDamage + EtherDamage) * 0.25"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "marionette"
+    },
+    {
+      "id": "miasma-priest-elements",
+      "name": "Miasma Priest",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ether"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasma-priest"
+    },
+    {
+      "id": "miasma-priest-mechanics",
+      "name": "Miasma Priest",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.2 + CritDamageBenefit*0.6 + (NumDefensiveAssist >= 2)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "miasma-priest"
+    },
+    {
+      "id": "miasmic-doppelganger-the-defector-elements",
+      "name": "Miasmic Doppelganger - The Defector",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical",
+            "Fire"
+          ],
+          "resistant": [
+            "Ether"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasmic-doppelganger-the-defector"
+    },
+    {
+      "id": "miasmic-fiend-unfathomable-elements",
+      "name": "Miasmic Fiend - Unfathomable",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical",
+            "Ether"
+          ],
+          "resistant": [
+            "Fire"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasmic-fiend-unfathomable"
+    },
+    {
+      "id": "miasmic-fiend-unfathomable-mechanics",
+      "name": "Miasmic Fiend - Unfathomable",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage * 0.5"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "miasmic-fiend-unfathomable"
+    },
+    {
+      "id": "miasmic-jane-elements",
+      "name": "Miasmic - Jane",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical"
+          ],
+          "resistant": [
+            "Ether"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasmic-jane"
+    },
+    {
+      "id": "miasmic-terror-raptor-elements",
+      "name": "Miasmic Terror Raptor",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Electric",
+            "Fire"
+          ],
+          "resistant": [
+            "Ether"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasmic-terror-raptor"
+    },
+    {
+      "id": "miasmic-thracian-elements",
+      "name": "Miasmic Thracian",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ether"
+          ],
+          "resistant": [
+            "Electric"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "miasmic-thracian"
+    },
+    {
+      "id": "newborn-chain-elements",
+      "name": "Newborn Chain - ???",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "newborn-chain"
+    },
+    {
+      "id": "newborn-chain-mechanics",
+      "name": "Newborn Chain - ???",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2) * 0.5 + Tags.includes('CounterAssist') * 0.5"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "newborn-chain"
+    },
+    {
+      "id": "notorious-dead-end-butcher-elements",
+      "name": "Notorious - Dead End Butcher",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Ice",
+            "Ether"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "notorious-dead-end-butcher"
+    },
+    {
+      "id": "notorious-dead-end-butcher-mechanics",
+      "name": "Notorious - Dead End Butcher",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage * 0.5 + DisorderFocus * 0.25"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "notorious-dead-end-butcher"
+    },
+    {
+      "id": "notorious-pompey-elements",
+      "name": "Notorious - Pompey",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Electric"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "notorious-pompey"
+    },
+    {
+      "id": "notorious-pompey-mechanics",
+      "name": "Notorious - Pompey",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(Min(1, NumDefensiveAssist*0.5) + ChainBuffUptime(20/3)) * (CritDamageBenefit*0.15)*3 - TotalAnomalyDamage*0.3"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "notorious-pompey"
+    },
+    {
+      "id": "phaethon-of-the-scorched-horizon-elements",
+      "name": "Phaethon of the Scorched Horizon",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Wind",
+            "Ice"
+          ],
+          "resistant": [
+            "Physical"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "phaethon-of-the-scorched-horizon"
+    },
+    {
+      "id": "phaethon-of-the-scorched-horizon-mechanics",
+      "name": "Phaethon of the Scorched Horizon",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "AnomalyBuffUptime(15/3)*(AbloomDamage*0.1 + CritDamageBenefit*0.25 + 0.25)*3 - CritDamageBenefit*1.25 + (NumDefensiveAssist >= 2)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "phaethon-of-the-scorched-horizon"
+    },
+    {
+      "id": "primordial-nightmare-elements",
+      "name": "Primordial Nightmare",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical"
+          ],
+          "resistant": [
+            "Ether",
+            "Ice"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "primordial-nightmare"
+    },
+    {
+      "id": "primordial-nightmare-mechanics",
+      "name": "Primordial Nightmare",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.2"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "primordial-nightmare"
+    },
+    {
+      "id": "sacrifice-bringer-mechanics",
+      "name": "Sacrifice - Bringer",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(NumIce - NumPhysical) * 0.5"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "sacrifice-bringer"
+    },
+    {
+      "id": "sacrifice-bringer-mechanics-2",
+      "name": "Sacrifice - Bringer",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyBuildup* 0.5 * AttackBenefit * 0.25"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "sacrifice-bringer"
+    },
+    {
+      "id": "sanguine-sweeper-elements",
+      "name": "Sanguine Sweeper",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Electric",
+            "Ether"
+          ],
+          "resistant": [
+            "Fire"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "sanguine-sweeper"
+    },
+    {
+      "id": "sanguine-sweeper-mechanics",
+      "name": "Sanguine Sweeper",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage*0.5 + TotalAnomalyBuildup * 0.075 + StunUptime*0.1*(TotalAnomalyDamage*0.15 + TotalAnomalyBuildup*0.0375 + DamageBonusBenefit*0.15)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "sanguine-sweeper"
+    },
+    {
+      "id": "scorpse-elements",
+      "name": "Scorpse",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical",
+            "Ether"
+          ],
+          "resistant": [
+            "Fire"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "scorpse"
+    },
+    {
+      "id": "the-defiler-elements",
+      "name": "The Defiler",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical",
+            "Electric"
+          ],
+          "resistant": [
+            "Ice"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "the-defiler"
+    },
+    {
+      "id": "the-defiler-mechanics",
+      "name": "The Defiler",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "Min(1, NumDefensiveAssist*0.5)*(CritDamageBenefit*0.3 + PhysicalDamage*0.3 + ElectricDamage*0.3 + 0.25) - TotalAnomalyDamage*0.25"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "the-defiler"
+    },
+    {
+      "id": "typhon-destroyer",
+      "name": "Typhon Destroyer",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Electric",
+            "Wind"
+          ],
+          "resistant": [
+            "Fire"
+          ]
+        },
+        {
+          "type": "formula",
+          "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25"
+        }
+      ],
+      "subtitle": "Element Modifiers + Mechanics",
+      "bossGroup": "typhon-destroyer"
+    },
+    {
+      "id": "unknown-corruption-complex-elements",
+      "name": "Unknown Corruption Complex",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Electric",
+            "Ether"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "unknown-corruption-complex"
+    },
+    {
+      "id": "unknown-corruption-complex-mechanics",
+      "name": "Unknown Corruption Complex",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateFocus*0.65 + CritDamageBenefit"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "unknown-corruption-complex"
+    },
+    {
+      "id": "wandering-hunter-elements",
+      "name": "Wandering Hunter",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire",
+            "Ice"
+          ],
+          "resistant": [
+            "Physical"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "wandering-hunter"
+    },
+    {
+      "id": "wandering-hunter-mechanics",
+      "name": "Wandering Hunter",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-DefenseShredBenefit * 0.4 + SheerDamage * 0.35"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "wandering-hunter"
+    },
+    {
+      "id": "ye-shiyuan-the-thrall-elements",
+      "name": "Ye Shiyuan The Thrall",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Physical",
+            "Ice",
+            "Wind"
+          ],
+          "resistant": [
+            "Electric"
+          ]
+        }
+      ],
+      "subtitle": "Element Modifiers",
+      "bossGroup": "ye-shiyuan-the-thrall"
+    },
+    {
+      "id": "ye-shiyuan-the-thrall-mechanics",
+      "name": "Ye Shiyuan The Thrall",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.45 + StunDamageMultiplierOutsideWindow(0.3) + StunUptime*0.1*CritDamageBenefit*0.5 + Min(1, NumDefensiveAssist*0.5)"
+        }
+      ],
+      "subtitle": "Boss Mechanics",
+      "bossGroup": "ye-shiyuan-the-thrall"
+    },
+    {
+      "id": "unnamed-boss-mechanic-1",
+      "name": "Unnamed Boss Mechanic 1",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "UltimateDamage * 0.5 + CritDamageBenefit * 0.25"
+        }
+      ]
+    },
+    {
+      "id": "unnamed-boss-mechanic-2",
+      "name": "Unnamed Boss Mechanic 2",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(HasAttributeAnomaly + TotalAnomalyBuildup - 3) * 0.5 * (1 + CritRateBenefit * 0.25)"
+        }
+      ]
+    },
+    {
+      "id": "unnamed-boss-mechanic-3",
+      "name": "Unnamed Boss Mechanic 3",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "HasAttributeAnomaly + DodgeCounterDamage"
+        }
+      ]
+    },
+    {
+      "id": "unnamed-boss-mechanic-4",
+      "name": "Unnamed Boss Mechanic 4",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "TotalAnomalyDamage * 0.5 + DisorderFocus * 0.25 + DodgeCounterDamage"
+        }
+      ]
+    },
+    {
+      "id": "unnamed-boss-mechanic-5",
+      "name": "Unnamed Boss Mechanic 5",
+      "category": "bossMechanic",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "(AftershockFocus + SpecialAttackDamage + EXSpecialAttackDamage + UltimateDamage) * (0.05 + CritDamageBenefit / 3 * 0.1)"
+        }
+      ]
+    },
+    {
+      "id": "survivability",
+      "name": "Survivability",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "formula",
+          "expression": "Min(2, HealingFocus + ShieldFocus)"
+        }
+      ]
+    }
+  ]
+}

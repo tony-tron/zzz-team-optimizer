@@ -1,0 +1,177 @@
+import type {
+  ActionDamageType,
+  AssistType,
+  Attribute,
+  Specialty,
+} from './enums';
+
+export type EffectScope = 'team' | 'perMatchingAgent' | 'bestMatchingAgent' | 'self';
+
+export interface EffectFilter {
+  specialties?: Specialty[];
+  attributes?: Attribute[];
+  actions?: ActionDamageType[];
+  tags?: string[];
+  assistTypes?: AssistType[];
+}
+
+export type UptimeSource =
+  | 'anomaly'
+  | 'perAttributeAnomaly'
+  | 'disorder'
+  | 'exSpecial'
+  | 'ultimate'
+  | 'stun'
+  | 'chain'
+  | 'abloom'
+  | 'contamination';
+
+export type SquadThresholdMetric =
+  | 'defensiveAssist'
+  | 'evasiveAssist'
+  | 'numSupport'
+  | 'numStun'
+  | 'numAttack'
+  | 'numAnomaly'
+  | 'numDefense'
+  | 'numRupture'
+  | 'numArmorer'
+  | 'numPhysical'
+  | 'numFire'
+  | 'numIce'
+  | 'numElectric'
+  | 'numEther'
+  | 'numWind'
+  | 'numLumiflux'
+  | 'etherVeil'
+  | 'hasAftershock'
+  | 'hasAttributeAnomaly';
+
+export type EffectTrigger =
+  | { kind: 'always' }
+  | {
+      kind: 'uptime';
+      source: UptimeSource;
+      durationSec: number;
+      stacks?: number;
+    }
+  | {
+      kind: 'stunWindow';
+      outsideWindow?: boolean;
+      includeRecoveryReductionBonus?: boolean;
+    }
+  | {
+      kind: 'squadThreshold';
+      metric: SquadThresholdMetric;
+      op: '>=' | '==' | '>';
+      value: number;
+    }
+  | {
+      kind: 'squadCountTable';
+      specialty: Specialty;
+      values: [number, number, number, number];
+    };
+
+export type StatEffectKey =
+  | 'dmgBonusPct'
+  | 'atkPct'
+  | 'flatAtk'
+  | 'hpPct'
+  | 'defPct'
+  | 'critRatePct'
+  | 'critDmgPct'
+  | 'defShredPct'
+  | 'resShredPct'
+  | 'sheerDmgPct'
+  | 'anomalyDmgPct'
+  | 'anomalyProficiency'
+  | 'anomalyBuildupPct'
+  | 'stunDmgMultPct'
+  | 'stunRecoveryReductionPct'
+  | 'stunBuildupPct'
+  | 'decibels'
+  | 'energyRegen'
+  | 'lacerationDmgPct'
+  | 'sharpDmgPct'
+  | 'flatScore';
+
+export interface FlatEffectBlock {
+  type: 'flat';
+  id?: string;
+  label?: string;
+  enabled?: boolean;
+  value: number;
+}
+
+export interface ElementModEffectBlock {
+  type: 'elementMod';
+  id?: string;
+  label?: string;
+  enabled?: boolean;
+  weak: Attribute[];
+  resistant: Attribute[];
+}
+
+export interface StatEffectBlock {
+  type: 'statEffect';
+  id?: string;
+  label?: string;
+  enabled?: boolean;
+  scope: EffectScope;
+  filter?: EffectFilter;
+  trigger?: EffectTrigger;
+  stat: StatEffectKey;
+  amount: number;
+}
+
+export interface FormulaEffectBlock {
+  type: 'formula';
+  id?: string;
+  label?: string;
+  enabled?: boolean;
+  expression: string;
+}
+
+export type EffectBlock =
+  | FlatEffectBlock
+  | ElementModEffectBlock
+  | StatEffectBlock
+  | FormulaEffectBlock;
+
+export type FormulaScope = 'team' | 'perChar';
+
+export type LintSeverity = 'error' | 'warning' | 'info';
+
+export type LintRuleCode =
+  | 'SYNTAX_ERROR'
+  | 'UNKNOWN_IDENTIFIER'
+  | 'UNKNOWN_FUNCTION'
+  | 'WRONG_SCOPE_IDENTIFIER'
+  | 'PRECEDENCE_ADD_COMPARISON'
+  | 'PRECEDENCE_ADD_TERNARY'
+  | 'POTENTIAL_DIV_BY_ZERO'
+  | 'REDUNDANT_ARRAY_FALLBACK';
+
+export interface LintDiagnostic {
+  severity: LintSeverity;
+  code: LintRuleCode;
+  message: string;
+  start: number;
+  end: number;
+  suggestion?: string;
+}
+
+export interface CompiledEffectPreview {
+  compiledFormula: string;
+  summary: string;
+  diagnostics: LintDiagnostic[];
+}
+
+export interface FormulaSymbolDoc {
+  name: string;
+  scope: FormulaScope | 'both';
+  kind: 'variable' | 'function';
+  signature?: string;
+  description: string;
+  example?: string;
+}

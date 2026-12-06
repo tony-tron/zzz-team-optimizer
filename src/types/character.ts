@@ -1,0 +1,196 @@
+import type { EffectBlock } from './effects';
+import type {
+  AnomalySubtype,
+  AssistType,
+  Attribute,
+  DynamicAttributeMode,
+  Specialty,
+} from './enums';
+
+export type AdditionalAbilityField =
+  | 'attribute'
+  | 'specialty'
+  | 'faction'
+  | 'assistType';
+
+export interface AdditionalAbilityCondition {
+  field: AdditionalAbilityField;
+  value: string;
+}
+
+export interface AdditionalAbility {
+  any: AdditionalAbilityCondition[];
+}
+
+export type AgentNumericField =
+  | 'fieldTime'
+  | 'stunBuildup'
+  | 'stunExtension'
+  | 'anomalyBuildup'
+  | 'focus.shield'
+  | 'focus.healing'
+  | 'focus.quickAssist'
+  | 'focus.chain'
+  | 'focus.chainEnablement'
+  | 'focus.aftershock'
+  | 'focus.exSpecial'
+  | 'focus.ultimate'
+  | 'focus.ultimateEnablement'
+  | 'focus.critRate'
+  | 'focus.etherVeil'
+  | 'focus.abloom'
+  | 'focus.teamSheerForce'
+  | 'focus.gashBuildup'
+  | 'benefits.hp'
+  | 'benefits.atk'
+  | 'benefits.def'
+  | 'benefits.resShred'
+  | 'benefits.defShred'
+  | 'benefits.impact'
+  | 'benefits.critRate'
+  | 'benefits.critDamage'
+  | 'benefits.energyRegen'
+  | 'benefits.sharpnessRegen';
+
+export type AgentPredicate =
+  | {
+      kind: 'fieldEquals';
+      field: AdditionalAbilityField;
+      value: string;
+    }
+  | {
+      kind: 'hasTag';
+      tag: string;
+    }
+  | {
+      kind: 'numericCompare';
+      field: AgentNumericField;
+      op: '>' | '>=' | '<' | '<=' | '==' | '!=';
+      value: number;
+    }
+  | {
+      kind: 'and';
+      predicates: AgentPredicate[];
+    }
+  | {
+      kind: 'or';
+      predicates: AgentPredicate[];
+    }
+  | {
+      kind: 'not';
+      predicate: AgentPredicate;
+    };
+
+export interface ExtraSynergyRule {
+  condition: AgentPredicate;
+  bonuses: [number, number];
+}
+
+export interface CharacterTraits {
+  anomalySubtype?: AnomalySubtype;
+  dynamicAttributeMode?: DynamicAttributeMode;
+  forceLeadSlot?: boolean;
+  ignoreStunWindowForMultiplier?: boolean;
+}
+
+export interface DamageBreakdown {
+  basicAttack: number;
+  dashAttack: number;
+  dodgeCounter: number;
+  assistFollowup: number;
+  specialAttack: number;
+  exSpecialAttack: number;
+  chainAttack: number;
+  ultimate: number;
+  anomalyDamage: number;
+  otherDamage: number;
+}
+
+export interface CharacterFocus {
+  shield: number;
+  healing: number;
+  quickAssist: number;
+  chain: number;
+  chainEnablement: number;
+  aftershock: number;
+  exSpecial: number;
+  ultimate: number;
+  ultimateEnablement: number;
+  critRate: number;
+  etherVeil: number;
+  abloom: number;
+  teamSheerForce: number;
+  gashBuildup: number;
+}
+
+export interface CharacterBenefits {
+  hp: number;
+  atk: number;
+  def: number;
+  resShred: number;
+  defShred: number;
+  damageBonus?: number;
+  impact: number;
+  critRate: number;
+  critDamage: number;
+  energyRegen: number;
+  sharpnessRegen: number;
+}
+
+export interface InvestmentModifiers {
+  mindscapes?: Record<number, EffectBlock[]>;
+  sigWEngine?: EffectBlock[];
+}
+
+export interface Character {
+  id: string;
+  name: string;
+  released: boolean;
+  specialty: Specialty;
+  attribute: Attribute;
+  coreStat: string;
+  attackType: string;
+  faction: string;
+  assistType: AssistType;
+
+  additionalAbility: AdditionalAbility;
+  extraSynergy?: ExtraSynergyRule;
+  traits?: CharacterTraits;
+
+  baseStrength: number;
+  tags: string[];
+  synergyBonus: EffectBlock[];
+  teamSynergy: EffectBlock[];
+
+  fieldTime: number;
+  stunBuildup: number;
+  stunExtension: number;
+  anomalyBuildup: number;
+
+  damageBreakdown: DamageBreakdown;
+  focus: CharacterFocus;
+  benefits: CharacterBenefits;
+
+  investmentModifiers?: InvestmentModifiers;
+}
+
+export function getDerivedDamageFocus(breakdown: DamageBreakdown): number {
+  return (
+    breakdown.basicAttack +
+    breakdown.dashAttack +
+    breakdown.dodgeCounter +
+    breakdown.assistFollowup +
+    breakdown.specialAttack +
+    breakdown.exSpecialAttack +
+    breakdown.chainAttack +
+    breakdown.ultimate +
+    breakdown.anomalyDamage +
+    breakdown.otherDamage
+  );
+}
+
+export function getEffectiveDamageBonusBenefit(
+  character: Pick<Character, 'damageBreakdown' | 'benefits'>
+): number {
+  return character.benefits.damageBonus ?? getDerivedDamageFocus(character.damageBreakdown);
+}

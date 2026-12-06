@@ -1,0 +1,39 @@
+import charactersJson from '@data/characters.json';
+import rotationsJson from '@data/rotations.json';
+import sampleBuffsJson from '@data/sampleBuffs.json';
+import changelogJson from '@data/changelog.json';
+import type {
+  ChangelogCatalog,
+  Character,
+  RotationsCatalog,
+  SampleBuffsCatalog,
+  TierListParams,
+} from '@/types';
+
+export const CANONICAL_CHARACTERS = charactersJson as Character[];
+export const CANONICAL_ROTATIONS = rotationsJson as RotationsCatalog;
+export const CANONICAL_SAMPLE_BUFFS = sampleBuffsJson as SampleBuffsCatalog;
+export const CANONICAL_CHANGELOG = changelogJson as ChangelogCatalog;
+
+export const LATEST_DATA_VERSION: string = CANONICAL_CHANGELOG.latestVersion;
+
+export const CHARACTERS_BY_ID: ReadonlyMap<string, Character> = new Map(
+  CANONICAL_CHARACTERS.map((character) => [character.id, character])
+);
+
+export const DEFAULT_TIER_LIST_PARAMS: TierListParams = {
+  metaStrengthThreshold: 12,
+  tierScoreStrongerWeight: 0.9,
+  topXPercentStrongestTeam: 0.005,
+  onlyIncludeBuilt: false,
+  onlyIncludeReleased: false,
+  breakpoints: [
+    { minScore: 0.9, tier: 'Tier 0' },
+    { minScore: 0.85, tier: 'Tier 0.5' },
+    { minScore: 0.8, tier: 'Tier 1' },
+    { minScore: 0.75, tier: 'Tier 1.5' },
+    { minScore: 0.7, tier: 'Tier 2' },
+    { minScore: 0.6, tier: 'Tier 3' },
+    { minScore: 0, tier: 'Tier 4' },
+  ],
+};

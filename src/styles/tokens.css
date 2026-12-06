@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Street-Tech Dark Canvas & Surfaces */
+  --bg-canvas: #0B0C10;
+  --bg-surface: #14161D;
+  --bg-elevated: #1B1E28;
+  --bg-subtle: #0F1117;
+  --bg-overlay: rgba(11, 12, 16, 0.84);
+
+  /* Crisp Metallic Borders */
+  --border-default: #272A36;
+  --border-strong: #373C4E;
+  --border-active: #D4FF00;
+
+  /* Text Hierarchy */
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+
+  /* Street-Tech Accents */
+  --accent-primary: #D4FF00;
+  --accent-primary-text: #D4FF00;
+  --accent-primary-ink: #111319;
+  --accent-primary-soft: rgba(212, 255, 0, 0.12);
+  --accent-secondary: #FF5E1A;
+  --accent-secondary-soft: rgba(255, 94, 26, 0.14);
+
+  /* Status Colors */
+  --status-success: #22C55E;
+  --status-warning: #F59E0B;
+  --status-danger: #EF4444;
+  --status-info: #38BDF8;
+
+  /* 7 Attributes — Semantic Icon/Badge Palettes */
+  --attr-physical: #F59E0B;
+  --attr-physical-bg: rgba(245, 158, 11, 0.14);
+  --attr-physical-border: rgba(245, 158, 11, 0.42);
+
+  --attr-fire: #FF5722;
+  --attr-fire-bg: rgba(255, 87, 34, 0.14);
+  --attr-fire-border: rgba(255, 87, 34, 0.42);
+
+  --attr-ice: #22D3EE;
+  --attr-ice-bg: rgba(34, 211, 238, 0.14);
+  --attr-ice-border: rgba(34, 211, 238, 0.42);
+
+  --attr-electric: #3B82F6;
+  --attr-electric-bg: rgba(59, 130, 246, 0.15);
+  --attr-electric-border: rgba(59, 130, 246, 0.44);
+
+  --attr-ether: #D946EF;
+  --attr-ether-bg: rgba(217, 70, 239, 0.14);
+  --attr-ether-border: rgba(217, 70, 239, 0.42);
+
+  --attr-wind: #10B981;
+  --attr-wind-bg: rgba(16, 185, 129, 0.14);
+  --attr-wind-border: rgba(16, 185, 129, 0.42);
+
+  --attr-lumiflux: #FB7185;
+  --attr-lumiflux-bg: rgba(251, 113, 133, 0.16);
+  --attr-lumiflux-border: rgba(251, 113, 133, 0.45);
+
+  /* Tier Stamps */
+  --tier-0-bg: #D4FF00;
+  --tier-0-fg: #111319;
+  --tier-0-5-bg: #FF5E1A;
+  --tier-0-5-fg: #FFFFFF;
+  --tier-1-bg: #38BDF8;
+  --tier-1-fg: #0B0C10;
+  --tier-1-5-bg: #818CF8;
+  --tier-1-5-fg: #0B0C10;
+  --tier-2-bg: #10B981;
+  --tier-2-fg: #0B0C10;
+  --tier-3-bg: #9CA3AF;
+  --tier-3-fg: #0B0C10;
+  --tier-4-bg: #4B5563;
+  --tier-4-fg: #F3F4F6;
+
+  /* Typography & Micro-Details */
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Chakra Petch", "Space Grotesk", "Bahnschrift", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-min: 0.75rem;
+  --clip-chamfer-sm: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  --clip-chamfer-md: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  --pattern-hazard: repeating-linear-gradient(
+    -45deg,
+    var(--accent-primary) 0px,
+    var(--accent-primary) 8px,
+    #111319 8px,
+    #111319 16px
+  );
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* New Eridu Daylight Canvas & Surfaces */
+  --bg-canvas: #F4F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F8FAFC;
+  --bg-subtle: #EEF1F5;
+  --bg-overlay: rgba(244, 245, 247, 0.88);
+
+  /* Crisp Borders */
+  --border-default: #CBD5E1;
+  --border-strong: #94A3B8;
+  --border-active: #4D7C0F;
+
+  /* Text Hierarchy */
+  --text-primary: #111319;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  /* High-Contrast Daylight Accents */
+  --accent-primary: #D4FF00;
+  --accent-primary-text: #4D7C0F;
+  --accent-primary-ink: #111319;
+  --accent-primary-soft: rgba(77, 124, 15, 0.11);
+  --accent-secondary: #EA580C;
+  --accent-secondary-soft: rgba(234, 88, 12, 0.12);
+
+  /* Status Colors */
+  --status-success: #15803D;
+  --status-warning: #B45309;
+  --status-danger: #DC2626;
+  --status-info: #0284C7;
+
+  /* 7 Attributes — High-Contrast Daylight Palettes */
+  --attr-physical: #B45309;
+  --attr-physical-bg: rgba(217, 119, 6, 0.12);
+  --attr-physical-border: rgba(180, 83, 9, 0.35);
+
+  --attr-fire: #C2410C;
+  --attr-fire-bg: rgba(234, 88, 12, 0.12);
+  --attr-fire-border: rgba(194, 65, 12, 0.35);
+
+  --attr-ice: #0E7490;
+  --attr-ice-bg: rgba(8, 145, 178, 0.12);
+  --attr-ice-border: rgba(14, 116, 144, 0.35);
+
+  --attr-electric: #1D4ED8;
+  --attr-electric-bg: rgba(37, 99, 235, 0.12);
+  --attr-electric-border: rgba(29, 78, 216, 0.35);
+
+  --attr-ether: #A21CAF;
+  --attr-ether-bg: rgba(192, 38, 211, 0.12);
+  --attr-ether-border: rgba(162, 28, 175, 0.35);
+
+  --attr-wind: #047857;
+  --attr-wind-bg: rgba(5, 150, 105, 0.12);
+  --attr-wind-border: rgba(4, 120, 87, 0.35);
+
+  --attr-lumiflux: #BE123C;
+  --attr-lumiflux-bg: rgba(225, 29, 72, 0.12);
+  --attr-lumiflux-border: rgba(190, 18, 60, 0.35);
+
+  /* Tier Stamps */
+  --tier-0-bg: #D4FF00;
+  --tier-0-fg: #111319;
+  --tier-0-5-bg: #EA580C;
+  --tier-0-5-fg: #FFFFFF;
+  --tier-1-bg: #0284C7;
+  --tier-1-fg: #FFFFFF;
+  --tier-1-5-bg: #4F46E5;
+  --tier-1-5-fg: #FFFFFF;
+  --tier-2-bg: #059669;
+  --tier-2-fg: #FFFFFF;
+  --tier-3-bg: #64748B;
+  --tier-3-fg: #FFFFFF;
+  --tier-4-bg: #CBD5E1;
+  --tier-4-fg: #111319;
+
+  --pattern-hazard: repeating-linear-gradient(
+    -45deg,
+    var(--accent-primary) 0px,
+    var(--accent-primary) 8px,
+    #111319 8px,
+    #111319 16px
+  );
+  --shadow-card: 0 1px 2px rgba(17, 19, 25, 0.06), 0 4px 14px rgba(17, 19, 25, 0.04);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--border-default);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.chamfer-sm {
+  clip-path: var(--clip-chamfer-sm);
+}
+
+.chamfer-md {
+  clip-path: var(--clip-chamfer-md);
+}
+
+.hazard-bar {
+  background-image: var(--pattern-hazard);
+}

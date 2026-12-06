@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "latestVersion": "3.2.11",
+  "entries": [
+    {
+      "version": "3.2.11",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Added Sunbringer, Robin, and updated Awakened Potential buffs for Ju Fufu and Vivian.",
+      "affectedCharacterIds": [
+        "sunbringer",
+        "ju-fufu",
+        "vivian",
+        "robin"
+      ]
+    },
+    {
+      "version": "3.2.10",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Added an underlying DamageCrowdedFactor to avoid over-buffing double carry teams with competing field time."
+    },
+    {
+      "version": "3.2.9",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Severian.",
+      "affectedCharacterIds": [
+        "severian"
+      ]
+    },
+    {
+      "version": "3.2.8",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Phoenix.",
+      "affectedCharacterIds": [
+        "phoenix"
+      ]
+    },
+    {
+      "version": "3.2.7",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Roxy.",
+      "affectedCharacterIds": [
+        "roxy"
+      ]
+    },
+    {
+      "version": "3.2.6",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added support for Armorer specialty, and added Claret.",
+      "affectedCharacterIds": [
+        "claret"
+      ]
+    },
+    {
+      "version": "3.2.5",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Sigrid.",
+      "affectedCharacterIds": [
+        "sigrid"
+      ]
+    },
+    {
+      "version": "3.2.4",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Sorted individual teams such that characters e.g. quick assist to the Main DPS."
+    },
+    {
+      "version": "3.2.3",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Updated Awakened Potential buffs for: Nekomata, Harumasa, and Rina.",
+      "affectedCharacterIds": [
+        "nekomata",
+        "harumasa",
+        "rina"
+      ]
+    },
+    {
+      "version": "3.2.2",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Remielle.",
+      "affectedCharacterIds": [
+        "remielle"
+      ]
+    },
+    {
+      "version": "3.2.1",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Norma.",
+      "affectedCharacterIds": [
+        "norma"
+      ]
+    },
+    {
+      "version": "3.2.0",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Wind attribute, and characters Velina and Pyrois.",
+      "affectedCharacterIds": [
+        "velina",
+        "pyrois"
+      ]
+    },
+    {
+      "version": "3.1.9",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Starlight Billy.",
+      "affectedCharacterIds": [
+        "starlight-billy",
+        "billy"
+      ]
+    },
+    {
+      "version": "3.1.8",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Promeia.",
+      "affectedCharacterIds": [
+        "promeia"
+      ]
+    },
+    {
+      "version": "3.1.7",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Cissia.",
+      "affectedCharacterIds": [
+        "cissia"
+      ]
+    },
+    {
+      "version": "3.1.6",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Nangong.",
+      "affectedCharacterIds": [
+        "nangong"
+      ]
+    },
+    {
+      "version": "3.1.5",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Aria.",
+      "affectedCharacterIds": [
+        "aria"
+      ]
+    },
+    {
+      "version": "3.1.4",
+      "categories": [
+        "engine"
+      ],
+      "summary": "Spreadsheet and script optimizations."
+    },
+    {
+      "version": "3.1.3",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Added Sunna. Updated Awakened Potential buffs for Harumasa and Lycaon.",
+      "affectedCharacterIds": [
+        "harumasa",
+        "lycaon",
+        "sunna"
+      ]
+    },
+    {
+      "version": "3.1.2",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Added Buff and Nerf functions for enemy weaknesses and resistances, respectively. (This is a bit more precise than simply counting the number of matching agents.)"
+    },
+    {
+      "version": "3.1.1",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Updated Awakened Potential buffs for: Grace, Soldier 11, Ellen, Burnice, and Soldier 0 Anby.",
+      "affectedCharacterIds": [
+        "soldier-0-anby",
+        "soldier-11",
+        "burnice",
+        "grace",
+        "ellen",
+        "anby"
+      ]
+    },
+    {
+      "version": "3.1.0",
+      "categories": [
+        "characters",
+        "rotations"
+      ],
+      "summary": "Added Ye Shunguang and Zhao. Separated Shiyu Defense into Frontiers 4 and 5.",
+      "affectedCharacterIds": [
+        "ye-shunguang",
+        "zhao"
+      ]
+    },
+    {
+      "version": "3.0.1",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Added Banyue and some optimizations.",
+      "affectedCharacterIds": [
+        "banyue"
+      ]
+    },
+    {
+      "version": "3.0.0",
+      "categories": [
+        "engine",
+        "rotations"
+      ],
+      "summary": "Updated endgame sheets: separated out Shiyu Defense, Deadly Assault, and the more generic Distinct Teams which now supports up to 5 teams for Threshold Simulation."
+    },
+    {
+      "version": "2.4.7",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Yidhari.",
+      "affectedCharacterIds": [
+        "yidhari"
+      ]
+    },
+    {
+      "version": "2.4.6",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Lucia and Manato, updated Soldier 0 Anby.",
+      "affectedCharacterIds": [
+        "soldier-0-anby",
+        "manato",
+        "lucia",
+        "anby"
+      ]
+    },
+    {
+      "version": "2.4.5",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Added PerChar function for more nuanced calculations within team formulas."
+    },
+    {
+      "version": "2.4.4",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Orphie & Magus.",
+      "affectedCharacterIds": [
+        "orphie-and-magus"
+      ]
+    },
+    {
+      "version": "2.4.3",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Added Seed and added tier 0.5 and 1.5 to the tier list.",
+      "affectedCharacterIds": [
+        "seed"
+      ]
+    },
+    {
+      "version": "2.4.2",
+      "categories": [
+        "balance",
+        "engine"
+      ],
+      "summary": "Tweaked tier list (now uses top 1% strongest team instead of top 0%)."
+    },
+    {
+      "version": "2.4.1",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Refresh Formulas function, to workaround timeouts (more common when first copying the sheet)."
+    },
+    {
+      "version": "2.4.0",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Updated some buff params to allow for e.g. HP scaling characters, energy regen benefits, and defense shred benefits."
+    },
+    {
+      "version": "2.3.6",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Yuzuha.",
+      "affectedCharacterIds": [
+        "yuzuha"
+      ]
+    },
+    {
+      "version": "2.3.5",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Ju Fufu.",
+      "affectedCharacterIds": [
+        "ju-fufu"
+      ]
+    },
+    {
+      "version": "2.3.4",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Yixuan and Pan Yinhu.",
+      "affectedCharacterIds": [
+        "pan-yinhu",
+        "yixuan"
+      ]
+    },
+    {
+      "version": "2.3.3",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Hugo.",
+      "affectedCharacterIds": [
+        "hugo"
+      ]
+    },
+    {
+      "version": "2.3.2",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added Vivian.",
+      "affectedCharacterIds": [
+        "vivian"
+      ]
+    },
+    {
+      "version": "2.3.1",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Expanded the team-wide variables from version 2.3.0 to the main Characters sheet as well, to allow for more nuanced and readable formulas."
+    },
+    {
+      "version": "2.3.0",
+      "categories": [
+        "balance",
+        "engine",
+        "rotations"
+      ],
+      "summary": "Defined parameters to simulate buffs for Shiyu Defense and Deadly Assault (see \"Distinct Teams\" sheet)."
+    },
+    {
+      "version": "2.2.2",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Moved/added some columns on the Characters sheet to allow for more nuanced calculations, and tweaked some values."
+    },
+    {
+      "version": "2.2.1",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Optimized Who To Build script to be approximately 70% faster. Also added the Tier each character would be for your account if you built them."
+    },
+    {
+      "version": "2.2.0",
+      "categories": [
+        "characters",
+        "balance",
+        "engine"
+      ],
+      "summary": "Added character Tier List and corresponding script to recalculate. Also tweaked some Characters values."
+    },
+    {
+      "version": "2.1.2",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Soldier 0 Anby & Pulchra released, also reverted 2.0.2 because apparently SAnby can be on the same team as regular Anby.",
+      "affectedCharacterIds": [
+        "soldier-0-anby",
+        "pulchra",
+        "anby"
+      ]
+    },
+    {
+      "version": "2.1.1",
+      "categories": [
+        "characters",
+        "balance"
+      ],
+      "summary": "Tweaked Extra Synergy to allow for multiple strength bonuses if both other characters meet the criteria."
+    },
+    {
+      "version": "2.1.0",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Added Who To Build sheet and corresponding Advanced Actions script to automatically compare different options."
+    },
+    {
+      "version": "2.0.3",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added extremely preliminary values for Vivian (guessed based on new disc drive set) and Hugo.",
+      "affectedCharacterIds": [
+        "vivian",
+        "hugo"
+      ]
+    },
+    {
+      "version": "2.0.2",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Updated 'All Possible Teams' to filter teams with duplicate characters based on substrings (i.e. Soldier 0 Anby and Anby).",
+      "affectedCharacterIds": [
+        "soldier-0-anby",
+        "anby"
+      ]
+    },
+    {
+      "version": "2.0.1",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added \"AFTERSHOCK\" tag to new characters based on 1.6 livestream."
+    },
+    {
+      "version": "2.0",
+      "categories": [
+        "characters",
+        "engine"
+      ],
+      "summary": "Revamped sorting algorithms, added Distinct Teams sheet, public release."
+    },
+    {
+      "version": "1.0",
+      "categories": [
+        "balance"
+      ],
+      "summary": "Filter teams based on some basic heuristics like Synergy."
+    }
+  ]
+}

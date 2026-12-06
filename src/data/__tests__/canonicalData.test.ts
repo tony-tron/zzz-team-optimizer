@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CANONICAL_CHANGELOG,
+  CANONICAL_CHARACTERS,
+  CANONICAL_ROTATIONS,
+  CANONICAL_SAMPLE_BUFFS,
+  CHARACTERS_BY_ID,
+  DEFAULT_TIER_LIST_PARAMS,
+  LATEST_DATA_VERSION,
+} from '@/data';
+import {
+  ASSIST_TYPES,
+  ATTRIBUTES,
+  SPECIALTIES,
+  getDerivedDamageFocus,
+  getEffectiveDamageBonusBenefit,
+  type EffectBlock,
+} from '@/types';
+
+function collectFormulaExpressions(): Array<{ source: string; expression: string }> {
+  const formulas: Array<{ source: string; expression: string }> = [];
+
+  const pushBlocks = (source: string, blocks: EffectBlock[]) => {
+    for (const block of blocks) {
+      if (block.type === 'formula') {
+        formulas.push({ source, expression: block.expression });
+      }
+    }
+  };
+
+  for (const char of CANONICAL_CHARACTERS) {
+    pushBlocks(`character:${char.id}:synergyBonus`, char.synergyBonus);
+    pushBlocks(`character:${char.id}:teamSynergy`, char.teamSynergy);
+  }
+
+  for (const rotation of CANONICAL_ROTATIONS.rotations) {
+    for (const slot of rotation.slots) {
+      pushBlocks(`rotation:${rotation.id}:${slot.id}`, slot.effects);
+    }
+    for (const opt of rotation.buffOptions ?? []) {
+      pushBlocks(`rotation:${rotation.id}:option:${opt.id}`, opt.effects);
+    }
+  }
+
+  for (const buff of CANONICAL_SAMPLE_BUFFS.buffs) {
+    pushBlocks(`sampleBuff:${buff.id}`, buff.effects);
+  }
+
+  return formulas;
+}
+
+describe('Canonical Characters Data', () => {
+  it('loads all 64 characters with unique kebab-case IDs and valid enums', () => {
+    expect(CANONICAL_CHARACTERS).toHaveLength(64);
+    expect(CHARACTERS_BY_ID.size).toBe(64);
+
+    const seenIds = new Set<string>();
+    for (const char of CANONICAL_CHARACTERS) {
+      expect(char.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(seenIds.has(char.id)).toBe(false);
+      seenIds.add(char.id);
+
+      expect(char.name.length).toBeGreaterThan(0);
+      expect(char.name).not.toMatch(/\(TBD\)$/);
+      expect(ATTRIBUTES).toContain(char.attribute);
+      expect(SPECIALTIES).toContain(char.specialty);
+      expect(ASSIST_TYPES).toContain(char.assistType);
+
+      expect(Number.isInteger(Math.round(char.baseStrength * 4))).toBe(true);
+      expect(char.baseStrength * 4).toBeCloseTo(Math.round(char.baseStrength * 4), 6);
+      expect(char.fieldTime).toBeLessThanOrEqual(2.0);
+      expect(char.additionalAbility.any.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('assigns exact data-driven traits to special mechanic agents', () => {
+    expect(CHARACTERS_BY_ID.get('miyabi')?.traits).toEqual({
+      anomalySubtype: 'frost',
+    });
+    expect(CHARACTERS_BY_ID.get('ye-shunguang')?.traits).toEqual({
+      anomalySubtype: 'honedEdge',
+      ignoreStunWindowForMultiplier: true,
+    });
+    expect(CHARACTERS_BY_ID.get('yixuan')?.traits).toEqual({
+      anomalySubtype: 'auricInk',
+    });
+    expect(CHARACTERS_BY_ID.get('sunbringer')?.traits).toEqual({
+      anomalySubtype: 'genesisFlare',
+    });
+    expect(CHARACTERS_BY_ID.get('sunna')?.traits).toEqual({
+      dynamicAttributeMode: 'sunna',
+    });
+    expect(CHARACTERS_BY_ID.get('yuzuha')?.traits).toEqual({
+      dynamicAttributeMode: 'yuzuha',
+    });
+    expect(CHARACTERS_BY_ID.get('remielle')?.traits).toEqual({
+      forceLeadSlot: true,
+    });
+  });
+
+  it('parses Extra Character Synergy predicates cleanly for all 6 agents', () => {
+    const expectedIds = [
+      'seth',
+      'soldier-0-anby',
+      'hugo',
+      'pan-yinhu',
+      'seed',
+      'cissia',
+    ];
+    for (const id of expectedIds) {
+      const char = CHARACTERS_BY_ID.get(id);
+      expect(char?.extraSynergy).toBeDefined();
+      expect(char?.extraSynergy?.bonuses).toHaveLength(2);
+    }
+
+    expect(CHARACTERS_BY_ID.get('seed')?.extraSynergy).toEqual({
+      condition: {
+        kind: 'and',
+        predicates: [
+          { kind: 'fieldEquals', field: 'specialty', value: 'Attack' },
+          {
+            kind: 'numericCompare',
+            field: 'benefits.energyRegen',
+            op: '>=',
+            value: 0.5,
+          },
+        ],
+      },
+      bonuses: [0.5, 0],
+    });
+  });
+
+  it('derives damageFocus from damageBreakdown and preserves custom benefits.damageBonus overrides', () => {
+    const pyrois = CHARACTERS_BY_ID.get('pyrois');
+    expect(pyrois).toBeDefined();
+    expect(getDerivedDamageFocus(pyrois!.damageBreakdown)).toBeCloseTo(2, 6);
+    expect(pyrois!.benefits.damageBonus).toBe(1);
+    expect(getEffectiveDamageBonusBenefit(pyrois!)).toBe(1);
+
+    const billy = CHARACTERS_BY_ID.get('billy');
+    expect(billy).toBeDefined();
+    expect(billy!.benefits.damageBonus).toBeUndefined();
+    expect(getDerivedDamageFocus(billy!.damageBreakdown)).toBeCloseTo(2, 6);
+    expect(getEffectiveDamageBonusBenefit(billy!)).toBeCloseTo(2, 6);
+  });
+});
+
+describe('Rotations, Sample Buffs & Formula Hygiene', () => {
+  it('loads active Shiyu F4, Shiyu F5, Deadly Assault, and 5-team Threshold preset', () => {
+    const active = CANONICAL_ROTATIONS.rotations.filter((r) => r.active);
+    expect(active.map((r) => r.mode)).toEqual([
+      'shiyu-frontier-4',
+      'shiyu-frontier-5',
+      'deadly-assault',
+    ]);
+
+    const f4 = active.find((r) => r.mode === 'shiyu-frontier-4');
+    const f5 = active.find((r) => r.mode === 'shiyu-frontier-5');
+    const da = active.find((r) => r.mode === 'deadly-assault');
+
+    expect(f4?.slots).toHaveLength(2);
+    expect(f5?.slots).toHaveLength(3);
+    expect(da?.slots).toHaveLength(3);
+    expect(da?.buffOptions).toHaveLength(3);
+  });
+
+  it('loads all 133 Sample Buffs with unique IDs and valid categories', () => {
+    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(133);
+    const ids = new Set(CANONICAL_SAMPLE_BUFFS.buffs.map((b) => b.id));
+    expect(ids.size).toBe(133);
+    for (const buff of CANONICAL_SAMPLE_BUFFS.buffs) {
+      expect(['stageBuff', 'bossMechanic']).toContain(buff.category);
+      expect(buff.effects.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('loads changelog history starting at v3.2.11 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('3.2.11');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(50);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('3.2.11');
+    expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
+    expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
+  });
+
+  it('contains zero legacy JS workarounds, unparenthesized precedence traps, or wrong-scope identifiers', () => {
+    const formulas = collectFormulaExpressions();
+    expect(formulas.length).toBeGreaterThan(100);
+
+    for (const { source, expression } of formulas) {
+      expect(expression, `${source}: arrow function`).not.toContain('=>');
+      expect(expression, `${source}: unmigrated Buff()`).not.toMatch(/\bBuff\(/);
+      expect(expression, `${source}: unmigrated Nerf()`).not.toMatch(/\bNerf\(/);
+      expect(expression, `${source}: unnormalized Math.*`).not.toMatch(/\bMath\./);
+      expect(expression, `${source}: leading operator`).not.toMatch(/^\s*[+*/]/);
+
+      if (expression.includes('PerChar(')) {
+        expect(expression, `${source}: wrong-scope attackBenefit`).not.toContain(
+          'attackBenefit'
+        );
+      }
+
+      if (/NumDefensiveAssist\s*>=\s*2/.test(expression)) {
+        expect(expression, `${source}: unparenthesized NumDefensiveAssist >= 2`).toMatch(
+          /\(\s*NumDefensiveAssist\s*>=\s*2\s*\)/
+        );
+      }
+    }
+  });
+});

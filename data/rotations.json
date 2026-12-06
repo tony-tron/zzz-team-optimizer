@@ -1,0 +1,447 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-05",
+  "rotations": [
+    {
+      "id": "shiyu-f4-current",
+      "mode": "shiyu-frontier-4",
+      "name": "Shiyu Defense — Frontier 4",
+      "version": "3.2.11",
+      "updatedAt": "2026-12-05",
+      "active": true,
+      "teamCount": 2,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Haytor",
+          "weak": [
+            "Ice",
+            "Fire"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
+              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+            },
+            {
+              "type": "statEffect",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15
+              },
+              "stat": "resShredPct",
+              "amount": 20.0,
+              "label": "EX Special: Ignore 20% Wind RES (15s)"
+            }
+          ],
+          "bossName": "Haytor"
+        },
+        {
+          "id": "slot-2",
+          "name": "Airspace Sentinel",
+          "weak": [
+            "Ice",
+            "Wind"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
+              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+            },
+            {
+              "type": "statEffect",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15
+              },
+              "stat": "resShredPct",
+              "amount": 20.0,
+              "label": "EX Special: Ignore 20% Wind RES (15s)"
+            }
+          ],
+          "bossName": "Airspace Sentinel"
+        }
+      ]
+    },
+    {
+      "id": "shiyu-f5-current",
+      "mode": "shiyu-frontier-5",
+      "name": "Shiyu Defense — Frontier 5",
+      "version": "3.2.11",
+      "updatedAt": "2026-12-05",
+      "active": true,
+      "teamCount": 3,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Conqueror",
+          "weak": [
+            "Electric",
+            "Wind"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('attack * (wind * damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
+              "label": "Attack Wind DMG +30% & CRIT DMG +40%"
+            },
+            {
+              "type": "statEffect",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "attributes": [
+                  "Wind"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15
+              },
+              "stat": "resShredPct",
+              "amount": 20.0,
+              "label": "EX Special: Ignore 20% Wind RES (15s)"
+            }
+          ],
+          "bossName": "Conqueror"
+        },
+        {
+          "id": "slot-2",
+          "name": "Miasmic - Terror Raptor",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('armorer * (defBenefit * 0.15 + sharpDamageBonusBenefit * 0.15)')",
+              "label": "Armorer DEF +15% & Sharp DMG +15%"
+            },
+            {
+              "type": "statEffect",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "attributes": [
+                  "Fire",
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 10.0,
+              "label": "Ignore 10% Fire & Electric RES"
+            }
+          ],
+          "bossName": "Miasmic - Terror Raptor"
+        },
+        {
+          "id": "slot-3",
+          "name": "Miasmic - Thracian",
+          "weak": [
+            "Ether",
+            "Wind"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anomaly Proficiency +30",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "stun",
+                "durationSec": 15
+              },
+              "stat": "stunRecoveryReductionPct",
+              "amount": 10,
+              "label": "Stun: -10% Stun Recovery Speed (15s)"
+            },
+            {
+              "type": "formula",
+              "expression": "EtherVeilFocus * (AttackBenefit * 0.375 + PerChar('ether * resShredBenefit * 0.20'))",
+              "label": "Ether Veil: ATK +15% & Ignore 20% Ether RES"
+            }
+          ],
+          "bossName": "Miasmic - Thracian"
+        }
+      ]
+    },
+    {
+      "id": "deadly-assault-current",
+      "mode": "deadly-assault",
+      "name": "Deadly Assault",
+      "version": "3.2.11",
+      "updatedAt": "2026-12-05",
+      "active": true,
+      "teamCount": 3,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Newborn Chain - ???",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "-CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2) * 0.5 + Tags.includes('CounterAssist') * 0.5",
+              "label": "Newborn Chain - ??? - Stage Mechanics"
+            }
+          ],
+          "bossName": "Newborn Chain - ???"
+        },
+        {
+          "id": "slot-2",
+          "name": "Phaethon of the Scorched Horizon",
+          "weak": [
+            "Ice",
+            "Wind"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AnomalyBuffUptime(15/3) * (AbloomDamage * 0.1 + CritDamageBenefit * 0.25 + 0.25) * 3 - CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2)",
+              "label": "Phaethon of the Scorched Horizon - Stage Mechanics"
+            }
+          ],
+          "bossName": "Phaethon of the Scorched Horizon"
+        },
+        {
+          "id": "slot-3",
+          "name": "Etheric Other - Truvia",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.10 + Min(1, AnomalyBuffUptime(10) + StunBuffUptime(20)) * (TotalAnomalyDamage * 0.30 + TotalAnomalyBuildup * 0.05)",
+              "label": "Etheric Other - Truvia - Stage Mechanics"
+            }
+          ],
+          "bossName": "Etheric Other - Truvia"
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "temper",
+          "name": "Temper",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "MaxChar('armorer * (defBenefit * 0.075 + fireDamage * 0.35)') + Min(1, CritRateFocus) * LacerationDamageBonusBenefit * 0.10",
+              "label": "Temper"
+            }
+          ]
+        },
+        {
+          "id": "encircle",
+          "name": "Encircle",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('anomaly * (atkBenefit * 0.375 + (iceDamage + etherDamage) * 0.30)') + DisorderFocus * 0.35 + AbloomDamage * 0.20",
+              "label": "Encircle"
+            }
+          ]
+        },
+        {
+          "id": "blazing-oblivion",
+          "name": "Blazing Oblivion",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "FireDamage * 0.20 + FireAnomalyBuildup * 0.10 + Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20)",
+              "label": "Blazing Oblivion"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "threshold-sim-5-teams",
+      "mode": "custom",
+      "name": "Threshold Simulation (5 Teams)",
+      "version": "3.2.11",
+      "updatedAt": "2026-12-05",
+      "active": false,
+      "teamCount": 5,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Primordial Nightmare",
+          "weak": [
+            "Physical"
+          ],
+          "resistant": [
+            "Ether",
+            "Ice"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.6",
+              "label": "Primordial Nightmare"
+            },
+            {
+              "type": "flat",
+              "value": -1.0,
+              "label": "Final Boss"
+            }
+          ],
+          "bossName": "Primordial Nightmare"
+        },
+        {
+          "id": "slot-2",
+          "name": "Stage 2",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Stage 3",
+          "weak": [
+            "Physical",
+            "Electric"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Stage 4",
+          "weak": [
+            "Ether"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "effects": []
+        },
+        {
+          "id": "slot-5",
+          "name": "Stage 5",
+          "weak": [
+            "Ice"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "Min(2, HealingFocus + ShieldFocus)",
+              "label": "Survivability"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "tempering-body",
+          "name": "Tempering Body",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')",
+              "label": "Tempering Body"
+            }
+          ]
+        },
+        {
+          "id": "blazing-sweep",
+          "name": "Blazing Sweep",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + PerChar('ether*resShredBenefit*0.1')) + TotalAnomalyDamage*0.15 + PerChar('tags.includes(\"Abloom\")*damageFocus*0.15 + (chainFocus+ultimateFocus)*anomalyBuildup*0.05')",
+              "label": "Blazing Sweep"
+            }
+          ]
+        },
+        {
+          "id": "artful",
+          "name": "Artful",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.1 + PhysicalDamage * 0.1 + HasAttributeAnomaly * DefenseShredBenefit * 0.1 + DisorderFocus * DefenseShredBenefit * 0.15",
+              "label": "Artful"
+            }
+          ]
+        },
+        {
+          "id": "pinnacle",
+          "name": "Pinnacle",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "SheerDamage * 0.1 + NumRupture * 0.1 + Tags.includes('EtherVeil') * (SheerDamage * 0.3 + StunUptime * 0.25)",
+              "label": "Pinnacle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
