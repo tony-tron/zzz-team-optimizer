@@ -70,6 +70,7 @@ export function WhatIfPullSimulator({
   const [poolSearch, setPoolSearch] = useState<string>('');
   const [poolFilter, setPoolFilter] = useState<WhatIfPoolFilter>('all');
   const [showAllCombinedTeams, setShowAllCombinedTeams] = useState<boolean>(false);
+  const [teamMatchMode, setTeamMatchMode] = useState<'any' | 'paired'>('any');
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -111,7 +112,15 @@ export function WhatIfPullSimulator({
     [soloRecommendations, simulation, charactersById]
   );
 
-  const combinedBestTeams = simulation?.combinedBestTeams ?? [];
+  const effectiveMatchMode = selectedIds.length >= 2 ? teamMatchMode : 'any';
+  const combinedBestTeams =
+    effectiveMatchMode === 'paired'
+      ? (simulation?.pairedBestTeams ?? [])
+      : (simulation?.combinedBestTeams ?? []);
+  const activeMetaCount =
+    effectiveMatchMode === 'paired'
+      ? (simulation?.pairedMetaTeamsCount ?? 0)
+      : (simulation?.combinedMetaTeamsCount ?? 0);
   const visibleCombinedTeams = showAllCombinedTeams
     ? combinedBestTeams
     : combinedBestTeams.slice(0, 5);
@@ -299,13 +308,15 @@ export function WhatIfPullSimulator({
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
                 <div className="text-xs text-[var(--text-muted)]">
-                  Combined Meta
+                  {effectiveMatchMode === 'paired' ? 'Paired Meta' : 'Teams w/ Pull(s)'}
                 </div>
                 <div className="font-mono-num mt-0.5 text-lg font-bold text-[var(--accent-primary-text)]">
-                  {simulation.combinedMetaTeamsCount ?? 0}
+                  {activeMetaCount}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  Teams ≥ {metaStrengthThreshold}
+                  {effectiveMatchMode === 'paired'
+                    ? `≥ ${metaStrengthThreshold} · 2+ pulls`
+                    : `≥ ${metaStrengthThreshold} w/ pull(s)`}
                 </div>
               </div>
 
@@ -319,7 +330,7 @@ export function WhatIfPullSimulator({
                     : '—'}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  Combined peak
+                  {effectiveMatchMode === 'paired' ? 'Paired peak' : 'With pull(s)'}
                 </div>
               </div>
 
@@ -474,27 +485,42 @@ export function WhatIfPullSimulator({
 
             {/* Combined Best Teams */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
                   Combined Best Teams Unlocked
                 </h4>
-                {combinedBestTeams.length > 5 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCombinedTeams((v) => !v)}
-                    className="text-xs font-semibold text-[var(--accent-primary-text)] hover:underline"
-                  >
-                    {showAllCombinedTeams
-                      ? 'Show Top 5'
-                      : `Show All (${combinedBestTeams.length})`}
-                  </button>
-                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedIds.length >= 2 ? (
+                    <SegmentedControl<'any' | 'paired'>
+                      ariaLabel="Combined team pull filter"
+                      size="sm"
+                      value={effectiveMatchMode}
+                      onChange={setTeamMatchMode}
+                      options={[
+                        { value: 'any', label: 'Any Pull (1+)' },
+                        { value: 'paired', label: '2+ Pulls Together' },
+                      ]}
+                    />
+                  ) : null}
+                  {combinedBestTeams.length > 5 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCombinedTeams((v) => !v)}
+                      className="text-xs font-semibold text-[var(--accent-primary-text)] hover:underline"
+                    >
+                      {showAllCombinedTeams
+                        ? 'Show Top 5'
+                        : `Show All (${combinedBestTeams.length})`}
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               {visibleCombinedTeams.length === 0 ? (
                 <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-muted)]">
-                  No valid 3-agent teams unlocked yet. Add more Built agents or
-                  select 3 candidates in the simulator.
+                  {effectiveMatchMode === 'paired'
+                    ? 'No valid 3-agent teams pair 2+ of your selected candidates together yet. Add Built agents or switch to Any Pull (1+).'
+                    : 'No valid 3-agent teams unlocked with these candidates yet. Add more Built agents or select more candidates in the simulator.'}
                 </p>
               ) : (
                 <div className="space-y-1.5">

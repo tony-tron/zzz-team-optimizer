@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { CloseIcon } from '@/icons';
 import { useFormFactor } from '@/components/layout/useFormFactor';
+import { useTabActive } from '@/context/TabActiveContext';
 
 export type AdaptiveDrawerSize = 'md' | 'lg' | 'xl';
 export type PhoneDrawerVariant = 'bottom-sheet' | 'fullscreen';
@@ -43,10 +44,12 @@ export function AdaptiveDrawer({
   className = '',
 }: AdaptiveDrawerProps) {
   const { formFactor, isPhone, isFoldable, isTablet } = useFormFactor();
+  const isTabActive = useTabActive();
+  const effectiveOpen = isOpen && isTabActive;
   const titleId = useId();
 
   useEffect(() => {
-    if (!isOpen || typeof document === 'undefined') return undefined;
+    if (!effectiveOpen || typeof document === 'undefined') return undefined;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -63,9 +66,9 @@ export function AdaptiveDrawer({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, closeOnEscape, onClose]);
+  }, [effectiveOpen, closeOnEscape, onClose]);
 
-  if (!isOpen) return null;
+  if (!effectiveOpen) return null;
 
   let containerPositionClass = '';
   let animationClass = 'st-animate-slide-left';

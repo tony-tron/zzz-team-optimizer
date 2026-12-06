@@ -130,6 +130,12 @@ export function computeWhoToBuild(
       overrideBuiltMask: combinedMask,
     });
 
+    const candidateIndexSet = new Set<number>();
+    for (const cid of whatIfCandidateIds) {
+      const idx = engine.getCharIndex(cid);
+      if (idx >= 0) candidateIndexSet.add(idx);
+    }
+
     const strengths = engine.getTeamStrengths();
     const teamChars = engine.getTeamCharIndices();
     const characters = engine.getCharacters();
@@ -141,24 +147,55 @@ export function computeWhoToBuild(
 
     let combinedMetaTeamsCount = 0;
     const combinedBestTeams: CompactTeamSummary[] = [];
+    let pairedMetaTeamsCount = 0;
+    const pairedBestTeams: CompactTeamSummary[] = [];
 
     for (let pos = 0; pos < combinedTeamIds.length; pos++) {
       const tid = combinedTeamIds[pos]!;
+      const cOff = tid * 3;
+      const i0 = teamChars[cOff]!;
+      const i1 = teamChars[cOff + 1]!;
+      const i2 = teamChars[cOff + 2]!;
+
+      let matchedCount = 0;
+      if (candidateIndexSet.has(i0)) matchedCount++;
+      if (candidateIndexSet.has(i1)) matchedCount++;
+      if (candidateIndexSet.has(i2)) matchedCount++;
+
+      // Exclude pre-existing built-only teams that contain zero pulled candidates
+      if (matchedCount === 0) continue;
+
       const strength = strengths[tid]!;
       if (strength >= threshold) {
         combinedMetaTeamsCount++;
       }
       if (combinedBestTeams.length < 10) {
-        const cOff = tid * 3;
         combinedBestTeams.push({
           teamId: tid,
           characterIds: [
-            characters[teamChars[cOff]!]!.id,
-            characters[teamChars[cOff + 1]!]!.id,
-            characters[teamChars[cOff + 2]!]!.id,
+            characters[i0]!.id,
+            characters[i1]!.id,
+            characters[i2]!.id,
           ],
           totalStrength: strength,
         });
+      }
+
+      if (candidateIndexSet.size >= 2 && matchedCount >= 2) {
+        if (strength >= threshold) {
+          pairedMetaTeamsCount++;
+        }
+        if (pairedBestTeams.length < 10) {
+          pairedBestTeams.push({
+            teamId: tid,
+            characterIds: [
+              characters[i0]!.id,
+              characters[i1]!.id,
+              characters[i2]!.id,
+            ],
+            totalStrength: strength,
+          });
+        }
       }
     }
 
@@ -167,6 +204,9 @@ export function computeWhoToBuild(
       recommendations: simRecs,
       combinedMetaTeamsCount,
       combinedBestTeams,
+      ...(candidateIndexSet.size >= 2
+        ? { pairedMetaTeamsCount, pairedBestTeams }
+        : {}),
       computeTimeMs: performance.now() - wt0,
     };
   }

@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import {
   APP_NAV_TABS,
   AppShell,
   useFormFactor,
+  type AppNavTabId,
   type AppNavTabItem,
 } from '@/components/layout';
 import {
@@ -10,7 +11,7 @@ import {
   WhatsNewModal,
   countUnreadChangelogEntries,
 } from '@/components/ui';
-import { useOptimizer } from '@/context';
+import { TabActiveProvider, useOptimizer } from '@/context';
 import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
 import { EndgameView } from '@/features/endgame';
 import { RosterView } from '@/features/roster';
@@ -33,6 +34,19 @@ export function App(): JSX.Element {
     stats,
     computing,
   } = useOptimizer();
+
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<AppNavTabId>>(
+    () => new Set([activeTab])
+  );
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(activeTab)) return prev;
+      const next = new Set(prev);
+      next.add(activeTab);
+      return next;
+    });
+  }, [activeTab]);
   const { isPhone } = useFormFactor();
 
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
@@ -140,16 +154,68 @@ export function App(): JSX.Element {
           </div>
         ) : null}
 
-        {activeTab === 'roster' ? <RosterView /> : null}
-        {activeTab === 'teams' ? <TeamsExplorerView /> : null}
-        {activeTab === 'endgame' ? <EndgameView /> : null}
-        {activeTab === 'who-to-build' ? <WhoToBuildView /> : null}
-        {activeTab === 'tier-list' ? <TierListView /> : null}
-        {activeTab === 'settings' ? (
-          <SettingsView
-            onOpenAuthModal={() => setAuthModalOpen(true)}
-            onOpenWhatsNew={() => setWhatsNewOpen(true)}
-          />
+        {visitedTabs.has('roster') ? (
+          <div
+            className={activeTab === 'roster' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'roster'}
+          >
+            <TabActiveProvider active={activeTab === 'roster'}>
+              <RosterView />
+            </TabActiveProvider>
+          </div>
+        ) : null}
+        {visitedTabs.has('teams') ? (
+          <div
+            className={activeTab === 'teams' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'teams'}
+          >
+            <TabActiveProvider active={activeTab === 'teams'}>
+              <TeamsExplorerView />
+            </TabActiveProvider>
+          </div>
+        ) : null}
+        {visitedTabs.has('endgame') ? (
+          <div
+            className={activeTab === 'endgame' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'endgame'}
+          >
+            <TabActiveProvider active={activeTab === 'endgame'}>
+              <EndgameView />
+            </TabActiveProvider>
+          </div>
+        ) : null}
+        {visitedTabs.has('who-to-build') ? (
+          <div
+            className={activeTab === 'who-to-build' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'who-to-build'}
+          >
+            <TabActiveProvider active={activeTab === 'who-to-build'}>
+              <WhoToBuildView />
+            </TabActiveProvider>
+          </div>
+        ) : null}
+        {visitedTabs.has('tier-list') ? (
+          <div
+            className={activeTab === 'tier-list' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'tier-list'}
+          >
+            <TabActiveProvider active={activeTab === 'tier-list'}>
+              <TierListView />
+            </TabActiveProvider>
+          </div>
+        ) : null}
+        {visitedTabs.has('settings') ? (
+          <div
+            className={activeTab === 'settings' ? undefined : 'hidden'}
+            aria-hidden={activeTab !== 'settings'}
+          >
+            <TabActiveProvider active={activeTab === 'settings'}>
+              <SettingsView
+                onOpenAuthModal={() => setAuthModalOpen(true)}
+                onOpenWhatsNew={() => setWhatsNewOpen(true)}
+              />
+            </TabActiveProvider>
+          </div>
         ) : null}
       </AppShell>
 

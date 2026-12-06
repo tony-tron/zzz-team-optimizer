@@ -187,8 +187,7 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     const sRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'S');
     expect(aRanks).toHaveLength(13);
     expect(sRanks).toHaveLength(CANONICAL_CHARACTERS.length - 13);
-    const seeded = CANONICAL_CHARACTERS.filter((c) => Boolean(c.investmentModifiers));
-    expect(seeded.length).toBeGreaterThanOrEqual(20);
+    expect(CANONICAL_CHARACTERS.every((c) => !c.investmentModifiers)).toBe(true);
   });
 
   it('contains zero legacy JS workarounds, unparenthesized precedence traps, or wrong-scope identifiers', () => {

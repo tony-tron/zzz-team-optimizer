@@ -38,7 +38,6 @@ import {
   ROSTER_STATUS_OPTIONS,
   computeRosterSummaryCounts,
   filterRosterCharacters,
-  formatAgentInvestmentBadge,
   formatScoreValue,
   sortRosterCharacters,
   type RosterSortKey,
@@ -60,10 +59,6 @@ export function RosterView(): JSX.Element {
   const {
     rosterSort,
     setRosterSort,
-    investments,
-    applyInvestments,
-    setAgentInvestment,
-    resetAgentInvestment,
     builtIdSet,
     toggleBuilt,
     setCharacterOverride,
@@ -539,22 +534,6 @@ export function RosterView(): JSX.Element {
                   </Badge>
                   <AttributeBadge attribute={char.attribute} size="sm" />
                   <SpecialtyBadge specialty={char.specialty} size="sm" />
-                  {(() => {
-                    const invLabel = formatAgentInvestmentBadge(
-                      char,
-                      investments[char.id]
-                    );
-                    if (!invLabel) return null;
-                    return (
-                      <Badge
-                        variant={applyInvestments ? 'info' : 'default'}
-                        size="sm"
-                        mono
-                      >
-                        {invLabel}
-                      </Badge>
-                    );
-                  })()}
                   {!char.released ? (
                     <Badge variant="warning" size="sm">
                       Unreleased
@@ -624,10 +603,6 @@ export function RosterView(): JSX.Element {
       conflicts={conflictsByChar[selectedCharacter.id] ?? []}
       isBuilt={builtIdSet.has(selectedCharacter.id)}
       onToggleBuilt={toggleBuilt}
-      investment={investments[selectedCharacter.id]}
-      applyInvestments={applyInvestments}
-      onSetInvestment={(patch) => setAgentInvestment(selectedCharacter.id, patch)}
-      onResetInvestment={() => resetAgentInvestment(selectedCharacter.id)}
       onSetOverride={setCharacterOverride}
       onResetField={resetFieldOverride}
       onResetCharacter={resetCharacterOverrides}

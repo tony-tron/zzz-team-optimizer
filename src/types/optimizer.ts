@@ -144,6 +144,8 @@ export interface WhatIfSimulationResult {
   recommendations: WhoToBuildRecommendation[];
   combinedMetaTeamsCount?: number;
   combinedBestTeams?: CompactTeamSummary[];
+  pairedMetaTeamsCount?: number;
+  pairedBestTeams?: CompactTeamSummary[];
   computeTimeMs: number;
 }
 

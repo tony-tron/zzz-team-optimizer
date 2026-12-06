@@ -36,49 +36,49 @@
         "expression": "(DefenseShredBenefit * 1.5) / Max(2, FieldTime)"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -104,58 +104,58 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 2.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 2,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -181,58 +181,58 @@
         }
       ]
     },
-    "baseStrength": 0.0,
+    "baseStrength": 0,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
       "chainAttack": 0.25,
       "ultimate": 0.75,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -276,49 +276,49 @@
         "expression": "Min(1, ForwardAssistFocus+BackwardAssistFocus)*0.5 + StunUptime*0.5 + UltimateEnablement*0.5 + ChainEnablement * 0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.25,
-      "dashAttack": 0.0,
+      "dashAttack": 0,
       "dodgeCounter": 0.75,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -353,7 +353,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -362,49 +362,49 @@
         "expression": "PerChar('iceDamage * resShredBenefit * 0.25')"
       }
     ],
-    "fieldTime": 1.0,
+    "fieldTime": 1,
     "stunBuildup": 2.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -444,49 +444,49 @@
         "expression": "DefenseShredBenefit*0.316 + AttackBenefit*0.5 + DefenseBenefit*0.5"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 1.5,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.25,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.25,
       "defShred": 0.25,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -517,7 +517,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -526,49 +526,49 @@
         "expression": "StunUptime * 0.5"
       }
     ],
-    "fieldTime": 1.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 1,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.75,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.75,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 1.0,
-      "sharpnessRegen": 0.0
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 1,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -616,49 +616,49 @@
         "expression": "LacerationDamageBonusBenefit*0.12 + PerChar('(1-armorer)*critDamageBenefit*0.35')"
       }
     ],
-    "fieldTime": 1.0,
+    "fieldTime": 1,
     "stunBuildup": 2.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -684,58 +684,58 @@
         }
       ]
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.5,
-      "exSpecialAttack": 0.0,
+      "exSpecialAttack": 0,
       "chainAttack": 0.25,
       "ultimate": 0.75,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -772,53 +772,53 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 2.5,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 1.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 1,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -844,58 +844,58 @@
         }
       ]
     },
-    "baseStrength": 0.0,
+    "baseStrength": 0,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
-    "stunBuildup": 1.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 1,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 1.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 1,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
       "impact": 0.5,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -935,49 +935,49 @@
         "expression": "ChainEnablement"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 1.0,
+      "basicAttack": 1,
       "dashAttack": 0.25,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.25,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.25,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1003,7 +1003,7 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
@@ -1017,49 +1017,49 @@
         "expression": "Min(1, AttackBenefit)"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.75,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.75,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1089,12 +1089,12 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -1105,52 +1105,52 @@
           "kind": "always"
         },
         "stat": "atkPct",
-        "amount": 20.0
+        "amount": 20
       }
     ],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 0.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
       "impact": 0.25,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1185,7 +1185,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -1194,49 +1194,49 @@
         "expression": "OffFieldDamage * 0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 1.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 1,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
-      "energyRegen": 1.0,
-      "sharpnessRegen": 0.0
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
+      "energyRegen": 1,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1266,7 +1266,7 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
@@ -1275,49 +1275,49 @@
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
       "dashAttack": 0.25,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.75,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1348,7 +1348,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -1357,49 +1357,49 @@
         "expression": "StunUptime * 0.5 + UltimateEnablement * 0.5"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 1.0,
+      "basicAttack": 1,
       "dashAttack": 0.25,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1425,58 +1425,58 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 1.0,
-    "stunBuildup": 2.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 1,
+    "stunBuildup": 2,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1502,58 +1502,58 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
       "basicAttack": 0.1,
       "dashAttack": 0.1,
       "dodgeCounter": 0.1,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.1,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.1,
       "anomalyDamage": 1.5,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1587,11 +1587,11 @@
         "value": 1
       },
       "bonuses": [
-        1.0,
-        0.0
+        1,
+        0
       ]
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
@@ -1601,53 +1601,53 @@
           "kind": "always"
         },
         "stat": "anomalyDmgPct",
-        "amount": 50.0
+        "amount": 50
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
-    "stunBuildup": 1.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 1,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 1.0,
-      "healing": 0.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 1,
+      "healing": 0,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
       "impact": 0.5,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1673,58 +1673,58 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 0.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 2.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 2,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1750,60 +1750,60 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [
       "Abloom"
     ],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.25,
       "anomalyDamage": 0.5,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": 0.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.65,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
       "abloom": 0.25,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.65,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1836,7 +1836,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -1845,49 +1845,49 @@
         "expression": "DisorderFocus"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 2.5,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.25,
       "anomalyDamage": 1.25,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1913,7 +1913,7 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
@@ -1930,46 +1930,46 @@
     "fieldTime": 1.5,
     "stunBuildup": 1.5,
     "stunExtension": 0.5,
-    "anomalyBuildup": 1.0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.75,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.75,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -1995,12 +1995,12 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2009,49 +2009,49 @@
         "expression": "StunUptime*0.25 + TotalAnomalyBuildup*0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
+      "basicAttack": 0,
       "dashAttack": 0.6,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.1,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.3,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2084,12 +2084,12 @@
     "traits": {
       "anomalySubtype": "frost"
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2098,165 +2098,49 @@
         "expression": "DisorderFocus"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
       "basicAttack": 0.6,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.1,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.3,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.75,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.75,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Hailstorm Shrine",
-      "sigWEngine": {
-        "summary": "+50% CRIT DMG & +40% Ice DMG (2 stacks on EX / Anomaly)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critDmgPct",
-            "amount": 50,
-            "label": "Hailstorm Shrine CRIT DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 40,
-            "label": "Hailstorm Shrine Ice DMG",
-            "filter": {
-              "attributes": [
-                "Ice"
-              ]
-            }
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Up to 36% DEF Ignore in Shimotsuki; +20% squad Anomaly Buildup",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 36,
-              "label": "M1 Shimotsuki DEF Ignore"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "anomalyBuildupPct",
-              "amount": 20,
-              "label": "M1 Squad Anomaly Buildup"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+30% Basic/Dodge DMG, +15% CRIT Rate & 6 Fallen Frost on entry",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M2 Basic & Dodge DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack",
-                  "dodgeCounter"
-                ]
-              }
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critRatePct",
-              "amount": 15,
-              "label": "M2 CRIT Rate"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+30% Frostburn - Break DMG & +250 Decibels per trigger",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyDmgPct",
-              "amount": 30,
-              "label": "M4 Frostburn Break DMG",
-              "filter": {
-                "actions": [
-                  "anomalyDamage"
-                ]
-              }
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 250,
-              "label": "M4 Frostburn Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "+30% Shimotsuki DMG & automatic multi-draw slashes",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M6 Shimotsuki DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack"
-                ]
-              }
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2286,12 +2170,12 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2301,122 +2185,48 @@
       }
     ],
     "fieldTime": -0.5,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
+      "shield": 0,
       "healing": 0.5,
-      "quickAssist": 2.0,
-      "chain": 0.0,
+      "quickAssist": 2,
+      "chain": 0,
       "chainEnablement": 0.5,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
-      "energyRegen": 1.0,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Elegant Vanity",
-      "sigWEngine": {
-        "summary": "+5 Energy on Assist entry & +20% squad DMG (2 stacks)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.5,
-            "label": "Elegant Vanity Assist Energy"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 20,
-            "label": "Elegant Vanity Squad DMG Bonus"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Reduces All-Attribute RES up to 18% (3 stacks) & +1,000 Decibels",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 18,
-              "label": "M1 All-Attribute RES Reduction"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 1000,
-              "label": "M1 Entry Decibels"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+19% Core Passive ATK scaling (up to +400 ATK) & extra Tremolo follow-ups",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "flatAtk",
-              "amount": 400,
-              "label": "M2 Graceful Andante Extra ATK"
-            }
-          ]
-        },
-        "4": {
-          "summary": "Role-specific Quick Assist buffs (+300% Attack DMG / +50% Buildup or Daze)",
-          "baseStrengthDelta": 0.25,
-          "effects": []
-        },
-        "6": {
-          "summary": "Tremolo & Tone Clusters 200% multiplier & +80% CRIT Rate",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critRatePct",
-              "amount": 80,
-              "label": "M6 Cadenza CRIT Rate"
-            }
-          ]
-        }
-      }
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
+      "energyRegen": 1,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2447,7 +2257,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2456,49 +2266,49 @@
         "expression": "StunBuildup * 0.5 + StunExtension * 0.25 + ChainEnablement + UltimateEnablement * 0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.25,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.25,
-      "chainAttack": 1.0,
+      "chainAttack": 1,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 1.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 1,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
       "critRate": 0.5,
-      "critDamage": 1.0,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2533,10 +2343,10 @@
       },
       "bonuses": [
         0.5,
-        0.0
+        0
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
@@ -2550,49 +2360,49 @@
         "expression": "AftershockDamage"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.25,
-      "dashAttack": 0.0,
+      "dashAttack": 0,
       "dodgeCounter": 0.25,
-      "assistFollowup": 0.0,
-      "specialAttack": 1.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
+      "assistFollowup": 0,
+      "specialAttack": 1,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
       "critDamage": 1.5,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2622,58 +2432,58 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 1.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.5,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": -1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2704,7 +2514,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2715,52 +2525,52 @@
           "kind": "always"
         },
         "stat": "dmgBonusPct",
-        "amount": 35.0
+        "amount": 35
       }
     ],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 1.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.75,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.5,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 1.0,
+      "impact": 1,
       "critRate": 0.5,
       "critDamage": 0.5,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2786,7 +2596,7 @@
         }
       ]
     },
-    "baseStrength": -3.0,
+    "baseStrength": -3,
     "tags": [
       "Abloom"
     ],
@@ -2802,49 +2612,49 @@
         "expression": "Min(3.5, TotalAnomalyBuildup - 2) * 0.25 + Min(1.5, TotalAnomalyDamage - 1.5) * 2 + EXSpecialFocus + DisorderFocus * 0.5"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 2.5,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
       "anomalyDamage": 1.5,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
       "abloom": 1.5,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.75,
       "defShred": 0.75,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2877,8 +2687,8 @@
         "value": "Stun"
       },
       "bonuses": [
-        0.0,
-        1.0
+        0,
+        1
       ]
     },
     "baseStrength": 1.25,
@@ -2886,7 +2696,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2895,49 +2705,49 @@
         "expression": "StunBuildup * 0.5 + StunExtension * 0.25"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": -1.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": -1,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 1.5,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -2975,7 +2785,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -2984,153 +2794,49 @@
         "expression": "StunUptime * 0.2"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
-      "ultimate": 1.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "chainAttack": 0,
+      "ultimate": 1,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 2.0,
-      "ultimateEnablement": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 2,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
+      "hp": 1,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 0.0,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Qingming Birdcage",
-      "sigWEngine": {
-        "summary": "+20% CRIT Rate, +16% Ether DMG & +20% Ult/EX Ether Sheer DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 20,
-            "label": "Qingming Birdcage CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 16,
-            "label": "Qingming Birdcage Ether DMG",
-            "filter": {
-              "attributes": [
-                "Ether"
-              ]
-            }
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "sheerDmgPct",
-            "amount": 20,
-            "label": "Qingming Birdcage Ult/EX Sheer DMG",
-            "filter": {
-              "actions": [
-                "ultimate",
-                "exSpecialAttack"
-              ]
-            }
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+10% CRIT Rate, +120 Technique Points & 50% Sheer lightning strike",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critRatePct",
-              "amount": 10,
-              "label": "M1 CRIT Rate"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Ult/EX ignore 15% Ether RES; +3s Stun extension & Condensed Ink",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M2 Ult/EX Ether RES Ignore",
-              "filter": {
-                "actions": [
-                  "ultimate",
-                  "exSpecialAttack"
-                ]
-              }
-            }
-          ]
-        },
-        "4": {
-          "summary": "+30% EX Special DMG (stacks up to 60%) after Ultimate",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M4 Tranquility EX DMG",
-              "filter": {
-                "actions": [
-                  "exSpecialAttack"
-                ]
-              }
-            }
-          ]
-        },
-        "6": {
-          "summary": "Free Talisman Suppression Ultimate & +20% Meditation Sheer DMG",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "sheerDmgPct",
-              "amount": 20,
-              "label": "M6 Meditation Sheer DMG"
-            }
-          ]
-        }
-      }
+      "def": 0,
+      "resShred": 1,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 0,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3163,8 +2869,8 @@
         "value": "Rupture"
       },
       "bonuses": [
-        2.0,
-        0.0
+        2,
+        0
       ]
     },
     "baseStrength": 1.5,
@@ -3172,7 +2878,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -3181,49 +2887,49 @@
         "expression": "DamageBonusBenefit * 0.2 + UltimateEnablement * Tags.includes(\"WantsHealing\")"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 1.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 1,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
       "ultimate": 0.5,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3249,7 +2955,7 @@
         }
       ]
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
@@ -3263,49 +2969,49 @@
         "expression": "ChainDamage * 0.2 + PerChar('ultimate * 0.4 * ultimateFocus') + CritDamageBenefit * 0.5"
       }
     ],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 1.75,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 1.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 1,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 1.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 1,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
+      "ultimate": 1,
       "ultimateEnablement": 0.5,
       "critRate": 0.5,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 1.0,
+      "impact": 1,
       "critRate": 0.5,
       "critDamage": 0.5,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3334,7 +3040,7 @@
     "traits": {
       "dynamicAttributeMode": "yuzuha"
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
@@ -3348,134 +3054,49 @@
         "expression": "TotalAnomalyDamage * 0.75 + DamageBonusBenefit * 0.15 + EnergyRegenBenefit * 0.25 + AttackBenefit * 0.5"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 1.5,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": 1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
       "aftershock": 0.5,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.25,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 0.0,
+      "impact": 0,
       "critRate": 0.5,
       "critDamage": 0.5,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Metanukimorphosis",
-      "sigWEngine": {
-        "summary": "+30 self Anomaly Mastery & +60 squad Anomaly Proficiency",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyBuildupPct",
-            "amount": 15,
-            "label": "Metanukimorphosis Anomaly Mastery"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "anomalyProficiency",
-            "amount": 60,
-            "label": "Metanukimorphosis Squad AP"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+30 entry Energy, 10% All-RES Shred & 130% Additional Ability buff",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 10,
-              "label": "M1 Sweet Scare All-Attribute RES Shred"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+15% squad DMG & +15% Anomaly Buildup Rate + forced Chain Attack",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "dmgBonusPct",
-              "amount": 15,
-              "label": "M2 Squad DMG Bonus"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "anomalyBuildupPct",
-              "amount": 15,
-              "label": "M2 Squad Anomaly Buildup"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+30% Assist Follow-Up DMG, +20% Anomaly Buildup & Quick Assist",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M4 Assist Follow-Up DMG",
-              "filter": {
-                "actions": [
-                  "assistFollowup"
-                ]
-              }
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyBuildupPct",
-              "amount": 20,
-              "label": "M4 Assist Anomaly Buildup"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Charged shells + up to +315% squad Disorder DMG Multiplier",
-          "baseStrengthDelta": 0.75,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3508,7 +3129,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -3517,49 +3138,49 @@
         "expression": "DisorderFocus"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 2.5,
     "damageBreakdown": {
       "basicAttack": 0.35,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.2,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.2,
       "anomalyDamage": 1.25,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3600,7 +3221,7 @@
       },
       "bonuses": [
         0.5,
-        0.0
+        0
       ]
     },
     "baseStrength": 1.5,
@@ -3608,53 +3229,53 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 4.0
+        "value": 4
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 1.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 1,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.3,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.7,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3680,7 +3301,7 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [],
     "synergyBonus": [
       {
@@ -3696,52 +3317,52 @@
           "kind": "always"
         },
         "stat": "atkPct",
-        "amount": 20.0
+        "amount": 20
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.5,
       "exSpecialAttack": 1.3,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.2,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": 1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3779,7 +3400,7 @@
           "kind": "always"
         },
         "stat": "critDmgPct",
-        "amount": 30.0
+        "amount": 30
       }
     ],
     "teamSynergy": [
@@ -3788,148 +3409,49 @@
         "expression": "SheerDamage * 1.25 / Max(1, PerChar('rupture * fieldTime') / 2) + HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + DamageBonusBenefit * 0.2"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 1.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
+      "shield": 0,
+      "healing": 1,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
       "aftershock": 0.5,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 1.0,
-      "abloom": 0.0,
-      "teamSheerForce": 1.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 1,
+      "abloom": 0,
+      "teamSheerForce": 1,
+      "gashBuildup": 0
     },
     "benefits": {
       "hp": 0.5,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Dreamlit Hearth",
-      "sigWEngine": {
-        "summary": "+0.4 Energy/s; Ether Veil grants +25% squad DMG & +15% squad Max HP",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.4,
-            "label": "Dreamlit Hearth Energy Regen"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Dreamlit Hearth Squad DMG Bonus"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "hpPct",
-            "amount": 15,
-            "label": "Dreamlit Hearth Squad Max HP"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Ignores 18% All RES, +5% Decibel rate & auto-reapplies Nursery Rhyme",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 18,
-              "label": "M1 Squad All-RES Ignore"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 150,
-              "label": "M1 Decibel Generation"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+15% Harmony DMG & +15% Darkbreaker Sheer DMG inside Ether Veil",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 15,
-              "label": "M2 Harmony DMG"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "sheerDmgPct",
-              "amount": 15,
-              "label": "M2 Darkbreaker Sheer DMG",
-              "filter": {
-                "specialties": [
-                  "Rupture"
-                ]
-              }
-            }
-          ]
-        },
-        "4": {
-          "summary": "Grants all squad members 100 Decibels on Ether Veil triggers",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "decibels",
-              "amount": 400,
-              "label": "M4 Squad Ether Veil Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "+2% Max HP to ATK self; Harmony guaranteed CRIT (+30% CRIT DMG)",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critDmgPct",
-              "amount": 30,
-              "label": "M6 Harmony Guaranteed CRIT DMG"
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -3955,7 +3477,7 @@
         }
       ]
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [
       "WantsHealing"
     ],
@@ -3971,49 +3493,49 @@
         "expression": "HealingFocus * 0.25 + StunUptime * 0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
       "assistFollowup": 0.5,
-      "specialAttack": 0.0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
+      "hp": 1,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 0.0,
-      "sharpnessRegen": 0.0
+      "def": 0,
+      "resShred": 1,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 0,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4047,7 +3569,7 @@
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1.0
+        "value": 1
       }
     ],
     "teamSynergy": [
@@ -4056,49 +3578,49 @@
         "expression": "StunUptime * 0.5 + HPBenefit * 0.2 / Max(1.5, PerChar('tags.includes(\"EtherVeilWellspring\")')) + Min(1, PerChar('tags.includes(\"EtherVeilWellspring\")') - 1) * 0.75"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.25,
-      "exSpecialAttack": 1.0,
-      "chainAttack": 0.0,
+      "exSpecialAttack": 1,
+      "chainAttack": 0,
       "ultimate": 0.25,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 1.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 1,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
+      "hp": 1,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 0.0,
-      "sharpnessRegen": 0.0
+      "def": 0,
+      "resShred": 1,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 0,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4138,128 +3660,49 @@
         "expression": "UltimateDamage * 1.25"
       }
     ],
-    "fieldTime": 1.0,
-    "stunBuildup": 2.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 1,
+    "stunBuildup": 2,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": -0.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.8,
-      "ultimate": 1.0,
-      "ultimateEnablement": 1.0,
+      "ultimate": 1,
+      "ultimateEnablement": 1,
       "critRate": 0.1,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.25,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.25,
       "defShred": 0.25,
-      "impact": 1.0,
+      "impact": 1,
       "critRate": 0.25,
       "critDamage": 0.25,
       "energyRegen": 0.8,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Yesterday Calls",
-      "sigWEngine": {
-        "summary": "+1.5 Energy/s off-field, +27% Daze & +30% squad CRIT DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 1.5,
-            "label": "Yesterday Calls Off-Field Energy Regen"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "stunBuildupPct",
-            "amount": 27,
-            "label": "Yesterday Calls Daze Bonus"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "critDmgPct",
-            "amount": 30,
-            "label": "Yesterday Calls Squad CRIT DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+16% Positive Reviews buildup & squad ignores 15% All RES",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M1 Overwhelmingly Positive All-RES Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+20% Stun DMG Multiplier & +15% squad DMG vs Malicious Complaint",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "stunDmgMultPct",
-              "amount": 20,
-              "label": "M2 Stun DMG Multiplier"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "dmgBonusPct",
-              "amount": 15,
-              "label": "M2 Squad DMG vs Malicious Complaint"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+20 Energy on entry & +500 self ATK",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "flatAtk",
-              "amount": 500,
-              "label": "M4 Overwhelmingly Positive ATK"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Free 480% ATK Physical EX hits up to 12 times per ally Ultimate",
-          "baseStrengthDelta": 0.5,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4285,7 +3728,7 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
@@ -4294,145 +3737,49 @@
       }
     ],
     "teamSynergy": [],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.75,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
       "assistFollowup": 0.2,
-      "specialAttack": 0.0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.75,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.3,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
+      "hp": 1,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 0.0,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Wrathful Vajra",
-      "sigWEngine": {
-        "summary": "+20% CRIT Rate & +18% Fire Sheer DMG (2 stacks on EX Special)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 20,
-            "label": "Wrathful Vajra CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "sheerDmgPct",
-            "amount": 18,
-            "label": "Wrathful Vajra Fire Sheer DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Tremor reduces enemy Fire RES by 10% for 30s",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 10,
-              "label": "M1 Tremor Fire RES Reduction"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+15% CRIT DMG, +15% Fire DMG & Adrenaline regen in Visage of Wrath",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critDmgPct",
-              "amount": 15,
-              "label": "M2 Core Passive CRIT DMG"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 15,
-              "label": "M2 Fire DMG Bonus",
-              "filter": {
-                "attributes": [
-                  "Fire"
-                ]
-              }
-            }
-          ]
-        },
-        "4": {
-          "summary": "+30% EX Special & Basic Attack Wrath DMG",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M4 Wrath Skills DMG",
-              "filter": {
-                "actions": [
-                  "exSpecialAttack",
-                  "basicAttack"
-                ]
-              }
-            }
-          ]
-        },
-        "6": {
-          "summary": "EX Special grants Vidyaraja (+8% Fire DMG & smoother uptime)",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 8,
-              "label": "M6 Vidyaraja Fire DMG",
-              "filter": {
-                "attributes": [
-                  "Fire"
-                ]
-              }
-            }
-          ]
-        }
-      }
+      "def": 0,
+      "resShred": 1,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 0,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4478,137 +3825,49 @@
         "expression": "UltimateEnablement"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 1.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 1,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.3,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.7,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
       "ultimate": 1.5,
-      "ultimateEnablement": 0.0,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 1.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 1,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
       "critRate": 0.5,
-      "critDamage": 1.0,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Cloudcleave Radiance",
-      "sigWEngine": {
-        "summary": "Ignores 20% Physical RES; Ether Veil grants +25% DMG & +25% CRIT DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "resShredPct",
-            "amount": 20,
-            "label": "Cloudcleave Physical RES Ignore"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Cloudcleave Ether Veil DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critDmgPct",
-            "amount": 25,
-            "label": "Cloudcleave Ether Veil CRIT DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+6 Sword Force on entry; +10% Unity DMG & 20% DEF Ignore",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 10,
-              "label": "M1 Unity DMG Bonus"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 20,
-              "label": "M1 Unity DEF Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Max 9 Culmination stacks; EX & Ultimate ignore 40% DEF",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 40,
-              "label": "M2 EX & Ultimate DEF Ignore",
-              "filter": {
-                "actions": [
-                  "exSpecialAttack",
-                  "ultimate"
-                ]
-              }
-            }
-          ]
-        },
-        "4": {
-          "summary": "+1,000 Decibels on entry; Ether Veil: Verdict vulnerability cap raised",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 1000,
-              "label": "M4 Entry Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Lantern Wish upgrades EX finisher into 1,500% ATK Ultimate",
-          "baseStrengthDelta": 0.75,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4638,7 +3897,7 @@
         }
       ]
     },
-    "baseStrength": 2.0,
+    "baseStrength": 2,
     "tags": [
       "EtherVeilWellspring"
     ],
@@ -4650,7 +3909,7 @@
           "kind": "always"
         },
         "stat": "dmgBonusPct",
-        "amount": 40.0
+        "amount": 40
       }
     ],
     "teamSynergy": [
@@ -4659,49 +3918,49 @@
         "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.85"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 1.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 1,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.25,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 1.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 1,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
-      "atk": 0.0,
-      "def": 0.0,
-      "resShred": 0.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "hp": 1,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.25,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4743,7 +4002,7 @@
           "outsideWindow": true
         },
         "stat": "stunDmgMultPct",
-        "amount": 30.0
+        "amount": 30
       }
     ],
     "teamSynergy": [
@@ -4752,130 +4011,49 @@
         "expression": "AttackBenefit*0.9 + StunUptime*0.25 + (EtherVeilFocus*2 + AnomalyBuffUptime(10))*0.25"
       }
     ],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 0.5,
-    "stunExtension": 0.0,
+    "stunExtension": 0,
     "anomalyBuildup": 1.5,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 2.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 2
     },
     "focus": {
-      "shield": 0.0,
+      "shield": 0,
       "healing": 0.5,
       "quickAssist": 1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.3,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 2.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 2,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Thoughtbop",
-      "sigWEngine": {
-        "summary": "+0.6 Energy/s off-field; +25% squad DMG & +10% squad ATK",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.6,
-            "label": "Thoughtbop Off-Field Energy Regen"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Thoughtbop Squad DMG Bonus"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "atkPct",
-            "amount": 10,
-            "label": "Thoughtbop Squad ATK"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+15 Energy on entry & Cat's Gaze shreds up to 21% DEF",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "defShredPct",
-              "amount": 21,
-              "label": "M1 Cat's Gaze DEF Shred"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Ether Veil grants +10% squad ATK & +200%/300% Cat's Gaze multiplier",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "atkPct",
-              "amount": 10,
-              "label": "M2 Ether Veil Squad ATK"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+18% squad DMG for 60s after Ultimate",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "dmgBonusPct",
-              "amount": 18,
-              "label": "M4 Squad Ultimate DMG Bonus"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Guaranteed CRIT + up to 105% self CRIT DMG & +50% Cat's Gaze DMG",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "dmgBonusPct",
-              "amount": 50,
-              "label": "M6 Cat's Gaze DMG"
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -4926,160 +4104,49 @@
         "expression": "StunUptime*0.2 + TotalAnomalyBuildup*0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
     "anomalyBuildup": 2.5,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.25,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
       "etherVeil": 0.5,
-      "abloom": 1.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "abloom": 1,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Angel in the Shell",
-      "sigWEngine": {
-        "summary": "+90 AP, +20% DMG vs Anomalous enemies & +10% Anomaly DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyProficiency",
-            "amount": 90,
-            "label": "Angel AP"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 20,
-            "label": "Angel DMG vs Anomalous"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyDmgPct",
-            "amount": 10,
-            "label": "Angel Anomaly DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Ignores 10% Ether Anomaly RES; Abloom gains CRIT scaling (25%/25%)",
-          "tagsToAdd": [
-            "CritAnomaly"
-          ],
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 10,
-              "label": "M1 Ether Anomaly Buildup RES Ignore"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "abloomDmgPct",
-              "amount": 20,
-              "label": "M1 Abloom CRIT Scaling"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Ignores 16% DEF (+8% during Moment of Delusion)",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 24,
-              "label": "M2 Delusion DEF Ignore"
-            }
-          ]
-        },
-        "4": {
-          "summary": "Recovers 4 Energy & 70 Decibels on Abloom triggers",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "energyRegen",
-              "amount": 0.3,
-              "label": "M4 Abloom Energy Recovery"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 350,
-              "label": "M4 Abloom Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "+1,200 Decibels, permanent Moment of Delusion & +40% Basic/Ult Ether DMG",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 1200,
-              "label": "M6 Entry Decibels"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 40,
-              "label": "M6 Basic & Ult Ether DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack",
-                  "ultimate"
-                ]
-              }
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5105,7 +4172,7 @@
         }
       ]
     },
-    "baseStrength": 0.0,
+    "baseStrength": 0,
     "tags": [
       "EtherVeilDelusion",
       "PolarDisorder",
@@ -5123,49 +4190,49 @@
         "expression": "DamageBonusBenefit*0.25 + TotalAnomalyBuildup*0.2 + Min(2, AbloomFocus)*0.15 + AttackBenefit*0.04"
       }
     ],
-    "fieldTime": 1.0,
+    "fieldTime": 1,
     "stunBuildup": 1.5,
     "stunExtension": 0.5,
     "anomalyBuildup": 1.75,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": -0.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.75,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 1.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 1,
       "abloom": 0.5,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 1.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 1,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5198,8 +4265,8 @@
         "value": "Electric"
       },
       "bonuses": [
-        1.0,
-        0.0
+        1,
+        0
       ]
     },
     "baseStrength": 0.5,
@@ -5218,49 +4285,49 @@
         "expression": "PerChar('electric*defShredBenefit*0.25') + CritDamageBenefit*0.05"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 1.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 1,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 1.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
       "chainAttack": 0.2,
       "ultimate": 0.3,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": 1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.65,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 1.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 1,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.65,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5286,7 +4353,7 @@
         }
       ]
     },
-    "baseStrength": 0.0,
+    "baseStrength": 0,
     "tags": [
       "Abloom"
     ],
@@ -5302,49 +4369,49 @@
         "expression": "TotalAnomalyBuildup*0.25 + PerChar('abloomFocus*(damageFocus*0.15 + 0.1)') + DisorderFocus*0.5"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
       "basicAttack": 0.25,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
+      "chainAttack": 0,
+      "ultimate": 0,
       "anomalyDamage": 1.25,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
       "abloom": 1.5,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5388,143 +4455,49 @@
         "expression": "Sqrt(StunUptime)*0.5 + UltimateEnablement*0.5 + ChainEnablement*0.25"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.2,
-      "dashAttack": 0.0,
+      "dashAttack": 0,
       "dodgeCounter": 0.2,
-      "assistFollowup": 0.0,
+      "assistFollowup": 0,
       "specialAttack": 0.3,
       "exSpecialAttack": 0.4,
       "chainAttack": 0.2,
       "ultimate": 0.7,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 1.0,
+      "hp": 1,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 0.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
-      "energyRegen": 0.0,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Starlight Rider Faceplate",
-      "sigWEngine": {
-        "summary": "+20% CRIT Rate & +20% Physical Sheer DMG (2 stacks on Special)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 20,
-            "label": "Faceplate CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "sheerDmgPct",
-            "amount": 20,
-            "label": "Faceplate Physical Sheer DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+60 entry Adrenaline; attacks ignore 18% Physical RES after EX Special",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 18,
-              "label": "M1 Physical RES Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+50% Basic/EX/Ult DMG & enhanced Follow-Up (+50% CRIT DMG)",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 50,
-              "label": "M2 Main Skills DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack",
-                  "exSpecialAttack",
-                  "ultimate"
-                ]
-              }
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critDmgPct",
-              "amount": 25,
-              "label": "M2 Turbocharged Follow-Up CRIT DMG"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+16% CRIT DMG (2 stacks) & off-field sustain",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critDmgPct",
-              "amount": 16,
-              "label": "M4 Drive Suppression CRIT DMG"
-            }
-          ]
-        },
-        "6": {
-          "summary": "+18% Ult & Full-Throttle Sheer DMG + 200% Sheer Force finisher",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "sheerDmgPct",
-              "amount": 18,
-              "label": "M6 Ult & Basic Sheer DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack",
-                  "ultimate"
-                ]
-              }
-            }
-          ]
-        }
-      }
+      "def": 0,
+      "resShred": 1,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
+      "energyRegen": 0,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5550,7 +4523,7 @@
         }
       ]
     },
-    "baseStrength": 0.0,
+    "baseStrength": 0,
     "tags": [
       "Abloom"
     ],
@@ -5566,143 +4539,49 @@
         "expression": "VortexFocus*1.5 + (WindAnomalyBuildup+ContaminationAnomalyBuildup)*0.07 + ContaminationDamageBonus"
       }
     ],
-    "fieldTime": 0.0,
+    "fieldTime": 0,
     "stunBuildup": 0.5,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.35,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.15,
       "anomalyDamage": 1.5,
-      "otherDamage": 0.0
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.45,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 1.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 1,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.45,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Joyau Dore",
-      "sigWEngine": {
-        "summary": "+70 AP self, +14% Vortex/Windswept DMG & +60 squad AP at 2 stacks",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyProficiency",
-            "amount": 70,
-            "label": "Joyau Dore Anomaly Proficiency"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyDmgPct",
-            "amount": 14,
-            "label": "Joyau Dore Vortex & Windswept DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "anomalyProficiency",
-            "amount": 60,
-            "label": "Joyau Dore Squad AP"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+20% Sweeping Cyclone Daze; Vortex/Windswept ignore 20% RES",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "stunBuildupPct",
-              "amount": 20,
-              "label": "M1 Sweeping Cyclone Daze"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 20,
-              "label": "M1 Vortex & Windswept Wind RES Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+15% Windswept & Vortex DMG; Chromatic Tint adds Anomaly Buildup",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyDmgPct",
-              "amount": 15,
-              "label": "M2 Windswept & Vortex DMG"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+15% ATK for 40s on EX Special Attack",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "atkPct",
-              "amount": 15,
-              "label": "M4 EX Special ATK Bonus"
-            }
-          ]
-        },
-        "6": {
-          "summary": "+20% Wind Anomaly Buildup & up to +40% sustained Windswept DMG",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyBuildupPct",
-              "amount": 20,
-              "label": "M6 Wind Anomaly Buildup"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyDmgPct",
-              "amount": 40,
-              "label": "M6 Extended Windswept DMG"
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -5742,50 +4621,50 @@
         "expression": "Sqrt(StunUptime)*0.1 + WindAnomalyBuildup*0.1"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.3,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
       "specialAttack": 0.25,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 1.2,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.575,
       "ultimate": 1.5,
-      "ultimateEnablement": 0.0,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 2.0,
-      "def": 0.0,
-      "resShred": 2.0,
-      "defShred": 2.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 2,
+      "def": 0,
+      "resShred": 2,
+      "defShred": 2,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0,
-      "damageBonus": 1.0
+      "sharpnessRegen": 0,
+      "damageBonus": 1
     }
   },
   {
@@ -5829,143 +4708,49 @@
         "expression": "TeamSheerForce * 0.75"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 1,
     "stunExtension": 0.5,
-    "anomalyBuildup": 1.0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 1.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.25,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": -1.0,
-      "chain": 0.0,
-      "chainEnablement": 1.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": -1,
+      "chain": 0,
+      "chainEnablement": 1,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
+      "ultimate": 1,
       "ultimateEnablement": 0.25,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.75,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.75,
       "defShred": 0.75,
-      "impact": 1.0,
+      "impact": 1,
       "critRate": 0.75,
       "critDamage": 0.75,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Chief Sidekick",
-      "sigWEngine": {
-        "summary": "+15% Fire RES ignore self, +0.4 Energy/s & +25% squad DMG (2 stacks)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "resShredPct",
-            "amount": 15,
-            "label": "Chief Sidekick Fire RES Ignore"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.4,
-            "label": "Chief Sidekick Off-Field Energy Regen"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Chief Sidekick Squad DMG Bonus"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "12s Turret duration & reduces enemy All-Attribute RES by 15%",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M1 Warhead All-Attribute RES Reduction"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Stun DMG Multiplier per Tech Divide stack raised to 6% & +25 Energy",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "stunDmgMultPct",
-              "amount": 18,
-              "label": "M2 Tech Divide Stun DMG Multiplier"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "energyRegen",
-              "amount": 0.3,
-              "label": "M2 Hat Trick Energy"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+200 Decibels for Norma and Chain Attack partner",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "decibels",
-              "amount": 400,
-              "label": "M4 Preheated Chamber Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Post-Stun 200% ATK missile barrage (+30% Warhead Daze & DMG)",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "stunBuildupPct",
-              "amount": 30,
-              "label": "M6 Armor-Piercing Warhead Daze"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M6 High-Explosive Warhead DMG"
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6008,150 +4793,49 @@
         "expression": "(NumAnomaly==3)*2.5 - DisorderFocus*2"
       }
     ],
-    "fieldTime": 1.0,
+    "fieldTime": 1,
     "stunBuildup": 0.5,
     "stunExtension": 0.5,
-    "anomalyBuildup": 2.0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
       "basicAttack": 0.4,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 0.0,
-      "chainAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
       "ultimate": 0.6,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 1.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 1,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Ode of Resurrected Wings",
-      "sigWEngine": {
-        "summary": "+96 Anomaly Proficiency; Refringe grants +20% self Anomaly DMG & +30% squad DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyProficiency",
-            "amount": 96,
-            "label": "Ode Anomaly Proficiency"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyDmgPct",
-            "amount": 20,
-            "label": "Ode Refringe Anomaly DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 30,
-            "label": "Ode Squad DMG Bonus"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Luminize ignores 50% All RES; +200 Decibels & +10% team Anomaly DMG",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 35,
-              "label": "M1 Luminize All-RES Ignore"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 200,
-              "label": "M1 Assist Decibels"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "anomalyDmgPct",
-              "amount": 10,
-              "label": "M1 Squad Anomaly DMG"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+20% Refringe Coefficient; Anomaly allies ignore 15% DEF",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "anomalyDmgPct",
-              "amount": 20,
-              "label": "M2 Refringe Coefficient"
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "defShredPct",
-              "amount": 15,
-              "label": "M2 Prismatic Anomaly DEF Ignore",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ]
-              }
-            }
-          ]
-        },
-        "4": {
-          "summary": "+12% Luminize DMG & refreshed Voidflares burst",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 12,
-              "label": "M4 Luminize DMG Multiplier"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Double Luminize triggers & renewable Voidflares on 4th Basic hit",
-          "baseStrengthDelta": 0.75,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6177,7 +4861,7 @@
         }
       ]
     },
-    "baseStrength": 3.0,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
@@ -6191,115 +4875,49 @@
         "expression": "Sqrt(StunUptime) + ChainEnablement*0.5"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 1.2,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.2,
       "chainAttack": 0.4,
       "ultimate": 0.2,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.4,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 2.0,
-      "defShred": 2.0,
-      "impact": 0.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 2,
+      "defShred": 2,
+      "impact": 0,
       "critRate": 0.5,
       "critDamage": 1.5,
       "energyRegen": 0.8,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Knight's Extolment",
-      "sigWEngine": {
-        "summary": "+64% CRIT DMG (2 stacks from Basic & EX Special)",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critDmgPct",
-            "amount": 64,
-            "label": "Knight's Extolment Battle Edge CRIT DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+25% ATK & bonus Converging Spear activation + 100% ATK hit",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "atkPct",
-              "amount": 25,
-              "label": "M1 Sigrid ATK"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+24% PEN Ratio on Spear attacks & +10% Decibel Generation Rate",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 24,
-              "label": "M2 Spear PEN Ratio"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 300,
-              "label": "M2 Decibel Generation"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+18% DMG on Aerial Patrol Spear",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 18,
-              "label": "M4 Aerial Patrol DMG"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Unlimited Aerial Patrol Spear & +80/90/100% ATK Ice hits",
-          "baseStrengthDelta": 0.5,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6345,143 +4963,49 @@
         "expression": "Sqrt(StunUptime) / (PerChar('fieldTime*damageFocus') - 3) + ChainEnablement * 1.5 + GashBuildup * (1 / Max(2, PerChar('armorer * fieldTime')))"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.3,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 1.2,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.5,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.65,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 1.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 1
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
+      "hp": 0,
+      "atk": 0,
       "def": 1.5,
-      "resShred": 2.0,
-      "defShred": 2.0,
-      "impact": 0.0,
+      "resShred": 2,
+      "defShred": 2,
+      "impact": 0,
       "critRate": 1.5,
       "critDamage": 0.5,
-      "energyRegen": 0.0,
+      "energyRegen": 0,
       "sharpnessRegen": 0.65
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Crimson Thirst",
-      "sigWEngine": {
-        "summary": "+25% CRIT Rate, +15% Electric DMG & +10% Electric Sharp DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 25,
-            "label": "Crimson Thirst CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Crimson Thirst Electric DMG",
-            "filter": {
-              "attributes": [
-                "Electric"
-              ]
-            }
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "sharpDmgPct",
-            "amount": 10,
-            "label": "Crimson Thirst Electric Sharp DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+20% Gash Buildup Rate & 130% Maim DMG multiplier",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "lacerationDmgPct",
-              "amount": 30,
-              "label": "M1 130% Maim Multiplier"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+2s Crimson Inscription & ignores 18% Electric RES",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 18,
-              "label": "M2 Electric RES Ignore"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+20% Basic, Chain & Ultimate DMG + extended slash window",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 20,
-              "label": "M4 Heavy Combo DMG",
-              "filter": {
-                "actions": [
-                  "basicAttack",
-                  "chainAttack",
-                  "ultimate"
-                ]
-              }
-            }
-          ]
-        },
-        "6": {
-          "summary": "Chain & Ultimate directly trigger free single-target Maim",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "sharpDmgPct",
-              "amount": 20,
-              "label": "M6 Free Maim Trigger"
-            }
-          ]
-        }
-      }
     }
   },
   {
@@ -6525,49 +5049,49 @@
         "expression": "PerChar('(1 - armorer) * critDamageBenefit * 0.4 + armorer * lacerationDamageBonusBenefit * 0.2')"
       }
     ],
-    "fieldTime": 1.0,
-    "stunBuildup": 1.0,
+    "fieldTime": 1,
+    "stunBuildup": 1,
     "stunExtension": 0.5,
-    "anomalyBuildup": 1.0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
-      "exSpecialAttack": 1.0,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 1,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
-      "exSpecial": 1.0,
-      "ultimate": 0.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 1,
+      "ultimate": 0,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
+      "def": 0,
       "resShred": 0.5,
       "defShred": 0.5,
-      "impact": 1.0,
-      "critRate": 1.0,
+      "impact": 1,
+      "critRate": 1,
       "critDamage": 0.5,
-      "energyRegen": 1.0,
-      "sharpnessRegen": 0.0
+      "energyRegen": 1,
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6606,7 +5130,7 @@
           "kind": "always"
         },
         "stat": "anomalyDmgPct",
-        "amount": 15.0
+        "amount": 15
       }
     ],
     "teamSynergy": [
@@ -6615,141 +5139,49 @@
         "expression": "TotalAnomalyDamage * 0.25 + VortexFocus"
       }
     ],
-    "fieldTime": 1.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 2.0,
+    "fieldTime": 1,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 2,
     "damageBreakdown": {
       "basicAttack": 0.5,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.25,
-      "chainAttack": 0.0,
+      "chainAttack": 0,
       "ultimate": 0.25,
-      "anomalyDamage": 1.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 1,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
+      "shield": 0,
+      "healing": 0,
       "quickAssist": 0.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.5,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
+      "ultimate": 1,
+      "ultimateEnablement": 0,
       "critRate": 0.75,
-      "etherVeil": 0.0,
-      "abloom": 1.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "etherVeil": 0,
+      "abloom": 1,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
+      "hp": 0,
       "atk": 0.5,
-      "def": 0.0,
-      "resShred": 1.0,
-      "defShred": 1.0,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "def": 0,
+      "resShred": 1,
+      "defShred": 1,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Plume of Rebirth",
-      "sigWEngine": {
-        "summary": "+90 Anomaly Proficiency & +40% Fire DMG after Anomaly CRIT",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "anomalyProficiency",
-            "amount": 90,
-            "label": "Plume Anomaly Proficiency"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 40,
-            "label": "Plume Fire DMG",
-            "filter": {
-              "attributes": [
-                "Fire"
-              ]
-            }
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+25% Sear Anomaly CRIT DMG & +15% Pyre efficiency",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "critDmgPct",
-              "amount": 25,
-              "label": "M1 Sear Anomaly CRIT DMG"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+2s Burn duration & +30% DMG vs Sear targets",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 30,
-              "label": "M2 Sear Target DMG Bonus"
-            }
-          ]
-        },
-        "4": {
-          "summary": "Extra 600% Abloom trigger on finishing hits",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "abloomDmgPct",
-              "amount": 35,
-              "label": "M4 Extra 600% Abloom"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Ignores 15% All RES; Abloom ignores 40% target DEF",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M6 All-Attribute RES Ignore"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 40,
-              "label": "M6 Abloom 40% DEF Ignore",
-              "filter": {
-                "actions": [
-                  "anomalyDamage"
-                ]
-              }
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6793,128 +5225,49 @@
         "expression": "Sqrt(StunUptime) + UltimateEnablement*0.5 + ((NumWind>1) ? 0.6 : 0)"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 1.2,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.2,
       "chainAttack": 0.2,
       "ultimate": 0.4,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.35,
-      "ultimate": 1.0,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimate": 1,
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 1.0,
-      "def": 0.0,
-      "resShred": 2.0,
-      "defShred": 2.0,
-      "impact": 0.0,
-      "critRate": 1.0,
-      "critDamage": 1.0,
+      "hp": 0,
+      "atk": 1,
+      "def": 0,
+      "resShred": 2,
+      "defShred": 2,
+      "impact": 0,
+      "critRate": 1,
+      "critDamage": 1,
       "energyRegen": 0.35,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Incarcerating Grip",
-      "sigWEngine": {
-        "summary": "+20% CRIT Rate, +10% ATK & ignores 15% Wind RES on Basic",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 20,
-            "label": "Incarcerating Grip CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "atkPct",
-            "amount": 10,
-            "label": "Incarcerating Grip ATK"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "resShredPct",
-            "amount": 15,
-            "label": "Incarcerating Grip Wind RES Ignore"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+50 Flow on Chain; attacks ignore 15% Wind RES",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M1 Wind RES Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "+150 entry Flow & +20% PEN Ratio after Perfect Dodge / Shadowhunt",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 20,
-              "label": "M2 Shadowhunt PEN Ratio"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+10% ATK & +10% Decibel Generation Rate",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "atkPct",
-              "amount": 10,
-              "label": "M4 Combat ATK"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 300,
-              "label": "M4 Decibel Generation"
-            }
-          ]
-        },
-        "6": {
-          "summary": "180 max Flow & +350% Shadowhunt final hit multiplier",
-          "baseStrengthDelta": 0.75,
-          "effects": []
-        }
-      }
+      "sharpnessRegen": 0
     }
   },
   {
@@ -6959,7 +5312,7 @@
           "kind": "always"
         },
         "stat": "lacerationDmgPct",
-        "amount": 25.0
+        "amount": 25
       }
     ],
     "teamSynergy": [
@@ -6968,150 +5321,49 @@
         "expression": "Sqrt(StunUptime) + UltimateEnablement * 0.5 + GashBuildup * (1 / Max(2, PerChar('armorer * fieldTime')))"
       }
     ],
-    "fieldTime": 2.0,
-    "stunBuildup": 0.0,
+    "fieldTime": 2,
+    "stunBuildup": 0,
     "stunExtension": 0.25,
-    "anomalyBuildup": 1.0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0.4,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.8,
       "chainAttack": 0.2,
       "ultimate": 0.6,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 0.0,
-      "healing": 0.0,
-      "quickAssist": 0.0,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 0.0,
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
       "exSpecial": 0.65,
       "ultimate": 1.5,
-      "ultimateEnablement": 0.0,
-      "critRate": 1.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 1.0
+      "ultimateEnablement": 0,
+      "critRate": 1,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 1
     },
     "benefits": {
-      "hp": 0.0,
-      "atk": 0.0,
+      "hp": 0,
+      "atk": 0,
       "def": 1.5,
-      "resShred": 2.0,
-      "defShred": 2.0,
-      "impact": 0.0,
+      "resShred": 2,
+      "defShred": 2,
+      "impact": 0,
       "critRate": 1.5,
       "critDamage": 0.5,
-      "energyRegen": 0.0,
+      "energyRegen": 0,
       "sharpnessRegen": 0.65
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Dragonfire Mirage",
-      "sigWEngine": {
-        "summary": "+20% CRIT Rate, +20% Fire DMG & +10% Fire Sharp DMG",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "critRatePct",
-            "amount": 20,
-            "label": "Dragonfire Mirage CRIT Rate"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "dmgBonusPct",
-            "amount": 20,
-            "label": "Dragonfire Mirage Fire DMG",
-            "filter": {
-              "attributes": [
-                "Fire"
-              ]
-            }
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "sharpDmgPct",
-            "amount": 10,
-            "label": "Dragonfire Mirage Fire Sharp DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "+10% Gash Buildup & skills ignore 15% Fire RES; instant Wishfire",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M1 Fire RES Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Sharp DMG accumulates 30% Embermark; +200 Decibels on Flagbearer",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "sharpDmgPct",
-              "amount": 30,
-              "label": "M2 Embermark Sharp DMG Scaling"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 200,
-              "label": "M2 Flagbearer Decibels"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+10% DMG & 1,000 Decibels on entry",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 10,
-              "label": "M4 Personal DMG Bonus"
-            },
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "decibels",
-              "amount": 1000,
-              "label": "M4 Entry Decibels"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Skills ignore 15% DEF; Ultimate chains free Emberburst EX Special",
-          "baseStrengthDelta": 0.5,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "defShredPct",
-              "amount": 15,
-              "label": "M6 Skill DEF Ignore"
-            }
-          ]
-        }
-      }
     }
   },
   {
@@ -7137,7 +5389,7 @@
         }
       ]
     },
-    "baseStrength": 1.0,
+    "baseStrength": 1,
     "tags": [
       "CounterAssist"
     ],
@@ -7153,123 +5405,49 @@
         "expression": "DamageBonusBenefit * 0.2 + DefenseBenefit * 1.25 + DefenseShredBenefit * 0.35 + (SharpnessRegenBenefit + GashBuildup) * (0.5 / Max(2, PerChar('armorer * fieldTime')))"
       }
     ],
-    "fieldTime": 0.0,
-    "stunBuildup": 0.0,
-    "stunExtension": 0.0,
-    "anomalyBuildup": 1.0,
+    "fieldTime": 0,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 1,
     "damageBreakdown": {
-      "basicAttack": 0.0,
-      "dashAttack": 0.0,
-      "dodgeCounter": 0.0,
-      "assistFollowup": 0.0,
-      "specialAttack": 0.0,
+      "basicAttack": 0,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
       "exSpecialAttack": 0.5,
-      "chainAttack": 0.0,
-      "ultimate": 0.0,
-      "anomalyDamage": 0.0,
-      "otherDamage": 0.0
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
     },
     "focus": {
-      "shield": 2.0,
-      "healing": 0.0,
+      "shield": 2,
+      "healing": 0,
       "quickAssist": 1.5,
-      "chain": 0.0,
-      "chainEnablement": 0.0,
-      "aftershock": 1.0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 1,
       "exSpecial": 0.5,
       "ultimate": 1.25,
-      "ultimateEnablement": 0.0,
-      "critRate": 0.0,
-      "etherVeil": 0.0,
-      "abloom": 0.0,
-      "teamSheerForce": 0.0,
-      "gashBuildup": 0.0
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
     },
     "benefits": {
       "hp": 0.5,
-      "atk": 0.0,
-      "def": 0.0,
+      "atk": 0,
+      "def": 0,
       "resShred": 0.25,
       "defShred": 0.25,
-      "impact": 0.0,
-      "critRate": 0.0,
-      "critDamage": 0.0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0.0
-    },
-    "investmentModifiers": {
-      "sigWEngineName": "Iridescent Starsong",
-      "sigWEngine": {
-        "summary": "+15% squad Laceration DMG on Shield & +17% squad DMG on Aftershock",
-        "effects": [
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "lacerationDmgPct",
-            "amount": 15,
-            "label": "Starsong Squad Laceration DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "team",
-            "stat": "dmgBonusPct",
-            "amount": 17,
-            "label": "Starsong Squad Aftershock DMG"
-          }
-        ]
-      },
-      "mindscapes": {
-        "1": {
-          "summary": "Squad-wide Harmonic Shield & ignores 20% DEF on Accent Beat",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "defShredPct",
-              "amount": 20,
-              "label": "M1 Squad Accent Beat DEF Ignore"
-            }
-          ]
-        },
-        "2": {
-          "summary": "Aftershock grants squad 15% All-Attribute RES Ignore",
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "resShredPct",
-              "amount": 15,
-              "label": "M2 Squad All-RES Ignore"
-            }
-          ]
-        },
-        "4": {
-          "summary": "+10% personal DMG & free Seismic Chorus upgrade every 60s",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "self",
-              "stat": "dmgBonusPct",
-              "amount": 10,
-              "label": "M4 Personal DMG"
-            }
-          ]
-        },
-        "6": {
-          "summary": "Seismic Chorus guaranteed CRIT (200% HP bonus) & +15% squad Sharp DMG",
-          "baseStrengthDelta": 0.25,
-          "effects": [
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "stat": "sharpDmgPct",
-              "amount": 15,
-              "label": "M6 Guardian Aria Squad Sharp DMG"
-            }
-          ]
-        }
-      }
+      "sharpnessRegen": 0
     }
   }
 ]

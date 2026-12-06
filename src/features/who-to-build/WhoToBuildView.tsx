@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   FilterPillBar,
-  InvestmentModeToggle,
   SearchInput,
   SegmentedControl,
   SpecialtyBadge,
@@ -257,20 +256,18 @@ export function WhoToBuildView(): JSX.Element {
     jumpToTeamsWithCharacters,
     setActiveTab,
     tierList,
+    whoToBuildMode: wtbMode,
+    setWhoToBuildMode: setWtbMode,
   } = useOptimizer();
   const {
     builtIds,
     builtIdSet,
     toggleBuilt,
     tierListParams,
-    investments,
-    applyInvestments,
-    setApplyInvestments,
   } = useUserProfile();
   const { characters, charactersById } = useMergedCharacters();
   const { isPhone } = useFormFactor();
 
-  const [wtbMode, setWtbMode] = useState<'general' | 'endgame'>('general');
   const [onlyReleased, setOnlyReleased] = useState<boolean>(
     tierListParams.onlyIncludeReleased
   );
@@ -543,12 +540,6 @@ export function WhoToBuildView(): JSX.Element {
                   { value: 'general', label: 'General Meta' },
                   { value: 'endgame', label: 'Endgame Impact' },
                 ]}
-              />
-              <InvestmentModeToggle
-                compact
-                applyInvestments={applyInvestments}
-                onToggle={setApplyInvestments}
-                investments={investments}
               />
               <Badge variant="default" mono>
                 {builtIds.length} Built

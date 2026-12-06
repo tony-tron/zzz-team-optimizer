@@ -306,7 +306,7 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(buffBarHtml).toContain('Weak: Ice');
     expect(buffBarHtml).toContain('Resist: Physical');
 
-    // 4. SSR Smoke Render of TeamScoreBreakdownPanel with full 6-Sum breakdown
+    // 4. SSR Smoke Render of TeamScoreBreakdownPanel with 5-Sum baseline breakdown (Sum 6 deferred to v4.2)
     const breakdownHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
@@ -330,9 +330,7 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(breakdownHtml).toContain(
       'Sum 5 — Damage Focus &amp; Field Time Penalties'
     );
-    expect(breakdownHtml).toContain(
-      'Sum 6 — Mindscapes &amp; Sig W-Engines'
-    );
+    expect(breakdownHtml).not.toContain('Sum 6');
     expect(breakdownHtml).toContain('Team Combat Stats Inspector');
     expect(breakdownHtml).toContain('DamageCrowdingFactor');
   });

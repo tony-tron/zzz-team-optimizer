@@ -28,6 +28,15 @@ import type {
   TierListResult,
 } from '@/types';
 import { createOptimizerClient, type OptimizerClient } from '@/worker';
+import {
+  areNavStatesEqual,
+  buildNavUrlFromLocation,
+  normalizeNavState,
+  parseNavStateFromSearch,
+  type AppNavHistoryState,
+  type SettingsNavSection,
+  type WhoToBuildNavMode,
+} from './navigationHistory';
 
 export interface OptimizerContextValue {
   client: OptimizerClient;
@@ -45,6 +54,10 @@ export interface OptimizerContextValue {
   selectedCharacterId: string | null;
   openCharacterDetail: (characterId: string) => void;
   closeCharacterDetail: () => void;
+  settingsSection: SettingsNavSection;
+  setSettingsSection: (section: SettingsNavSection) => void;
+  whoToBuildMode: WhoToBuildNavMode;
+  setWhoToBuildMode: (mode: WhoToBuildNavMode) => void;
   pinnedTeamFilterCharIds: string[];
   jumpToTeamsWithCharacters: (characterIds: string[]) => void;
   computeEndgameWhoToBuild: (
@@ -86,13 +99,23 @@ function areStringArraysEqual(a: readonly string[], b: readonly string[]): boole
   return true;
 }
 
+function createInitialNavState(initialTab?: AppNavTabId): AppNavHistoryState {
+  if (initialTab) {
+    return normalizeNavState({ tab: initialTab }, initialTab);
+  }
+  if (typeof window !== 'undefined') {
+    return parseNavStateFromSearch(window.location.search, 'roster');
+  }
+  return normalizeNavState(null, 'roster');
+}
+
 export function OptimizerProvider({
   children,
-  initialTab = 'roster',
+  initialTab,
   forceInThread,
 }: OptimizerProviderProps): JSX.Element {
   const { characters } = useMergedCharacters();
-  const { builtIds, tierListParams, investments, applyInvestments } = useUserProfile();
+  const { builtIds, tierListParams } = useUserProfile();
   const authSync = useAuthSync();
 
   const [client, setClient] = useState<OptimizerClient>(() =>
@@ -112,8 +135,22 @@ export function OptimizerProvider({
   const [universalEffects, setUniversalEffectsState] = useState<EffectBlock[]>([]);
   const [tierList, setTierList] = useState<TierListResult | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AppNavTabId>(initialTab);
-  const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
+  const initialNavState = useMemo(
+    () => createInitialNavState(initialTab),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [activeTab, setActiveTabState] = useState<AppNavTabId>(initialNavState.tab);
+  const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(
+    initialNavState.agentId
+  );
+  const [settingsSection, setSettingsSectionState] = useState<SettingsNavSection>(
+    initialNavState.settingsSection
+  );
+  const [whoToBuildMode, setWhoToBuildModeState] = useState<WhoToBuildNavMode>(
+    initialNavState.whoToBuildMode
+  );
+  const navStateRef = useRef<AppNavHistoryState>(initialNavState);
   const [pinnedTeamFilterCharIds, setPinnedTeamFilterCharIds] = useState<string[]>([]);
 
   const syncedRef = useRef<SyncedEngineSnapshot | null>(null);
@@ -207,8 +244,8 @@ export function OptimizerProvider({
             nextUniversalEffects,
             nextTierListParams.metaStrengthThreshold,
             {
-              investments,
-              applyInvestments,
+              investments: {},
+              applyInvestments: false,
             }
           );
           if (unmountedRef.current || clientDisposedRef.current) return;
@@ -218,8 +255,8 @@ export function OptimizerProvider({
             charactersById: nextCharMap,
             builtIds: [...nextBuiltIds],
             universalEffects: nextUniversalEffects,
-            investments,
-            applyInvestments,
+            investments: {},
+            applyInvestments: false,
             metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
             tierListParams: prev?.client === targetClient ? prev.tierListParams : null,
           };
@@ -242,8 +279,8 @@ export function OptimizerProvider({
               nextUniversalEffects,
               nextTierListParams.metaStrengthThreshold,
               {
-                investments,
-                applyInvestments,
+                investments: {},
+                applyInvestments: false,
               }
             );
             if (unmountedRef.current || clientDisposedRef.current) return;
@@ -253,8 +290,8 @@ export function OptimizerProvider({
               charactersById: nextCharMap,
               builtIds: [...nextBuiltIds],
               universalEffects: nextUniversalEffects,
-              investments,
-              applyInvestments,
+              investments: {},
+              applyInvestments: false,
               metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
               tierListParams: prev.tierListParams,
             };
@@ -285,22 +322,6 @@ export function OptimizerProvider({
               nextStats = await targetClient.setUniversalEffects(nextUniversalEffects);
               if (unmountedRef.current || clientDisposedRef.current) return;
               prev.universalEffects = nextUniversalEffects;
-              engineMutated = true;
-              tierNeedsRecompute = true;
-            }
-
-            if (
-              prev.applyInvestments !== applyInvestments ||
-              (prev.investments !== investments &&
-                !deepEqualValues(prev.investments, investments))
-            ) {
-              nextStats = await targetClient.setInvestments(
-                investments,
-                applyInvestments
-              );
-              if (unmountedRef.current || clientDisposedRef.current) return;
-              prev.investments = investments;
-              prev.applyInvestments = applyInvestments;
               engineMutated = true;
               tierNeedsRecompute = true;
             }
@@ -355,26 +376,136 @@ export function OptimizerProvider({
     };
 
     syncQueueRef.current = syncQueueRef.current.then(runSync, runSync);
-  }, [client, characters, builtIds, universalEffects, tierListParams, investments, applyInvestments]);
+  }, [client, characters, builtIds, universalEffects, tierListParams]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const initial = navStateRef.current;
+    try {
+      const targetUrl = initialTab
+        ? undefined
+        : buildNavUrlFromLocation(window.location.href, initial);
+      window.history.replaceState({ zzzNav: initial }, '', targetUrl);
+    } catch {
+      // Ignore history API errors in restricted environments
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const stateCandidate = (
+        event.state as { zzzNav?: Partial<AppNavHistoryState> } | null
+      )?.zzzNav;
+      const next = stateCandidate
+        ? normalizeNavState(stateCandidate, initialTab ?? 'roster')
+        : parseNavStateFromSearch(window.location.search, initialTab ?? 'roster');
+      navStateRef.current = next;
+      setActiveTabState(next.tab);
+      setSelectedCharacterId(next.agentId);
+      setSettingsSectionState(next.settingsSection);
+      setWhoToBuildModeState(next.whoToBuildMode);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [initialTab]);
+
+  const commitNavigation = useCallback(
+    (updater: (prev: AppNavHistoryState) => AppNavHistoryState) => {
+      const next = normalizeNavState(updater(navStateRef.current), 'roster');
+      if (areNavStatesEqual(navStateRef.current, next)) {
+        return;
+      }
+      navStateRef.current = next;
+      setActiveTabState(next.tab);
+      setSelectedCharacterId(next.agentId);
+      setSettingsSectionState(next.settingsSection);
+      setWhoToBuildModeState(next.whoToBuildMode);
+
+      if (typeof window !== 'undefined' && window.history?.pushState) {
+        try {
+          window.history.pushState(
+            { zzzNav: next },
+            '',
+            buildNavUrlFromLocation(window.location.href, next)
+          );
+        } catch {
+          // Ignore pushState errors in restricted environments
+        }
+      }
+    },
+    []
+  );
+
+  const setActiveTab = useCallback(
+    (tab: AppNavTabId) => {
+      commitNavigation((prev) => ({
+        ...prev,
+        tab,
+        agentId: null,
+      }));
+    },
+    [commitNavigation]
+  );
+
+  const setSettingsSection = useCallback(
+    (section: SettingsNavSection) => {
+      commitNavigation((prev) => ({
+        ...prev,
+        tab: 'settings',
+        agentId: null,
+        settingsSection: section,
+      }));
+    },
+    [commitNavigation]
+  );
+
+  const setWhoToBuildMode = useCallback(
+    (mode: WhoToBuildNavMode) => {
+      commitNavigation((prev) => ({
+        ...prev,
+        tab: 'who-to-build',
+        agentId: null,
+        whoToBuildMode: mode,
+      }));
+    },
+    [commitNavigation]
+  );
 
   const setUniversalEffects = useCallback((effects: EffectBlock[]) => {
     setUniversalEffectsState(effects);
   }, []);
 
-  const openCharacterDetail = useCallback((characterId: string) => {
-    setSelectedCharacterId(characterId);
-    setActiveTab('roster');
-  }, []);
+  const openCharacterDetail = useCallback(
+    (characterId: string) => {
+      commitNavigation((prev) => ({
+        ...prev,
+        tab: 'roster',
+        agentId: characterId,
+      }));
+    },
+    [commitNavigation]
+  );
 
   const closeCharacterDetail = useCallback(() => {
-    setSelectedCharacterId(null);
-  }, []);
+    commitNavigation((prev) => ({
+      ...prev,
+      agentId: null,
+    }));
+  }, [commitNavigation]);
 
-  const jumpToTeamsWithCharacters = useCallback((characterIds: string[]) => {
-    const uniqueIds = Array.from(new Set(characterIds.filter(Boolean)));
-    setPinnedTeamFilterCharIds(uniqueIds);
-    setActiveTab('teams');
-  }, []);
+  const jumpToTeamsWithCharacters = useCallback(
+    (characterIds: string[]) => {
+      const uniqueIds = Array.from(new Set(characterIds.filter(Boolean)));
+      setPinnedTeamFilterCharIds(uniqueIds);
+      commitNavigation((prev) => ({
+        ...prev,
+        tab: 'teams',
+        agentId: null,
+      }));
+    },
+    [commitNavigation]
+  );
 
   const computeEndgameWhoToBuild = useCallback(
     (request: EndgameWhoToBuildRequest) =>
@@ -414,6 +545,10 @@ export function OptimizerProvider({
       selectedCharacterId,
       openCharacterDetail,
       closeCharacterDetail,
+      settingsSection,
+      setSettingsSection,
+      whoToBuildMode,
+      setWhoToBuildMode,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
       computeEndgameWhoToBuild,
@@ -432,9 +567,14 @@ export function OptimizerProvider({
       tierList,
       tierByCharacterId,
       activeTab,
+      setActiveTab,
       selectedCharacterId,
       openCharacterDetail,
       closeCharacterDetail,
+      settingsSection,
+      setSettingsSection,
+      whoToBuildMode,
+      setWhoToBuildMode,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
       computeEndgameWhoToBuild,

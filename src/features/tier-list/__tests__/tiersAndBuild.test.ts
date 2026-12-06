@@ -419,20 +419,31 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     // Direct WhatIfPullSimulator smoke render with real computed simulation data
     const engine = createOptimizerEngine();
     engine.init(SAMPLE_CHARS, fullProfile.builtIds);
-    const unbuilt = SAMPLE_CHARS.slice(8, 12).map((c) => c.id);
+    const unbuilt = SAMPLE_CHARS.slice(8, 14).map((c) => c.id);
+    const selectedCandidates = unbuilt.slice(0, 2);
+    const selectedSet = new Set(selectedCandidates);
     const simResult = computeWhoToBuild(
       engine,
       DEFAULT_TIER_LIST_PARAMS,
       unbuilt,
-      unbuilt.slice(0, 2)
+      selectedCandidates
     );
+
+    expect(simResult.whatIfSimulation).toBeDefined();
+    for (const team of simResult.whatIfSimulation!.combinedBestTeams ?? []) {
+      expect(team.characterIds.some((id) => selectedSet.has(id))).toBe(true);
+    }
+    for (const team of simResult.whatIfSimulation!.pairedBestTeams ?? []) {
+      const pullCount = team.characterIds.filter((id) => selectedSet.has(id)).length;
+      expect(pullCount).toBeGreaterThanOrEqual(2);
+    }
 
     const simHtml = renderToStaticMarkup(
       createElement(WhatIfPullSimulator, {
         characters: SAMPLE_CHARS,
         charactersById: CHARS_BY_ID,
         builtIdSet: new Set(fullProfile.builtIds),
-        selectedIds: unbuilt.slice(0, 2),
+        selectedIds: selectedCandidates,
         onToggleCandidate: () => {},
         onSetCandidates: () => {},
         onClearSelection: () => {},
@@ -445,7 +456,9 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
       })
     );
 
-    expect(simHtml).toContain('Combined Meta');
+    expect(simHtml).toContain('Teams w/ Pull(s)');
+    expect(simHtml).toContain('Any Pull (1+)');
+    expect(simHtml).toContain('2+ Pulls Together');
     expect(simHtml).toContain('Synergistic Jump vs Building Solo');
     expect(simHtml).toContain('Combined Best Teams Unlocked');
   });

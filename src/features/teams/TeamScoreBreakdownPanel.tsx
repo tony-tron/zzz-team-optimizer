@@ -108,7 +108,7 @@ export function TeamScoreBreakdownPanel({
           INSPECTOR STANDBY
         </span>
         <p className="mt-2 max-w-[30ch] text-xs text-[var(--text-secondary)]">
-          Tap any ranked team row to inspect its 6-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
+          Tap any ranked team row to inspect its 5-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
         </p>
       </div>
     );
@@ -119,7 +119,7 @@ export function TeamScoreBreakdownPanel({
       <div className="space-y-3 py-6 text-center" role="status">
         <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[var(--border-active)] border-t-transparent" />
         <p className="text-xs text-[var(--text-secondary)]">
-          Computing 6-Sum breakdown &amp; combat stats...
+          Computing 5-Sum breakdown &amp; combat stats...
         </p>
       </div>
     );
@@ -290,7 +290,7 @@ export function TeamScoreBreakdownPanel({
         </div>
       </div>
 
-      {/* 6-Sum Breakdown Cards */}
+      {/* 5-Sum Breakdown Cards */}
       <div className="space-y-2.5">
         {/* Sum 1 — Base Strength */}
         <Card variant="subtle" padding="sm">
@@ -537,49 +537,6 @@ export function TeamScoreBreakdownPanel({
                   {formatSignedScore(breakdown.fieldTimePenalty)}
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Sum 6 — Mindscapes & Signature W-Engines */}
-        <Card variant="subtle" padding="sm" data-testid="breakdown-sum-6">
-          <CardContent className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-                  Sum 6 — Mindscapes &amp; Sig W-Engines
-                </h3>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Cumulative M1–M6 &amp; Sig W-Engine deltas vs rank baseline
-                </p>
-              </div>
-              <span
-                className={`font-mono-num text-sm font-bold ${
-                  breakdown.sumInvestment > 0
-                    ? 'text-[var(--accent-primary-text)]'
-                    : breakdown.sumInvestment < 0
-                      ? 'text-[var(--status-danger)]'
-                      : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {formatSignedScore(breakdown.sumInvestment)}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-              {slotAgents.map((slot, idx) => (
-                <div
-                  key={`sum6-${slot.id}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-                >
-                  <span className="truncate text-xs text-[var(--text-secondary)]">
-                    {slot.char?.name ?? slot.id}
-                  </span>
-                  <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                    {formatSignedScore(breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2])}
-                  </span>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>

@@ -11,7 +11,63 @@ import type { Character, EffectBlock } from '@/types';
 describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
   it('applies S-rank M0-M6 cumulative Mindscapes + Sig W-Engine into sumInvestment and respects applyInvestments toggle', () => {
     const trioIds = ['miyabi', 'astra-yao', 'nicole'];
-    const subset = CANONICAL_CHARACTERS.filter((c) => trioIds.includes(c.id));
+    const subset = CANONICAL_CHARACTERS.filter((c) => trioIds.includes(c.id)).map(
+      (c): Character =>
+        c.id === 'miyabi'
+          ? {
+              ...c,
+              investmentModifiers: {
+                sigWEngineName: 'Hailstorm Shrine (Synthetic)',
+                sigWEngine: {
+                  effects: [
+                    {
+                      type: 'statEffect',
+                      label: 'Hailstorm Shrine CDMG',
+                      scope: 'self',
+                      stat: 'critDmgPct',
+                      amount: 50,
+                    },
+                  ],
+                },
+                mindscapes: {
+                  1: {
+                    effects: [
+                      {
+                        type: 'statEffect',
+                        label: 'M1 DEF Shred',
+                        scope: 'self',
+                        stat: 'defShredPct',
+                        amount: 12,
+                      },
+                    ],
+                  },
+                  2: {
+                    effects: [
+                      {
+                        type: 'statEffect',
+                        label: 'M2 CRIT Rate',
+                        scope: 'self',
+                        stat: 'critRatePct',
+                        amount: 15,
+                      },
+                    ],
+                  },
+                  6: {
+                    effects: [
+                      {
+                        type: 'statEffect',
+                        label: 'M6 Judgment Finisher',
+                        scope: 'self',
+                        stat: 'flatScore',
+                        amount: 1.5,
+                      },
+                    ],
+                  },
+                },
+              },
+            }
+          : c
+    );
 
     const engine = createOptimizerEngine();
     engine.init(subset, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {

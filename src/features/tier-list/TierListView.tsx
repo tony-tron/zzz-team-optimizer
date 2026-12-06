@@ -9,7 +9,6 @@ import {
   FilterPillBar,
   SearchInput,
   SegmentedControl,
-  InvestmentModeToggle,
   SpecialtyBadge,
   TierStamp,
   getTierStampMeta,
@@ -29,7 +28,6 @@ import {
   TierListIcon,
 } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import { formatAgentInvestmentBadge } from '../roster/rosterHelpers';
 import {
   ATTRIBUTES,
   SPECIALTIES,
@@ -103,13 +101,11 @@ function TeamChip({
 function TierBoardTile({
   item,
   charactersById,
-  investmentBadge,
   onOpenDetail,
   onJumpTeam,
 }: {
   item: TierListDisplayEntry;
   charactersById: ReadonlyMap<string, Character>;
-  investmentBadge?: string | null;
   onOpenDetail: (id: string) => void;
   onJumpTeam: (ids: string[]) => void;
 }) {
@@ -171,11 +167,6 @@ function TierBoardTile({
         <div className="flex flex-wrap items-center gap-1">
           <AttributeBadge attribute={character.attribute} size="sm" shortLabel />
           <SpecialtyBadge specialty={character.specialty} size="sm" shortLabel />
-          {investmentBadge ? (
-            <Badge variant="info" size="sm" mono>
-              {investmentBadge}
-            </Badge>
-          ) : null}
         </div>
 
         <div className="grid grid-cols-3 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs">
@@ -239,9 +230,6 @@ export function TierListView(): JSX.Element {
     isTierListParamsCustomized,
     setTierListParams,
     resetTierListParams,
-    investments,
-    applyInvestments,
-    setApplyInvestments,
   } = useUserProfile();
   const { charactersById, customizedFieldsByChar } = useMergedCharacters();
   const { isPhone, isFoldable } = useFormFactor();
@@ -408,12 +396,6 @@ export function TierListView(): JSX.Element {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <InvestmentModeToggle
-                applyInvestments={applyInvestments}
-                onToggle={setApplyInvestments}
-                investments={investments}
-                compact
-              />
               <SegmentedControl<TierListDisplayMode>
                 ariaLabel="Tier list display mode"
                 value={displayMode}
@@ -692,14 +674,6 @@ export function TierListView(): JSX.Element {
                             key={item.character.id}
                             item={item}
                             charactersById={charactersById}
-                            investmentBadge={
-                              applyInvestments
-                                ? formatAgentInvestmentBadge(
-                                    item.character,
-                                    investments[item.character.id]
-                                  )
-                                : null
-                            }
                             onOpenDetail={openCharacterDetail}
                             onJumpTeam={jumpToTeamsWithCharacters}
                           />

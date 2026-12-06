@@ -81,7 +81,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Send SMS OTP');
   });
 
-  it('renders SettingsView General tab with Cloud Sync, ThemeToggle, PWA Install helper, Backup, Investments Reset, and Conflicts without debug clutter', () => {
+  it('renders SettingsView General tab with Cloud Sync, ThemeToggle, PWA Install helper, Backup, and Conflicts without debug clutter or v4.2 investment controls', () => {
     const firstChar = CANONICAL_CHARACTERS[0]!;
     const profileWithConflict: UserProfile = {
       ...createDefaultUserProfile('2026-12-05T00:00:00.000Z'),
@@ -121,7 +121,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Keep Mine');
     expect(html).toContain('Accept New Base');
     expect(html).toContain('Mark All Released Built');
-    expect(html).toContain('Reset Investments');
+    expect(html).not.toContain('Reset Investments');
     expect(html).toContain('Export Profile JSON');
     expect(html).toContain('Import Profile JSON');
     expect(html).toContain('Open What&#x27;s New');
@@ -133,9 +133,10 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).not.toContain('Touch Ergonomics');
     expect(html).not.toContain('Canonical Data Changelog');
     expect(html).not.toContain('maintainer-tools-panel');
+    expect(html).not.toContain('lab-panel');
   });
 
-  it('collapses upstream conflicts when 0 conflicts and supports Lab and Maintainer sub-tabs', () => {
+  it('collapses upstream conflicts when 0 conflicts and supports General and Maintainer sub-tabs without Lab tab', () => {
     const generalZeroConflictHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
@@ -148,19 +149,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(generalZeroConflictHtml).toContain('All overrides up to date');
     expect(generalZeroConflictHtml).toContain('0 Conflicts');
     expect(generalZeroConflictHtml).not.toContain('Upstream Conflict Resolution Center');
-
-    const labHtml = renderToStaticMarkup(
-      createElement(UserProfileProvider, {
-        enableFirebaseSync: false,
-        children: createElement(OptimizerProvider, {
-          forceInThread: true,
-          children: createElement(SettingsView, { initialSection: 'lab' }),
-        }),
-      })
-    );
-    expect(labHtml).toContain('lab-panel');
-    expect(labHtml).toContain('Formula Sandbox');
-    expect(labHtml).toContain('A/B Balance Diff');
+    expect(generalZeroConflictHtml).not.toContain('>Lab<');
 
     const maintainerHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
@@ -176,6 +165,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(maintainerHtml).toContain('Export Merged Characters JSON');
     expect(maintainerHtml).toContain('Schema: 64/64 Valid');
     expect(maintainerHtml).not.toContain('`');
+    expect(maintainerHtml).not.toContain('lab-panel');
   });
 
   it('renders MaintainerToolsPanel standalone cleanly without raw backticks', () => {

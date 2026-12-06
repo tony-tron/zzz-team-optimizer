@@ -12,7 +12,6 @@ import {
   Badge,
   Button,
   FilterPillBar,
-  InvestmentModeToggle,
   MasterDetailLayout,
   SearchInput,
   type FilterPillOption,
@@ -72,15 +71,10 @@ export function TeamsExplorerView(): JSX.Element {
     pinnedTeamFilterCharIds,
     openCharacterDetail,
     tierList,
+    activeTab,
   } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
-  const {
-    builtIdSet,
-    tierListParams,
-    investments,
-    applyInvestments,
-    setApplyInvestments,
-  } = useUserProfile();
+  const { builtIdSet, tierListParams } = useUserProfile();
   const { isPhone, isFoldable } = useFormFactor();
 
   const metaThreshold =
@@ -227,6 +221,12 @@ export function TeamsExplorerView(): JSX.Element {
     overscan: VIRTUAL_OVERSCAN,
   });
 
+  useEffect(() => {
+    if (activeTab === 'teams') {
+      virtualizer.measure();
+    }
+  }, [activeTab, virtualizer]);
+
   const virtualItems = virtualizer.getVirtualItems();
 
   // Seamless paging if totalMatchingTeams exceeds 50k batch
@@ -349,12 +349,6 @@ export function TeamsExplorerView(): JSX.Element {
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <InvestmentModeToggle
-              applyInvestments={applyInvestments}
-              onToggle={setApplyInvestments}
-              investments={investments}
-              compact
-            />
             <button
               type="button"
               aria-pressed={filterState.onlyIncludeBuilt}

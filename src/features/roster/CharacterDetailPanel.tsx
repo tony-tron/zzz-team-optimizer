@@ -35,7 +35,6 @@ import {
 import {
   KNOWN_TAGS,
   getDerivedDamageFocus,
-  type AgentInvestment,
   type Character,
   type CharacterTierEntry,
   type CompactTeamSummary,
@@ -43,7 +42,6 @@ import {
   type OverrideConflict,
 } from '@/types';
 import type { OptimizerClient } from '@/worker';
-import { CharacterInvestmentSection } from './CharacterInvestmentSection';
 import {
   CHARACTER_BENEFITS_FIELDS,
   CHARACTER_FOCUS_FIELDS,
@@ -70,10 +68,6 @@ export interface CharacterDetailPanelProps {
   conflicts: readonly OverrideConflict[];
   isBuilt: boolean;
   onToggleBuilt: (characterId: string) => void;
-  investment?: AgentInvestment;
-  applyInvestments?: boolean;
-  onSetInvestment?: (patch: Partial<AgentInvestment>) => void;
-  onResetInvestment?: () => void;
   onSetOverride: (characterId: string, fieldPath: string, value: unknown) => void;
   onResetField: (characterId: string, fieldPath: string) => void;
   onResetCharacter: (characterId: string) => void;
@@ -306,10 +300,6 @@ export function CharacterDetailPanel({
   conflicts,
   isBuilt,
   onToggleBuilt,
-  investment,
-  applyInvestments = true,
-  onSetInvestment,
-  onResetInvestment,
   onSetOverride,
   onResetField,
   onResetCharacter,
@@ -707,19 +697,7 @@ export function CharacterDetailPanel({
         )}
       </section>
 
-      {/* 3b. Mindscapes & Signature W-Engine */}
-      <CharacterInvestmentSection
-        character={character}
-        canonicalCharacter={canonicalCharacter}
-        investment={investment}
-        applyInvestments={applyInvestments}
-        customizedFields={customizedFields}
-        onSetInvestment={onSetInvestment}
-        onResetInvestment={onResetInvestment}
-        onSetOverride={onSetOverride}
-        onResetField={onResetField}
-        onPreviewBlock={handlePreviewBlock}
-      />
+      {/* 3b. Mindscapes & Signature W-Engine deferred to v4.2 */}
 
       {/* 4. Declarative Synergy Rules & Traits */}
       <section

@@ -7,38 +7,14 @@
       "date": "2026-12-06",
       "categories": [
         "ui",
-        "engine",
-        "characters",
-        "balance"
+        "engine"
       ],
-      "summary": "Phase 2 Fast-Follow: Added PWA offline support, official Attribute/Specialty icons, Endgame-aware Who-To-Build, Mindscapes (M0-M6) & Signature W-Engines for 20 S-Rank agents, Lab Sandbox & A/B Diff, and automated CI checks.",
+      "summary": "Added installable PWA & offline caching, official Attribute/Specialty/Anomaly Subtype icons, Endgame-Aware Who-To-Build, filtered What-If Pull Simulator, persistent tabs & Back navigation, and CI data validation.",
       "details": [
-        "Mindscapes & Signature W-Engines: Added S/A rank baselines across all 64 agents and seeded Tier 1 Mindscape (M1-M6) & Signature W-Engine modifiers for the top 20 priority S-Rank agents.",
-        "Endgame-Aware Who-To-Build: Simulated every unbuilt agent directly against active Shiyu Defense & Deadly Assault stage slots, showing clear unlocks and multi-agent pull impacts.",
-        "Official ZZZ Icons & Installable PWA: Added self-hosted icons for all 7 Attributes, 7 Specialties, and 4 Anomaly Subtypes alongside full PWA offline caching.",
-        "Reorganized Config & Lab: Split Config into General, Lab (Formula Sandbox & A/B Balance Diff), and Maintainer sub-tabs."
-      ],
-      "affectedCharacterIds": [
-        "sunbringer",
-        "ye-shunguang",
-        "remielle",
-        "velina",
-        "phoenix",
-        "claret",
-        "miyabi",
-        "yixuan",
-        "aria",
-        "severian",
-        "sigrid",
-        "starlight-billy",
-        "banyue",
-        "dialyn",
-        "norma",
-        "sunna",
-        "yuzuha",
-        "astra-yao",
-        "lucia",
-        "robin"
+        "Official ZZZ Icons & Installable PWA: Added self-hosted icons for all 7 Attributes, 7 Specialties, and 4 Anomaly Subtypes alongside offline precaching and Config -> General PWA install support.",
+        "Endgame-Aware Who-To-Build & What-If Filter: Simulated every unbuilt agent against active Shiyu Defense & Deadly Assault slots, and filtered What-If Combined Best Teams to squads containing your pulled agents (with Any Pull vs 2+ Pulls Together toggle).",
+        "Persistent Tabs & Browser Back Stack: Visited tabs preserve filters/scroll/selections across tab switches and support browser Back/Forward navigation across tabs, drawers, and Config sections.",
+        "Decluttered Config & Automated CI Validation: Split Config into General and Maintainer tabs, added S/A rank badges across Roster, and enforced strict schema/AST formula validation on PRs."
       ]
     },
     {
