@@ -60,7 +60,13 @@ Never hand-convert percentages inside `statEffect.amount`; always enter the **li
 
 ---
 
-## 4. Schema & Formula Evolution Rules
+## 4. Endgame Rotations (`data/rotations.json`)
+
+- **Sync default Endgame tab:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, also update the initial `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` to match that mode (`'shiyu'` when updating Shiyu Defense, `'deadly-assault'` when updating Deadly Assault).
+
+---
+
+## 5. Schema & Formula Evolution Rules
 
 - **Never break existing `UserProfile` documents** in `localStorage` or Firestore (`users/{uid}`).
 - When renaming a `Character` dot-path field, add the old-to-new mapping to `CHARACTER_FIELD_RENAME_MAP` in `src/schema/schemaEvolution.ts` so `migrateUserProfile` upgrades existing overrides automatically.
