@@ -62,7 +62,7 @@ Never hand-convert percentages inside `statEffect.amount`; always enter the **li
 
 ## 4. Endgame Rotations (`data/rotations.json`)
 
-- **Sync default Endgame tab:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, also update the initial `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` to match that mode (`'shiyu'` when updating Shiyu Defense, `'deadly-assault'` when updating Deadly Assault).
+- **Sync default Endgame tab & date:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, update that rotation's `updatedAt` (`YYYY-MM-DD`) and also update the initial `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` to match that mode (`'shiyu'` when updating Shiyu Defense, `'deadly-assault'` when updating Deadly Assault).
 
 ---
 

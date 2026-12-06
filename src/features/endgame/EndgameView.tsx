@@ -269,9 +269,9 @@ export function EndgameView(): JSX.Element {
                 <h1 className="font-display text-lg font-bold tracking-wider text-[var(--text-primary)] sm:text-xl">
                   Endgame Multi-Team Optimizer
                 </h1>
-                {currentPreset.version ? (
+                {currentPreset.updatedAt ? (
                   <Badge variant="outline" mono>
-                    v{currentPreset.version}
+                    Updated {currentPreset.updatedAt.slice(0, 10)}
                   </Badge>
                 ) : null}
               </div>
