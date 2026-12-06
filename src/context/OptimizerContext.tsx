@@ -276,11 +276,8 @@ export function OptimizerProvider({
         if (nextStats !== null && !unmountedRef.current) {
           setStats(nextStats);
         }
-        if (engineMutated && !unmountedRef.current) {
-          setReady(true);
-          setEngineRevision((rev) => rev + 1);
-        }
 
+        let tierComputed = false;
         // Skip redundant computeTierList if a newer sync generation is already queued
         if (tierNeedsRecompute && myGeneration === generationRef.current) {
           const nextTierList = await targetClient.computeTierList(nextTierListParams);
@@ -291,7 +288,12 @@ export function OptimizerProvider({
           }
           tierDirtyRef.current = false;
           setTierList(nextTierList);
+          tierComputed = true;
+        }
+
+        if ((engineMutated || tierComputed) && !unmountedRef.current) {
           setReady(true);
+          setEngineRevision((rev) => rev + 1);
         }
 
         if (myGeneration === generationRef.current && !unmountedRef.current) {

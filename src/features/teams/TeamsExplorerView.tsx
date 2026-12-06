@@ -17,6 +17,7 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
+import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
@@ -291,9 +292,7 @@ export function TeamsExplorerView(): JSX.Element {
     label: string;
   }> = [
     { id: 'all', label: 'All >3' },
-    { id: 'ten', label: '>=10' },
-    { id: 'meta', label: `Meta >=${metaThreshold}` },
-    { id: 'fifteen', label: '>=15' },
+    { id: 'meta', label: `Meta >=${metaThreshold.toFixed(2)}` },
     { id: 'custom', label: 'Custom' },
   ];
 
@@ -515,6 +514,8 @@ export function TeamsExplorerView(): JSX.Element {
                     className="font-mono-num min-h-[34px] w-24 rounded-sm border border-[var(--border-active)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none"
                   />
                 ) : null}
+
+                <MetaThresholdInfoButton />
               </div>
             </div>
 
@@ -581,11 +582,12 @@ export function TeamsExplorerView(): JSX.Element {
 
           <div className="flex items-center gap-1.5">
             <span className="text-[var(--text-secondary)]">
-              Meta Teams (&ge;{queryMeta.metaStrengthThreshold}):
+              Meta Teams (&ge;{queryMeta.metaStrengthThreshold.toFixed(2)}):
             </span>
             <span className="font-mono-num font-bold text-[var(--accent-primary-text)]">
               {queryMeta.metaTeamsCount.toLocaleString()}
             </span>
+            <MetaThresholdInfoButton />
           </div>
         </div>
 

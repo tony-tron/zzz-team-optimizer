@@ -118,6 +118,7 @@ export interface TierListResult {
   maxNumMetaTeams: number;
   maxTeamStrength: number;
   resolvedMetaThreshold?: number;
+  autoThresholdsByPercent?: Record<string, number>;
   computeTimeMs: number;
 }
 

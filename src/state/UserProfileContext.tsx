@@ -26,6 +26,7 @@ import {
   applyCharacterOverrides,
   computeValueDiff,
   createDefaultUserProfile,
+  deepEqualValues,
   exportMergedCanonicalCharactersJson,
   exportOverridesOnlyJson,
   exportUserProfileJson,
@@ -521,18 +522,30 @@ export function UserProfileProvider({
   const setTierListParams = useCallback(
     (params: TierListParams) => {
       const now = new Date().toISOString();
-      updateLocalProfile((prev) => ({
-        ...prev,
-        overrides: {
-          ...prev.overrides,
-          tierListParams: {
-            value: params,
-            baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
-            editedAt: now,
+      updateLocalProfile((prev) => {
+        if (deepEqualValues(params, DEFAULT_TIER_LIST_PARAMS)) {
+          if (!prev.overrides.tierListParams) return prev;
+          const nextOverrides = { ...prev.overrides };
+          delete nextOverrides.tierListParams;
+          return {
+            ...prev,
+            overrides: nextOverrides,
+            updatedAt: now,
+          };
+        }
+        return {
+          ...prev,
+          overrides: {
+            ...prev.overrides,
+            tierListParams: {
+              value: params,
+              baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
+              editedAt: now,
+            },
           },
-        },
-        updatedAt: now,
-      }));
+          updatedAt: now,
+        };
+      });
     },
     [updateLocalProfile]
   );

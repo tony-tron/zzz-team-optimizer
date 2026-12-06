@@ -6,6 +6,7 @@ import {
   SearchInput,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
+import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   AttributeIcon,
   ChevronDownIcon,
@@ -171,9 +172,12 @@ export function TeamScoreBreakdownPanel({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {isMeta ? (
-              <Badge variant="accent" chamfered>
-                META (&ge;{metaStrengthThreshold})
-              </Badge>
+              <div className="inline-flex items-center gap-1">
+                <Badge variant="accent" chamfered>
+                  META (&ge;{Number(metaStrengthThreshold.toFixed(2))})
+                </Badge>
+                <MetaThresholdInfoButton />
+              </div>
             ) : null}
             <span
               className={`chamfer-sm font-mono-num inline-flex items-center px-2.5 py-1 text-base font-bold ${

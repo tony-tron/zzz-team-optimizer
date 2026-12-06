@@ -15,6 +15,7 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
+import { resolveEffectiveMetaMode } from '@/engine';
 import {
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
@@ -373,12 +374,13 @@ export function TierListView(): JSX.Element {
               <p className="text-xs text-[var(--text-secondary)]">
                 Dynamic rankings combining Meta Teams (≥{' '}
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {(
-                    tierList?.resolvedMetaThreshold ??
-                    tierListParams.metaStrengthThreshold
-                  ).toFixed(2)}
+                  {resolveEffectiveMetaMode(tierListParams) === 'auto'
+                    ? tierList?.resolvedMetaThreshold !== undefined
+                      ? tierList.resolvedMetaThreshold.toFixed(2)
+                      : 'Auto'
+                    : tierListParams.metaStrengthThreshold.toFixed(2)}
                 </span>
-                {tierListParams.metaThresholdMode === 'auto' ? (
+                {resolveEffectiveMetaMode(tierListParams) === 'auto' ? (
                   <span>
                     {' '}
                     · Auto Top{' '}
@@ -1019,6 +1021,7 @@ export function TierListView(): JSX.Element {
         onClose={() => setParamsDrawerOpen(false)}
         params={tierListParams}
         resolvedMetaThreshold={tierList?.resolvedMetaThreshold}
+        autoThresholdsByPercent={tierList?.autoThresholdsByPercent}
         isCustomized={isTierListParamsCustomized}
         onApply={setTierListParams}
         onReset={resetTierListParams}

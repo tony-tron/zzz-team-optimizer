@@ -10,6 +10,7 @@ import {
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
+  resolveEffectiveMetaThreshold,
 } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
@@ -280,6 +281,29 @@ describe('Who To Build & What-If Candidate Selection Helpers', () => {
 
     const tierRes = computeTierList(engine, DEFAULT_TIER_LIST_PARAMS);
     expect(tierRes.resolvedMetaThreshold).toBeGreaterThan(0);
+    expect(tierRes.autoThresholdsByPercent).toBeDefined();
+    expect(Object.keys(tierRes.autoThresholdsByPercent ?? {}).sort()).toEqual([
+      '0.01',
+      '0.025',
+      '0.05',
+      '0.1',
+      '0.15',
+      '0.2',
+    ]);
+    const pctMap = tierRes.autoThresholdsByPercent!;
+    expect(pctMap['0.01']).toBeGreaterThanOrEqual(pctMap['0.025']!);
+    expect(pctMap['0.025']).toBeGreaterThanOrEqual(pctMap['0.05']!);
+    expect(pctMap['0.05']).toBeGreaterThanOrEqual(pctMap['0.1']!);
+    expect(pctMap['0.1']).toBeGreaterThanOrEqual(pctMap['0.15']!);
+    expect(pctMap['0.15']).toBeGreaterThanOrEqual(pctMap['0.2']!);
+
+    const omittedModeResolved = resolveEffectiveMetaThreshold(engine, {
+      metaStrengthThreshold: 12,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+    });
+    expect(omittedModeResolved).toBeCloseTo(pctMap['0.05']!, 3);
+
     const top10Res = computeTierList(engine, {
       ...DEFAULT_TIER_LIST_PARAMS,
       metaThresholdMode: 'auto',

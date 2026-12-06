@@ -234,15 +234,29 @@ function sanitizeTierListParamsOverride(
     );
   };
 
+  const normalizeTierParams = (raw: TierListParams): TierListParams => {
+    const cloned = cloneValue(raw);
+    if (cloned.metaThresholdMode === undefined) {
+      if (cloned.metaStrengthThreshold === 12) {
+        cloned.metaThresholdMode = 'auto';
+        cloned.metaAutoTopPercent = cloned.metaAutoTopPercent ?? 0.05;
+      } else {
+        cloned.metaThresholdMode = 'custom';
+      }
+    }
+    return cloned;
+  };
+
   const value = rawOverride.value;
   if (!validateParams(value)) {
     warnings.push('Dropped invalid overrides.tierListParams.value.');
     return undefined;
   }
 
+  const normalizedValue = normalizeTierParams(value);
   const baseAtEdit = validateParams(rawOverride.baseAtEdit)
-    ? cloneValue(rawOverride.baseAtEdit)
-    : cloneValue(value);
+    ? normalizeTierParams(rawOverride.baseAtEdit)
+    : cloneValue(normalizedValue);
 
   const editedAt = isValidIsoTimestamp(rawOverride.editedAt)
     ? rawOverride.editedAt
@@ -253,7 +267,7 @@ function sanitizeTierListParamsOverride(
   }
 
   return {
-    value: cloneValue(value),
+    value: normalizedValue,
     baseAtEdit,
     editedAt,
   };

@@ -155,6 +155,40 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
     expect(sanitized.warnings.some((w) => w.includes('schemaVersion 99'))).toBe(true);
     expect(sanitized.warnings.some((w) => w.includes('nonexistent.path'))).toBe(true);
     expect(sanitized.warnings.some((w) => w.includes('baseStrength'))).toBe(true);
+
+    const legacyTierParamsProfile = migrateUserProfile({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: {
+        characters: {},
+        tierListParams: {
+          value: {
+            metaStrengthThreshold: 12,
+            tierScoreStrongerWeight: 0.9,
+            topXPercentStrongestTeam: 0.005,
+            onlyIncludeBuilt: true,
+            onlyIncludeReleased: false,
+            breakpoints: [{ minScore: 0.9, tier: 'Tier 0' }],
+          },
+          baseAtEdit: {
+            metaStrengthThreshold: 12,
+            tierScoreStrongerWeight: 0.9,
+            topXPercentStrongestTeam: 0.005,
+            onlyIncludeBuilt: false,
+            onlyIncludeReleased: false,
+            breakpoints: [{ minScore: 0.9, tier: 'Tier 0' }],
+          },
+          editedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    });
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.metaThresholdMode).toBe(
+      'auto'
+    );
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.metaAutoTopPercent).toBe(
+      0.05
+    );
   });
 });
 

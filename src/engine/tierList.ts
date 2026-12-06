@@ -7,6 +7,19 @@ import type {
 } from '@/types';
 import type { OptimizerEngine } from './scoring';
 
+export const AUTO_META_TOP_PERCENTS = [
+  0.01, 0.025, 0.05, 0.1, 0.15, 0.2,
+] as const;
+
+export function resolveEffectiveMetaMode(
+  params: Pick<TierListParams, 'metaThresholdMode' | 'metaStrengthThreshold'>
+): 'auto' | 'custom' {
+  return (
+    params.metaThresholdMode ??
+    (params.metaStrengthThreshold === 12 ? 'auto' : 'custom')
+  );
+}
+
 function resolveTier(
   tierScore: number,
   sortedBreakpoints: readonly TierListBreakpoint[]
@@ -18,6 +31,22 @@ function resolveTier(
     }
   }
   return sortedBreakpoints[sortedBreakpoints.length - 1]?.tier ?? 'Tier 4';
+}
+
+function resolvePercentileThresholdFromIds(
+  teamIds: Int32Array,
+  strengths: Float64Array,
+  percent: number,
+  fallback: number
+): number {
+  if (teamIds.length === 0) return fallback;
+  const pct = Math.max(0, Math.min(1, percent));
+  const idx = Math.min(
+    teamIds.length - 1,
+    Math.max(0, Math.floor(teamIds.length * pct))
+  );
+  const raw = strengths[teamIds[idx]!] ?? fallback;
+  return Number(raw.toFixed(3));
 }
 
 export function resolveEffectiveMetaThreshold(
@@ -32,7 +61,7 @@ export function resolveEffectiveMetaThreshold(
   >,
   overrideBuiltMask?: Uint32Array
 ): number {
-  if (params.metaThresholdMode !== 'auto') {
+  if (resolveEffectiveMetaMode(params) !== 'auto') {
     return params.metaStrengthThreshold;
   }
 
@@ -46,14 +75,12 @@ export function resolveEffectiveMetaThreshold(
     return params.metaStrengthThreshold;
   }
 
-  const pct = Math.max(0, Math.min(1, params.metaAutoTopPercent ?? 0.05));
-  const idx = Math.min(
-    teamIds.length - 1,
-    Math.max(0, Math.floor(teamIds.length * pct))
+  return resolvePercentileThresholdFromIds(
+    teamIds,
+    engine.getTeamStrengths(),
+    params.metaAutoTopPercent ?? 0.05,
+    params.metaStrengthThreshold
   );
-  const strengths = engine.getTeamStrengths();
-  const raw = strengths[teamIds[idx]!] ?? params.metaStrengthThreshold;
-  return Number(raw.toFixed(3));
 }
 
 export function computeTierList(
@@ -75,6 +102,7 @@ export function computeTierList(
       maxNumMetaTeams: 0,
       maxTeamStrength: 0,
       resolvedMetaThreshold: params.metaStrengthThreshold,
+      autoThresholdsByPercent: {},
       computeTimeMs: performance.now() - t0,
     };
   }
@@ -94,11 +122,30 @@ export function computeTierList(
     () => []
   );
 
-  const metaThreshold = resolveEffectiveMetaThreshold(
-    engine,
-    params,
-    options?.overrideBuiltMask
-  );
+  const autoThresholdsByPercent: Record<string, number> = {};
+  for (const pct of AUTO_META_TOP_PERCENTS) {
+    autoThresholdsByPercent[String(pct)] = resolvePercentileThresholdFromIds(
+      teamIds,
+      strengths,
+      pct,
+      params.metaStrengthThreshold
+    );
+  }
+  const activeAutoPct = params.metaAutoTopPercent ?? 0.05;
+  if (autoThresholdsByPercent[String(activeAutoPct)] === undefined) {
+    autoThresholdsByPercent[String(activeAutoPct)] =
+      resolvePercentileThresholdFromIds(
+        teamIds,
+        strengths,
+        activeAutoPct,
+        params.metaStrengthThreshold
+      );
+  }
+
+  const metaThreshold =
+    resolveEffectiveMetaMode(params) === 'auto'
+      ? autoThresholdsByPercent[String(activeAutoPct)]!
+      : params.metaStrengthThreshold;
 
   for (let pos = 0; pos < teamIds.length; pos++) {
     const teamId = teamIds[pos]!;
@@ -185,6 +232,7 @@ export function computeTierList(
     maxNumMetaTeams,
     maxTeamStrength,
     resolvedMetaThreshold: metaThreshold,
+    autoThresholdsByPercent,
     computeTimeMs: performance.now() - t0,
   };
 }

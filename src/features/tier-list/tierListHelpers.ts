@@ -175,7 +175,8 @@ export function validateTierListParams(
       ? sortBreakpointsDescending(validBreakpoints)
       : sortBreakpointsDescending(DEFAULT_TIER_LIST_PARAMS.breakpoints);
 
-  const metaMode = draft.metaThresholdMode === 'auto' ? 'auto' : 'custom';
+  const metaMode =
+    draft.metaThresholdMode ?? (threshold === 12 ? 'auto' : 'custom');
   const rawAutoPct = Number(
     draft.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
   );

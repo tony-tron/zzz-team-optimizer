@@ -277,6 +277,9 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(explorerHtml).toContain('universal-buff-bar');
     expect(explorerHtml).toContain('Total Matching Teams:');
     expect(explorerHtml).toContain('Meta Teams');
+    expect(explorerHtml).toContain('About Meta Threshold &amp; customize');
+    expect(explorerHtml).not.toContain('&gt;=10');
+    expect(explorerHtml).not.toContain('&gt;=15');
     expect(explorerHtml).toContain('Only Built');
     expect(explorerHtml).toContain('Only Released');
     expect(explorerHtml).toContain('Sort Highlighted to Top');

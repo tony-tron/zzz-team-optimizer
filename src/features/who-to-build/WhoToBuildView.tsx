@@ -13,6 +13,7 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
+import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
@@ -494,20 +495,23 @@ export function WhoToBuildView(): JSX.Element {
                   </Badge>
                 ) : null}
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Simulates adding each unbuilt agent to your Built roster (
-                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {builtIds.length}
-                </span>{' '}
-                built), ranked by projected Tier Score and Meta Teams (≥{' '}
-                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {(
-                    tierList?.resolvedMetaThreshold ??
-                    tierListParams.metaStrengthThreshold
-                  ).toFixed(2)}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <span>
+                  Simulates adding each unbuilt agent to your Built roster (
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    {builtIds.length}
+                  </span>{' '}
+                  built), ranked by projected Tier Score and Meta Teams (≥{' '}
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    {(
+                      tierList?.resolvedMetaThreshold ??
+                      tierListParams.metaStrengthThreshold
+                    ).toFixed(2)}
+                  </span>
+                  ) unlocked.
                 </span>
-                ) unlocked.
-              </p>
+                <MetaThresholdInfoButton />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
