@@ -1,0 +1,1656 @@
+import {
+  getDerivedDamageFocus,
+  getEffectiveDamageBonusBenefit,
+  type AgentNumericField,
+  type AgentPredicate,
+  type Attribute,
+  type Character,
+  type DynamicAttributeMode,
+} from '@/types';
+import { compileEffectBlocks } from './effectCompiler';
+import {
+  compileFormula,
+  type PerCharRuntimeContext,
+  type TeamRuntimeContext,
+} from './expression/evaluator';
+
+const DAMAGE_CROWDING_THRESHOLD = 3;
+
+export interface FormulaCacheContext {
+  perCharValCache: Map<string, Float64Array>;
+  maxCharValCache: Map<string, Float64Array>;
+}
+
+export function createFormulaCacheContext(): FormulaCacheContext {
+  return {
+    perCharValCache: new Map(),
+    maxCharValCache: new Map(),
+  };
+}
+
+export function clearFormulaCacheContext(ctx: FormulaCacheContext): void {
+  ctx.perCharValCache.clear();
+  ctx.maxCharValCache.clear();
+}
+
+export interface CharRuntimeParams extends PerCharRuntimeContext {
+  readonly character: Character;
+  readonly _cid: number;
+  readonly _cloned: boolean;
+  readonly _isDynamicChar: boolean;
+  readonly dynamicAttributeMode?: DynamicAttributeMode;
+  readonly ignoreStunWindowForMultiplier: boolean;
+  readonly _polarDisorder: number;
+  readonly _attrLower: string;
+  readonly _isLumiflux: boolean;
+  _buffVal: number;
+
+  // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
+  physical: number;
+  ether: number;
+  fire: number;
+  ice: number;
+  electric: number;
+  wind: number;
+  lumiflux: number;
+
+  physicalAnomalyBuildup: number;
+  honedEdgeAnomalyBuildup: number;
+  etherAnomalyBuildup: number;
+  auricInkAnomalyBuildup: number;
+  fireAnomalyBuildup: number;
+  iceAnomalyBuildup: number;
+  frostAnomalyBuildup: number;
+  electricAnomalyBuildup: number;
+  windAnomalyBuildup: number;
+  lumifluxAnomalyBuildup: number;
+
+  damageFocus: number;
+  offFieldDamage: number;
+  onFieldDamage: number;
+  physicalDamage: number;
+  etherDamage: number;
+  fireDamage: number;
+  iceDamage: number;
+  electricDamage: number;
+  windDamage: number;
+  lumifluxDamage: number;
+  sheerDamage: number;
+  basicAttack: number;
+  dashAttack: number;
+  dodgeCounter: number;
+  assistFollowup: number;
+  specialAttack: number;
+  exSpecialAttack: number;
+  chainAttack: number;
+  ultimate: number;
+
+  anomalyDamage: number;
+  physicalAnomalyDamage: number;
+  etherAnomalyDamage: number;
+  fireAnomalyDamage: number;
+  iceAnomalyDamage: number;
+  electricAnomalyDamage: number;
+  windAnomalyDamage: number;
+  lumifluxAnomalyDamage: number;
+
+  aftershockDamage: number;
+  abloomDamage: number;
+
+  hpBenefit: number;
+  atkBenefit: number;
+  defBenefit: number;
+  resShredBenefit: number;
+  defShredBenefit: number;
+  damageBonusBenefit: number;
+  lacerationDamageBonusBenefit: number;
+  sharpDamageBonusBenefit: number;
+  critRateBenefit: number;
+  critDamageBenefit: number;
+
+  readonly evalSynergyBonus: (team: TeamRuntimeContext) => number;
+  readonly evalTeamSynergy: (team: TeamRuntimeContext) => number;
+}
+
+export function buildCharRuntimeParams(
+  character: Character,
+  cid: number
+): CharRuntimeParams {
+  const specialty = character.specialty;
+  const attribute = character.attribute;
+  const assistType = character.assistType;
+  const anomalyBuildup = Number(character.anomalyBuildup || 0);
+  const fieldTime = Number(character.fieldTime || 0);
+  const damageFocus = getDerivedDamageFocus(character.damageBreakdown);
+  const anomalyDamage = Number(character.damageBreakdown.anomalyDamage || 0);
+  const aftershockFocus = Number(character.focus.aftershock || 0);
+  const abloomFocus = Number(character.focus.abloom || 0);
+  const stunBuildup = Number(character.stunBuildup || 0);
+  const tagsStr = character.tags.join(',');
+  const attrLower = String(attribute).toLowerCase();
+  const subtype = character.traits?.anomalySubtype;
+  const damageBonusBenefit = getEffectiveDamageBonusBenefit(character);
+  const isArmorer = specialty === 'Armorer' ? 1 : 0;
+
+  const evalSynergyBonus = compileEffectBlocks(character.synergyBonus, {
+    selfCharacterName: character.name,
+  });
+  const evalTeamSynergy = compileEffectBlocks(character.teamSynergy, {
+    selfCharacterName: character.name,
+  });
+
+  return {
+    character,
+    _cid: cid,
+    _cloned: false,
+    _isDynamicChar:
+      character.traits?.dynamicAttributeMode === 'sunna' ||
+      character.traits?.dynamicAttributeMode === 'yuzuha',
+    dynamicAttributeMode: character.traits?.dynamicAttributeMode,
+    ignoreStunWindowForMultiplier:
+      character.traits?.ignoreStunWindowForMultiplier === true,
+    _polarDisorder: character.tags.some((t) => t.includes('PolarDisorder'))
+      ? 1
+      : 0,
+    _attrLower: attrLower,
+    _isLumiflux: attrLower === 'lumiflux',
+    _buffVal: damageFocus * 0.2 + stunBuildup * 0.2 + anomalyBuildup * 0.2,
+
+    name: character.name,
+    specialty,
+    support: specialty === 'Support' ? 1 : 0,
+    stun: specialty === 'Stun' ? 1 : 0,
+    attack: specialty === 'Attack' ? 1 : 0,
+    anomaly: specialty === 'Anomaly' ? 1 : 0,
+    defense: specialty === 'Defense' ? 1 : 0,
+    rupture: specialty === 'Rupture' ? 1 : 0,
+    armorer: isArmorer,
+
+    attribute,
+    physical: attribute === 'Physical' ? 1 : 0,
+    ether: attribute === 'Ether' ? 1 : 0,
+    fire: attribute === 'Fire' ? 1 : 0,
+    ice: attribute === 'Ice' ? 1 : 0,
+    electric: attribute === 'Electric' ? 1 : 0,
+    wind: attribute === 'Wind' ? 1 : 0,
+    lumiflux: attribute === 'Lumiflux' ? 1 : 0,
+
+    defensiveAssist: assistType === 'Defensive' ? 1 : 0,
+    evasiveAssist: assistType === 'Evasive' ? 1 : 0,
+    tags: tagsStr,
+
+    fieldTime,
+    stunBuildup,
+    stunExtension: Number(character.stunExtension || 0),
+
+    anomalyBuildup,
+    physicalAnomalyBuildup:
+      attribute === 'Physical' && subtype !== 'honedEdge' ? anomalyBuildup : 0,
+    honedEdgeAnomalyBuildup: subtype === 'honedEdge' ? anomalyBuildup : 0,
+    etherAnomalyBuildup:
+      attribute === 'Ether' && subtype !== 'auricInk' ? anomalyBuildup : 0,
+    auricInkAnomalyBuildup: subtype === 'auricInk' ? anomalyBuildup : 0,
+    fireAnomalyBuildup:
+      attribute === 'Fire' || subtype === 'genesisFlare' ? anomalyBuildup : 0,
+    iceAnomalyBuildup:
+      attribute === 'Ice' && subtype !== 'frost' ? anomalyBuildup : 0,
+    frostAnomalyBuildup: subtype === 'frost' ? anomalyBuildup : 0,
+    electricAnomalyBuildup: attribute === 'Electric' ? anomalyBuildup : 0,
+    windAnomalyBuildup: attribute === 'Wind' ? anomalyBuildup : 0,
+    lumifluxAnomalyBuildup: attribute === 'Lumiflux' ? anomalyBuildup : 0,
+
+    damageFocus,
+    offFieldDamage: fieldTime <= 0 ? damageFocus : 0,
+    onFieldDamage: fieldTime > 0 ? damageFocus : 0,
+    physicalDamage: attribute === 'Physical' ? damageFocus : 0,
+    etherDamage: attribute === 'Ether' ? damageFocus : 0,
+    fireDamage: attribute === 'Fire' ? damageFocus : 0,
+    iceDamage: attribute === 'Ice' ? damageFocus : 0,
+    electricDamage: attribute === 'Electric' ? damageFocus : 0,
+    windDamage: attribute === 'Wind' ? damageFocus : 0,
+    lumifluxDamage: attribute === 'Lumiflux' ? damageFocus : 0,
+    sheerDamage: specialty === 'Rupture' ? damageFocus : 0,
+    basicAttack: Number(character.damageBreakdown.basicAttack || 0),
+    dashAttack: Number(character.damageBreakdown.dashAttack || 0),
+    dodgeCounter: Number(character.damageBreakdown.dodgeCounter || 0),
+    assistFollowup: Number(character.damageBreakdown.assistFollowup || 0),
+    specialAttack: Number(character.damageBreakdown.specialAttack || 0),
+    exSpecialAttack: Number(character.damageBreakdown.exSpecialAttack || 0),
+    chainAttack: Number(character.damageBreakdown.chainAttack || 0),
+    ultimate: Number(character.damageBreakdown.ultimate || 0),
+
+    anomalyDamage,
+    physicalAnomalyDamage: attribute === 'Physical' ? anomalyDamage : 0,
+    etherAnomalyDamage: attribute === 'Ether' ? anomalyDamage : 0,
+    fireAnomalyDamage: attribute === 'Fire' ? anomalyDamage : 0,
+    iceAnomalyDamage: attribute === 'Ice' ? anomalyDamage : 0,
+    electricAnomalyDamage: attribute === 'Electric' ? anomalyDamage : 0,
+    windAnomalyDamage: attribute === 'Wind' ? anomalyDamage : 0,
+    lumifluxAnomalyDamage: attribute === 'Lumiflux' ? anomalyDamage : 0,
+
+    shieldFocus: Number(character.focus.shield || 0),
+    healingFocus: Number(character.focus.healing || 0),
+    quickAssistFocus: Number(character.focus.quickAssist || 0),
+
+    chainFocus: Number(character.focus.chain || 0),
+    chainEnablement: Number(character.focus.chainEnablement || 0),
+    aftershockFocus,
+    aftershockDamage: (aftershockFocus * damageFocus) / 2,
+    exSpecialFocus: Number(character.focus.exSpecial || 0),
+    exSpecialBuffUptime(uptimeSeconds: number) {
+      return Math.min(1, (this.exSpecialFocus * uptimeSeconds) / 10);
+    },
+    energyRegenBenefit: Number(character.benefits.energyRegen || 0),
+    sharpnessRegenBenefit: Number(character.benefits.sharpnessRegen || 0),
+    ultimateFocus: Number(character.focus.ultimate || 0),
+    ultimateBuffUptime(uptimeSeconds: number) {
+      return Math.min(1, (this.ultimateFocus * uptimeSeconds) / 60);
+    },
+    ultimateEnablement: Number(character.focus.ultimateEnablement || 0),
+
+    hpBenefit: Number(character.benefits.hp || 0),
+    atkBenefit: Number(character.benefits.atk || 0),
+    defBenefit: Number(character.benefits.def || 0),
+    resShredBenefit: Number(character.benefits.resShred || 0),
+    defShredBenefit: Number(character.benefits.defShred || 0),
+    damageBonusBenefit,
+    lacerationDamageBonusBenefit: isArmorer * damageBonusBenefit * 3,
+    sharpDamageBonusBenefit: isArmorer * damageBonusBenefit * 1.5,
+    impactBenefit: Number(character.benefits.impact || 0),
+    critRateBenefit: Number(character.benefits.critRate || 0),
+    critDamageBenefit: Number(character.benefits.critDamage || 0),
+    critRateFocus: Number(character.focus.critRate || 0),
+    etherVeilFocus: Number(character.focus.etherVeil || 0),
+    abloomFocus,
+    abloomDamage: abloomFocus * damageFocus,
+    teamSheerForce: Number(character.focus.teamSheerForce || 0),
+    gashBuildup: Number(character.focus.gashBuildup || 0),
+
+    evalSynergyBonus,
+    evalTeamSynergy,
+  };
+}
+
+function cloneCharRuntimeParams(p: CharRuntimeParams): CharRuntimeParams {
+  if (p._cloned) return p;
+  return { ...p, _cloned: true };
+}
+
+export function applyDamageCrowding(
+  charParams: CharRuntimeParams,
+  factor: number
+): CharRuntimeParams {
+  if (factor >= 1 || charParams.onFieldDamage <= 0) {
+    return charParams;
+  }
+
+  const p = cloneCharRuntimeParams(charParams);
+
+  p.damageFocus *= factor;
+  p.onFieldDamage *= factor;
+  p.physicalDamage *= factor;
+  p.etherDamage *= factor;
+  p.fireDamage *= factor;
+  p.iceDamage *= factor;
+  p.electricDamage *= factor;
+  p.windDamage *= factor;
+  p.lumifluxDamage *= factor;
+  p.sheerDamage *= factor;
+
+  p.basicAttack *= factor;
+  p.dashAttack *= factor;
+  p.dodgeCounter *= factor;
+  p.assistFollowup *= factor;
+  p.specialAttack *= factor;
+  p.exSpecialAttack *= factor;
+  p.chainAttack *= factor;
+  p.ultimate *= factor;
+
+  p.anomalyDamage *= factor;
+  p.physicalAnomalyDamage *= factor;
+  p.etherAnomalyDamage *= factor;
+  p.fireAnomalyDamage *= factor;
+  p.iceAnomalyDamage *= factor;
+  p.electricAnomalyDamage *= factor;
+  p.windAnomalyDamage *= factor;
+  p.lumifluxAnomalyDamage *= factor;
+
+  p.aftershockDamage *= factor;
+  p.abloomDamage *= factor;
+
+  p.hpBenefit *= factor;
+  p.atkBenefit *= factor;
+  p.defBenefit *= factor;
+  p.resShredBenefit *= factor;
+  p.defShredBenefit *= factor;
+  p.damageBonusBenefit *= factor;
+  p.lacerationDamageBonusBenefit *= factor;
+  p.sharpDamageBonusBenefit *= factor;
+  p.critRateBenefit *= factor;
+  p.critDamageBenefit *= factor;
+
+  p._buffVal = p.damageFocus * 0.2 + p.stunBuildup * 0.2 + p.anomalyBuildup * 0.2;
+
+  return p;
+}
+
+export class TeamInstance implements TeamRuntimeContext {
+  readonly characters: readonly [string, string, string];
+  readonly p1: CharRuntimeParams;
+  readonly p2: CharRuntimeParams;
+  readonly p3: CharRuntimeParams;
+  readonly DamageCrowdingFactor: number;
+
+  readonly NumSupport: number;
+  readonly NumStun: number;
+  readonly NumAttack: number;
+  readonly NumAnomaly: number;
+  readonly NumDefense: number;
+  readonly NumRupture: number;
+  readonly NumArmorer: number;
+
+  NumPhysical: number;
+  NumEther: number;
+  NumFire: number;
+  NumIce: number;
+  NumElectric: number;
+  NumWind: number;
+  NumLumiflux: number;
+
+  readonly NumDefensiveAssist: number;
+  readonly NumEvasiveAssist: number;
+  readonly Tags: string;
+  readonly FieldTime: number;
+  readonly StunBuildup: number;
+  readonly StunExtension: number;
+  readonly StunUptime: number;
+
+  readonly TotalAnomalyBuildup: number;
+  PhysicalAnomalyBuildup: number;
+  readonly HonedEdgeAnomalyBuildup: number;
+  EtherAnomalyBuildup: number;
+  readonly AuricInkAnomalyBuildup: number;
+  FireAnomalyBuildup: number;
+  IceAnomalyBuildup: number;
+  readonly FrostAnomalyBuildup: number;
+  ElectricAnomalyBuildup: number;
+  WindAnomalyBuildup: number;
+  LumifluxAnomalyBuildup: number;
+
+  readonly OffFieldDamage: number;
+  readonly OnFieldDamage: number;
+  readonly TotalDamageFocus: number;
+  PhysicalDamage: number;
+  EtherDamage: number;
+  FireDamage: number;
+  IceDamage: number;
+  ElectricDamage: number;
+  WindDamage: number;
+  LumifluxDamage: number;
+  readonly SheerDamage: number;
+  readonly BasicAttackDamage: number;
+  readonly DashAttackDamage: number;
+  readonly DodgeCounterDamage: number;
+  readonly AssistFollowupDamage: number;
+  readonly SpecialAttackDamage: number;
+  readonly EXSpecialAttackDamage: number;
+  readonly ChainDamage: number;
+  readonly UltimateDamage: number;
+
+  readonly TotalAnomalyDamage: number;
+  readonly PhysicalAnomalyDamage: number;
+  readonly EtherAnomalyDamage: number;
+  readonly FireAnomalyDamage: number;
+  readonly IceAnomalyDamage: number;
+  readonly ElectricAnomalyDamage: number;
+  readonly WindAnomalyDamage: number;
+  readonly LumifluxAnomalyDamage: number;
+  readonly TotalAnomaly: number;
+  readonly HasAttributeAnomaly: boolean;
+  readonly VortexFocus: number;
+  readonly DisorderFocus: number;
+
+  readonly PhysicalContamination: number;
+  readonly EtherContamination: number;
+  readonly FireContamination: number;
+  readonly IceContamination: number;
+  readonly ElectricContamination: number;
+  readonly LumifluxContamination: number;
+  readonly ContaminationDamageBonus: number;
+  readonly ContaminationAnomalyBuildup: number;
+
+  readonly ShieldFocus: number;
+  readonly HealingFocus: number;
+  readonly QuickAssistFocus: number;
+  readonly ForwardAssistFocus: number;
+  readonly BackwardAssistFocus: number;
+  readonly ChainFocus: number;
+  readonly ChainEnablement: number;
+  readonly AftershockFocus: number;
+  readonly EXSpecialFocus: number;
+  readonly EnergyRegenBenefit: number;
+  readonly SharpnessRegenBenefit: number;
+  readonly HasAftershock: boolean;
+  readonly AftershockDamage: number;
+  readonly AbloomFocus: number;
+  readonly AbloomDamage: number;
+  readonly TeamSheerForce: number;
+  readonly UltimateFocus: number;
+  readonly UltimateEnablement: number;
+
+  readonly HPBenefit: number;
+  readonly AttackBenefit: number;
+  readonly DefenseBenefit: number;
+  readonly ResistanceShredBenefit: number;
+  readonly DefenseShredBenefit: number;
+  readonly DamageBonusBenefit: number;
+  readonly LacerationDamageBonusBenefit: number;
+  readonly SharpDamageBonusBenefit: number;
+  readonly ImpactBenefit: number;
+  readonly CritRateBenefit: number;
+  readonly CritDamageBenefit: number;
+  readonly CritRateFocus: number;
+  readonly EtherVeilFocus: number;
+  readonly GashBuildup: number;
+
+  private readonly cacheCtx: FormulaCacheContext;
+  private readonly rosterSize: number;
+
+  constructor(
+    globalP1: CharRuntimeParams,
+    globalP2: CharRuntimeParams,
+    globalP3: CharRuntimeParams,
+    cacheCtx: FormulaCacheContext,
+    rosterSize: number
+  ) {
+    this.cacheCtx = cacheCtx;
+    this.rosterSize = Math.max(
+      rosterSize,
+      globalP1._cid + 1,
+      globalP2._cid + 1,
+      globalP3._cid + 1
+    );
+    this.characters = [globalP1.name, globalP2.name, globalP3.name];
+
+    const rawOnFieldDamage =
+      globalP1.onFieldDamage + globalP2.onFieldDamage + globalP3.onFieldDamage;
+    const damageCrowdingFactor =
+      rawOnFieldDamage > DAMAGE_CROWDING_THRESHOLD
+        ? DAMAGE_CROWDING_THRESHOLD / rawOnFieldDamage
+        : 1;
+    this.DamageCrowdingFactor = damageCrowdingFactor;
+
+    let p1 = globalP1._isDynamicChar
+      ? cloneCharRuntimeParams(globalP1)
+      : globalP1;
+    let p2 = globalP2._isDynamicChar
+      ? cloneCharRuntimeParams(globalP2)
+      : globalP2;
+    let p3 = globalP3._isDynamicChar
+      ? cloneCharRuntimeParams(globalP3)
+      : globalP3;
+
+    if (damageCrowdingFactor < 1) {
+      p1 = applyDamageCrowding(p1, damageCrowdingFactor);
+      p2 = applyDamageCrowding(p2, damageCrowdingFactor);
+      p3 = applyDamageCrowding(p3, damageCrowdingFactor);
+    }
+
+    this.p1 = p1;
+    this.p2 = p2;
+    this.p3 = p3;
+
+    this.NumSupport = p1.support + p2.support + p3.support;
+    this.NumStun = p1.stun + p2.stun + p3.stun;
+    this.NumAttack = p1.attack + p2.attack + p3.attack;
+    this.NumAnomaly = p1.anomaly + p2.anomaly + p3.anomaly;
+    this.NumDefense = p1.defense + p2.defense + p3.defense;
+    this.NumRupture = p1.rupture + p2.rupture + p3.rupture;
+    this.NumArmorer = p1.armorer + p2.armorer + p3.armorer;
+
+    this.NumPhysical = p1.physical + p2.physical + p3.physical;
+    this.NumEther = p1.ether + p2.ether + p3.ether;
+    this.NumFire = p1.fire + p2.fire + p3.fire;
+    this.NumIce = p1.ice + p2.ice + p3.ice;
+    this.NumElectric = p1.electric + p2.electric + p3.electric;
+    this.NumWind = p1.wind + p2.wind + p3.wind;
+    this.NumLumiflux = p1.lumiflux + p2.lumiflux + p3.lumiflux;
+
+    this.NumDefensiveAssist =
+      p1.defensiveAssist + p2.defensiveAssist + p3.defensiveAssist;
+    this.NumEvasiveAssist =
+      p1.evasiveAssist + p2.evasiveAssist + p3.evasiveAssist;
+    this.Tags = [p1.tags, p2.tags, p3.tags].filter(Boolean).join(',');
+    this.FieldTime = p1.fieldTime + p2.fieldTime + p3.fieldTime;
+    this.StunBuildup = p1.stunBuildup + p2.stunBuildup + p3.stunBuildup;
+    this.StunExtension = p1.stunExtension + p2.stunExtension + p3.stunExtension;
+    this.StunUptime = this.StunBuildup + this.StunExtension;
+
+    this.TotalAnomalyBuildup =
+      p1.anomalyBuildup + p2.anomalyBuildup + p3.anomalyBuildup;
+    this.PhysicalAnomalyBuildup =
+      p1.physicalAnomalyBuildup +
+      p2.physicalAnomalyBuildup +
+      p3.physicalAnomalyBuildup;
+    this.HonedEdgeAnomalyBuildup =
+      p1.honedEdgeAnomalyBuildup +
+      p2.honedEdgeAnomalyBuildup +
+      p3.honedEdgeAnomalyBuildup;
+    this.EtherAnomalyBuildup =
+      p1.etherAnomalyBuildup + p2.etherAnomalyBuildup + p3.etherAnomalyBuildup;
+    this.AuricInkAnomalyBuildup =
+      p1.auricInkAnomalyBuildup +
+      p2.auricInkAnomalyBuildup +
+      p3.auricInkAnomalyBuildup;
+    this.FireAnomalyBuildup =
+      p1.fireAnomalyBuildup + p2.fireAnomalyBuildup + p3.fireAnomalyBuildup;
+    this.IceAnomalyBuildup =
+      p1.iceAnomalyBuildup + p2.iceAnomalyBuildup + p3.iceAnomalyBuildup;
+    this.FrostAnomalyBuildup =
+      p1.frostAnomalyBuildup + p2.frostAnomalyBuildup + p3.frostAnomalyBuildup;
+    this.ElectricAnomalyBuildup =
+      p1.electricAnomalyBuildup +
+      p2.electricAnomalyBuildup +
+      p3.electricAnomalyBuildup;
+    this.WindAnomalyBuildup =
+      p1.windAnomalyBuildup + p2.windAnomalyBuildup + p3.windAnomalyBuildup;
+    this.LumifluxAnomalyBuildup =
+      p1.lumifluxAnomalyBuildup +
+      p2.lumifluxAnomalyBuildup +
+      p3.lumifluxAnomalyBuildup;
+
+    this.OffFieldDamage =
+      p1.offFieldDamage + p2.offFieldDamage + p3.offFieldDamage;
+    this.OnFieldDamage = p1.onFieldDamage + p2.onFieldDamage + p3.onFieldDamage;
+
+    this.TotalDamageFocus = p1.damageFocus + p2.damageFocus + p3.damageFocus;
+    this.PhysicalDamage =
+      p1.physicalDamage + p2.physicalDamage + p3.physicalDamage;
+    this.EtherDamage = p1.etherDamage + p2.etherDamage + p3.etherDamage;
+    this.FireDamage = p1.fireDamage + p2.fireDamage + p3.fireDamage;
+    this.IceDamage = p1.iceDamage + p2.iceDamage + p3.iceDamage;
+    this.ElectricDamage =
+      p1.electricDamage + p2.electricDamage + p3.electricDamage;
+    this.WindDamage = p1.windDamage + p2.windDamage + p3.windDamage;
+    this.LumifluxDamage =
+      p1.lumifluxDamage + p2.lumifluxDamage + p3.lumifluxDamage;
+    this.SheerDamage = p1.sheerDamage + p2.sheerDamage + p3.sheerDamage;
+    this.BasicAttackDamage =
+      p1.basicAttack + p2.basicAttack + p3.basicAttack;
+    this.DashAttackDamage = p1.dashAttack + p2.dashAttack + p3.dashAttack;
+    this.DodgeCounterDamage =
+      p1.dodgeCounter + p2.dodgeCounter + p3.dodgeCounter;
+    this.AssistFollowupDamage =
+      p1.assistFollowup + p2.assistFollowup + p3.assistFollowup;
+    this.SpecialAttackDamage =
+      p1.specialAttack + p2.specialAttack + p3.specialAttack;
+    this.EXSpecialAttackDamage =
+      p1.exSpecialAttack + p2.exSpecialAttack + p3.exSpecialAttack;
+    this.ChainDamage = p1.chainAttack + p2.chainAttack + p3.chainAttack;
+    this.UltimateDamage = p1.ultimate + p2.ultimate + p3.ultimate;
+
+    this.TotalAnomalyDamage =
+      p1.anomalyDamage + p2.anomalyDamage + p3.anomalyDamage;
+    this.PhysicalAnomalyDamage =
+      p1.physicalAnomalyDamage +
+      p2.physicalAnomalyDamage +
+      p3.physicalAnomalyDamage;
+    this.EtherAnomalyDamage =
+      p1.etherAnomalyDamage + p2.etherAnomalyDamage + p3.etherAnomalyDamage;
+    this.FireAnomalyDamage =
+      p1.fireAnomalyDamage + p2.fireAnomalyDamage + p3.fireAnomalyDamage;
+    this.IceAnomalyDamage =
+      p1.iceAnomalyDamage + p2.iceAnomalyDamage + p3.iceAnomalyDamage;
+    this.ElectricAnomalyDamage =
+      p1.electricAnomalyDamage +
+      p2.electricAnomalyDamage +
+      p3.electricAnomalyDamage;
+    this.WindAnomalyDamage =
+      p1.windAnomalyDamage + p2.windAnomalyDamage + p3.windAnomalyDamage;
+    this.LumifluxAnomalyDamage =
+      p1.lumifluxAnomalyDamage +
+      p2.lumifluxAnomalyDamage +
+      p3.lumifluxAnomalyDamage;
+
+    if (p1._isDynamicChar || p2._isDynamicChar || p3._isDynamicChar) {
+      updateTeamForSunna(this, p1, p2, p3);
+      updateTeamForYuzuha(this, p1, p2, p3);
+    }
+
+    const hasPhysicalAnomaly = this.PhysicalAnomalyBuildup >= 2;
+    const hasHonedEdgeAnomaly = this.HonedEdgeAnomalyBuildup >= 2;
+    const hasEtherAnomaly = this.EtherAnomalyBuildup >= 2;
+    const hasAuricInkAnomaly = this.AuricInkAnomalyBuildup >= 2;
+    const hasFireAnomaly = this.FireAnomalyBuildup >= 2;
+    const hasIceAnomaly = this.IceAnomalyBuildup >= 2;
+    const hasFrostAnomaly = this.FrostAnomalyBuildup >= 2;
+    const hasElectricAnomaly = this.ElectricAnomalyBuildup >= 2;
+    const hasWindAnomaly = this.WindAnomalyBuildup >= 2;
+    const hasLumifluxAnomaly = this.LumifluxAnomalyBuildup >= 2;
+
+    const physicalAnomaly = hasPhysicalAnomaly ? this.PhysicalAnomalyBuildup : 0;
+    const honedEdgeAnomaly = hasHonedEdgeAnomaly
+      ? this.HonedEdgeAnomalyBuildup
+      : 0;
+    const etherAnomaly = hasEtherAnomaly ? this.EtherAnomalyBuildup : 0;
+    const auricInkAnomaly = hasAuricInkAnomaly ? this.AuricInkAnomalyBuildup : 0;
+    const fireAnomaly = hasFireAnomaly ? this.FireAnomalyBuildup : 0;
+    const iceAnomaly = hasIceAnomaly ? this.IceAnomalyBuildup : 0;
+    const frostAnomaly = hasFrostAnomaly ? this.FrostAnomalyBuildup : 0;
+    const electricAnomaly = hasElectricAnomaly ? this.ElectricAnomalyBuildup : 0;
+    const windAnomaly = hasWindAnomaly ? this.WindAnomalyBuildup : 0;
+    const lumifluxAnomaly = hasLumifluxAnomaly ? this.LumifluxAnomalyBuildup : 0;
+
+    const baseDisorderSum =
+      physicalAnomaly +
+      honedEdgeAnomaly +
+      etherAnomaly +
+      auricInkAnomaly +
+      fireAnomaly +
+      iceAnomaly +
+      frostAnomaly +
+      electricAnomaly;
+
+    this.TotalAnomaly = baseDisorderSum + windAnomaly + lumifluxAnomaly;
+    const numAnomalyAttributes =
+      (hasPhysicalAnomaly ? 1 : 0) +
+      (hasHonedEdgeAnomaly ? 1 : 0) +
+      (hasEtherAnomaly ? 1 : 0) +
+      (hasAuricInkAnomaly ? 1 : 0) +
+      (hasFireAnomaly ? 1 : 0) +
+      (hasIceAnomaly ? 1 : 0) +
+      (hasFrostAnomaly ? 1 : 0) +
+      (hasElectricAnomaly ? 1 : 0);
+
+    this.HasAttributeAnomaly =
+      numAnomalyAttributes > 0 || hasWindAnomaly || hasLumifluxAnomaly;
+    const hasDisorder = numAnomalyAttributes > 1;
+    const numPolarDisorders =
+      p1._polarDisorder + p2._polarDisorder + p3._polarDisorder;
+
+    let vortexFocus = 0;
+    let disorderFocus = 0;
+    if (hasWindAnomaly) {
+      vortexFocus = (baseDisorderSum + windAnomaly) / 4;
+    } else {
+      disorderFocus = baseDisorderSum / 4;
+      if (disorderFocus < 1 || !hasDisorder) {
+        disorderFocus *= 0.25 * numPolarDisorders;
+      } else {
+        disorderFocus += 0.25 * numPolarDisorders;
+      }
+    }
+    this.VortexFocus = vortexFocus;
+    this.DisorderFocus = disorderFocus;
+
+    const totalContaminationDamage =
+      this.PhysicalDamage +
+      this.EtherDamage +
+      this.FireDamage +
+      this.IceDamage +
+      this.ElectricDamage +
+      this.LumifluxDamage;
+    const contaminationBuff = this.ContaminationBuffUptime(30);
+    if (totalContaminationDamage > 0) {
+      this.PhysicalContamination =
+        (contaminationBuff * this.PhysicalDamage) / totalContaminationDamage;
+      this.EtherContamination =
+        (contaminationBuff * this.EtherDamage) / totalContaminationDamage;
+      this.FireContamination =
+        (contaminationBuff * this.FireDamage) / totalContaminationDamage;
+      this.IceContamination =
+        (contaminationBuff * this.IceDamage) / totalContaminationDamage;
+      this.ElectricContamination =
+        (contaminationBuff * this.ElectricDamage) / totalContaminationDamage;
+      this.LumifluxContamination =
+        (contaminationBuff * this.LumifluxDamage) / totalContaminationDamage;
+    } else {
+      this.PhysicalContamination = 0;
+      this.EtherContamination = 0;
+      this.FireContamination = 0;
+      this.IceContamination = 0;
+      this.ElectricContamination = 0;
+      this.LumifluxContamination = 0;
+    }
+    this.ContaminationDamageBonus =
+      (this.PhysicalContamination * this.PhysicalDamage +
+        this.EtherContamination * this.EtherDamage +
+        this.FireContamination * this.FireDamage +
+        this.IceContamination * this.IceDamage +
+        this.ElectricContamination * this.ElectricDamage +
+        this.LumifluxContamination * this.LumifluxDamage +
+        contaminationBuff * this.WindDamage) *
+      0.1;
+    this.ContaminationAnomalyBuildup =
+      this.PhysicalContamination * this.PhysicalAnomalyBuildup +
+      this.EtherContamination * this.EtherAnomalyBuildup +
+      this.FireContamination * this.FireAnomalyBuildup +
+      this.IceContamination * this.IceAnomalyBuildup +
+      this.ElectricContamination * this.ElectricAnomalyBuildup +
+      this.LumifluxContamination * this.LumifluxAnomalyBuildup;
+
+    this.ShieldFocus = p1.shieldFocus + p2.shieldFocus + p3.shieldFocus;
+    this.HealingFocus = p1.healingFocus + p2.healingFocus + p3.healingFocus;
+    this.QuickAssistFocus =
+      Math.abs(p1.quickAssistFocus) +
+      Math.abs(p2.quickAssistFocus) +
+      Math.abs(p3.quickAssistFocus);
+    this.ForwardAssistFocus =
+      Math.max(0, p1.quickAssistFocus) +
+      Math.max(0, p2.quickAssistFocus) +
+      Math.max(0, p3.quickAssistFocus);
+    this.BackwardAssistFocus = Math.abs(
+      Math.min(0, p1.quickAssistFocus) +
+        Math.min(0, p2.quickAssistFocus) +
+        Math.min(0, p3.quickAssistFocus)
+    );
+
+    this.ChainFocus = p1.chainFocus + p2.chainFocus + p3.chainFocus;
+    this.ChainEnablement =
+      p1.chainEnablement + p2.chainEnablement + p3.chainEnablement;
+    this.AftershockFocus =
+      p1.aftershockFocus + p2.aftershockFocus + p3.aftershockFocus;
+    this.EXSpecialFocus =
+      p1.exSpecialFocus + p2.exSpecialFocus + p3.exSpecialFocus;
+    this.EnergyRegenBenefit =
+      p1.energyRegenBenefit + p2.energyRegenBenefit + p3.energyRegenBenefit;
+    this.SharpnessRegenBenefit =
+      p1.sharpnessRegenBenefit +
+      p2.sharpnessRegenBenefit +
+      p3.sharpnessRegenBenefit;
+    this.HasAftershock = this.AftershockFocus > 0;
+    this.AftershockDamage =
+      p1.aftershockDamage + p2.aftershockDamage + p3.aftershockDamage;
+    this.AbloomFocus = p1.abloomFocus + p2.abloomFocus + p3.abloomFocus;
+    this.AbloomDamage = p1.abloomDamage + p2.abloomDamage + p3.abloomDamage;
+    this.TeamSheerForce =
+      p1.teamSheerForce + p2.teamSheerForce + p3.teamSheerForce;
+    this.UltimateFocus = p1.ultimateFocus + p2.ultimateFocus + p3.ultimateFocus;
+    this.UltimateEnablement =
+      p1.ultimateEnablement + p2.ultimateEnablement + p3.ultimateEnablement;
+
+    this.HPBenefit = p1.hpBenefit + p2.hpBenefit + p3.hpBenefit;
+    this.AttackBenefit = p1.atkBenefit + p2.atkBenefit + p3.atkBenefit;
+    this.DefenseBenefit = p1.defBenefit + p2.defBenefit + p3.defBenefit;
+    this.ResistanceShredBenefit =
+      p1.resShredBenefit + p2.resShredBenefit + p3.resShredBenefit;
+    this.DefenseShredBenefit =
+      p1.defShredBenefit + p2.defShredBenefit + p3.defShredBenefit;
+    this.DamageBonusBenefit =
+      p1.damageBonusBenefit + p2.damageBonusBenefit + p3.damageBonusBenefit;
+    this.LacerationDamageBonusBenefit =
+      p1.lacerationDamageBonusBenefit +
+      p2.lacerationDamageBonusBenefit +
+      p3.lacerationDamageBonusBenefit;
+    this.SharpDamageBonusBenefit =
+      p1.sharpDamageBonusBenefit +
+      p2.sharpDamageBonusBenefit +
+      p3.sharpDamageBonusBenefit;
+    this.ImpactBenefit =
+      p1.impactBenefit + p2.impactBenefit + p3.impactBenefit;
+    this.CritRateBenefit =
+      p1.critRateBenefit + p2.critRateBenefit + p3.critRateBenefit;
+    this.CritDamageBenefit =
+      p1.critDamageBenefit + p2.critDamageBenefit + p3.critDamageBenefit;
+    this.CritRateFocus =
+      p1.critRateFocus + p2.critRateFocus + p3.critRateFocus;
+
+    this.EtherVeilFocus =
+      p1.etherVeilFocus + p2.etherVeilFocus + p3.etherVeilFocus;
+    this.GashBuildup = p1.gashBuildup + p2.gashBuildup + p3.gashBuildup;
+  }
+
+  AnomalyBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, ((this.TotalAnomaly || 0) * uptimeSeconds) / 60);
+  }
+
+  PerAttributeAnomalyBuffUptime(uptimeSeconds: number): number {
+    const buildups = [
+      this.PhysicalAnomalyBuildup || 0,
+      this.HonedEdgeAnomalyBuildup || 0,
+      this.EtherAnomalyBuildup || 0,
+      this.AuricInkAnomalyBuildup || 0,
+      this.FireAnomalyBuildup || 0,
+      this.IceAnomalyBuildup || 0,
+      this.FrostAnomalyBuildup || 0,
+      this.ElectricAnomalyBuildup || 0,
+      this.WindAnomalyBuildup || 0,
+    ].sort((a, b) => b - a);
+
+    let totalUptime = 0;
+    for (let i = 0; i < 3; i++) {
+      totalUptime += Math.min(1, (buildups[i]! * uptimeSeconds) / 60);
+    }
+    return totalUptime;
+  }
+
+  DisorderBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, (this.DisorderFocus * uptimeSeconds) / 15);
+  }
+
+  EXSpecialBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, (this.EXSpecialFocus * uptimeSeconds) / 10);
+  }
+
+  UltimateBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, (this.UltimateFocus * uptimeSeconds) / 60);
+  }
+
+  StunBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, (this.StunUptime * uptimeSeconds) / 60);
+  }
+
+  ChainBuffUptime(uptimeSeconds: number): number {
+    return Math.min(
+      1,
+      (this.StunUptime * uptimeSeconds) / 60 +
+        (this.ChainEnablement * uptimeSeconds) / 30 +
+        (this.ChainFocus * uptimeSeconds) / 30
+    );
+  }
+
+  StunDamageMultiplierOutsideWindow(multiplier: number): number {
+    const stunFactor = this.StunUptime * 0.1;
+    const p1 = this.p1;
+    const p2 = this.p2;
+    const p3 = this.p3;
+    const v1 =
+      (p1.ignoreStunWindowForMultiplier ? 1 : stunFactor) *
+      (p1.damageFocus + p1.lacerationDamageBonusBenefit) *
+      multiplier;
+    const v2 =
+      (p2.ignoreStunWindowForMultiplier ? 1 : stunFactor) *
+      (p2.damageFocus + p2.lacerationDamageBonusBenefit) *
+      multiplier;
+    const v3 =
+      (p3.ignoreStunWindowForMultiplier ? 1 : stunFactor) *
+      (p3.damageFocus + p3.lacerationDamageBonusBenefit) *
+      multiplier;
+    return v1 + v2 + v3;
+  }
+
+  StunDamageMultiplier(multiplier: number): number {
+    return (
+      this.StunUptime *
+      0.1 *
+      (this.TotalDamageFocus + this.LacerationDamageBonusBenefit) *
+      multiplier
+    );
+  }
+
+  AbloomBuffUptime(uptimeSeconds: number): number {
+    return Math.min(1, (this.AbloomFocus * uptimeSeconds) / 15);
+  }
+
+  ContaminationBuffUptime(uptimeSeconds: number): number {
+    return Math.min(
+      1,
+      ((this.WindAnomalyBuildup || 0) * uptimeSeconds) / 60
+    );
+  }
+
+  PerChar(calcExpression: string): number {
+    if (!calcExpression) return 0;
+    const expr = String(calcExpression);
+    const fn = compileFormula(expr, 'perChar');
+
+    let charVals = this.cacheCtx.perCharValCache.get(expr);
+    if (!charVals || charVals.length < this.rosterSize) {
+      charVals = new Float64Array(this.rosterSize);
+      charVals.fill(NaN);
+      this.cacheCtx.perCharValCache.set(expr, charVals);
+    }
+
+    const p1 = this.p1;
+    const p2 = this.p2;
+    const p3 = this.p3;
+
+    let v1: number;
+    if (p1._cloned) {
+      v1 = fn(p1);
+    } else {
+      v1 = charVals[p1._cid]!;
+      if (v1 !== v1) {
+        v1 = fn(p1);
+        charVals[p1._cid] = v1;
+      }
+    }
+
+    let v2: number;
+    if (p2._cloned) {
+      v2 = fn(p2);
+    } else {
+      v2 = charVals[p2._cid]!;
+      if (v2 !== v2) {
+        v2 = fn(p2);
+        charVals[p2._cid] = v2;
+      }
+    }
+
+    let v3: number;
+    if (p3._cloned) {
+      v3 = fn(p3);
+    } else {
+      v3 = charVals[p3._cid]!;
+      if (v3 !== v3) {
+        v3 = fn(p3);
+        charVals[p3._cid] = v3;
+      }
+    }
+
+    return v1 + v2 + v3;
+  }
+
+  MaxChar(calcExpression: string): number {
+    if (!calcExpression) return 0;
+    const expr = String(calcExpression);
+    const fn = compileFormula(expr, 'perChar');
+
+    let charVals = this.cacheCtx.maxCharValCache.get(expr);
+    if (!charVals || charVals.length < this.rosterSize) {
+      charVals = new Float64Array(this.rosterSize);
+      charVals.fill(NaN);
+      this.cacheCtx.maxCharValCache.set(expr, charVals);
+    }
+
+    const p1 = this.p1;
+    const p2 = this.p2;
+    const p3 = this.p3;
+
+    let v1: number;
+    if (p1._cloned) {
+      v1 = fn(p1);
+    } else {
+      v1 = charVals[p1._cid]!;
+      if (v1 !== v1) {
+        v1 = fn(p1);
+        charVals[p1._cid] = v1;
+      }
+    }
+
+    let v2: number;
+    if (p2._cloned) {
+      v2 = fn(p2);
+    } else {
+      v2 = charVals[p2._cid]!;
+      if (v2 !== v2) {
+        v2 = fn(p2);
+        charVals[p2._cid] = v2;
+      }
+    }
+
+    let v3: number;
+    if (p3._cloned) {
+      v3 = fn(p3);
+    } else {
+      v3 = charVals[p3._cid]!;
+      if (v3 !== v3) {
+        v3 = fn(p3);
+        charVals[p3._cid] = v3;
+      }
+    }
+
+    return Math.max(v1, v2, v3);
+  }
+
+  Buff(attributes: string): number {
+    if (!attributes) return 0;
+    let total = 0;
+    const p1 = this.p1;
+    const p2 = this.p2;
+    const p3 = this.p3;
+    const attrLower = String(attributes).toLowerCase();
+
+    const c1 = attrLower.includes(p1._attrLower);
+    const c2 = attrLower.includes(p2._attrLower);
+    const c3 = attrLower.includes(p3._attrLower);
+
+    if (c1 || (p1._isLumiflux && (c2 || c3))) total += p1._buffVal;
+    if (c2 || (p2._isLumiflux && (c1 || c3))) total += p2._buffVal;
+    if (c3 || (p3._isLumiflux && (c1 || c2))) total += p3._buffVal;
+
+    return total;
+  }
+
+  Nerf(attributes: string): number {
+    if (!attributes) return 0;
+    let total = 0;
+    const p1 = this.p1;
+    const p2 = this.p2;
+    const p3 = this.p3;
+    const attrLower = String(attributes).toLowerCase();
+
+    const c1 = attrLower.includes(p1._attrLower);
+    const c2 = attrLower.includes(p2._attrLower);
+    const c3 = attrLower.includes(p3._attrLower);
+
+    if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._buffVal;
+    if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._buffVal;
+    if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._buffVal;
+
+    return total;
+  }
+
+  calculateBuff(calcExpression: string): number {
+    if (!calcExpression) return 0;
+    return compileFormula(calcExpression, 'team')(this);
+  }
+
+  toStatsSnapshot(): Record<string, number | boolean | string> {
+    return {
+      NumSupport: this.NumSupport,
+      NumStun: this.NumStun,
+      NumAttack: this.NumAttack,
+      NumAnomaly: this.NumAnomaly,
+      NumDefense: this.NumDefense,
+      NumRupture: this.NumRupture,
+      NumArmorer: this.NumArmorer,
+      NumPhysical: this.NumPhysical,
+      NumEther: this.NumEther,
+      NumFire: this.NumFire,
+      NumIce: this.NumIce,
+      NumElectric: this.NumElectric,
+      NumWind: this.NumWind,
+      NumLumiflux: this.NumLumiflux,
+      NumDefensiveAssist: this.NumDefensiveAssist,
+      NumEvasiveAssist: this.NumEvasiveAssist,
+      Tags: this.Tags,
+      FieldTime: this.FieldTime,
+      StunBuildup: this.StunBuildup,
+      StunExtension: this.StunExtension,
+      StunUptime: this.StunUptime,
+      DamageCrowdingFactor: this.DamageCrowdingFactor,
+      TotalAnomalyBuildup: this.TotalAnomalyBuildup,
+      PhysicalAnomalyBuildup: this.PhysicalAnomalyBuildup,
+      HonedEdgeAnomalyBuildup: this.HonedEdgeAnomalyBuildup,
+      EtherAnomalyBuildup: this.EtherAnomalyBuildup,
+      AuricInkAnomalyBuildup: this.AuricInkAnomalyBuildup,
+      FireAnomalyBuildup: this.FireAnomalyBuildup,
+      IceAnomalyBuildup: this.IceAnomalyBuildup,
+      FrostAnomalyBuildup: this.FrostAnomalyBuildup,
+      ElectricAnomalyBuildup: this.ElectricAnomalyBuildup,
+      WindAnomalyBuildup: this.WindAnomalyBuildup,
+      LumifluxAnomalyBuildup: this.LumifluxAnomalyBuildup,
+      OffFieldDamage: this.OffFieldDamage,
+      OnFieldDamage: this.OnFieldDamage,
+      TotalDamageFocus: this.TotalDamageFocus,
+      PhysicalDamage: this.PhysicalDamage,
+      EtherDamage: this.EtherDamage,
+      FireDamage: this.FireDamage,
+      IceDamage: this.IceDamage,
+      ElectricDamage: this.ElectricDamage,
+      WindDamage: this.WindDamage,
+      LumifluxDamage: this.LumifluxDamage,
+      SheerDamage: this.SheerDamage,
+      BasicAttackDamage: this.BasicAttackDamage,
+      DashAttackDamage: this.DashAttackDamage,
+      DodgeCounterDamage: this.DodgeCounterDamage,
+      AssistFollowupDamage: this.AssistFollowupDamage,
+      SpecialAttackDamage: this.SpecialAttackDamage,
+      EXSpecialAttackDamage: this.EXSpecialAttackDamage,
+      ChainDamage: this.ChainDamage,
+      UltimateDamage: this.UltimateDamage,
+      TotalAnomalyDamage: this.TotalAnomalyDamage,
+      PhysicalAnomalyDamage: this.PhysicalAnomalyDamage,
+      EtherAnomalyDamage: this.EtherAnomalyDamage,
+      FireAnomalyDamage: this.FireAnomalyDamage,
+      IceAnomalyDamage: this.IceAnomalyDamage,
+      ElectricAnomalyDamage: this.ElectricAnomalyDamage,
+      WindAnomalyDamage: this.WindAnomalyDamage,
+      LumifluxAnomalyDamage: this.LumifluxAnomalyDamage,
+      TotalAnomaly: this.TotalAnomaly,
+      HasAttributeAnomaly: this.HasAttributeAnomaly,
+      VortexFocus: this.VortexFocus,
+      DisorderFocus: this.DisorderFocus,
+      PhysicalContamination: this.PhysicalContamination,
+      EtherContamination: this.EtherContamination,
+      FireContamination: this.FireContamination,
+      IceContamination: this.IceContamination,
+      ElectricContamination: this.ElectricContamination,
+      LumifluxContamination: this.LumifluxContamination,
+      ContaminationDamageBonus: this.ContaminationDamageBonus,
+      ContaminationAnomalyBuildup: this.ContaminationAnomalyBuildup,
+      ShieldFocus: this.ShieldFocus,
+      HealingFocus: this.HealingFocus,
+      QuickAssistFocus: this.QuickAssistFocus,
+      ForwardAssistFocus: this.ForwardAssistFocus,
+      BackwardAssistFocus: this.BackwardAssistFocus,
+      ChainFocus: this.ChainFocus,
+      ChainEnablement: this.ChainEnablement,
+      AftershockFocus: this.AftershockFocus,
+      EXSpecialFocus: this.EXSpecialFocus,
+      EnergyRegenBenefit: this.EnergyRegenBenefit,
+      SharpnessRegenBenefit: this.SharpnessRegenBenefit,
+      HasAftershock: this.HasAftershock,
+      AftershockDamage: this.AftershockDamage,
+      AbloomFocus: this.AbloomFocus,
+      AbloomDamage: this.AbloomDamage,
+      TeamSheerForce: this.TeamSheerForce,
+      UltimateFocus: this.UltimateFocus,
+      UltimateEnablement: this.UltimateEnablement,
+      HPBenefit: this.HPBenefit,
+      AttackBenefit: this.AttackBenefit,
+      DefenseBenefit: this.DefenseBenefit,
+      ResistanceShredBenefit: this.ResistanceShredBenefit,
+      DefenseShredBenefit: this.DefenseShredBenefit,
+      DamageBonusBenefit: this.DamageBonusBenefit,
+      LacerationDamageBonusBenefit: this.LacerationDamageBonusBenefit,
+      SharpDamageBonusBenefit: this.SharpDamageBonusBenefit,
+      ImpactBenefit: this.ImpactBenefit,
+      CritRateBenefit: this.CritRateBenefit,
+      CritDamageBenefit: this.CritDamageBenefit,
+      CritRateFocus: this.CritRateFocus,
+      EtherVeilFocus: this.EtherVeilFocus,
+      GashBuildup: this.GashBuildup,
+    };
+  }
+}
+
+function updateTeamForSunna(
+  team: TeamInstance,
+  p1: CharRuntimeParams,
+  p2: CharRuntimeParams,
+  p3: CharRuntimeParams
+): void {
+  const all = [p1, p2, p3] as const;
+  for (let idx = 0; idx < 3; idx++) {
+    const sunnaParams = all[idx]!;
+    if (sunnaParams.dynamicAttributeMode !== 'sunna') continue;
+
+    const otherParams = all.filter((_, i) => i !== idx);
+    const sunnaBuildup = sunnaParams.anomalyBuildup;
+    const sunnaDamage = sunnaParams.damageFocus;
+    const sourceAttribute = sunnaParams.attribute as Attribute;
+
+    let totalQualifyingDamageFocus = 0;
+    const qualifyingTeammates: Array<{
+      params: CharRuntimeParams;
+      weight: number;
+    }> = [];
+
+    for (const params of otherParams) {
+      if (params.attack === 1 || params.anomaly === 1) {
+        totalQualifyingDamageFocus += params.damageFocus;
+        qualifyingTeammates.push({ params, weight: params.damageFocus });
+      }
+    }
+
+    if (totalQualifyingDamageFocus <= 0) continue;
+
+    // Remove from source attribute
+    switch (sourceAttribute) {
+      case 'Physical':
+        team.PhysicalAnomalyBuildup -= sunnaBuildup;
+        team.PhysicalDamage -= sunnaDamage;
+        team.NumPhysical -= 1;
+        sunnaParams.physical = 0;
+        sunnaParams.physicalAnomalyBuildup = 0;
+        sunnaParams.physicalDamage = 0;
+        break;
+      case 'Ether':
+        team.EtherAnomalyBuildup -= sunnaBuildup;
+        team.EtherDamage -= sunnaDamage;
+        team.NumEther -= 1;
+        sunnaParams.ether = 0;
+        sunnaParams.etherAnomalyBuildup = 0;
+        sunnaParams.etherDamage = 0;
+        break;
+      case 'Fire':
+        team.FireAnomalyBuildup -= sunnaBuildup;
+        team.FireDamage -= sunnaDamage;
+        team.NumFire -= 1;
+        sunnaParams.fire = 0;
+        sunnaParams.fireAnomalyBuildup = 0;
+        sunnaParams.fireDamage = 0;
+        break;
+      case 'Ice':
+        team.IceAnomalyBuildup -= sunnaBuildup;
+        team.IceDamage -= sunnaDamage;
+        team.NumIce -= 1;
+        sunnaParams.ice = 0;
+        sunnaParams.iceAnomalyBuildup = 0;
+        sunnaParams.iceDamage = 0;
+        break;
+      case 'Electric':
+        team.ElectricAnomalyBuildup -= sunnaBuildup;
+        team.ElectricDamage -= sunnaDamage;
+        team.NumElectric -= 1;
+        sunnaParams.electric = 0;
+        sunnaParams.electricAnomalyBuildup = 0;
+        sunnaParams.electricDamage = 0;
+        break;
+      case 'Wind':
+        team.WindAnomalyBuildup -= sunnaBuildup;
+        team.WindDamage -= sunnaDamage;
+        team.NumWind -= 1;
+        sunnaParams.wind = 0;
+        sunnaParams.windAnomalyBuildup = 0;
+        sunnaParams.windDamage = 0;
+        break;
+      case 'Lumiflux':
+        team.LumifluxAnomalyBuildup -= sunnaBuildup;
+        team.LumifluxDamage -= sunnaDamage;
+        team.NumLumiflux -= 1;
+        sunnaParams.lumiflux = 0;
+        sunnaParams.lumifluxAnomalyBuildup = 0;
+        sunnaParams.lumifluxDamage = 0;
+        break;
+    }
+
+    // Add to qualifying targets proportionally
+    for (const item of qualifyingTeammates) {
+      const ratio = item.weight / totalQualifyingDamageFocus;
+      const targetAttribute = item.params.attribute as Attribute;
+
+      switch (targetAttribute) {
+        case 'Physical':
+          team.PhysicalAnomalyBuildup += sunnaBuildup * ratio;
+          team.PhysicalDamage += sunnaDamage * ratio;
+          team.NumPhysical += ratio;
+          sunnaParams.physical = (sunnaParams.physical || 0) + ratio;
+          sunnaParams.physicalAnomalyBuildup =
+            (sunnaParams.physicalAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.physicalDamage =
+            (sunnaParams.physicalDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Ether':
+          team.EtherAnomalyBuildup += sunnaBuildup * ratio;
+          team.EtherDamage += sunnaDamage * ratio;
+          team.NumEther += ratio;
+          sunnaParams.ether = (sunnaParams.ether || 0) + ratio;
+          sunnaParams.etherAnomalyBuildup =
+            (sunnaParams.etherAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.etherDamage =
+            (sunnaParams.etherDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Fire':
+          team.FireAnomalyBuildup += sunnaBuildup * ratio;
+          team.FireDamage += sunnaDamage * ratio;
+          team.NumFire += ratio;
+          sunnaParams.fire = (sunnaParams.fire || 0) + ratio;
+          sunnaParams.fireAnomalyBuildup =
+            (sunnaParams.fireAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.fireDamage =
+            (sunnaParams.fireDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Ice':
+          team.IceAnomalyBuildup += sunnaBuildup * ratio;
+          team.IceDamage += sunnaDamage * ratio;
+          team.NumIce += ratio;
+          sunnaParams.ice = (sunnaParams.ice || 0) + ratio;
+          sunnaParams.iceAnomalyBuildup =
+            (sunnaParams.iceAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.iceDamage =
+            (sunnaParams.iceDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Electric':
+          team.ElectricAnomalyBuildup += sunnaBuildup * ratio;
+          team.ElectricDamage += sunnaDamage * ratio;
+          team.NumElectric += ratio;
+          sunnaParams.electric = (sunnaParams.electric || 0) + ratio;
+          sunnaParams.electricAnomalyBuildup =
+            (sunnaParams.electricAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.electricDamage =
+            (sunnaParams.electricDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Wind':
+          team.WindAnomalyBuildup += sunnaBuildup * ratio;
+          team.WindDamage += sunnaDamage * ratio;
+          team.NumWind += ratio;
+          sunnaParams.wind = (sunnaParams.wind || 0) + ratio;
+          sunnaParams.windAnomalyBuildup =
+            (sunnaParams.windAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.windDamage =
+            (sunnaParams.windDamage || 0) + sunnaDamage * ratio;
+          break;
+        case 'Lumiflux':
+          team.LumifluxAnomalyBuildup += sunnaBuildup * ratio;
+          team.LumifluxDamage += sunnaDamage * ratio;
+          team.NumLumiflux += ratio;
+          sunnaParams.lumiflux = (sunnaParams.lumiflux || 0) + ratio;
+          sunnaParams.lumifluxAnomalyBuildup =
+            (sunnaParams.lumifluxAnomalyBuildup || 0) + sunnaBuildup * ratio;
+          sunnaParams.lumifluxDamage =
+            (sunnaParams.lumifluxDamage || 0) + sunnaDamage * ratio;
+          break;
+      }
+    }
+  }
+}
+
+function updateTeamForYuzuha(
+  team: TeamInstance,
+  p1: CharRuntimeParams,
+  p2: CharRuntimeParams,
+  p3: CharRuntimeParams
+): void {
+  const all = [p1, p2, p3] as const;
+  for (let idx = 0; idx < 3; idx++) {
+    const yuzuhaParams = all[idx]!;
+    if (yuzuhaParams.dynamicAttributeMode !== 'yuzuha') continue;
+
+    const yuzuhaBuildup = yuzuhaParams.physicalAnomalyBuildup;
+    const yuzuhaDamage = yuzuhaParams.physicalDamage;
+    if (yuzuhaBuildup === 0) continue;
+
+    team.PhysicalAnomalyBuildup -= yuzuhaBuildup;
+    team.PhysicalAnomalyBuildup += (team.NumPhysical - 1) * yuzuhaBuildup * 0.5;
+    team.EtherAnomalyBuildup += team.NumEther * yuzuhaBuildup * 0.5;
+    team.FireAnomalyBuildup += team.NumFire * yuzuhaBuildup * 0.5;
+    team.IceAnomalyBuildup += team.NumIce * yuzuhaBuildup * 0.5;
+    team.ElectricAnomalyBuildup += team.NumElectric * yuzuhaBuildup * 0.5;
+    team.WindAnomalyBuildup += team.NumWind * yuzuhaBuildup * 0.5;
+    team.LumifluxAnomalyBuildup += team.NumLumiflux * yuzuhaBuildup * 0.5;
+
+    team.PhysicalDamage -= yuzuhaDamage;
+    team.PhysicalDamage += (team.NumPhysical - 1) * yuzuhaDamage * 0.5;
+    team.EtherDamage += team.NumEther * yuzuhaDamage * 0.5;
+    team.FireDamage += team.NumFire * yuzuhaDamage * 0.5;
+    team.IceDamage += team.NumIce * yuzuhaDamage * 0.5;
+    team.ElectricDamage += team.NumElectric * yuzuhaDamage * 0.5;
+    team.WindDamage += team.NumWind * yuzuhaDamage * 0.5;
+    team.LumifluxDamage += team.NumLumiflux * yuzuhaDamage * 0.5;
+
+    const yuzuhaPhysical = (team.NumPhysical - 1) * 0.5;
+    const yuzuhaEther = team.NumEther * 0.5;
+    const yuzuhaFire = team.NumFire * 0.5;
+    const yuzuhaIce = team.NumIce * 0.5;
+    const yuzuhaElectric = team.NumElectric * 0.5;
+    const yuzuhaWind = team.NumWind * 0.5;
+    const yuzuhaLumiflux = team.NumLumiflux * 0.5;
+
+    team.NumPhysical -= 1;
+    team.NumPhysical *= 1.5;
+    team.NumEther *= 1.5;
+    team.NumFire *= 1.5;
+    team.NumIce *= 1.5;
+    team.NumElectric *= 1.5;
+    team.NumWind *= 1.5;
+    team.NumLumiflux *= 1.5;
+
+    yuzuhaParams.physicalAnomalyBuildup = yuzuhaPhysical * yuzuhaBuildup;
+    yuzuhaParams.etherAnomalyBuildup = yuzuhaEther * yuzuhaBuildup;
+    yuzuhaParams.fireAnomalyBuildup = yuzuhaFire * yuzuhaBuildup;
+    yuzuhaParams.iceAnomalyBuildup = yuzuhaIce * yuzuhaBuildup;
+    yuzuhaParams.electricAnomalyBuildup = yuzuhaElectric * yuzuhaBuildup;
+    yuzuhaParams.windAnomalyBuildup = yuzuhaWind * yuzuhaBuildup;
+    yuzuhaParams.lumifluxAnomalyBuildup = yuzuhaLumiflux * yuzuhaBuildup;
+
+    yuzuhaParams.physicalDamage = yuzuhaPhysical * yuzuhaDamage;
+    yuzuhaParams.etherDamage = yuzuhaEther * yuzuhaDamage;
+    yuzuhaParams.fireDamage = yuzuhaFire * yuzuhaDamage;
+    yuzuhaParams.iceDamage = yuzuhaIce * yuzuhaDamage;
+    yuzuhaParams.electricDamage = yuzuhaElectric * yuzuhaDamage;
+    yuzuhaParams.windDamage = yuzuhaWind * yuzuhaDamage;
+    yuzuhaParams.lumifluxDamage = yuzuhaLumiflux * yuzuhaDamage;
+
+    yuzuhaParams.physical = yuzuhaPhysical;
+    yuzuhaParams.ether = yuzuhaEther;
+    yuzuhaParams.fire = yuzuhaFire;
+    yuzuhaParams.ice = yuzuhaIce;
+    yuzuhaParams.electric = yuzuhaElectric;
+    yuzuhaParams.wind = yuzuhaWind;
+    yuzuhaParams.lumiflux = yuzuhaLumiflux;
+  }
+}
+
+export function createTeam(
+  chars: readonly [CharRuntimeParams, CharRuntimeParams, CharRuntimeParams],
+  cacheCtx: FormulaCacheContext = createFormulaCacheContext(),
+  rosterSize = 3
+): TeamInstance {
+  return new TeamInstance(chars[0], chars[1], chars[2], cacheCtx, rosterSize);
+}
+
+const PERM_3: ReadonlyArray<readonly [number, number, number]> = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
+
+/**
+ * Exact port of `_orderTeamForAllPossibleTeams` from `12_AllPossibleTeams.js`,
+ * using `traits?.forceLeadSlot` instead of hardcoded `'Remielle'`.
+ */
+export function orderTeamIndices(
+  indices: readonly [number, number, number],
+  charParams: readonly CharRuntimeParams[]
+): [number, number, number] {
+  const c0 = charParams[indices[0]!]!;
+  const c1 = charParams[indices[1]!]!;
+  const c2 = charParams[indices[2]!]!;
+
+  const trio = [c0, c1, c2] as const;
+
+  let dpsIdx = 0;
+  for (let i = 1; i < 3; i++) {
+    const pDps = trio[dpsIdx]!;
+    const pCand = trio[i]!;
+    const candQa = Math.abs(pCand.quickAssistFocus);
+    const dpsQa = Math.abs(pDps.quickAssistFocus);
+
+    if (candQa < dpsQa) {
+      dpsIdx = i;
+    } else if (candQa === dpsQa) {
+      if (pCand.damageFocus > pDps.damageFocus) {
+        dpsIdx = i;
+      } else if (pCand.damageFocus === pDps.damageFocus) {
+        if (pCand.fieldTime > pDps.fieldTime) {
+          dpsIdx = i;
+        }
+      }
+    }
+  }
+
+  const dpsChar = trio[dpsIdx]!;
+  const hasForceLead =
+    c0.character.traits?.forceLeadSlot === true ||
+    c1.character.traits?.forceLeadSlot === true ||
+    c2.character.traits?.forceLeadSlot === true;
+
+  let bestPerm: readonly [number, number, number] | null = null;
+  let bestScore = -Infinity;
+  let bestPos0FieldTime = Infinity;
+  let bestPos2FieldTime = -Infinity;
+
+  for (let pIdx = 0; pIdx < 6; pIdx++) {
+    const perm = PERM_3[pIdx]!;
+    const a0 = trio[perm[0]]!;
+    if (hasForceLead && a0.character.traits?.forceLeadSlot !== true) {
+      continue;
+    }
+
+    let score = 0;
+    for (let i = 0; i < 3; i++) {
+      const p = trio[perm[i]!]!;
+      let targetIndex = -1;
+      if (p.quickAssistFocus > 0) {
+        targetIndex = (i + 1) % 3;
+      } else if (p.quickAssistFocus < 0) {
+        targetIndex = (i + 2) % 3;
+      }
+
+      if (targetIndex !== -1) {
+        const targetChar = trio[perm[targetIndex]!]!;
+        if (targetChar === dpsChar) {
+          score += 100 * Math.abs(p.quickAssistFocus);
+        } else {
+          let targetOfTargetIndex = -1;
+          if (targetChar.quickAssistFocus > 0) {
+            targetOfTargetIndex = (targetIndex + 1) % 3;
+          } else if (targetChar.quickAssistFocus < 0) {
+            targetOfTargetIndex = (targetIndex + 2) % 3;
+          }
+          if (
+            targetOfTargetIndex !== -1 &&
+            trio[perm[targetOfTargetIndex]!] === dpsChar
+          ) {
+            score += 10 * Math.abs(p.quickAssistFocus);
+          }
+        }
+      }
+    }
+
+    const pos0FieldTime = a0.fieldTime;
+    const pos2FieldTime = trio[perm[2]]!.fieldTime;
+
+    let isBetter = false;
+    if (score > bestScore) {
+      isBetter = true;
+    } else if (score === bestScore) {
+      if (pos0FieldTime < bestPos0FieldTime) {
+        isBetter = true;
+      } else if (pos0FieldTime === bestPos0FieldTime) {
+        if (pos2FieldTime > bestPos2FieldTime) {
+          isBetter = true;
+        }
+      }
+    }
+
+    if (isBetter || bestPerm === null) {
+      bestScore = score;
+      bestPos0FieldTime = pos0FieldTime;
+      bestPos2FieldTime = pos2FieldTime;
+      bestPerm = perm;
+    }
+  }
+
+  const chosen = bestPerm ?? PERM_3[0]!;
+  return [indices[chosen[0]]!, indices[chosen[1]]!, indices[chosen[2]]!];
+}
+
+export function orderTeamCharacters(
+  characters: readonly [Character, Character, Character]
+): [Character, Character, Character] {
+  const params = characters.map((c, idx) => buildCharRuntimeParams(c, idx));
+  const ordered = orderTeamIndices([0, 1, 2], params);
+  return [
+    characters[ordered[0]]!,
+    characters[ordered[1]]!,
+    characters[ordered[2]]!,
+  ];
+}
+
+export function isAdditionalAbilityActive(
+  agent: Character,
+  teammates: readonly [Character, Character]
+): boolean {
+  const conditions = agent.additionalAbility.any;
+  for (let c = 0; c < conditions.length; c++) {
+    const cond = conditions[c]!;
+    for (let t = 0; t < 2; t++) {
+      const mate = teammates[t]!;
+      if (mate[cond.field] === cond.value) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getAgentNumericFieldValue(
+  agent: Character,
+  field: AgentNumericField
+): number {
+  switch (field) {
+    case 'fieldTime':
+      return agent.fieldTime;
+    case 'stunBuildup':
+      return agent.stunBuildup;
+    case 'stunExtension':
+      return agent.stunExtension;
+    case 'anomalyBuildup':
+      return agent.anomalyBuildup;
+    case 'focus.shield':
+      return agent.focus.shield;
+    case 'focus.healing':
+      return agent.focus.healing;
+    case 'focus.quickAssist':
+      return agent.focus.quickAssist;
+    case 'focus.chain':
+      return agent.focus.chain;
+    case 'focus.chainEnablement':
+      return agent.focus.chainEnablement;
+    case 'focus.aftershock':
+      return agent.focus.aftershock;
+    case 'focus.exSpecial':
+      return agent.focus.exSpecial;
+    case 'focus.ultimate':
+      return agent.focus.ultimate;
+    case 'focus.ultimateEnablement':
+      return agent.focus.ultimateEnablement;
+    case 'focus.critRate':
+      return agent.focus.critRate;
+    case 'focus.etherVeil':
+      return agent.focus.etherVeil;
+    case 'focus.abloom':
+      return agent.focus.abloom;
+    case 'focus.teamSheerForce':
+      return agent.focus.teamSheerForce;
+    case 'focus.gashBuildup':
+      return agent.focus.gashBuildup;
+    case 'benefits.hp':
+      return agent.benefits.hp;
+    case 'benefits.atk':
+      return agent.benefits.atk;
+    case 'benefits.def':
+      return agent.benefits.def;
+    case 'benefits.resShred':
+      return agent.benefits.resShred;
+    case 'benefits.defShred':
+      return agent.benefits.defShred;
+    case 'benefits.impact':
+      return agent.benefits.impact;
+    case 'benefits.critRate':
+      return agent.benefits.critRate;
+    case 'benefits.critDamage':
+      return agent.benefits.critDamage;
+    case 'benefits.energyRegen':
+      return agent.benefits.energyRegen;
+    case 'benefits.sharpnessRegen':
+      return agent.benefits.sharpnessRegen;
+  }
+}
+
+export function evalAgentPredicate(
+  predicate: AgentPredicate,
+  agent: Character
+): boolean {
+  switch (predicate.kind) {
+    case 'fieldEquals':
+      return agent[predicate.field] === predicate.value;
+    case 'hasTag':
+      return agent.tags.some(
+        (t) =>
+          t === predicate.tag ||
+          (predicate.tag === 'EtherVeil' && t.startsWith('EtherVeil'))
+      );
+    case 'numericCompare': {
+      const actual = getAgentNumericFieldValue(agent, predicate.field);
+      const target = predicate.value;
+      switch (predicate.op) {
+        case '>':
+          return actual > target;
+        case '>=':
+          return actual >= target;
+        case '<':
+          return actual < target;
+        case '<=':
+          return actual <= target;
+        case '==':
+          return actual === target;
+        case '!=':
+          return actual !== target;
+      }
+    }
+    case 'and':
+      return predicate.predicates.every((p) => evalAgentPredicate(p, agent));
+    case 'or':
+      return predicate.predicates.some((p) => evalAgentPredicate(p, agent));
+    case 'not':
+      return !evalAgentPredicate(predicate.predicate, agent);
+  }
+}

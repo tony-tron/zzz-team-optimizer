@@ -1,0 +1,777 @@
+import { useRef, useState, type ChangeEvent, type JSX } from 'react';
+import { ConflictDiffCard } from '@/components/effects';
+import { useFormFactor } from '@/components/layout';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ThemeToggle,
+  WhatsNewModal,
+  countUnreadChangelogEntries,
+} from '@/components/ui';
+import { useOptimizer } from '@/context';
+import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
+import {
+  CheckIcon,
+  CloudCheckIcon,
+  CloudOffIcon,
+  ConflictDiffIcon,
+  ResetIcon,
+  SettingsIcon,
+  SparklesIcon,
+  SyncIcon,
+  WarningIcon,
+} from '@/icons';
+import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
+import { AuthModal } from './AuthModal';
+import { MaintainerToolsPanel } from './MaintainerToolsPanel';
+
+export interface SettingsViewProps {
+  onOpenAuthModal?: () => void;
+  onOpenWhatsNew?: () => void;
+}
+
+function downloadJsonFile(filename: string, content: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+async function copyText(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  document.body.removeChild(textarea);
+  return copied;
+}
+
+export function SettingsView({
+  onOpenAuthModal,
+  onOpenWhatsNew,
+}: SettingsViewProps): JSX.Element {
+  const {
+    profile,
+    migrationWarnings,
+    theme,
+    resolvedTheme,
+    setTheme,
+    builtIds,
+    setBuiltIds,
+    resetAllCharacterOverrides,
+    resetTierListParams,
+    keepOverrideConflict,
+    acceptUpstreamConflict,
+    importProfileFromJson,
+    exportProfileAsJson,
+    markChangelogSeen,
+  } = useUserProfile();
+
+  const { characters, customizedFieldsByChar, allConflicts, conflictCount } =
+    useMergedCharacters();
+
+  const authSync = useAuthSync();
+  const { openCharacterDetail, stats, ready } = useOptimizer();
+  const formFactorState = useFormFactor();
+
+  const [localAuthModalOpen, setLocalAuthModalOpen] = useState(false);
+  const [localWhatsNewOpen, setLocalWhatsNewOpen] = useState(false);
+
+  const [importText, setImportText] = useState('');
+  const [importFeedback, setImportFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    warnings: string[];
+  } | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleOpenAuth = () => {
+    if (onOpenAuthModal) {
+      onOpenAuthModal();
+    } else {
+      setLocalAuthModalOpen(true);
+    }
+  };
+
+  const handleOpenWhatsNew = () => {
+    if (onOpenWhatsNew) {
+      onOpenWhatsNew();
+    } else {
+      setLocalWhatsNewOpen(true);
+    }
+  };
+
+  const unreadChangelogCount = countUnreadChangelogEntries(
+    CANONICAL_CHANGELOG,
+    profile.lastSeenChangelogVersion
+  );
+
+  const customizedAgentCount = Object.keys(customizedFieldsByChar).length;
+  const releasedAgentIds = characters.filter((c) => c.released).map((c) => c.id);
+
+  const byteRatio = Math.min(
+    1,
+    authSync.maxProfileByteSize > 0
+      ? authSync.profileByteSize / authSync.maxProfileByteSize
+      : 0
+  );
+  const bytePercent = Math.round(byteRatio * 100);
+
+  const handleSyncNow = async () => {
+    setSyncBusy(true);
+    try {
+      await authSync.flushSync();
+      setActionFeedback('Cloud profile synchronized.');
+    } catch (err) {
+      setActionFeedback(
+        err instanceof Error ? err.message : 'Failed to synchronize profile.'
+      );
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleImportSubmit = (rawJson: string) => {
+    if (!rawJson.trim()) {
+      setImportFeedback({
+        type: 'error',
+        message: 'Paste profile JSON or choose a .json file first.',
+        warnings: [],
+      });
+      return;
+    }
+    const result = importProfileFromJson(rawJson);
+    if (result.error) {
+      setImportFeedback({
+        type: 'error',
+        message: result.error,
+        warnings: result.warnings,
+      });
+      return;
+    }
+    setImportFeedback({
+      type: 'success',
+      message: 'Profile imported and validated cleanly.',
+      warnings: result.warnings,
+    });
+  };
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setImportText(text);
+      handleImportSubmit(text);
+    } catch (err) {
+      setImportFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to read JSON file.',
+        warnings: [],
+      });
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const handleCopyProfileJson = async () => {
+    const ok = await copyText(exportProfileAsJson());
+    setActionFeedback(
+      ok
+        ? 'Copied full profile JSON to clipboard.'
+        : 'Clipboard unavailable — use Download Profile JSON.'
+    );
+  };
+
+  const handleMarkAllReleasedBuilt = () => {
+    setBuiltIds(releasedAgentIds);
+    setActionFeedback(`Marked all ${releasedAgentIds.length} released agents as Built.`);
+  };
+
+  const handleClearBuilt = () => {
+    setBuiltIds([]);
+    setActionFeedback('Cleared all Built flags.');
+  };
+
+  const handleResetAllCustomizations = () => {
+    if (!confirmResetAll) {
+      setConfirmResetAll(true);
+      return;
+    }
+    resetAllCharacterOverrides();
+    resetTierListParams();
+    setConfirmResetAll(false);
+    setActionFeedback('Reset all character overrides and Tier List parameter edits.');
+  };
+
+  const syncBadgeVariant =
+    authSync.syncStatus === 'synced'
+      ? 'success'
+      : authSync.syncStatus === 'error'
+        ? 'danger'
+        : authSync.syncStatus === 'offline'
+          ? 'warning'
+          : authSync.syncStatus === 'syncing'
+            ? 'info'
+            : 'default';
+
+  return (
+    <div className="space-y-5" data-testid="settings-view">
+      {/* Header Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 shadow-[var(--shadow-card)]">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <SettingsIcon
+            size={18}
+            className="shrink-0 text-[var(--accent-primary-text)]"
+          />
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold tracking-wide text-[var(--text-primary)]">
+              Settings, Cloud Sync &amp; Maintainer Tools
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Data <span className="font-mono-num">v{LATEST_DATA_VERSION}</span> ·{' '}
+              {builtIds.length}/{characters.length} Built · {customizedAgentCount}{' '}
+              Customized ·{' '}
+              {ready && stats
+                ? `${stats.validTeamsCount.toLocaleString()} valid teams indexed`
+                : 'Engine warming up'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {conflictCount > 0 ? (
+            <Badge variant="warning" chamfered mono>
+              {conflictCount} Upstream Conflict{conflictCount === 1 ? '' : 's'}
+            </Badge>
+          ) : (
+            <Badge variant="success" mono>
+              0 Conflicts
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {actionFeedback ? (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-sm border border-[color-mix(in_srgb,var(--status-info)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] px-3.5 py-2.5 text-xs text-[var(--status-info)]"
+        >
+          <span>{actionFeedback}</span>
+          <button
+            type="button"
+            onClick={() => setActionFeedback(null)}
+            className="font-semibold hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {/* Top Grid: 1. Cloud Account & Sync + 2. Appearance & Form-Factor */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* 1. Cloud Account & Sync Card */}
+        <Card variant="default" padding="md">
+          <CardHeader
+            actions={
+              <Badge
+                variant={syncBadgeVariant}
+                dot
+                icon={
+                  authSync.syncStatus === 'synced' ? (
+                    <CloudCheckIcon size={13} />
+                  ) : authSync.syncStatus === 'syncing' ? (
+                    <SyncIcon size={13} className="animate-spin" />
+                  ) : authSync.syncStatus === 'error' ? (
+                    <WarningIcon size={13} />
+                  ) : (
+                    <CloudOffIcon size={13} />
+                  )
+                }
+              >
+                {authSync.syncStatus.toUpperCase()}
+              </Badge>
+            }
+          >
+            <CardTitle>Cloud Account &amp; Sync</CardTitle>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {authSync.isGuest
+                ? 'Guest Mode — changes persist instantly in localStorage.'
+                : `Signed in as ${
+                    authSync.user?.displayName ||
+                    authSync.user?.email ||
+                    authSync.user?.phoneNumber ||
+                    authSync.user?.uid
+                  }`}
+            </p>
+          </CardHeader>
+
+          <CardContent className="mt-4 space-y-3.5">
+            {authSync.syncError ? (
+              <div
+                role="alert"
+                className="rounded-sm border border-[color-mix(in_srgb,var(--status-danger)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] p-2.5 text-xs text-[var(--status-danger)]"
+              >
+                {authSync.syncError}
+              </div>
+            ) : null}
+
+            {/* <200 KB Profile Byte Meter */}
+            <div className="space-y-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  Firestore Profile Size Guard (&lt;200 KB)
+                </span>
+                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {authSync.profileByteSize.toLocaleString()} /{' '}
+                  {authSync.maxProfileByteSize.toLocaleString()} bytes ({bytePercent}%)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-sm bg-[var(--bg-elevated)]">
+                <div
+                  className={[
+                    'h-full transition-all',
+                    bytePercent >= 95
+                      ? 'bg-[var(--status-danger)]'
+                      : bytePercent >= 75
+                        ? 'bg-[var(--status-warning)]'
+                        : 'bg-[var(--status-success)]',
+                  ].join(' ')}
+                  style={{ width: `${Math.max(2, bytePercent)}%` }}
+                />
+              </div>
+            </div>
+
+            {authSync.lastSyncedAt ? (
+              <p className="font-mono-num text-xs text-[var(--text-muted)]">
+                Last cloud sync: {new Date(authSync.lastSyncedAt).toLocaleString()}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm" onClick={handleOpenAuth}>
+                {authSync.isGuest ? 'Sign In / Link Account' : 'Manage Account'}
+              </Button>
+              {!authSync.isGuest ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={syncBusy}
+                    onClick={handleSyncNow}
+                    leftIcon={<SyncIcon size={14} />}
+                  >
+                    Sync Now
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => void authSync.signOut()}
+                  >
+                    Sign Out
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 2. Appearance & Form-Factor Card */}
+        <Card variant="default" padding="md">
+          <CardHeader
+            actions={
+              <Badge variant="accent" chamfered mono>
+                {formFactorState.formFactor.toUpperCase()} · {formFactorState.width}px
+              </Badge>
+            }
+          >
+            <CardTitle>Appearance &amp; Form-Factor</CardTitle>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Switch between New Eridu Dark, Daylight Light, or OS System theme.
+            </p>
+          </CardHeader>
+
+          <CardContent className="mt-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  Theme Mode
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  Active palette:{' '}
+                  <span className="font-mono-num capitalize">{resolvedTheme}</span>
+                </div>
+              </div>
+              <ThemeToggle value={theme} onChange={setTheme} variant="segmented" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs sm:grid-cols-3">
+              <div>
+                <div className="text-[var(--text-muted)]">Form Factor</div>
+                <div className="font-mono-num font-semibold capitalize text-[var(--text-primary)]">
+                  {formFactorState.formFactor}
+                </div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Nav Layout</div>
+                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formFactorState.navMode}
+                </div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Drawer Mode</div>
+                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formFactorState.drawerMode}
+                </div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Grid Columns</div>
+                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formFactorState.recommendedGridColumns} cols
+                </div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Touch Ergonomics</div>
+                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formFactorState.isTouch ? 'Coarse (>=44px)' : 'Pointer'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Dual-Pane</div>
+                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formFactorState.isDualPane ? 'Active' : 'Standard'}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 3. Upstream Conflict Resolution Center */}
+      <Card
+        variant="default"
+        padding="md"
+        active={conflictCount > 0}
+        data-testid="conflict-resolution-center"
+      >
+        <CardHeader
+          actions={
+            <Badge
+              variant={conflictCount > 0 ? 'warning' : 'success'}
+              mono
+              icon={
+                conflictCount > 0 ? (
+                  <ConflictDiffIcon size={13} />
+                ) : (
+                  <CheckIcon size={13} />
+                )
+              }
+            >
+              {conflictCount} {conflictCount === 1 ? 'Conflict' : 'Conflicts'}
+            </Badge>
+          }
+        >
+          <CardTitle>Upstream Conflict Resolution Center</CardTitle>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            When canonical agent data updates after you saved a local override, choose
+            whether to keep your custom value or accept the new canonical base.
+          </p>
+        </CardHeader>
+
+        <CardContent className="mt-3.5">
+          {conflictCount > 0 ? (
+            <div className="space-y-3">
+              {allConflicts.map((conflict) => (
+                <ConflictDiffCard
+                  key={`${conflict.characterId}:${conflict.fieldPath}`}
+                  conflict={conflict}
+                  onKeepMine={(c) =>
+                    keepOverrideConflict(c.characterId, c.fieldPath)
+                  }
+                  onAcceptNewBase={(c) =>
+                    acceptUpstreamConflict(c.characterId, c.fieldPath)
+                  }
+                  onEdit={(c) => openCharacterDetail(c.characterId)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+              No upstream override conflicts detected against canonical{' '}
+              <span className="font-mono-num">v{LATEST_DATA_VERSION}</span>.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Middle Grid: 4. Profile Backup & Bulk Roster Controls + 6. Changelog History */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* 4. Profile Backup & Bulk Roster Controls */}
+        <Card variant="default" padding="md">
+          <CardHeader>
+            <CardTitle>Profile Backup &amp; Bulk Roster Controls</CardTitle>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Export or restore your full <code className="font-mono-num">UserProfile</code>{' '}
+              JSON, or bulk-update Built flags and overrides.
+            </p>
+          </CardHeader>
+
+          <CardContent className="mt-4 space-y-4">
+            {/* Bulk Roster Controls */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Bulk Roster &amp; Reset Controls
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleMarkAllReleasedBuilt}
+                >
+                  Mark All Released Built ({releasedAgentIds.length})
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleClearBuilt}>
+                  Clear Built
+                </Button>
+                <Button
+                  variant={confirmResetAll ? 'danger' : 'outline'}
+                  size="sm"
+                  leftIcon={<ResetIcon size={14} />}
+                  onClick={handleResetAllCustomizations}
+                >
+                  {confirmResetAll
+                    ? 'Confirm Reset All Customizations'
+                    : 'Reset All Customizations'}
+                </Button>
+                {confirmResetAll ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmResetAll(false)}
+                  >
+                    Cancel
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Export / Import Profile JSON */}
+            <div className="space-y-2.5 border-t border-[var(--border-default)] pt-3.5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Profile JSON Backup &amp; Restore
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    downloadJsonFile(
+                      `zzz-user-profile-v${LATEST_DATA_VERSION}.json`,
+                      exportProfileAsJson()
+                    )
+                  }
+                >
+                  Export Profile JSON
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleCopyProfileJson()}
+                >
+                  Copy Profile JSON
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Import JSON File
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  aria-label="Import UserProfile JSON file"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <textarea
+                  value={importText}
+                  onChange={(e) => setImportText(e.target.value)}
+                  rows={4}
+                  placeholder="Paste UserProfile JSON here to import and run schema migration..."
+                  aria-label="Paste UserProfile JSON"
+                  className="font-mono-num w-full rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-active)] focus:outline-none"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleImportSubmit(importText)}
+                  >
+                    Import Profile JSON
+                  </Button>
+                </div>
+              </div>
+
+              {importFeedback ? (
+                <div
+                  role={importFeedback.type === 'error' ? 'alert' : 'status'}
+                  className={[
+                    'rounded-sm border p-2.5 text-xs',
+                    importFeedback.type === 'error'
+                      ? 'border-[color-mix(in_srgb,var(--status-danger)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] text-[var(--status-danger)]'
+                      : 'border-[color-mix(in_srgb,var(--status-success)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]',
+                  ].join(' ')}
+                >
+                  <div className="font-semibold">{importFeedback.message}</div>
+                  {importFeedback.warnings.length > 0 ? (
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[var(--text-primary)]">
+                      {importFeedback.warnings.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {migrationWarnings.length > 0 ? (
+                <div
+                  data-testid="profile-migration-warnings"
+                  className="rounded-sm border border-[color-mix(in_srgb,var(--status-warning)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] p-2.5 text-xs"
+                >
+                  <div className="font-semibold text-[var(--status-warning)]">
+                    Schema Migration Notices ({migrationWarnings.length})
+                  </div>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[var(--text-primary)]">
+                    {migrationWarnings.map((warning, idx) => (
+                      <li key={idx}>{warning}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 6. Canonical Changelog History Card */}
+        <Card variant="default" padding="md">
+          <CardHeader
+            actions={
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<SparklesIcon size={14} />}
+                onClick={handleOpenWhatsNew}
+              >
+                Open What&apos;s New
+                {unreadChangelogCount > 0 ? ` (${unreadChangelogCount})` : ''}
+              </Button>
+            }
+          >
+            <CardTitle>Canonical Data Changelog</CardTitle>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Latest dataset <span className="font-mono-num">v{LATEST_DATA_VERSION}</span>{' '}
+              · {CANONICAL_CHANGELOG.entries.length} recorded updates
+            </p>
+          </CardHeader>
+
+          <CardContent className="mt-4 space-y-2.5">
+            {CANONICAL_CHANGELOG.entries.slice(0, 5).map((entry) => (
+              <div
+                key={entry.version}
+                className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono-num rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-bold text-[var(--text-primary)]">
+                      v{entry.version}
+                    </span>
+                    {entry.date ? (
+                      <span className="font-mono-num text-[var(--text-muted)]">
+                        {entry.date}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {entry.categories.map((cat) => (
+                      <Badge key={cat} variant="default" size="sm">
+                        {cat}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <p className="mt-1.5 leading-relaxed text-[var(--text-primary)]">
+                  {entry.summary}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 5. Maintainer Tools Panel (Git-First Update Path) */}
+      <MaintainerToolsPanel />
+
+      {/* Local fallback modals when SettingsView is rendered standalone */}
+      {!onOpenAuthModal ? (
+        <AuthModal
+          isOpen={localAuthModalOpen}
+          onClose={() => setLocalAuthModalOpen(false)}
+        />
+      ) : null}
+      {!onOpenWhatsNew ? (
+        <WhatsNewModal
+          isOpen={localWhatsNewOpen}
+          onClose={() => {
+            setLocalWhatsNewOpen(false);
+            markChangelogSeen(LATEST_DATA_VERSION);
+          }}
+          catalog={CANONICAL_CHANGELOG}
+          lastSeenVersion={profile.lastSeenChangelogVersion}
+          onMarkAllRead={(ver) => markChangelogSeen(ver)}
+          onSelectCharacter={(charId) => {
+            setLocalWhatsNewOpen(false);
+            openCharacterDetail(charId);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

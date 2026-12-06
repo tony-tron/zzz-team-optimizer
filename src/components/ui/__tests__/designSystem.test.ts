@@ -1,0 +1,431 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { CANONICAL_CHANGELOG } from '@/data';
+import { ATTRIBUTES, SPECIALTIES, TIER_NAMES } from '@/types';
+import {
+  ATTRIBUTE_ICON_DEFS,
+  AttributeIcon,
+  BanIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  CloudCheckIcon,
+  CloudOffIcon,
+  CodeIcon,
+  ConflictDiffIcon,
+  EditIcon,
+  EndgameIcon,
+  FilterIcon,
+  InfoIcon,
+  MathFormulaIcon,
+  MonitorIcon,
+  MoonIcon,
+  PinIcon,
+  PlusIcon,
+  ResetIcon,
+  RosterIcon,
+  SPECIALTY_ICON_DEFS,
+  SearchIcon,
+  SettingsIcon,
+  SparklesIcon,
+  SpecialtyIcon,
+  SunIcon,
+  SyncIcon,
+  TeamsIcon,
+  TierListIcon,
+  TrashIcon,
+  WarningIcon,
+  WhoToBuildIcon,
+} from '@/icons';
+import {
+  APP_NAV_TABS,
+  AppShell,
+  classifyFormFactor,
+  getFormFactorInfo,
+} from '@/components/layout';
+import {
+  AttributeBadge,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  FilterPillBar,
+  MasterDetailLayout,
+  Modal,
+  SearchInput,
+  SegmentedControl,
+  SpecialtyBadge,
+  TIER_STAMP_META,
+  Tabs,
+  ThemeToggle,
+  TierStamp,
+  WhatsNewModal,
+  compareVersionStrings,
+  countUnreadChangelogEntries,
+  getNextThemePreference,
+  getTierStampMeta,
+  isChangelogEntryNew,
+  resolveThemePreference,
+} from '@/components/ui';
+
+const TOKENS_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'src/styles/tokens.css'),
+  'utf8'
+);
+const RESPONSIVE_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'src/styles/responsive.css'),
+  'utf8'
+);
+
+describe('Icons & Token Mapping', () => {
+  it('maps all 7 Attributes to non-empty geometric SVG definitions and --attr-* tokens', () => {
+    expect(Object.keys(ATTRIBUTE_ICON_DEFS)).toHaveLength(7);
+
+    for (const attribute of ATTRIBUTES) {
+      const def = ATTRIBUTE_ICON_DEFS[attribute];
+      expect(def, `Missing ATTRIBUTE_ICON_DEFS for ${attribute}`).toBeDefined();
+      expect(def.attribute).toBe(attribute);
+      expect(def.viewBox).toBe('0 0 24 24');
+      expect(def.primitives.length).toBeGreaterThan(0);
+
+      for (const primitive of def.primitives) {
+        expect(primitive.d.trim().length).toBeGreaterThan(5);
+      }
+
+      expect(TOKENS_CSS).toContain(`${def.colorToken}:`);
+      expect(TOKENS_CSS).toContain(`${def.bgToken}:`);
+      expect(TOKENS_CSS).toContain(`${def.borderToken}:`);
+
+      const iconHtml = renderToStaticMarkup(
+        createElement(AttributeIcon, { attribute, size: 20 })
+      );
+      expect(iconHtml).toContain('<svg');
+      expect(iconHtml).toContain('<path');
+      expect(iconHtml).toContain(`var(${def.colorToken})`);
+      expect(iconHtml).not.toContain('<img');
+
+      const badgeHtml = renderToStaticMarkup(
+        createElement(AttributeBadge, { attribute })
+      );
+      expect(badgeHtml).toContain(attribute);
+      expect(badgeHtml).toContain(`var(${def.bgToken})`);
+      expect(badgeHtml).toContain(`var(${def.borderToken})`);
+    }
+  });
+
+  it('maps all 7 Specialties to non-empty geometric SVG definitions', () => {
+    expect(Object.keys(SPECIALTY_ICON_DEFS)).toHaveLength(7);
+
+    for (const specialty of SPECIALTIES) {
+      const def = SPECIALTY_ICON_DEFS[specialty];
+      expect(def, `Missing SPECIALTY_ICON_DEFS for ${specialty}`).toBeDefined();
+      expect(def.specialty).toBe(specialty);
+      expect(def.viewBox).toBe('0 0 24 24');
+      expect(def.shortCode.length).toBe(3);
+      expect(def.roleTag.length).toBeGreaterThan(0);
+      expect(def.primitives.length).toBeGreaterThan(0);
+
+      for (const primitive of def.primitives) {
+        expect(primitive.d.trim().length).toBeGreaterThan(5);
+      }
+
+      const iconHtml = renderToStaticMarkup(
+        createElement(SpecialtyIcon, { specialty, size: 20 })
+      );
+      expect(iconHtml).toContain('<svg');
+      expect(iconHtml).toContain('<path');
+      expect(iconHtml).not.toContain('<img');
+
+      const badgeHtml = renderToStaticMarkup(
+        createElement(SpecialtyBadge, { specialty })
+      );
+      expect(badgeHtml).toContain(specialty);
+    }
+  });
+
+  it('renders all essential UI icons cleanly as inline SVGs', () => {
+    const uiIcons = [
+      SearchIcon,
+      FilterIcon,
+      PinIcon,
+      BanIcon,
+      CheckIcon,
+      ResetIcon,
+      WarningIcon,
+      ConflictDiffIcon,
+      SunIcon,
+      MoonIcon,
+      MonitorIcon,
+      SyncIcon,
+      CloudCheckIcon,
+      CloudOffIcon,
+      ChevronIcon,
+      ChevronDownIcon,
+      ChevronUpIcon,
+      ChevronLeftIcon,
+      ChevronRightIcon,
+      CloseIcon,
+      PlusIcon,
+      TrashIcon,
+      CodeIcon,
+      MathFormulaIcon,
+      RosterIcon,
+      TeamsIcon,
+      EndgameIcon,
+      WhoToBuildIcon,
+      TierListIcon,
+      SettingsIcon,
+      SparklesIcon,
+      InfoIcon,
+      EditIcon,
+    ];
+
+    for (const IconComponent of uiIcons) {
+      const html = renderToStaticMarkup(createElement(IconComponent, { size: 18 }));
+      expect(html).toContain('<svg');
+      expect(html).toContain('viewBox="0 0 24 24"');
+      expect(html).not.toContain('<img');
+    }
+  });
+});
+
+describe('TierStamp Mapping', () => {
+  it('maps Tier 0 through Tier 4 to exact chamfered codes and tokens', () => {
+    const expectedCodes: Record<string, string> = {
+      'Tier 0': 'T0',
+      'Tier 0.5': 'T0.5',
+      'Tier 1': 'T1',
+      'Tier 1.5': 'T1.5',
+      'Tier 2': 'T2',
+      'Tier 3': 'T3',
+      'Tier 4': 'T4',
+    };
+
+    expect(Object.keys(TIER_STAMP_META)).toHaveLength(TIER_NAMES.length);
+
+    for (const tier of TIER_NAMES) {
+      const meta = getTierStampMeta(tier);
+      expect(meta.code).toBe(expectedCodes[tier]);
+      expect(TOKENS_CSS).toContain(`${meta.bgToken}:`);
+      expect(TOKENS_CSS).toContain(`${meta.fgToken}:`);
+
+      // Also verify shorthand resolution ('T0' -> 'Tier 0')
+      expect(getTierStampMeta(meta.code).tier).toBe(tier);
+
+      const html = renderToStaticMarkup(createElement(TierStamp, { tier }));
+      expect(html).toContain(meta.code);
+      expect(html).toContain('chamfer-sm');
+      expect(html).toContain(`var(${meta.bgToken})`);
+      expect(html).toContain(`var(${meta.fgToken})`);
+    }
+  });
+});
+
+describe('Form-Factor Breakpoint Classification & Responsive CSS', () => {
+  it('classifies Phone, Foldable, Tablet, Laptop, and Desktop widths accurately', () => {
+    expect(classifyFormFactor(360)).toBe('phone');
+    expect(classifyFormFactor(375)).toBe('phone');
+    expect(classifyFormFactor(599)).toBe('phone');
+
+    expect(classifyFormFactor(600)).toBe('foldable');
+    expect(classifyFormFactor(717)).toBe('foldable');
+    expect(classifyFormFactor(839)).toBe('foldable');
+
+    expect(classifyFormFactor(840)).toBe('tablet');
+    expect(classifyFormFactor(1024)).toBe('tablet');
+    expect(classifyFormFactor(1199)).toBe('tablet');
+
+    expect(classifyFormFactor(1200)).toBe('laptop');
+    expect(classifyFormFactor(1280)).toBe('laptop');
+    expect(classifyFormFactor(1439)).toBe('laptop');
+
+    expect(classifyFormFactor(1440)).toBe('desktop');
+    expect(classifyFormFactor(1920)).toBe('desktop');
+  });
+
+  it('derives form-factor navigation, drawer, and grid metadata cleanly', () => {
+    const phone = getFormFactorInfo(375);
+    expect(phone.navMode).toBe('bottom-bar');
+    expect(phone.drawerMode).toBe('bottom-sheet');
+    expect(phone.recommendedGridColumns).toBe(1);
+    expect(phone.isPhone).toBe(true);
+
+    const foldable = getFormFactorInfo(720);
+    expect(foldable.navMode).toBe('rail');
+    expect(foldable.drawerMode).toBe('split-sheet');
+    expect(foldable.recommendedGridColumns).toBe(2);
+    expect(foldable.isRailLayout).toBe(true);
+
+    const tablet = getFormFactorInfo(1024);
+    expect(tablet.navMode).toBe('rail');
+    expect(tablet.drawerMode).toBe('side-sheet');
+    expect(tablet.recommendedGridColumns).toBe(3);
+
+    const laptop = getFormFactorInfo(1280);
+    expect(laptop.navMode).toBe('top-bar');
+    expect(laptop.drawerMode).toBe('persistent-split');
+    expect(laptop.recommendedGridColumns).toBe(3);
+    expect(laptop.isTopNavLayout).toBe(true);
+
+    const desktop = getFormFactorInfo(1600);
+    expect(desktop.navMode).toBe('top-bar');
+    expect(desktop.drawerMode).toBe('persistent-split');
+    expect(desktop.recommendedGridColumns).toBe(4);
+  });
+
+  it('contains responsive breakpoints, focus rings, scrollbars, and >=12px rules in responsive.css', () => {
+    expect(RESPONSIVE_CSS).toContain('600px');
+    expect(RESPONSIVE_CSS).toContain('840px');
+    expect(RESPONSIVE_CSS).toContain('1200px');
+    expect(RESPONSIVE_CSS).toContain('1440px');
+    expect(RESPONSIVE_CSS).toContain('focus-visible');
+    expect(RESPONSIVE_CSS).toContain('var(--border-active)');
+    expect(RESPONSIVE_CSS).toContain('scrollbar-width: thin');
+    expect(RESPONSIVE_CSS).toContain('--st-touch-min: 44px');
+    expect(RESPONSIVE_CSS).toContain('env(safe-area-inset-bottom');
+    expect(RESPONSIVE_CSS).toContain('12px');
+  });
+});
+
+describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
+  it('resolves dark, light, and system theme preferences', () => {
+    expect(resolveThemePreference('dark', true)).toBe('dark');
+    expect(resolveThemePreference('light', false)).toBe('light');
+    expect(resolveThemePreference('system', true)).toBe('light');
+    expect(resolveThemePreference('system', false)).toBe('dark');
+
+    expect(getNextThemePreference('dark')).toBe('light');
+    expect(getNextThemePreference('light')).toBe('system');
+    expect(getNextThemePreference('system')).toBe('dark');
+  });
+
+  it('compares changelog versions and computes unread entries accurately', () => {
+    expect(compareVersionStrings('3.2.11', '3.2.10')).toBe(1);
+    expect(compareVersionStrings('3.2.10', '3.2.10')).toBe(0);
+    expect(compareVersionStrings('2.0', '3.0.0')).toBe(-1);
+
+    expect(isChangelogEntryNew('3.2.11', '3.2.10')).toBe(true);
+    expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
+    expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
+
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
+      CANONICAL_CHANGELOG.entries.length
+    );
+  });
+
+  it('renders AppShell and UI kit primitives cleanly without errors', () => {
+    const shellHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        activeTab: 'teams',
+        onTabChange: () => {},
+        dataVersion: CANONICAL_CHANGELOG.latestVersion,
+        theme: 'dark',
+        onThemeChange: () => {},
+        syncState: 'synced',
+        whatsNewCount: 2,
+        onOpenWhatsNew: () => {},
+        children: createElement(MasterDetailLayout, {
+          master: createElement(
+            Card,
+            { hazardAccent: true },
+            createElement(
+              CardHeader,
+              { actions: createElement(TierStamp, { tier: 'Tier 0' }) },
+              createElement(CardTitle, null, 'Miyabi / Yanagi / Astra')
+            ),
+            createElement(
+              CardContent,
+              null,
+              createElement(Badge, { variant: 'accent', mono: true }, '14.50'),
+              createElement(Button, { variant: 'primary', size: 'sm' }, 'Inspect')
+            ),
+            createElement(CardFooter, null, 'Ready')
+          ),
+          detail: createElement('div', null, 'Score Breakdown Panel'),
+          detailTitle: 'Score Breakdown',
+        }),
+      })
+    );
+
+    expect(shellHtml).toContain('hazard-bar');
+    expect(shellHtml).toContain(`v${CANONICAL_CHANGELOG.latestVersion}`);
+    expect(shellHtml).toContain('Score Breakdown Panel');
+    expect(shellHtml).toContain('T0');
+    for (const tab of APP_NAV_TABS) {
+      expect(shellHtml).toContain(tab.label);
+    }
+
+    const controlsHtml = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        createElement(Tabs, {
+          items: [
+            { id: 'all', label: 'All Teams', badge: 42 },
+            { id: 'built', label: 'Built Only' },
+          ],
+          value: 'all',
+          onChange: () => {},
+        }),
+        createElement(SegmentedControl, {
+          ariaLabel: 'Mode',
+          options: [
+            { value: 'a', label: 'Mode A' },
+            { value: 'b', label: 'Mode B' },
+          ],
+          value: 'a',
+          onChange: () => {},
+        }),
+        createElement(SearchInput, {
+          value: 'Miyabi',
+          onChange: () => {},
+          placeholder: 'Search agents',
+        }),
+        createElement(FilterPillBar, {
+          options: [
+            { value: 'Ice', label: 'Ice', count: 8 },
+            { value: 'Fire', label: 'Fire', count: 9 },
+          ],
+          selectedValues: ['Ice'],
+          onToggle: () => {},
+          onReset: () => {},
+        }),
+        createElement(ThemeToggle, {
+          value: 'system',
+          onChange: () => {},
+        }),
+        createElement(Modal, {
+          isOpen: true,
+          onClose: () => {},
+          title: 'Test Modal',
+          children: 'Modal body',
+        }),
+        createElement(WhatsNewModal, {
+          isOpen: true,
+          onClose: () => {},
+          catalog: CANONICAL_CHANGELOG,
+          lastSeenVersion: '3.2.10',
+        })
+      )
+    );
+
+    expect(controlsHtml).toContain('All Teams');
+    expect(controlsHtml).toContain('Mode A');
+    expect(controlsHtml).toContain('value="Miyabi"');
+    expect(controlsHtml).toContain('Theme preference');
+    expect(controlsHtml).toContain('Test Modal');
+    expect(controlsHtml).toContain('v3.2.11');
+  });
+});

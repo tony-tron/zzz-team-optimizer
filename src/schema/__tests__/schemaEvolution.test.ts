@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import { CANONICAL_CHARACTERS, CHARACTERS_BY_ID } from '@/data';
+import {
+  CHARACTER_FIELD_RENAME_MAP,
+  CURRENT_USER_SCHEMA_VERSION,
+  cloneValue,
+  diffCanonicalCharacters,
+  formatChangelogSnippet,
+  migrateUserProfile,
+  validateCharacterSchema,
+} from '@/schema';
+import type { Character } from '@/types';
+
+describe('Schema Evolution & Forward-Migration Pipeline', () => {
+  it('migrates legacy v0 profiles, renames fields via CHARACTER_FIELD_RENAME_MAP, and upgrades string formulas', () => {
+    const legacyV0 = {
+      // missing schemaVersion -> v0
+      theme: 'auto',
+      builtIds: ['nicole', 'nicole', '', 42, 'miyabi'],
+      characterOverrides: {
+        nicole: {
+          'benefits.dmgBonus': {
+            value: 1.5,
+            baseAtEdit: null,
+            editedAt: '2026-10-01T12:00:00.000Z',
+          },
+          'damageBreakdown.exSpecial': {
+            value: 0.75,
+            baseAtEdit: 0,
+            editedAt: '2026-10-01T12:00:00.000Z',
+          },
+          synergyFormula: {
+            value: 'EtherDamage * 0.5',
+            baseAtEdit: 'EtherDamage * 0.25',
+            editedAt: '2026-10-01T12:00:00.000Z',
+          },
+        },
+      },
+    };
+
+    const { profile, warnings } = migrateUserProfile(legacyV0, {
+      now: '2026-12-05T00:00:00.000Z',
+    });
+
+    expect(profile.schemaVersion).toBe(CURRENT_USER_SCHEMA_VERSION);
+    expect(profile.theme).toBe('system');
+    expect(profile.builtIds).toEqual(['nicole', 'miyabi']);
+
+    const nicoleOverrides = profile.overrides.characters.nicole;
+    expect(nicoleOverrides).toBeDefined();
+    expect(nicoleOverrides?.['benefits.damageBonus']?.value).toBe(1.5);
+    expect(nicoleOverrides?.['damageBreakdown.exSpecialAttack']?.value).toBe(0.75);
+    expect(nicoleOverrides?.synergyBonus?.value).toEqual([
+      { type: 'formula', expression: 'EtherDamage * 0.5' },
+    ]);
+    expect(nicoleOverrides?.synergyBonus?.baseAtEdit).toEqual([
+      { type: 'formula', expression: 'EtherDamage * 0.25' },
+    ]);
+
+    expect(warnings.some((w) => w.includes('legacy v0'))).toBe(true);
+    expect(warnings.some((w) => w.includes('benefits.dmgBonus'))).toBe(true);
+    expect(warnings.some((w) => w.includes('auto'))).toBe(true);
+  });
+
+  it('supports custom future CHARACTER_FIELD_RENAME_MAP migrations and resolves collisions by latest editedAt', () => {
+    const raw = {
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: ['anby'],
+      overrides: {
+        characters: {
+          anby: {
+            'focus.oldUltMetric': {
+              value: 1.5,
+              baseAtEdit: 1.0,
+              editedAt: '2026-12-02T00:00:00.000Z',
+            },
+            'focus.ultimate': {
+              value: 1.25,
+              baseAtEdit: 1.0,
+              editedAt: '2026-12-01T00:00:00.000Z',
+            },
+          },
+        },
+      },
+    };
+
+    const { profile, warnings } = migrateUserProfile(raw, {
+      renameMap: {
+        ...CHARACTER_FIELD_RENAME_MAP,
+        'focus.oldUltMetric': 'focus.ultimate',
+      },
+    });
+
+    expect(profile.overrides.characters.anby?.['focus.ultimate']?.value).toBe(1.5);
+    expect(profile.overrides.characters.anby?.['focus.oldUltMetric']).toBeUndefined();
+    expect(warnings.some((w) => w.includes('focus.oldUltMetric'))).toBe(true);
+  });
+
+  it('strictly strips invalid override paths, prototype keys, and malformed values while returning safe fallback defaults for corrupted payloads', () => {
+    const corruptedScalar = migrateUserProfile('not-an-object', {
+      now: '2026-12-05T00:00:00.000Z',
+    });
+    expect(corruptedScalar.profile).toEqual({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: { characters: {} },
+      updatedAt: '2026-12-05T00:00:00.000Z',
+    });
+    expect(corruptedScalar.warnings.length).toBeGreaterThan(0);
+
+    const malicious = {
+      schemaVersion: 99,
+      theme: 'neon-invalid',
+      builtIds: 'corrupted',
+      overrides: {
+        characters: {
+          nicole: {
+            'nonexistent.path': { value: 1, baseAtEdit: 0, editedAt: '2026-12-01T00:00:00.000Z' },
+            '__proto__.polluted': { value: 1, baseAtEdit: 0, editedAt: '2026-12-01T00:00:00.000Z' },
+            baseStrength: {
+              value: 'not-a-number',
+              baseAtEdit: 2.5,
+              editedAt: '2026-12-01T00:00:00.000Z',
+            },
+            fieldTime: {
+              value: 1.25,
+              baseAtEdit: 0,
+              editedAt: '2026-12-01T00:00:00.000Z',
+            },
+          },
+        },
+      },
+      customEndgamePresets: [
+        {
+          id: 'bad-preset',
+          mode: 'unknown-mode',
+        },
+      ],
+    };
+
+    const sanitized = migrateUserProfile(malicious);
+    expect(sanitized.profile.schemaVersion).toBe(1);
+    expect(sanitized.profile.theme).toBe('dark');
+    expect(sanitized.profile.builtIds).toEqual([]);
+    expect(sanitized.profile.overrides.characters.nicole).toEqual({
+      fieldTime: {
+        value: 1.25,
+        baseAtEdit: 0,
+        editedAt: '2026-12-01T00:00:00.000Z',
+      },
+    });
+    expect(sanitized.profile.customEndgamePresets).toBeUndefined();
+    expect(sanitized.warnings.some((w) => w.includes('schemaVersion 99'))).toBe(true);
+    expect(sanitized.warnings.some((w) => w.includes('nonexistent.path'))).toBe(true);
+    expect(sanitized.warnings.some((w) => w.includes('baseStrength'))).toBe(true);
+  });
+});
+
+describe('Maintainer Canonical Update Helpers', () => {
+  it('validates all 64 canonical characters with zero schema errors and catches balance/enum violations', () => {
+    for (const char of CANONICAL_CHARACTERS) {
+      expect(validateCharacterSchema(char), `${char.id} failed validation`).toEqual([]);
+    }
+
+    const broken: Character = {
+      ...cloneValue(CHARACTERS_BY_ID.get('nicole')!),
+      id: 'Invalid_ID',
+      name: 'New Agent (TBD)',
+      baseStrength: 2.1,
+      fieldTime: 2.5,
+      attribute: 'Plasma' as Character['attribute'],
+      synergyBonus: [
+        { type: 'formula', expression: 'Buff("Ether") => 1' },
+        { type: 'elementMod', weak: ['Fire'], resistant: ['Fire'] },
+      ],
+    };
+
+    const errors = validateCharacterSchema(broken);
+    expect(errors.some((e) => e.includes('kebab-case'))).toBe(true);
+    expect(errors.some((e) => e.includes('(TBD)'))).toBe(true);
+    expect(errors.some((e) => e.includes('0.25 increments'))).toBe(true);
+    expect(errors.some((e) => e.includes('<= 2.0'))).toBe(true);
+    expect(errors.some((e) => e.includes('Attribute'))).toBe(true);
+    expect(errors.some((e) => e.includes('arrow functions'))).toBe(true);
+    expect(errors.some((e) => e.includes('both weak and resistant'))).toBe(true);
+  });
+
+  it('diffs canonical Character[] snapshots into changelog-ready summaries & affectedCharacterIds', () => {
+    const prev = cloneValue(CANONICAL_CHARACTERS.slice(0, 3));
+    const next = cloneValue(prev);
+
+    // Modify Nicole's baseStrength and synergyBonus formula
+    next[0]!.baseStrength = 2.75;
+    next[0]!.synergyBonus = [
+      { type: 'formula', expression: 'EtherDamage / Max(1.5, PerChar("fieldTime*ether"))' },
+    ];
+
+    // Add a new character
+    const addedChar: Character = {
+      ...cloneValue(CHARACTERS_BY_ID.get('miyabi')!),
+      id: 'test-agent',
+      name: 'Test Agent',
+    };
+    next.push(addedChar);
+
+    // Remove Billy (index 2)
+    next.splice(2, 1);
+
+    const diff = diffCanonicalCharacters(prev, next);
+    expect(diff.modifiedCharacterIds).toEqual(['nicole']);
+    expect(diff.addedCharacterIds).toEqual(['test-agent']);
+    expect(diff.removedCharacterIds).toEqual(['billy']);
+    expect(diff.affectedCharacterIds).toEqual(['test-agent', 'nicole', 'billy']);
+    expect(diff.changelogTemplate.categories).toEqual(['characters', 'balance']);
+    expect(diff.changelogTemplate.affectedCharacterIds).toEqual([
+      'test-agent',
+      'nicole',
+      'billy',
+    ]);
+
+    const nicoleDiff = diff.changesByCharacter.find((c) => c.characterId === 'nicole');
+    expect(nicoleDiff?.fieldChanges.map((f) => f.fieldPath)).toEqual([
+      'baseStrength',
+      'synergyBonus',
+    ]);
+
+    const snippet = formatChangelogSnippet(diff, '3.2.12', '2026-12-06');
+    expect(snippet.version).toBe('3.2.12');
+    expect(snippet.date).toBe('2026-12-06');
+    expect(snippet.affectedCharacterIds).toEqual(['test-agent', 'nicole', 'billy']);
+  });
+});

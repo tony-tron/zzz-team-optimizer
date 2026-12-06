@@ -1,0 +1,1271 @@
+import {
+  ACTION_DAMAGE_TYPES,
+  ATTRIBUTES,
+  SPECIALTIES,
+  type ActionDamageType,
+  type Attribute,
+  type CompiledEffectPreview,
+  type EffectBlock,
+  type EffectFilter,
+  type EffectScope,
+  type EffectTrigger,
+  type ElementModEffectBlock,
+  type FlatEffectBlock,
+  type FormulaEffectBlock,
+  type FormulaScope,
+  type LintDiagnostic,
+  type OverrideConflict,
+  type SampleBuffCategory,
+  type SampleBuffPreset,
+  type Specialty,
+  type SquadThresholdMetric,
+  type StatEffectBlock,
+  type StatEffectKey,
+  type UptimeSource,
+} from '@/types';
+import { lintFormulaFallback } from './formulaHelpers';
+
+export interface StatEffectMeta {
+  key: StatEffectKey;
+  label: string;
+  shortLabel: string;
+  unit: '%' | 'pts';
+  defaultAmount: number;
+  step: number;
+}
+
+export const STAT_EFFECT_META: Record<StatEffectKey, StatEffectMeta> = {
+  dmgBonusPct: {
+    key: 'dmgBonusPct',
+    label: 'DMG Bonus %',
+    shortLabel: 'DMG%',
+    unit: '%',
+    defaultAmount: 25,
+    step: 5,
+  },
+  atkPct: {
+    key: 'atkPct',
+    label: 'ATK %',
+    shortLabel: 'ATK%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  flatAtk: {
+    key: 'flatAtk',
+    label: 'Flat ATK',
+    shortLabel: 'ATK',
+    unit: 'pts',
+    defaultAmount: 500,
+    step: 50,
+  },
+  hpPct: {
+    key: 'hpPct',
+    label: 'Max HP %',
+    shortLabel: 'HP%',
+    unit: '%',
+    defaultAmount: 25,
+    step: 5,
+  },
+  defPct: {
+    key: 'defPct',
+    label: 'DEF %',
+    shortLabel: 'DEF%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  critRatePct: {
+    key: 'critRatePct',
+    label: 'CRIT Rate %',
+    shortLabel: 'CR%',
+    unit: '%',
+    defaultAmount: 15,
+    step: 5,
+  },
+  critDmgPct: {
+    key: 'critDmgPct',
+    label: 'CRIT DMG %',
+    shortLabel: 'CDMG%',
+    unit: '%',
+    defaultAmount: 30,
+    step: 5,
+  },
+  defShredPct: {
+    key: 'defShredPct',
+    label: 'Ignore / Shred DEF %',
+    shortLabel: 'DEF Shred',
+    unit: '%',
+    defaultAmount: 15,
+    step: 5,
+  },
+  resShredPct: {
+    key: 'resShredPct',
+    label: 'Ignore / Shred RES %',
+    shortLabel: 'RES Shred',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  sheerDmgPct: {
+    key: 'sheerDmgPct',
+    label: 'Sheer DMG %',
+    shortLabel: 'Sheer%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  anomalyDmgPct: {
+    key: 'anomalyDmgPct',
+    label: 'Anomaly DMG %',
+    shortLabel: 'Anom DMG%',
+    unit: '%',
+    defaultAmount: 25,
+    step: 5,
+  },
+  anomalyProficiency: {
+    key: 'anomalyProficiency',
+    label: 'Anomaly Proficiency',
+    shortLabel: 'AP',
+    unit: 'pts',
+    defaultAmount: 30,
+    step: 10,
+  },
+  anomalyBuildupPct: {
+    key: 'anomalyBuildupPct',
+    label: 'Anomaly Buildup %',
+    shortLabel: 'Buildup%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  stunDmgMultPct: {
+    key: 'stunDmgMultPct',
+    label: 'Stun DMG Multiplier %',
+    shortLabel: 'Stun Mult%',
+    unit: '%',
+    defaultAmount: 30,
+    step: 5,
+  },
+  stunRecoveryReductionPct: {
+    key: 'stunRecoveryReductionPct',
+    label: 'Stun Recovery Reduction %',
+    shortLabel: 'Stun Rec-',
+    unit: '%',
+    defaultAmount: 10,
+    step: 5,
+  },
+  stunBuildupPct: {
+    key: 'stunBuildupPct',
+    label: 'Daze / Stun Buildup %',
+    shortLabel: 'Daze%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  decibels: {
+    key: 'decibels',
+    label: 'Decibels',
+    shortLabel: 'Decibels',
+    unit: 'pts',
+    defaultAmount: 300,
+    step: 50,
+  },
+  energyRegen: {
+    key: 'energyRegen',
+    label: 'Energy Regen',
+    shortLabel: 'ER',
+    unit: 'pts',
+    defaultAmount: 0.4,
+    step: 0.1,
+  },
+  lacerationDmgPct: {
+    key: 'lacerationDmgPct',
+    label: 'Laceration DMG %',
+    shortLabel: 'Laceration%',
+    unit: '%',
+    defaultAmount: 25,
+    step: 5,
+  },
+  sharpDmgPct: {
+    key: 'sharpDmgPct',
+    label: 'Sharp DMG %',
+    shortLabel: 'Sharp%',
+    unit: '%',
+    defaultAmount: 20,
+    step: 5,
+  },
+  flatScore: {
+    key: 'flatScore',
+    label: 'Flat Score Bonus',
+    shortLabel: 'Score',
+    unit: 'pts',
+    defaultAmount: 0.5,
+    step: 0.1,
+  },
+};
+
+export const STAT_EFFECT_KEYS: readonly StatEffectKey[] = Object.keys(
+  STAT_EFFECT_META
+) as StatEffectKey[];
+
+export const EFFECT_SCOPE_META: Record<
+  EffectScope,
+  { label: string; description: string }
+> = {
+  team: {
+    label: 'Team-wide',
+    description: 'Applies across the full 3-agent squad.',
+  },
+  perMatchingAgent: {
+    label: 'Per Matching Agent',
+    description: 'Applies to every agent matching the attribute/specialty/action filters.',
+  },
+  bestMatchingAgent: {
+    label: 'Best Matching Agent',
+    description: 'Takes the single highest-scoring matching agent.',
+  },
+  self: {
+    label: 'Self Only',
+    description: 'Applies only to the source agent.',
+  },
+};
+
+export const UPTIME_SOURCE_META: Record<UptimeSource, string> = {
+  anomaly: 'Attribute Anomaly',
+  perAttributeAnomaly: 'Per-Attribute Anomaly',
+  disorder: 'Disorder',
+  exSpecial: 'EX Special Attack',
+  ultimate: 'Ultimate',
+  stun: 'Enemy Stunned',
+  chain: 'Chain Attack',
+  abloom: 'Abloom',
+  contamination: 'Contamination',
+};
+
+export const SQUAD_THRESHOLD_METRIC_META: Record<SquadThresholdMetric, string> = {
+  defensiveAssist: 'Defensive Assist Count',
+  evasiveAssist: 'Evasive Assist Count',
+  numSupport: 'Support Agents',
+  numStun: 'Stun Agents',
+  numAttack: 'Attack Agents',
+  numAnomaly: 'Anomaly Agents',
+  numDefense: 'Defense Agents',
+  numRupture: 'Rupture Agents',
+  numArmorer: 'Armorer Agents',
+  numPhysical: 'Physical Agents',
+  numFire: 'Fire Agents',
+  numIce: 'Ice Agents',
+  numElectric: 'Electric Agents',
+  numEther: 'Ether Agents',
+  numWind: 'Wind Agents',
+  numLumiflux: 'Lumiflux Agents',
+  etherVeil: 'Has Ether Veil',
+  hasAftershock: 'Has Aftershock',
+  hasAttributeAnomaly: 'Has Attribute Anomaly',
+};
+
+export const ACTION_DAMAGE_LABELS: Record<ActionDamageType, string> = {
+  basicAttack: 'Basic Attack',
+  dashAttack: 'Dash Attack',
+  dodgeCounter: 'Dodge Counter',
+  assistFollowup: 'Assist Follow-up',
+  specialAttack: 'Special Attack',
+  exSpecialAttack: 'EX Special',
+  chainAttack: 'Chain Attack',
+  ultimate: 'Ultimate',
+  anomalyDamage: 'Anomaly DMG',
+  otherDamage: 'Other DMG',
+};
+
+let generatedIdCounter = 0;
+
+export function createEffectBlockId(prefix = 'effect'): string {
+  generatedIdCounter += 1;
+  return `${prefix}-${generatedIdCounter}`;
+}
+
+export function createDefaultFlatBlock(
+  overrides: Partial<FlatEffectBlock> = {}
+): FlatEffectBlock {
+  return {
+    type: 'flat',
+    id: overrides.id ?? createEffectBlockId('flat'),
+    label: overrides.label,
+    enabled: overrides.enabled ?? true,
+    value: overrides.value ?? 0.5,
+  };
+}
+
+export function createDefaultElementModBlock(
+  overrides: Partial<ElementModEffectBlock> = {}
+): ElementModEffectBlock {
+  const sanitized = sanitizeElementModifiers(
+    overrides.weak ?? [],
+    overrides.resistant ?? []
+  );
+  return {
+    type: 'elementMod',
+    id: overrides.id ?? createEffectBlockId('element'),
+    label: overrides.label,
+    enabled: overrides.enabled ?? true,
+    weak: sanitized.weak,
+    resistant: sanitized.resistant,
+  };
+}
+
+export function createDefaultTrigger(kind: EffectTrigger['kind']): EffectTrigger {
+  switch (kind) {
+    case 'always':
+      return { kind: 'always' };
+    case 'uptime':
+      return { kind: 'uptime', source: 'exSpecial', durationSec: 15 };
+    case 'stunWindow':
+      return { kind: 'stunWindow', outsideWindow: false };
+    case 'squadThreshold':
+      return {
+        kind: 'squadThreshold',
+        metric: 'defensiveAssist',
+        op: '>=',
+        value: 2,
+      };
+    case 'squadCountTable':
+      return {
+        kind: 'squadCountTable',
+        specialty: 'Anomaly',
+        values: [0, 0, 0.5, 1],
+      };
+  }
+}
+
+export function createDefaultStatEffectBlock(
+  overrides: Partial<StatEffectBlock> = {}
+): StatEffectBlock {
+  const stat: StatEffectKey = overrides.stat ?? 'dmgBonusPct';
+  const meta = STAT_EFFECT_META[stat];
+  return {
+    type: 'statEffect',
+    id: overrides.id ?? createEffectBlockId('stat'),
+    label: overrides.label,
+    enabled: overrides.enabled ?? true,
+    scope: overrides.scope ?? 'team',
+    filter: overrides.filter,
+    trigger: overrides.trigger ?? { kind: 'always' },
+    stat,
+    amount: overrides.amount ?? meta.defaultAmount,
+  };
+}
+
+export function createDefaultFormulaBlock(
+  overrides: Partial<FormulaEffectBlock> = {}
+): FormulaEffectBlock {
+  return {
+    type: 'formula',
+    id: overrides.id ?? createEffectBlockId('formula'),
+    label: overrides.label,
+    enabled: overrides.enabled ?? true,
+    expression: overrides.expression ?? 'DamageBonusBenefit * 0.25',
+  };
+}
+
+export function createEffectBlockByType(type: EffectBlock['type']): EffectBlock {
+  switch (type) {
+    case 'flat':
+      return createDefaultFlatBlock();
+    case 'elementMod':
+      return createDefaultElementModBlock();
+    case 'statEffect':
+      return createDefaultStatEffectBlock();
+    case 'formula':
+      return createDefaultFormulaBlock();
+  }
+}
+
+export function convertEffectBlock(
+  block: EffectBlock,
+  targetType: EffectBlock['type']
+): EffectBlock {
+  if (block.type === targetType) return block;
+
+  const baseMeta = {
+    id: block.id,
+    label: block.label,
+    enabled: block.enabled,
+  };
+
+  if (targetType === 'formula') {
+    if (block.type === 'flat') {
+      return createDefaultFormulaBlock({
+        ...baseMeta,
+        expression: String(block.value),
+      });
+    }
+    if (block.type === 'statEffect') {
+      const compiled = buildCompiledEffectPreviewFallback(block);
+      return createDefaultFormulaBlock({
+        ...baseMeta,
+        expression: compiled.compiledFormula,
+      });
+    }
+    return createDefaultFormulaBlock(baseMeta);
+  }
+
+  if (targetType === 'flat') {
+    if (block.type === 'statEffect' && block.stat === 'flatScore') {
+      return createDefaultFlatBlock({ ...baseMeta, value: block.amount });
+    }
+    return createDefaultFlatBlock(baseMeta);
+  }
+
+  if (targetType === 'elementMod') {
+    return createDefaultElementModBlock(baseMeta);
+  }
+
+  return createDefaultStatEffectBlock(baseMeta);
+}
+
+export function reorderEffectBlocks(
+  blocks: readonly EffectBlock[],
+  fromIndex: number,
+  toIndex: number
+): EffectBlock[] {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= blocks.length ||
+    toIndex >= blocks.length ||
+    fromIndex === toIndex
+  ) {
+    return [...blocks];
+  }
+  const next = [...blocks];
+  const [moved] = next.splice(fromIndex, 1);
+  if (moved) {
+    next.splice(toIndex, 0, moved);
+  }
+  return next;
+}
+
+export function cloneEffectBlocksWithIds(
+  blocks: readonly EffectBlock[],
+  prefix = 'preset'
+): EffectBlock[] {
+  return blocks.map((block) => {
+    const id = createEffectBlockId(prefix);
+    if (block.type === 'elementMod') {
+      const sanitized = sanitizeElementModifiers(block.weak, block.resistant);
+      return {
+        ...block,
+        id,
+        weak: sanitized.weak,
+        resistant: sanitized.resistant,
+      };
+    }
+    if (block.type === 'statEffect') {
+      return {
+        ...block,
+        id,
+        filter: block.filter ? { ...block.filter } : undefined,
+        trigger: block.trigger ? { ...block.trigger } : undefined,
+      };
+    }
+    return { ...block, id };
+  });
+}
+
+// --- ElementWeaknessBar Mutual-Exclusion Logic ---
+
+export function sanitizeElementModifiers(
+  weak: readonly Attribute[],
+  resistant: readonly Attribute[]
+): { weak: Attribute[]; resistant: Attribute[] } {
+  const weakSet = new Set<Attribute>();
+  const resistantSet = new Set<Attribute>();
+
+  for (const attr of weak) {
+    if ((ATTRIBUTES as readonly string[]).includes(attr)) {
+      weakSet.add(attr);
+    }
+  }
+  for (const attr of resistant) {
+    if ((ATTRIBUTES as readonly string[]).includes(attr) && !weakSet.has(attr)) {
+      resistantSet.add(attr);
+    }
+  }
+
+  return {
+    weak: ATTRIBUTES.filter((a) => weakSet.has(a)),
+    resistant: ATTRIBUTES.filter((a) => resistantSet.has(a)),
+  };
+}
+
+export function toggleWeakAttribute(
+  weak: readonly Attribute[],
+  resistant: readonly Attribute[],
+  attribute: Attribute
+): { weak: Attribute[]; resistant: Attribute[] } {
+  const clean = sanitizeElementModifiers(weak, resistant);
+  const isAlreadyWeak = clean.weak.includes(attribute);
+
+  const nextWeak = isAlreadyWeak
+    ? clean.weak.filter((a) => a !== attribute)
+    : [...clean.weak, attribute];
+  const nextResistant = clean.resistant.filter((a) => a !== attribute);
+
+  return sanitizeElementModifiers(nextWeak, nextResistant);
+}
+
+export function toggleResistantAttribute(
+  weak: readonly Attribute[],
+  resistant: readonly Attribute[],
+  attribute: Attribute
+): { weak: Attribute[]; resistant: Attribute[] } {
+  const clean = sanitizeElementModifiers(weak, resistant);
+  const isAlreadyResistant = clean.resistant.includes(attribute);
+
+  const nextResistant = isAlreadyResistant
+    ? clean.resistant.filter((a) => a !== attribute)
+    : [...clean.resistant, attribute];
+  const nextWeak = clean.weak.filter((a) => a !== attribute);
+
+  return sanitizeElementModifiers(nextWeak, nextResistant);
+}
+
+export function cycleAttributeModifier(
+  weak: readonly Attribute[],
+  resistant: readonly Attribute[],
+  attribute: Attribute
+): { weak: Attribute[]; resistant: Attribute[] } {
+  const clean = sanitizeElementModifiers(weak, resistant);
+  if (clean.weak.includes(attribute)) {
+    return toggleResistantAttribute(clean.weak, clean.resistant, attribute);
+  }
+  if (clean.resistant.includes(attribute)) {
+    return sanitizeElementModifiers(
+      clean.weak,
+      clean.resistant.filter((a) => a !== attribute)
+    );
+  }
+  return toggleWeakAttribute(clean.weak, clean.resistant, attribute);
+}
+
+// --- StatEffect & EffectBlock Summary + Compiled Preview Fallback ---
+
+function roundReadable(num: number): number {
+  return Math.round(num * 10000) / 10000;
+}
+
+function statToTeamExpression(stat: StatEffectKey, amount: number): string {
+  switch (stat) {
+    case 'dmgBonusPct':
+      return `DamageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'atkPct':
+      return `AttackBenefit * ${roundReadable(amount / 40)}`;
+    case 'flatAtk':
+      return `AttackBenefit * ${roundReadable(amount / 1000)}`;
+    case 'hpPct':
+      return `HPBenefit * ${roundReadable(amount / 50)}`;
+    case 'defPct':
+      return `DefenseBenefit * ${roundReadable(amount / 40)}`;
+    case 'critRatePct':
+      return `CritRateBenefit * ${roundReadable(amount / 100)}`;
+    case 'critDmgPct':
+      return `CritDamageBenefit * ${roundReadable(amount / 100)}`;
+    case 'defShredPct':
+      return `DefenseShredBenefit * ${roundReadable(amount / 100)}`;
+    case 'resShredPct':
+      return `ResistanceShredBenefit * ${roundReadable(amount / 100)}`;
+    case 'sheerDmgPct':
+      return `SheerDamage * ${roundReadable(amount / 100)}`;
+    case 'anomalyDmgPct':
+      return `TotalAnomalyDamage * ${roundReadable(amount / 100)}`;
+    case 'anomalyProficiency':
+      return `TotalAnomalyDamage * (${roundReadable(amount)} / 300)`;
+    case 'anomalyBuildupPct':
+      return `TotalAnomalyBuildup * ${roundReadable(amount / 100)}`;
+    case 'stunDmgMultPct':
+      return `StunDamageMultiplier(${roundReadable(amount / 100)})`;
+    case 'stunRecoveryReductionPct':
+      return `StunUptime * ${roundReadable(amount / 100)}`;
+    case 'stunBuildupPct':
+      return `StunBuildup * ${roundReadable(amount / 100)}`;
+    case 'decibels':
+      return `UltimateFocus * ${roundReadable(amount / 3000)}`;
+    case 'energyRegen':
+      return `EnergyRegenBenefit * ${roundReadable(amount)}`;
+    case 'lacerationDmgPct':
+      return `LacerationDamageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'sharpDmgPct':
+      return `SharpDamageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'flatScore':
+      return `${roundReadable(amount)}`;
+  }
+}
+
+function statToPerCharExpression(stat: StatEffectKey, amount: number): string {
+  switch (stat) {
+    case 'dmgBonusPct':
+      return `damageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'atkPct':
+      return `atkBenefit * ${roundReadable(amount / 40)}`;
+    case 'flatAtk':
+      return `atkBenefit * ${roundReadable(amount / 1000)}`;
+    case 'hpPct':
+      return `hpBenefit * ${roundReadable(amount / 50)}`;
+    case 'defPct':
+      return `defBenefit * ${roundReadable(amount / 40)}`;
+    case 'critRatePct':
+      return `critRateBenefit * ${roundReadable(amount / 100)}`;
+    case 'critDmgPct':
+      return `critDamageBenefit * ${roundReadable(amount / 100)}`;
+    case 'defShredPct':
+      return `defShredBenefit * ${roundReadable(amount / 100)}`;
+    case 'resShredPct':
+      return `resShredBenefit * ${roundReadable(amount / 100)}`;
+    case 'sheerDmgPct':
+      return `sheerDamage * ${roundReadable(amount / 100)}`;
+    case 'anomalyDmgPct':
+      return `anomalyDamage * ${roundReadable(amount / 100)}`;
+    case 'anomalyProficiency':
+      return `anomalyDamage * (${roundReadable(amount)} / 300)`;
+    case 'anomalyBuildupPct':
+      return `anomalyBuildup * ${roundReadable(amount / 100)}`;
+    case 'stunDmgMultPct':
+      return `damageFocus * ${roundReadable(amount / 100)}`;
+    case 'stunRecoveryReductionPct':
+      return `stunBuildup * ${roundReadable(amount / 100)}`;
+    case 'stunBuildupPct':
+      return `stunBuildup * ${roundReadable(amount / 100)}`;
+    case 'decibels':
+      return `ultimateFocus * ${roundReadable(amount / 3000)}`;
+    case 'energyRegen':
+      return `energyRegenBenefit * ${roundReadable(amount)}`;
+    case 'lacerationDmgPct':
+      return `lacerationDamageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'sharpDmgPct':
+      return `sharpDamageBonusBenefit * ${roundReadable(amount / 100)}`;
+    case 'flatScore':
+      return `${roundReadable(amount)}`;
+  }
+}
+
+function buildFilterConditionParts(filter?: EffectFilter): string[] {
+  if (!filter) return [];
+  const parts: string[] = [];
+
+  if (filter.attributes && filter.attributes.length > 0) {
+    const terms = filter.attributes.map((a) => a.toLowerCase());
+    parts.push(terms.length === 1 ? terms[0]! : `(${terms.join(' + ')})`);
+  }
+  if (filter.specialties && filter.specialties.length > 0) {
+    const terms = filter.specialties.map((s) => s.toLowerCase());
+    parts.push(terms.length === 1 ? terms[0]! : `(${terms.join(' + ')})`);
+  }
+  if (filter.actions && filter.actions.length > 0) {
+    parts.push(
+      filter.actions.length === 1
+        ? filter.actions[0]!
+        : `(${filter.actions.join(' + ')})`
+    );
+  }
+  if (filter.tags && filter.tags.length > 0) {
+    const terms = filter.tags.map((t) => `tags.includes("${t}")`);
+    parts.push(terms.length === 1 ? terms[0]! : `(${terms.join(' || ')})`);
+  }
+  if (filter.assistTypes && filter.assistTypes.length > 0) {
+    const terms = filter.assistTypes.map((a) =>
+      a === 'Defensive' ? 'defensiveAssist' : 'evasiveAssist'
+    );
+    parts.push(terms.length === 1 ? terms[0]! : `(${terms.join(' || ')})`);
+  }
+
+  return parts;
+}
+
+function formatTriggerFactor(
+  trigger: EffectTrigger | undefined,
+  stat: StatEffectKey,
+  amount: number
+): string | null {
+  if (!trigger || trigger.kind === 'always') return null;
+
+  if (trigger.kind === 'uptime') {
+    const fnMap: Record<UptimeSource, string> = {
+      anomaly: 'AnomalyBuffUptime',
+      perAttributeAnomaly: 'PerAttributeAnomalyBuffUptime',
+      disorder: 'DisorderBuffUptime',
+      exSpecial: 'EXSpecialBuffUptime',
+      ultimate: 'UltimateBuffUptime',
+      stun: 'StunBuffUptime',
+      chain: 'ChainBuffUptime',
+      abloom: 'AbloomBuffUptime',
+      contamination: 'ContaminationBuffUptime',
+    };
+    const fn = `${fnMap[trigger.source]}(${trigger.durationSec})`;
+    return trigger.stacks && trigger.stacks > 1 ? `${fn} * ${trigger.stacks}` : fn;
+  }
+
+  if (trigger.kind === 'stunWindow') {
+    if (stat === 'stunDmgMultPct') {
+      const mult =
+        trigger.includeRecoveryReductionBonus && !trigger.outsideWindow
+          ? 1.1
+          : 1;
+      const bonus = roundReadable((amount / 100) * mult);
+      return trigger.outsideWindow
+        ? `StunDamageMultiplierOutsideWindow(${bonus})`
+        : `StunDamageMultiplier(${bonus})`;
+    }
+    return trigger.includeRecoveryReductionBonus
+      ? 'StunUptime * 0.11'
+      : 'StunUptime * 0.1';
+  }
+
+  if (trigger.kind === 'squadThreshold') {
+    const metricMap: Record<SquadThresholdMetric, string> = {
+      defensiveAssist: 'NumDefensiveAssist',
+      evasiveAssist: 'NumEvasiveAssist',
+      numSupport: 'NumSupport',
+      numStun: 'NumStun',
+      numAttack: 'NumAttack',
+      numAnomaly: 'NumAnomaly',
+      numDefense: 'NumDefense',
+      numRupture: 'NumRupture',
+      numArmorer: 'NumArmorer',
+      numPhysical: 'NumPhysical',
+      numFire: 'NumFire',
+      numIce: 'NumIce',
+      numElectric: 'NumElectric',
+      numEther: 'NumEther',
+      numWind: 'NumWind',
+      numLumiflux: 'NumLumiflux',
+      etherVeil: 'EtherVeilFocus',
+      hasAftershock: 'HasAftershock',
+      hasAttributeAnomaly: 'HasAttributeAnomaly',
+    };
+    return `(${metricMap[trigger.metric]} ${trigger.op} ${trigger.value})`;
+  }
+
+  if (trigger.kind === 'squadCountTable') {
+    const specNumMap: Record<Specialty, string> = {
+      Support: 'NumSupport',
+      Stun: 'NumStun',
+      Attack: 'NumAttack',
+      Anomaly: 'NumAnomaly',
+      Defense: 'NumDefense',
+      Rupture: 'NumRupture',
+      Armorer: 'NumArmorer',
+    };
+    return `[${trigger.values.join(', ')}][${specNumMap[trigger.specialty]}]`;
+  }
+
+  return null;
+}
+
+export function formatStatEffectSummary(block: StatEffectBlock): string {
+  const meta = STAT_EFFECT_META[block.stat];
+  const sign = block.amount >= 0 ? '+' : '';
+  const unit = meta.unit === '%' ? '%' : '';
+  const base = `${meta.shortLabel} ${sign}${block.amount}${unit}`;
+
+  const parts: string[] = [base];
+  if (block.scope !== 'team') {
+    parts.push(EFFECT_SCOPE_META[block.scope].label);
+  }
+  if (block.trigger && block.trigger.kind !== 'always') {
+    if (block.trigger.kind === 'uptime') {
+      parts.push(
+        `${UPTIME_SOURCE_META[block.trigger.source]} (${block.trigger.durationSec}s)`
+      );
+    } else if (block.trigger.kind === 'stunWindow') {
+      parts.push(block.trigger.outsideWindow ? 'Outside Stun' : 'In Stun Window');
+    } else if (block.trigger.kind === 'squadThreshold') {
+      parts.push(
+        `${SQUAD_THRESHOLD_METRIC_META[block.trigger.metric]} ${block.trigger.op} ${block.trigger.value}`
+      );
+    } else if (block.trigger.kind === 'squadCountTable') {
+      parts.push(`${block.trigger.specialty} Count Table`);
+    }
+  }
+  return parts.join(' · ');
+}
+
+export function formatEffectBlockSummary(block: EffectBlock): string {
+  if (block.label && block.label.trim().length > 0) {
+    return block.label;
+  }
+  switch (block.type) {
+    case 'flat':
+      return `Flat Score ${block.value >= 0 ? '+' : ''}${block.value}`;
+    case 'elementMod': {
+      const w = block.weak.length > 0 ? `Weak: ${block.weak.join(', ')}` : 'Weak: —';
+      const r =
+        block.resistant.length > 0
+          ? `Resist: ${block.resistant.join(', ')}`
+          : 'Resist: —';
+      return `${w} · ${r}`;
+    }
+    case 'statEffect':
+      return formatStatEffectSummary(block);
+    case 'formula':
+      return block.expression.trim() || 'Empty Formula';
+  }
+}
+
+export function buildCompiledEffectPreviewFallback(
+  block: EffectBlock,
+  scope: FormulaScope = 'team',
+  onLintFormula?: (expression: string, scope: FormulaScope) => LintDiagnostic[]
+): CompiledEffectPreview {
+  if (block.enabled === false) {
+    return {
+      compiledFormula: '0',
+      summary: block.label ? `[Disabled] ${block.label}` : 'Disabled effect',
+      diagnostics: [],
+    };
+  }
+
+  if (block.type === 'flat') {
+    return {
+      compiledFormula: String(block.value),
+      summary: `Flat strength delta (${block.value >= 0 ? '+' : ''}${block.value})`,
+      diagnostics: [],
+    };
+  }
+
+  if (block.type === 'elementMod') {
+    const clean = sanitizeElementModifiers(block.weak, block.resistant);
+    const exprParts: string[] = [];
+    if (clean.weak.length > 0) {
+      exprParts.push(`Buff('${clean.weak.map((a) => a.toLowerCase()).join(', ')}')`);
+    }
+    if (clean.resistant.length > 0) {
+      exprParts.push(`Nerf('${clean.resistant.map((a) => a.toLowerCase()).join(', ')}')`);
+    }
+    return {
+      compiledFormula: exprParts.length > 0 ? exprParts.join(' + ') : '0',
+      summary: `Weak (+20% DMG): ${clean.weak.length ? clean.weak.join(', ') : 'None'} | Resistant (-20% DMG): ${clean.resistant.length ? clean.resistant.join(', ') : 'None'}`,
+      diagnostics: [],
+    };
+  }
+
+  if (block.type === 'formula') {
+    const expr = block.expression.trim();
+    const diagnostics = onLintFormula
+      ? onLintFormula(block.expression, scope)
+      : lintFormulaFallback(block.expression, scope);
+    return {
+      compiledFormula: expr || '0',
+      summary: expr ? 'Custom formula expression' : 'Empty formula (evaluates to 0)',
+      diagnostics,
+    };
+  }
+
+  // StatEffectBlock compilation preview
+  const filterParts = buildFilterConditionParts(block.filter);
+  const needsPerChar =
+    block.scope === 'perMatchingAgent' ||
+    block.scope === 'bestMatchingAgent' ||
+    block.scope === 'self' ||
+    filterParts.length > 0;
+
+  let compiledFormula: string;
+
+  if (
+    block.trigger?.kind === 'stunWindow' &&
+    block.stat === 'stunDmgMultPct' &&
+    !needsPerChar
+  ) {
+    compiledFormula =
+      formatTriggerFactor(block.trigger, block.stat, block.amount) ?? '0';
+  } else {
+    const coreExpr = needsPerChar
+      ? statToPerCharExpression(block.stat, block.amount)
+      : statToTeamExpression(block.stat, block.amount);
+
+    const perCharBody =
+      filterParts.length > 0 ? `${filterParts.join(' * ')} * (${coreExpr})` : coreExpr;
+
+    let scopedExpr = perCharBody;
+    if (needsPerChar) {
+      const aggFn = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
+      scopedExpr = `${aggFn}('${perCharBody}')`;
+    }
+
+    const triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
+    compiledFormula = triggerFactor
+      ? `${triggerFactor} * (${scopedExpr})`
+      : scopedExpr;
+  }
+
+  return {
+    compiledFormula,
+    summary: formatStatEffectSummary(block),
+    diagnostics: [],
+  };
+}
+
+// --- SampleBuffPicker Filtering & Boss Grouping Helpers ---
+
+export type SampleBuffFilterCategory = 'all' | SampleBuffCategory;
+
+export interface BossBuffGroupEntry {
+  bossGroup: string | null;
+  title: string;
+  presets: SampleBuffPreset[];
+  hasElementMod: boolean;
+  hasMechanics: boolean;
+}
+
+export function filterSampleBuffs(
+  buffs: readonly SampleBuffPreset[],
+  options: { category?: SampleBuffFilterCategory; search?: string } = {}
+): SampleBuffPreset[] {
+  const { category = 'all', search = '' } = options;
+  const query = search.trim().toLowerCase();
+
+  return buffs.filter((buff) => {
+    if (category !== 'all' && buff.category !== category) {
+      return false;
+    }
+    if (!query) return true;
+
+    if (buff.name.toLowerCase().includes(query)) return true;
+    if (buff.id.toLowerCase().includes(query)) return true;
+    if (buff.subtitle && buff.subtitle.toLowerCase().includes(query)) return true;
+    if (buff.bossGroup && buff.bossGroup.toLowerCase().includes(query)) return true;
+
+    for (const effect of buff.effects) {
+      if (effect.label && effect.label.toLowerCase().includes(query)) return true;
+      if (effect.type === 'formula' && effect.expression.toLowerCase().includes(query)) {
+        return true;
+      }
+      if (effect.type === 'elementMod') {
+        if (effect.weak.some((w) => w.toLowerCase().includes(query))) return true;
+        if (effect.resistant.some((r) => r.toLowerCase().includes(query))) return true;
+      }
+    }
+    return false;
+  });
+}
+
+export function groupSampleBuffsByBoss(
+  buffs: readonly SampleBuffPreset[]
+): BossBuffGroupEntry[] {
+  const groupMap = new Map<string, SampleBuffPreset[]>();
+  const ungrouped: SampleBuffPreset[] = [];
+
+  for (const buff of buffs) {
+    if (buff.bossGroup) {
+      const existing = groupMap.get(buff.bossGroup);
+      if (existing) {
+        existing.push(buff);
+      } else {
+        groupMap.set(buff.bossGroup, [buff]);
+      }
+    } else {
+      ungrouped.push(buff);
+    }
+  }
+
+  const groups: BossBuffGroupEntry[] = [];
+  for (const [bossGroup, presets] of groupMap.entries()) {
+    const hasElementMod = presets.some((p) =>
+      p.effects.some((e) => e.type === 'elementMod')
+    );
+    const hasMechanics = presets.some((p) =>
+      p.effects.some((e) => e.type !== 'elementMod')
+    );
+    groups.push({
+      bossGroup,
+      title: presets[0]?.name ?? bossGroup,
+      presets,
+      hasElementMod,
+      hasMechanics,
+    });
+  }
+
+  if (ungrouped.length > 0) {
+    for (const preset of ungrouped) {
+      groups.push({
+        bossGroup: null,
+        title: preset.name,
+        presets: [preset],
+        hasElementMod: preset.effects.some((e) => e.type === 'elementMod'),
+        hasMechanics: preset.effects.some((e) => e.type !== 'elementMod'),
+      });
+    }
+  }
+
+  return groups;
+}
+
+export function buildFullBossEffectsPayload(
+  allBuffs: readonly SampleBuffPreset[],
+  bossGroup: string
+): {
+  bossGroup: string;
+  name: string;
+  presets: SampleBuffPreset[];
+  effects: EffectBlock[];
+  weak: Attribute[];
+  resistant: Attribute[];
+} {
+  const presets = allBuffs.filter((b) => b.bossGroup === bossGroup);
+  const rawEffects = presets.flatMap((p) =>
+    p.effects.map((eff) => ({
+      ...eff,
+      label: eff.label ?? `${p.name}${p.subtitle ? ` — ${p.subtitle}` : ''}`,
+    }))
+  );
+
+  // Merge elementMods across the group into a single clean sanitized weak/resistant pair
+  // while keeping non-elementMod effects in order.
+  const collectedWeak: Attribute[] = [];
+  const collectedResistant: Attribute[] = [];
+  const nonElementEffects: EffectBlock[] = [];
+  let sawElementMod = false;
+
+  for (const effect of rawEffects) {
+    if (effect.type === 'elementMod') {
+      sawElementMod = true;
+      for (const w of effect.weak) {
+        if (!collectedWeak.includes(w)) collectedWeak.push(w);
+      }
+      for (const r of effect.resistant) {
+        if (!collectedResistant.includes(r)) collectedResistant.push(r);
+      }
+    } else {
+      nonElementEffects.push(effect);
+    }
+  }
+
+  const sanitized = sanitizeElementModifiers(collectedWeak, collectedResistant);
+  const mergedEffects: EffectBlock[] = [];
+  if (sawElementMod) {
+    mergedEffects.push(
+      createDefaultElementModBlock({
+        label: `${presets[0]?.name ?? bossGroup} — Element Modifiers`,
+        weak: sanitized.weak,
+        resistant: sanitized.resistant,
+      })
+    );
+  }
+  mergedEffects.push(...cloneEffectBlocksWithIds(nonElementEffects, bossGroup));
+
+  return {
+    bossGroup,
+    name: presets[0]?.name ?? bossGroup,
+    presets,
+    effects: mergedEffects,
+    weak: sanitized.weak,
+    resistant: sanitized.resistant,
+  };
+}
+
+// --- ConflictDiffCard Token & Block Diffing Helpers ---
+
+export interface DiffSegment {
+  kind: 'equal' | 'added' | 'removed';
+  text: string;
+}
+
+function tokenizeForDiff(text: string): string[] {
+  const tokens: string[] = [];
+  const regex = /(\s+|[A-Za-z0-9_.]+|>=|<=|==|!=|&&|\|\||[^\sA-Za-z0-9_.])/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    tokens.push(match[0]);
+  }
+  return tokens;
+}
+
+export function computeInlineTokenDiff(
+  prevText: string,
+  nextText: string
+): DiffSegment[] {
+  if (prevText === nextText) {
+    return prevText ? [{ kind: 'equal', text: prevText }] : [];
+  }
+
+  const a = tokenizeForDiff(prevText);
+  const b = tokenizeForDiff(nextText);
+  const m = a.length;
+  const n = b.length;
+
+  // Guard huge strings from quadratic table
+  if (m * n > 20000) {
+    const out: DiffSegment[] = [];
+    if (prevText) out.push({ kind: 'removed', text: prevText });
+    if (nextText) out.push({ kind: 'added', text: nextText });
+    return out;
+  }
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(0)
+  );
+
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (a[i] === b[j]) {
+        dp[i]![j] = 1 + dp[i + 1]![j + 1]!;
+      } else {
+        dp[i]![j] = Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+      }
+    }
+  }
+
+  const raw: DiffSegment[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      raw.push({ kind: 'equal', text: a[i]! });
+      i++;
+      j++;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      raw.push({ kind: 'removed', text: a[i]! });
+      i++;
+    } else {
+      raw.push({ kind: 'added', text: b[j]! });
+      j++;
+    }
+  }
+  while (i < m) {
+    raw.push({ kind: 'removed', text: a[i++]! });
+  }
+  while (j < n) {
+    raw.push({ kind: 'added', text: b[j++]! });
+  }
+
+  // Merge adjacent segments of the same kind
+  const merged: DiffSegment[] = [];
+  for (const seg of raw) {
+    const last = merged[merged.length - 1];
+    if (last && last.kind === seg.kind) {
+      last.text += seg.text;
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+  return merged;
+}
+
+export function isNumericConflict(
+  conflict: OverrideConflict
+): conflict is OverrideConflict<number> {
+  return (
+    typeof conflict.baseAtEdit === 'number' &&
+    typeof conflict.currentCanonicalBase === 'number' &&
+    typeof conflict.userValue === 'number'
+  );
+}
+
+export function isEffectBlockArray(value: unknown): value is EffectBlock[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        'type' in item &&
+        (item.type === 'flat' ||
+          item.type === 'elementMod' ||
+          item.type === 'statEffect' ||
+          item.type === 'formula')
+    )
+  );
+}
+
+export function formatConflictValue(value: unknown): string {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? String(value) : String(roundReadable(value));
+  }
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (value === null || value === undefined) return '—';
+  if (isEffectBlockArray(value)) {
+    return value.map((b) => formatEffectBlockSummary(b)).join(' | ');
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export interface EffectBlockDiffItem {
+  index: number;
+  status: 'unchanged' | 'modified' | 'added' | 'removed';
+  prevBlock?: EffectBlock;
+  nextBlock?: EffectBlock;
+  tokenDiff?: DiffSegment[];
+}
+
+function blockComparableString(block: EffectBlock): string {
+  switch (block.type) {
+    case 'flat':
+      return `flat:${block.value}`;
+    case 'elementMod':
+      return `elementMod:weak=[${block.weak.join(',')}]:res=[${block.resistant.join(',')}]`;
+    case 'statEffect':
+      return formatStatEffectSummary(block);
+    case 'formula':
+      return block.expression;
+  }
+}
+
+export function computeEffectBlockDiff(
+  prevBlocks: readonly EffectBlock[],
+  nextBlocks: readonly EffectBlock[]
+): EffectBlockDiffItem[] {
+  const maxLen = Math.max(prevBlocks.length, nextBlocks.length);
+  const items: EffectBlockDiffItem[] = [];
+
+  for (let i = 0; i < maxLen; i++) {
+    const prevBlock = prevBlocks[i];
+    const nextBlock = nextBlocks[i];
+    if (prevBlock && !nextBlock) {
+      items.push({
+        index: i,
+        status: 'removed',
+        prevBlock,
+      });
+    } else if (!prevBlock && nextBlock) {
+      items.push({
+        index: i,
+        status: 'added',
+        nextBlock,
+      });
+    } else if (prevBlock && nextBlock) {
+      const prevStr = blockComparableString(prevBlock);
+      const nextStr = blockComparableString(nextBlock);
+      if (prevBlock.type === nextBlock.type && prevStr === nextStr) {
+        items.push({
+          index: i,
+          status: 'unchanged',
+          prevBlock,
+          nextBlock,
+        });
+      } else {
+        items.push({
+          index: i,
+          status: 'modified',
+          prevBlock,
+          nextBlock,
+          tokenDiff: computeInlineTokenDiff(prevStr, nextStr),
+        });
+      }
+    }
+  }
+
+  return items;
+}
+
+export function getSelectableFilterOptions() {
+  return {
+    attributes: ATTRIBUTES,
+    specialties: SPECIALTIES,
+    actions: ACTION_DAMAGE_TYPES,
+  };
+}

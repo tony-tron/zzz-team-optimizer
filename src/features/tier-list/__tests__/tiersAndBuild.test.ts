@@ -1,0 +1,416 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { OptimizerProvider } from '@/context';
+import {
+  CANONICAL_CHARACTERS,
+  DEFAULT_TIER_LIST_PARAMS,
+} from '@/data';
+import {
+  computeTierList,
+  computeWhoToBuild,
+  createOptimizerEngine,
+} from '@/engine';
+import { createDefaultUserProfile } from '@/schema';
+import { UserProfileProvider } from '@/state';
+import type { Character, TierListParams } from '@/types';
+import {
+  TierListView,
+  TierParamsDrawer,
+  buildTierListDisplayEntries,
+  formatTopXPercentLabel,
+  getBreakpointThresholdMap,
+  groupEntriesByTier,
+  resolveTierForScore,
+  sortBreakpointsDescending,
+  sortTierListDisplayEntries,
+  validateTierListParams,
+} from '../index';
+import {
+  WhatIfPullSimulator,
+  WhoToBuildView,
+  buildBaselineRecommendationsFromTierList,
+  buildEffectiveWhoToBuildCandidates,
+  computeWhatIfSynergyComparisons,
+  filterWhatIfPoolCharacters,
+  filterWhoToBuildRecommendations,
+  getUnbuiltCandidateIds,
+  pruneBuiltCandidateIds,
+  toggleWhatIfCandidate,
+} from '@/features/who-to-build';
+
+const SAMPLE_CHARS = CANONICAL_CHARACTERS.slice(0, 18);
+const CHARS_BY_ID = new Map<string, Character>(
+  CANONICAL_CHARACTERS.map((c) => [c.id, c])
+);
+
+describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
+  it('sorts breakpoints descending and resolves exact score boundaries', () => {
+    const unsorted = [
+      { tier: 'Tier 4', minScore: 0 },
+      { tier: 'Tier 1', minScore: 0.8 },
+      { tier: 'Tier 0', minScore: 0.9 },
+      { tier: 'Tier 2', minScore: 0.7 },
+      { tier: 'Tier 0.5', minScore: 0.85 },
+    ];
+
+    const sorted = sortBreakpointsDescending(unsorted);
+    expect(sorted.map((b) => b.tier)).toEqual([
+      'Tier 0',
+      'Tier 0.5',
+      'Tier 1',
+      'Tier 2',
+      'Tier 4',
+    ]);
+
+    expect(resolveTierForScore(0.95, unsorted)).toBe('Tier 0');
+    expect(resolveTierForScore(0.9, unsorted)).toBe('Tier 0');
+    expect(resolveTierForScore(0.85, unsorted)).toBe('Tier 0.5');
+    expect(resolveTierForScore(0.849, unsorted)).toBe('Tier 1');
+    expect(resolveTierForScore(0.1, unsorted)).toBe('Tier 4');
+
+    const map = getBreakpointThresholdMap(unsorted);
+    expect(map.get('Tier 0')).toBe(0.9);
+    expect(map.get('Tier 2')).toBe(0.7);
+  });
+
+  it('validates TierListParams bounds and detects invalid or duplicate breakpoints', () => {
+    const validRes = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      metaStrengthThreshold: 13.5,
+      tierScoreStrongerWeight: 0.85,
+      topXPercentStrongestTeam: 0.01,
+      breakpoints: [
+        { tier: 'Tier 4', minScore: 0 },
+        { tier: 'Tier 0', minScore: 0.92 },
+      ],
+    });
+    expect(validRes.valid).toBe(true);
+    expect(validRes.errors).toHaveLength(0);
+    expect(validRes.normalized.breakpoints.map((b) => b.tier)).toEqual([
+      'Tier 0',
+      'Tier 4',
+    ]);
+
+    const invalidRes = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      metaStrengthThreshold: -2,
+      tierScoreStrongerWeight: 1.5,
+      topXPercentStrongestTeam: -0.1,
+      breakpoints: [
+        { tier: 'Tier 0', minScore: 0.9 },
+        { tier: 'tier 0', minScore: 1.2 },
+        { tier: '  ', minScore: 0.5 },
+      ],
+    });
+    expect(invalidRes.valid).toBe(false);
+    expect(invalidRes.errors.length).toBeGreaterThanOrEqual(6);
+    expect(invalidRes.fieldErrors.metaStrengthThreshold).toBeDefined();
+    expect(invalidRes.fieldErrors.tierScoreStrongerWeight).toBeDefined();
+    expect(invalidRes.fieldErrors.topXPercentStrongestTeam).toBeDefined();
+    expect(invalidRes.fieldErrors['breakpoint.1.tier']).toBeDefined();
+    expect(invalidRes.fieldErrors['breakpoint.1.minScore']).toBeDefined();
+    expect(invalidRes.fieldErrors['breakpoint.2.tier']).toBeDefined();
+  });
+
+  it('formats Top X% labels cleanly', () => {
+    expect(formatTopXPercentLabel(0)).toBe('Peak (0%)');
+    expect(formatTopXPercentLabel(0.005)).toBe('Top 0.5%');
+    expect(formatTopXPercentLabel(0.02)).toBe('Top 2%');
+  });
+});
+
+describe('Tier List Grouping, Filtering & Sorting Helpers', () => {
+  it('groups TierListResult entries by configured tier rows and filters/sorts accurately', () => {
+    const engine = createOptimizerEngine();
+    engine.init(
+      SAMPLE_CHARS,
+      SAMPLE_CHARS.slice(0, 10).map((c) => c.id)
+    );
+    const tierResult = computeTierList(engine, DEFAULT_TIER_LIST_PARAMS);
+    const builtSet = new Set(SAMPLE_CHARS.slice(0, 10).map((c) => c.id));
+
+    const allDisplay = buildTierListDisplayEntries(
+      tierResult,
+      CHARS_BY_ID,
+      builtSet,
+      { [SAMPLE_CHARS[0]!.id]: ['baseStrength'] },
+      { searchQuery: '', attributes: [], specialties: [] }
+    );
+
+    expect(allDisplay.length).toBe(SAMPLE_CHARS.length);
+    expect(allDisplay[0]!.rank).toBe(1);
+    expect(allDisplay.some((e) => e.isBuilt)).toBe(true);
+    expect(allDisplay.some((e) => e.isCustomized)).toBe(true);
+
+    const groups = groupEntriesByTier(
+      allDisplay,
+      DEFAULT_TIER_LIST_PARAMS.breakpoints
+    );
+    expect(groups.map((g) => g.tier)).toEqual([
+      'Tier 0',
+      'Tier 0.5',
+      'Tier 1',
+      'Tier 1.5',
+      'Tier 2',
+      'Tier 3',
+      'Tier 4',
+    ]);
+    const totalGrouped = groups.reduce((acc, g) => acc + g.entries.length, 0);
+    expect(totalGrouped).toBe(allDisplay.length);
+
+    // Filter by Attribute
+    const targetAttr = SAMPLE_CHARS[0]!.attribute;
+    const attrFiltered = buildTierListDisplayEntries(
+      tierResult,
+      CHARS_BY_ID,
+      builtSet,
+      {},
+      { searchQuery: '', attributes: [targetAttr], specialties: [] }
+    );
+    expect(attrFiltered.length).toBeGreaterThan(0);
+    expect(
+      attrFiltered.every((item) => item.character.attribute === targetAttr)
+    ).toBe(true);
+
+    // Sort by name asc vs numMetaTeams desc
+    const byName = sortTierListDisplayEntries(allDisplay, 'name', 'asc');
+    for (let i = 1; i < byName.length; i += 1) {
+      expect(
+        byName[i - 1]!.character.name.localeCompare(byName[i]!.character.name)
+      ).toBeLessThanOrEqual(0);
+    }
+
+    const byMeta = sortTierListDisplayEntries(allDisplay, 'numMetaTeams', 'desc');
+    for (let i = 1; i < byMeta.length; i += 1) {
+      expect(byMeta[i - 1]!.entry.numMetaTeams).toBeGreaterThanOrEqual(
+        byMeta[i]!.entry.numMetaTeams
+      );
+    }
+  });
+});
+
+describe('Who To Build & What-If Candidate Selection Helpers', () => {
+  it('selects unbuilt candidates, toggles/prunes What-If selections, and computes solo vs combined synergy jumps', () => {
+    const builtIds = SAMPLE_CHARS.slice(0, 8).map((c) => c.id);
+    const builtSet = new Set(builtIds);
+
+    const unbuiltAll = getUnbuiltCandidateIds(SAMPLE_CHARS, builtSet, false);
+    expect(unbuiltAll.length).toBe(SAMPLE_CHARS.length - 8);
+    expect(unbuiltAll.every((id) => !builtSet.has(id))).toBe(true);
+
+    // Toggling built agent is ignored; toggling unbuilt agent adds & removes cleanly
+    let selected = toggleWhatIfCandidate([], builtIds[0]!, builtSet);
+    expect(selected).toEqual([]);
+
+    const candA = unbuiltAll[0]!;
+    const candB = unbuiltAll[1]!;
+    selected = toggleWhatIfCandidate(selected, candA, builtSet);
+    selected = toggleWhatIfCandidate(selected, candB, builtSet);
+    expect(selected).toEqual([candA, candB]);
+
+    // Effective candidates deduplicate and preserve What-If entries
+    const effective = buildEffectiveWhoToBuildCandidates(
+      [candA],
+      selected,
+      builtSet
+    );
+    expect(effective).toEqual([candA, candB]);
+
+    // Pruning after marking candA as Built removes it automatically
+    const updatedBuiltSet = new Set([...builtIds, candA]);
+    expect(pruneBuiltCandidateIds(selected, updatedBuiltSet)).toEqual([candB]);
+
+    // Toggling off existing selection
+    selected = toggleWhatIfCandidate(selected, candA, builtSet);
+    expect(selected).toEqual([candB]);
+
+    // Run real engine computeWhoToBuild and compare solo vs combined
+    const engine = createOptimizerEngine();
+    engine.init(SAMPLE_CHARS, builtIds);
+    const wtb = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      unbuiltAll,
+      [candA, candB]
+    );
+    expect(wtb.whatIfSimulation).toBeDefined();
+
+    const comparisons = computeWhatIfSynergyComparisons(
+      wtb.recommendations,
+      wtb.whatIfSimulation,
+      CHARS_BY_ID
+    );
+    expect(comparisons).toHaveLength(2);
+    for (const cmp of comparisons) {
+      expect(cmp.solo).not.toBeNull();
+      expect(cmp.metaTeamsDelta).toBe(
+        cmp.combined.numMetaTeams - cmp.solo!.numMetaTeams
+      );
+      expect(cmp.maxStrengthDelta).toBeCloseTo(
+        cmp.combined.maxTeamStrength - cmp.solo!.maxTeamStrength,
+        6
+      );
+    }
+
+    // Pool filtering
+    const unreleasedPool = filterWhatIfPoolCharacters(
+      CANONICAL_CHARACTERS,
+      builtSet,
+      'upcoming',
+      ''
+    );
+    expect(unreleasedPool.every((c) => !c.released && !builtSet.has(c.id))).toBe(
+      true
+    );
+
+    const filteredRecs = filterWhoToBuildRecommendations(
+      wtb.recommendations,
+      CHARS_BY_ID,
+      builtSet,
+      {
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(filteredRecs.length).toBe(unbuiltAll.length);
+    expect(filteredRecs[0]!.rank).toBe(1);
+
+    const tierRes = computeTierList(engine, DEFAULT_TIER_LIST_PARAMS);
+    const baselineRecs = buildBaselineRecommendationsFromTierList(
+      tierRes,
+      builtSet
+    );
+    expect(baselineRecs.every((r) => !builtSet.has(r.characterId))).toBe(true);
+  });
+});
+
+describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
+  it('renders TierListView and TierParamsDrawer cleanly via SSR', () => {
+    const customParams: TierListParams = {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      metaStrengthThreshold: 13,
+    };
+    const profile = createDefaultUserProfile('2026-12-05T00:00:00.000Z');
+    profile.builtIds = SAMPLE_CHARS.slice(0, 6).map((c) => c.id);
+    profile.overrides.tierListParams = {
+      value: customParams,
+      baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
+      editedAt: '2026-12-05T00:00:00.000Z',
+    };
+
+    const html = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'tier-list',
+          forceInThread: true,
+          children: createElement(TierListView),
+        }),
+      })
+    );
+
+    expect(html).toContain('Agent Tier List');
+    expect(html).toContain('Tier Board');
+    expect(html).toContain('Detailed Metrics Table');
+    expect(html).toContain('Only Built');
+    expect(html).toContain('Only Released');
+    expect(html).toContain('Customized Weights');
+    expect(html).toContain('Reset Params');
+    expect(html).toContain('Customize Weights &amp; Breakpoints');
+
+    const drawerHtml = renderToStaticMarkup(
+      createElement(TierParamsDrawer, {
+        isOpen: true,
+        onClose: () => {},
+        params: customParams,
+        isCustomized: true,
+        onApply: () => {},
+        onReset: () => {},
+      })
+    );
+    expect(drawerHtml).toContain('Meta Team Strength Threshold');
+    expect(drawerHtml).toContain('Tier Score Weight');
+    expect(drawerHtml).toContain('Top X% Strongest Team Percentile');
+    expect(drawerHtml).toContain('Tier Breakpoints');
+    expect(drawerHtml).toContain('Reset to Defaults');
+  });
+
+  it('renders WhoToBuildView (onboarding & built states) and WhatIfPullSimulator cleanly via SSR', () => {
+    const sparseProfile = createDefaultUserProfile('2026-12-05T00:00:00.000Z');
+    sparseProfile.builtIds = [SAMPLE_CHARS[0]!.id];
+
+    const sparseHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: sparseProfile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+
+    expect(sparseHtml).toContain('Who To Build');
+    expect(sparseHtml).toContain('Mark at least 3 Built agents');
+    expect(sparseHtml).toContain('Mark Built in Roster');
+    expect(sparseHtml).toContain('Preview Baseline Rankings');
+    expect(sparseHtml).toContain('What-If Pull Simulator');
+
+    const fullProfile = createDefaultUserProfile('2026-12-05T00:00:00.000Z');
+    fullProfile.builtIds = SAMPLE_CHARS.slice(0, 8).map((c) => c.id);
+
+    const fullHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: fullProfile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+
+    expect(fullHtml).toContain('Ranked Build Priorities');
+    expect(fullHtml).not.toContain('Mark at least 3 Built agents');
+    expect(fullHtml).toContain('Only Released');
+
+    // Direct WhatIfPullSimulator smoke render with real computed simulation data
+    const engine = createOptimizerEngine();
+    engine.init(SAMPLE_CHARS, fullProfile.builtIds);
+    const unbuilt = SAMPLE_CHARS.slice(8, 12).map((c) => c.id);
+    const simResult = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      unbuilt,
+      unbuilt.slice(0, 2)
+    );
+
+    const simHtml = renderToStaticMarkup(
+      createElement(WhatIfPullSimulator, {
+        characters: SAMPLE_CHARS,
+        charactersById: CHARS_BY_ID,
+        builtIdSet: new Set(fullProfile.builtIds),
+        selectedIds: unbuilt.slice(0, 2),
+        onToggleCandidate: () => {},
+        onSetCandidates: () => {},
+        onClearSelection: () => {},
+        soloRecommendations: simResult.recommendations,
+        simulation: simResult.whatIfSimulation,
+        loading: false,
+        metaStrengthThreshold: DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+        onOpenCharacterDetail: () => {},
+        onJumpToTeam: () => {},
+      })
+    );
+
+    expect(simHtml).toContain('Combined Meta');
+    expect(simHtml).toContain('Synergistic Jump vs Building Solo');
+    expect(simHtml).toContain('Combined Best Teams Unlocked');
+  });
+});

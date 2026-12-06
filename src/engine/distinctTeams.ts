@@ -1,0 +1,872 @@
+import type {
+  DistinctTeamsCombination,
+  DistinctTeamsRequest,
+  DistinctTeamsResult,
+  DistinctTeamsSlotAssignment,
+  EffectBlock,
+} from '@/types';
+import { createMask, intersects, isSubset, setBit } from './bitset';
+import { compileEffectBlocks } from './effectCompiler';
+import type { OptimizerEngine } from './scoring';
+import type { TeamInstance } from './team';
+
+function getAllPermutations(arr: number[]): number[][] {
+  if (arr.length <= 1) return [arr.slice()];
+  const result: number[][] = [];
+  for (let i = 0; i < arr.length; i++) {
+    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+    for (const p of getAllPermutations(rest)) {
+      result.push([arr[i]!, ...p]);
+    }
+  }
+  return result;
+}
+
+function compareMetrics(
+  scoreA: number,
+  minA: number,
+  totA: number,
+  scoreB: number,
+  minB: number,
+  totB: number
+): number {
+  if (Math.abs(scoreA - scoreB) > 1e-9) return scoreB - scoreA;
+  if (totA !== totB) return totB - totA;
+  return minB - minA;
+}
+
+export function solveDistinctTeams(
+  engine: OptimizerEngine,
+  request: DistinctTeamsRequest
+): DistinctTeamsResult {
+  const t0 = performance.now();
+  const k = request.slots.length;
+  if (k === 0 || k > 5) {
+    return {
+      combinations: [],
+      candidateTeamsEvaluated: 0,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  const candidateTeamIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: request.onlyIncludeBuilt,
+    onlyIncludeReleased: request.onlyIncludeReleased,
+    minStrength: request.minTeamStrength,
+  });
+
+  const n = candidateTeamIds.length;
+  if (n < k) {
+    return {
+      combinations: [],
+      candidateTeamsEvaluated: n,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  const limit =
+    typeof request.maxOptions === 'number' && request.maxOptions > 0
+      ? Math.floor(request.maxOptions)
+      : 50;
+
+  const characters = engine.getCharacters();
+  const wordCount = engine.getWordCount();
+  const masksFlat = engine.getTeamMasksFlat();
+  const teamChars = engine.getTeamCharIndices();
+  const teamStrengths = engine.getTeamStrengths();
+
+  // Extract flat candidate masks and strengths; build TeamInstance lazily only when needed
+  const candMasksFlat = new Uint32Array(n * wordCount);
+  const candStrengths = new Float64Array(n);
+  const candTeamCache: Array<TeamInstance | undefined> = new Array(n);
+
+  function getCandTeam(i: number): TeamInstance {
+    let t = candTeamCache[i];
+    if (!t) {
+      t = engine.buildTeamInstance(candidateTeamIds[i]!);
+      candTeamCache[i] = t;
+    }
+    return t;
+  }
+
+  for (let i = 0; i < n; i++) {
+    const tid = candidateTeamIds[i]!;
+    candStrengths[i] = teamStrengths[tid]!;
+    const srcOff = tid * wordCount;
+    const dstOff = i * wordCount;
+    for (let w = 0; w < wordCount; w++) {
+      candMasksFlat[dstOff + w] = masksFlat[srcOff + w]!;
+    }
+  }
+
+  // Precompute selectable buff options
+  const buffOptions = request.buffOptions ?? [];
+  const numOpts = buffOptions.length;
+  const allowDupOpts = request.allowDuplicateBuffOptions !== false;
+
+  const maxChosenBonus = new Float64Array(n);
+  const bestOptIdx = new Int32Array(n).fill(-1);
+  // When allowDupOpts is false, store optBonusesFlat[i * numOpts + b] and topK option indices per team
+  const optBonusesFlat =
+    numOpts > 0 ? new Float64Array(n * numOpts) : new Float64Array(0);
+  const topOptIndicesByTeam: number[][] = numOpts > 0 ? new Array(n) : [];
+
+  if (numOpts > 0) {
+    const optEvaluators = buffOptions.map((opt) =>
+      compileEffectBlocks(opt.effects)
+    );
+    for (let i = 0; i < n; i++) {
+      const team = getCandTeam(i);
+      let bestVal = 0;
+      let bestB = -1;
+      const positiveOpts: Array<{ b: number; val: number }> = [];
+
+      for (let b = 0; b < numOpts; b++) {
+        const raw = optEvaluators[b]!(team);
+        const rounded = Math.round(raw * 1000) / 1000;
+        const clamped = rounded > 0 ? rounded : 0;
+        optBonusesFlat[i * numOpts + b] = clamped;
+        if (clamped > 0) {
+          positiveOpts.push({ b, val: clamped });
+        }
+        if (clamped > bestVal) {
+          bestVal = clamped;
+          bestB = b;
+        }
+      }
+
+      maxChosenBonus[i] = bestVal;
+      bestOptIdx[i] = bestB;
+
+      if (!allowDupOpts) {
+        positiveOpts.sort((a, b) => b.val - a.val || a.b - b.b);
+        topOptIndicesByTeam[i] = positiveOpts.slice(0, k).map((o) => o.b);
+      }
+    }
+  }
+
+  const maxGlobalOptSum = (() => {
+    if (allowDupOpts || numOpts === 0) return Infinity;
+    const optMax = new Float64Array(numOpts);
+    for (let i = 0; i < n; i++) {
+      const rowOff = i * numOpts;
+      for (let b = 0; b < numOpts; b++) {
+        const v = optBonusesFlat[rowOff + b]!;
+        if (v > optMax[b]!) optMax[b] = v;
+      }
+    }
+    optMax.sort((a, b) => b - a);
+    let sum = 0;
+    const cap = Math.min(k, numOpts);
+    for (let b = 0; b < cap; b++) sum += optMax[b]!;
+    return Math.round(sum * 1000) / 1000;
+  })();
+
+  // Precompute per-slot eligibility, bonuses, and effective strengths (with slot dedup)
+  const slotEligible: Uint8Array[] = new Array(k);
+  const slotBonus: Float64Array[] = new Array(k);
+  const slotBaseEff: Float64Array[] = new Array(k);
+  const slotEff: Float64Array[] = new Array(k);
+  const slotSigs: string[] = new Array(k);
+
+  for (let s = 0; s < k; s++) {
+    const slot = request.slots[s]!;
+    const pinnedSorted = [...(slot.pinnedCharacterIds ?? [])].sort();
+    const bannedSorted = [...(slot.bannedCharacterIds ?? [])].sort();
+    slotSigs[s] = JSON.stringify({
+      weak: slot.weak,
+      resistant: slot.resistant,
+      effects: slot.effects,
+      pinned: pinnedSorted,
+      banned: bannedSorted,
+    });
+
+    let dupOf = -1;
+    for (let prev = 0; prev < s; prev++) {
+      if (slotSigs[prev] === slotSigs[s]) {
+        dupOf = prev;
+        break;
+      }
+    }
+    if (dupOf !== -1) {
+      slotEligible[s] = slotEligible[dupOf]!;
+      slotBonus[s] = slotBonus[dupOf]!;
+      slotBaseEff[s] = slotBaseEff[dupOf]!;
+      slotEff[s] = slotEff[dupOf]!;
+      continue;
+    }
+
+    const eligible = new Uint8Array(n);
+    const bonuses = new Float64Array(n);
+    const baseEffs = new Float64Array(n);
+    const effs = new Float64Array(n);
+
+    // Check pinned / banned constraints
+    let impossible = false;
+    let pinnedMask: Uint32Array | null = null;
+    if (pinnedSorted.length > 0) {
+      if (pinnedSorted.length > 3) {
+        impossible = true;
+      } else {
+        pinnedMask = createMask(wordCount);
+        for (const pid of pinnedSorted) {
+          const pIdx = engine.getCharIndex(pid);
+          if (pIdx < 0) {
+            impossible = true;
+            break;
+          }
+          setBit(pinnedMask, pIdx);
+        }
+      }
+    }
+
+    let bannedMask: Uint32Array | null = null;
+    if (!impossible && bannedSorted.length > 0) {
+      bannedMask = createMask(wordCount);
+      for (const bid of bannedSorted) {
+        const bIdx = engine.getCharIndex(bid);
+        if (bIdx >= 0) setBit(bannedMask, bIdx);
+      }
+      if (pinnedMask && intersects(pinnedMask, bannedMask)) {
+        impossible = true;
+      }
+    }
+
+    if (impossible) {
+      baseEffs.fill(-Infinity);
+      effs.fill(-Infinity);
+      slotEligible[s] = eligible;
+      slotBonus[s] = bonuses;
+      slotBaseEff[s] = baseEffs;
+      slotEff[s] = effs;
+      continue;
+    }
+
+    const combinedEffects: EffectBlock[] = [];
+    if (slot.weak.length > 0 || slot.resistant.length > 0) {
+      combinedEffects.push({
+        type: 'elementMod',
+        weak: slot.weak,
+        resistant: slot.resistant,
+      });
+    }
+    combinedEffects.push(...slot.effects);
+    const hasSlotEffects = combinedEffects.some((e) => e.enabled !== false);
+    const evalSlot = hasSlotEffects ? compileEffectBlocks(combinedEffects) : null;
+
+    const tmpMask = createMask(wordCount);
+    for (let i = 0; i < n; i++) {
+      const mOff = i * wordCount;
+      for (let w = 0; w < wordCount; w++) {
+        tmpMask[w] = candMasksFlat[mOff + w]!;
+      }
+
+      if (pinnedMask && !isSubset(pinnedMask, tmpMask)) {
+        baseEffs[i] = -Infinity;
+        effs[i] = -Infinity;
+        continue;
+      }
+      if (bannedMask && intersects(tmpMask, bannedMask)) {
+        baseEffs[i] = -Infinity;
+        effs[i] = -Infinity;
+        continue;
+      }
+
+      eligible[i] = 1;
+      const roundedBonus = evalSlot
+        ? Math.round(evalSlot(getCandTeam(i)) * 1000) / 1000
+        : 0;
+      bonuses[i] = roundedBonus;
+      const baseEff = Math.round((candStrengths[i]! + roundedBonus) * 1000) / 1000;
+      baseEffs[i] = baseEff;
+      effs[i] = Math.round((baseEff + maxChosenBonus[i]!) * 1000) / 1000;
+    }
+
+    slotEligible[s] = eligible;
+    slotBonus[s] = bonuses;
+    slotBaseEff[s] = baseEffs;
+    slotEff[s] = effs;
+  }
+
+  // Sort eligible candidate indices per slot descending by effective strength
+  const slotOrder: Int32Array[] = new Array(k);
+  const maxSlotEff = new Float64Array(k);
+  const maxSlotBaseEff = new Float64Array(k);
+
+  for (let s = 0; s < k; s++) {
+    let dupOf = -1;
+    for (let prev = 0; prev < s; prev++) {
+      if (slotSigs[prev] === slotSigs[s]) {
+        dupOf = prev;
+        break;
+      }
+    }
+    if (dupOf !== -1) {
+      slotOrder[s] = slotOrder[dupOf]!;
+      maxSlotEff[s] = maxSlotEff[dupOf]!;
+      maxSlotBaseEff[s] = maxSlotBaseEff[dupOf]!;
+      continue;
+    }
+
+    const eligible = slotEligible[s]!;
+    const effs = slotEff[s]!;
+    const baseEffs = slotBaseEff[s]!;
+    const eligibleList: number[] = [];
+    let maxBase = -Infinity;
+    for (let i = 0; i < n; i++) {
+      if (eligible[i] === 1) {
+        eligibleList.push(i);
+        if (baseEffs[i]! > maxBase) maxBase = baseEffs[i]!;
+      }
+    }
+    if (eligibleList.length === 0) {
+      return {
+        combinations: [],
+        candidateTeamsEvaluated: n,
+        computeTimeMs: performance.now() - t0,
+      };
+    }
+
+    eligibleList.sort((a, b) => effs[b]! - effs[a]! || a - b);
+    slotOrder[s] = Int32Array.from(eligibleList);
+    maxSlotEff[s] = effs[eligibleList[0]!]!;
+    maxSlotBaseEff[s] = maxBase;
+  }
+
+  // Fast path for k = 1
+  if (k === 1) {
+    const order = slotOrder[0]!;
+    const eff0 = slotEff[0]!;
+    const count = Math.min(limit, order.length);
+    const combinations: DistinctTeamsCombination[] = new Array(count);
+    const slot0 = request.slots[0]!;
+
+    for (let idx = 0; idx < count; idx++) {
+      const i = order[idx]!;
+      const tid = candidateTeamIds[i]!;
+      const cOff = tid * 3;
+      const optIdx = bestOptIdx[i]!;
+      const chosenOpt = optIdx >= 0 ? buffOptions[optIdx] : undefined;
+      const tot = eff0[i]!;
+
+      const assignment: DistinctTeamsSlotAssignment = {
+        slotId: slot0.id,
+        slotName: slot0.name,
+        teamId: tid,
+        characterIds: [
+          characters[teamChars[cOff]!]!.id,
+          characters[teamChars[cOff + 1]!]!.id,
+          characters[teamChars[cOff + 2]!]!.id,
+        ],
+        baseStrength: candStrengths[i]!,
+        slotBonus: slotBonus[0]![i]!,
+        chosenBuffOptionId: chosenOpt?.id,
+        chosenBuffOptionName: chosenOpt?.name,
+        chosenBuffBonus: maxChosenBonus[i]!,
+        effectiveStrength: tot,
+      };
+
+      combinations[idx] = {
+        rank: idx + 1,
+        assignments: [assignment],
+        totalStrength: tot,
+        minStrength: tot,
+        sortScore: tot,
+      };
+    }
+
+    return {
+      combinations,
+      candidateTeamsEvaluated: n,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  // Group identical slots and order most-constrained / highest-strength groups first
+  const searchSlots = Array.from({ length: k }, (_, s) => s);
+  const sigGroupOrder = new Map<string, number>();
+  const uniqueGroups = Array.from(new Set(slotSigs));
+  uniqueGroups.sort((sigA, sigB) => {
+    const sA = slotSigs.indexOf(sigA);
+    const sB = slotSigs.indexOf(sigB);
+    const lenDiff = slotOrder[sA]!.length - slotOrder[sB]!.length;
+    if (lenDiff !== 0) return lenDiff;
+    return maxSlotEff[sB]! - maxSlotEff[sA]! || sA - sB;
+  });
+  uniqueGroups.forEach((sig, idx) => sigGroupOrder.set(sig, idx));
+
+  searchSlots.sort((a, b) => {
+    const gDiff = sigGroupOrder.get(slotSigs[a]!)! - sigGroupOrder.get(slotSigs[b]!)!;
+    return gDiff !== 0 ? gDiff : a - b;
+  });
+
+  const sameAsPrevSlot = new Uint8Array(k);
+  for (let d = 1; d < k; d++) {
+    if (slotSigs[searchSlots[d]!] === slotSigs[searchSlots[d - 1]!]) {
+      sameAsPrevSlot[d] = 1;
+    }
+  }
+
+  const remMaxSum = new Float64Array(k);
+  const remBaseMaxSum = new Float64Array(k);
+  const remMaxMin = new Float64Array(k);
+  for (let d = 0; d < k; d++) {
+    let sum = 0;
+    let baseSum = 0;
+    let minVal = Infinity;
+    for (let r = d + 1; r < k; r++) {
+      const sr = searchSlots[r]!;
+      const m = maxSlotEff[sr]!;
+      sum += m;
+      baseSum += maxSlotBaseEff[sr]!;
+      if (m < minVal) minVal = m;
+    }
+    remMaxSum[d] = sum;
+    remBaseMaxSum[d] = baseSum;
+    remMaxMin[d] = minVal;
+  }
+
+  // When allowDuplicateBuffOptions is false and numOpts < k, at least (k - numOpts) slots
+  // receive 0 buff option bonus, capping the maximum achievable minStrength globally.
+  const globalDistinctMinCap = (() => {
+    if (allowDupOpts || numOpts >= k) return Infinity;
+    const sortedBaseMax = Array.from(maxSlotBaseEff).sort((a, b) => b - a);
+    return sortedBaseMax[k - 1 - numOpts]!;
+  })();
+
+  const perms = getAllPermutations(Array.from({ length: k }, (_, i) => i));
+  const numPerms = perms.length;
+
+  interface TopResultEntry {
+    assignedTeams: Int32Array;
+    assignedOpts: Int32Array;
+    score: number;
+    minVal: number;
+    totVal: number;
+  }
+
+  const topResults: TopResultEntry[] = [];
+  let thresholdScore = -Infinity;
+  let thresholdMin = -Infinity;
+  let thresholdTot = -Infinity;
+
+  function updateThreshold(): void {
+    if (topResults.length >= limit) {
+      const worst = topResults[limit - 1]!;
+      thresholdScore = worst.score;
+      thresholdMin = worst.minVal;
+      thresholdTot = worst.totVal;
+    }
+  }
+
+  const visitedSets = new Set<string>();
+  const pickedTeams = new Int32Array(k);
+  const sortedPicked = new Int32Array(k);
+
+  function evaluateDistinctBuffAssignment(
+    perm: number[],
+    basePlusSlot: Float64Array,
+    assignedOptsOut: Int32Array
+  ): { score: number; minV: number; totV: number } {
+    // Fast path: check if top choices (excluding -1) are already mutually distinct
+    let distinctBest = true;
+    const seen = new Set<number>();
+    for (let s = 0; s < k; s++) {
+      const tIdx = sortedPicked[perm[s]!]!;
+      const b = bestOptIdx[tIdx]!;
+      if (b >= 0) {
+        if (seen.has(b)) {
+          distinctBest = false;
+          break;
+        }
+        seen.add(b);
+      }
+    }
+
+    if (distinctBest) {
+      let tot = 0;
+      let minV = Infinity;
+      for (let s = 0; s < k; s++) {
+        const tIdx = sortedPicked[perm[s]!]!;
+        assignedOptsOut[s] = bestOptIdx[tIdx]!;
+        const eff =
+          Math.round((basePlusSlot[s]! + maxChosenBonus[tIdx]!) * 1000) / 1000;
+        tot += eff;
+        if (eff < minV) minV = eff;
+      }
+      const rTot = Math.round(tot * 1000) / 1000;
+      const rMin = Math.round(minV * 1000) / 1000;
+      return {
+        score: 0.5 * rMin + 0.5 * (rTot / k),
+        minV: rMin,
+        totV: rTot,
+      };
+    }
+
+    // Backtracking assignment over up to k best positive options + -1 (none)
+    let bestScore = -Infinity;
+    let bestMin = -Infinity;
+    let bestTot = -Infinity;
+    const curOpts = new Int32Array(k).fill(-1);
+    const usedOptFlags = new Uint8Array(numOpts);
+
+    function assignOpt(s: number, curTot: number, curMin: number): void {
+      if (s === k) {
+        const rTot = Math.round(curTot * 1000) / 1000;
+        const rMin = Math.round(curMin * 1000) / 1000;
+        const sc = 0.5 * rMin + 0.5 * (rTot / k);
+        if (compareMetrics(sc, rMin, rTot, bestScore, bestMin, bestTot) < 0) {
+          bestScore = sc;
+          bestMin = rMin;
+          bestTot = rTot;
+          for (let j = 0; j < k; j++) assignedOptsOut[j] = curOpts[j]!;
+        }
+        return;
+      }
+
+      const tIdx = sortedPicked[perm[s]!]!;
+      const candidates = topOptIndicesByTeam[tIdx]!;
+      let triedPositive = false;
+      for (let c = 0; c < candidates.length; c++) {
+        const b = candidates[c]!;
+        if (usedOptFlags[b] === 1) continue;
+        triedPositive = true;
+        usedOptFlags[b] = 1;
+        curOpts[s] = b;
+        const bonus = optBonusesFlat[tIdx * numOpts + b]!;
+        const eff = Math.round((basePlusSlot[s]! + bonus) * 1000) / 1000;
+        assignOpt(s + 1, curTot + eff, eff < curMin ? eff : curMin);
+        usedOptFlags[b] = 0;
+      }
+
+      if (!triedPositive || numOpts < k) {
+        curOpts[s] = -1;
+        const eff = Math.round(basePlusSlot[s]! * 1000) / 1000;
+        assignOpt(s + 1, curTot + eff, eff < curMin ? eff : curMin);
+      }
+    }
+
+    assignOpt(0, 0, Infinity);
+    return { score: bestScore, minV: bestMin, totV: bestTot };
+  }
+
+  const tmpBasePlusSlot = new Float64Array(k);
+  const tmpSortedBase = new Float64Array(k);
+  const tmpOpts = new Int32Array(k);
+  const bestOptsBuf = new Int32Array(k);
+
+  function evaluateLeaf(): void {
+    for (let i = 0; i < k; i++) sortedPicked[i] = pickedTeams[i]!;
+    sortedPicked.sort();
+
+    let key = '';
+    for (let i = 0; i < k; i++) {
+      key += (i === 0 ? '' : ',') + sortedPicked[i];
+    }
+    if (visitedSets.has(key)) return;
+    visitedSets.add(key);
+
+    let bestScore = -Infinity;
+    let bestMin = -Infinity;
+    let bestTot = -Infinity;
+    let bestPerm: number[] | null = null;
+    bestOptsBuf.fill(-1);
+
+    for (let p = 0; p < numPerms; p++) {
+      const perm = perms[p]!;
+      let validPerm = true;
+      for (let s = 0; s < k; s++) {
+        const tIdx = sortedPicked[perm[s]!]!;
+        if (slotEligible[s]![tIdx] === 0) {
+          validPerm = false;
+          break;
+        }
+      }
+      if (!validPerm) continue;
+
+      if (allowDupOpts || numOpts === 0) {
+        let tot = 0;
+        let minV = Infinity;
+        for (let s = 0; s < k; s++) {
+          const tIdx = sortedPicked[perm[s]!]!;
+          const eff = slotEff[s]![tIdx]!;
+          tot += eff;
+          if (eff < minV) minV = eff;
+        }
+        const rTot = Math.round(tot * 1000) / 1000;
+        const rMin = Math.round(minV * 1000) / 1000;
+        const score = 0.5 * rMin + 0.5 * (rTot / k);
+
+        if (compareMetrics(score, rMin, rTot, bestScore, bestMin, bestTot) < 0) {
+          bestScore = score;
+          bestMin = rMin;
+          bestTot = rTot;
+          bestPerm = perm;
+          for (let s = 0; s < k; s++) {
+            bestOptsBuf[s] = bestOptIdx[sortedPicked[perm[s]!]!]!;
+          }
+        }
+      } else {
+        let baseTot = 0;
+        let optTotUpper = 0;
+        let permUpperMin = Infinity;
+        for (let s = 0; s < k; s++) {
+          const tIdx = sortedPicked[perm[s]!]!;
+          const bVal = slotBaseEff[s]![tIdx]!;
+          tmpBasePlusSlot[s] = bVal;
+          tmpSortedBase[s] = bVal;
+          baseTot += bVal;
+          optTotUpper += maxChosenBonus[tIdx]!;
+          const effU = slotEff[s]![tIdx]!;
+          if (effU < permUpperMin) permUpperMin = effU;
+        }
+        if (numOpts < k) {
+          tmpSortedBase.sort((a, b) => b - a);
+          const unboostedMin = tmpSortedBase[k - 1 - numOpts]!;
+          if (unboostedMin < permUpperMin) permUpperMin = unboostedMin;
+        }
+        const permUpperTot = baseTot + Math.min(optTotUpper, maxGlobalOptSum);
+        const permUpperScore = 0.5 * permUpperMin + 0.5 * (permUpperTot / k);
+        if (
+          topResults.length >= limit &&
+          compareMetrics(
+            permUpperScore,
+            permUpperMin,
+            permUpperTot,
+            thresholdScore,
+            thresholdMin,
+            thresholdTot
+          ) >= 0
+        ) {
+          continue;
+        }
+        if (
+          bestPerm !== null &&
+          compareMetrics(
+            permUpperScore,
+            permUpperMin,
+            permUpperTot,
+            bestScore,
+            bestMin,
+            bestTot
+          ) >= 0
+        ) {
+          continue;
+        }
+
+        const res = evaluateDistinctBuffAssignment(
+          perm,
+          tmpBasePlusSlot,
+          tmpOpts
+        );
+        if (
+          compareMetrics(
+            res.score,
+            res.minV,
+            res.totV,
+            bestScore,
+            bestMin,
+            bestTot
+          ) < 0
+        ) {
+          bestScore = res.score;
+          bestMin = res.minV;
+          bestTot = res.totV;
+          bestPerm = perm;
+          for (let s = 0; s < k; s++) {
+            bestOptsBuf[s] = tmpOpts[s]!;
+          }
+        }
+      }
+    }
+
+    if (bestPerm === null) return;
+
+    if (
+      topResults.length >= limit &&
+      compareMetrics(
+        bestScore,
+        bestMin,
+        bestTot,
+        thresholdScore,
+        thresholdMin,
+        thresholdTot
+      ) >= 0
+    ) {
+      return;
+    }
+
+    const assignedTeams = new Int32Array(k);
+    const assignedOpts = new Int32Array(k);
+    for (let s = 0; s < k; s++) {
+      assignedTeams[s] = sortedPicked[bestPerm[s]!]!;
+      assignedOpts[s] = bestOptsBuf[s]!;
+    }
+
+    const entry: TopResultEntry = {
+      assignedTeams,
+      assignedOpts,
+      score: bestScore,
+      minVal: bestMin,
+      totVal: bestTot,
+    };
+
+    let insertIdx = topResults.length;
+    while (
+      insertIdx > 0 &&
+      compareMetrics(
+        entry.score,
+        entry.minVal,
+        entry.totVal,
+        topResults[insertIdx - 1]!.score,
+        topResults[insertIdx - 1]!.minVal,
+        topResults[insertIdx - 1]!.totVal
+      ) < 0
+    ) {
+      insertIdx--;
+    }
+    topResults.splice(insertIdx, 0, entry);
+    if (topResults.length > limit) {
+      topResults.pop();
+    }
+    updateThreshold();
+  }
+
+  // Preallocated per-depth used character bitmask stack
+  const usedStack: Uint32Array[] = Array.from(
+    { length: k + 1 },
+    () => new Uint32Array(wordCount)
+  );
+
+  function search(
+    depth: number,
+    curSum: number,
+    curBaseSum: number,
+    curMin: number,
+    prevPosInSameSlotGroup: number
+  ): void {
+    const slot = searchSlots[depth]!;
+    const order = slotOrder[slot]!;
+    const orderLen = order.length;
+    const effs = slotEff[slot]!;
+    const baseEffs = slotBaseEff[slot]!;
+    const startPos = sameAsPrevSlot[depth] === 1 ? prevPosInSameSlotGroup + 1 : 0;
+    const remSum = remMaxSum[depth]!;
+    const remBaseSum = remBaseMaxSum[depth]!;
+    const remMin = remMaxMin[depth]!;
+    const isLast = depth === k - 1;
+    const used = usedStack[depth]!;
+    const nextUsed = usedStack[depth + 1]!;
+
+    for (let pos = startPos; pos < orderLen; pos++) {
+      const tIdx = order[pos]!;
+      const candEff = effs[tIdx]!;
+      const candBaseEff = baseEffs[tIdx]!;
+
+      if (topResults.length >= limit) {
+        const monoTot = curSum + candEff + remSum;
+        let upperMin = Math.min(curMin, candEff, remMin);
+        if (globalDistinctMinCap < upperMin) upperMin = globalDistinctMinCap;
+        const monoScore = 0.5 * upperMin + 0.5 * (monoTot / k);
+        if (monoScore < thresholdScore - 1e-9) break;
+        if (
+          Math.abs(monoScore - thresholdScore) <= 1e-9 &&
+          monoTot < thresholdTot - 1e-9
+        ) {
+          break;
+        }
+
+        if (!allowDupOpts && numOpts > 0) {
+          const upperDistinctTot = curBaseSum + candBaseEff + remBaseSum + maxGlobalOptSum;
+          if (upperDistinctTot < monoTot) {
+            const distinctScore = 0.5 * upperMin + 0.5 * (upperDistinctTot / k);
+            if (distinctScore < thresholdScore - 1e-9) continue;
+            if (
+              Math.abs(distinctScore - thresholdScore) <= 1e-9 &&
+              upperDistinctTot < thresholdTot - 1e-9
+            ) {
+              continue;
+            }
+          }
+        }
+      }
+
+      const mOff = tIdx * wordCount;
+      let overlaps = false;
+      for (let w = 0; w < wordCount; w++) {
+        if ((used[w]! & candMasksFlat[mOff + w]!) !== 0) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+
+      pickedTeams[depth] = tIdx;
+      const nextSum = curSum + candEff;
+      const nextBaseSum = curBaseSum + candBaseEff;
+      const nextMin = candEff < curMin ? candEff : curMin;
+
+      if (isLast) {
+        evaluateLeaf();
+      } else {
+        for (let w = 0; w < wordCount; w++) {
+          nextUsed[w] = used[w]! | candMasksFlat[mOff + w]!;
+        }
+        search(depth + 1, nextSum, nextBaseSum, nextMin, pos);
+      }
+    }
+  }
+
+  search(0, 0, 0, Infinity, -1);
+
+  const combinations: DistinctTeamsCombination[] = topResults.map(
+    (entry, idx) => {
+      const assignments: DistinctTeamsSlotAssignment[] = new Array(k);
+      for (let s = 0; s < k; s++) {
+        const slot = request.slots[s]!;
+        const cIdx = entry.assignedTeams[s]!;
+        const tid = candidateTeamIds[cIdx]!;
+        const cOff = tid * 3;
+        const optIdx = entry.assignedOpts[s]!;
+        const chosenOpt = optIdx >= 0 ? buffOptions[optIdx] : undefined;
+        const chosenBonus =
+          optIdx >= 0 ? optBonusesFlat[cIdx * numOpts + optIdx]! : 0;
+        const baseStr = candStrengths[cIdx]!;
+        const slotB = slotBonus[s]![cIdx]!;
+        const effStr =
+          Math.round((baseStr + slotB + chosenBonus) * 1000) / 1000;
+
+        assignments[s] = {
+          slotId: slot.id,
+          slotName: slot.name,
+          teamId: tid,
+          characterIds: [
+            characters[teamChars[cOff]!]!.id,
+            characters[teamChars[cOff + 1]!]!.id,
+            characters[teamChars[cOff + 2]!]!.id,
+          ],
+          baseStrength: baseStr,
+          slotBonus: slotB,
+          chosenBuffOptionId: chosenOpt?.id,
+          chosenBuffOptionName: chosenOpt?.name,
+          chosenBuffBonus: chosenBonus,
+          effectiveStrength: effStr,
+        };
+      }
+
+      return {
+        rank: idx + 1,
+        assignments,
+        totalStrength: entry.totVal,
+        minStrength: entry.minVal,
+        sortScore: entry.score,
+      };
+    }
+  );
+
+  return {
+    combinations,
+    candidateTeamsEvaluated: n,
+    computeTimeMs: performance.now() - t0,
+  };
+}

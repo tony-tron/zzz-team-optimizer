@@ -1,0 +1,311 @@
+/* New Eridu Street-Tech — Multi-Form-Factor Responsive Layout & Accessibility System
+ * Breakpoints aligned with useFormFactor:
+ *   - Phone:    360px – 599.98px
+ *   - Foldable: 600px – 839.98px
+ *   - Tablet:   840px – 1199.98px
+ *   - Laptop:   1200px – 1439.98px
+ *   - Desktop:  >= 1440px
+ */
+
+:root {
+  --st-nav-rail-width: 4.5rem; /* 72px foldable rail */
+  --st-nav-rail-tablet-width: 5.5rem; /* 88px tablet rail */
+  --st-bottom-nav-height: 3.5rem; /* 56px min-h-14 */
+  --st-topbar-height: 3.75rem; /* 60px */
+  --st-container-max: 100%;
+  --st-touch-min: 44px;
+}
+
+@layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+    font-size: max(var(--text-min, 0.75rem), 16px);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Focus-visible acid-lime rings */
+  :where(
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      summary,
+      [role="button"],
+      [role="tab"],
+      [role="option"],
+      [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+    outline: 2px solid var(--border-active);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--accent-primary-soft);
+  }
+
+  /* Custom thin Street-Tech scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 3px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--border-active);
+  }
+}
+
+/* Minimum 12px typography enforcement utilities */
+.st-text-min,
+.st-label,
+.st-caption {
+  font-size: max(var(--text-min, 0.75rem), 12px);
+  line-height: 1.4;
+}
+
+/* Safe-area helpers for notched phones & home indicators */
+.st-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.st-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.st-bottom-bar-pad {
+  padding-bottom: calc(var(--st-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* Touch-friendly minimum 44px tap target utility */
+.st-tap-target {
+  min-height: var(--st-touch-min);
+  min-width: var(--st-touch-min);
+}
+
+@media (max-width: 599.98px), (pointer: coarse) {
+  .st-touch-adaptive {
+    min-height: var(--st-touch-min);
+  }
+
+  .st-touch-adaptive-icon {
+    min-height: var(--st-touch-min);
+    min-width: var(--st-touch-min);
+  }
+}
+
+/* Balanced max-width containers across form factors */
+.st-shell-container {
+  width: 100%;
+  margin-inline: auto;
+  min-width: 0;
+  max-width: var(--st-container-max);
+}
+
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  :root {
+    --st-container-max: 1380px;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --st-container-max: 1620px;
+  }
+}
+
+/* Container queries for adaptive cards, grids, and split panes */
+.st-cq-region {
+  container-type: inline-size;
+}
+
+.st-adaptive-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 600px) and (max-width: 839.98px) {
+  .st-adaptive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+}
+
+@media (min-width: 840px) and (max-width: 1199.98px) {
+  .st-adaptive-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  .st-adaptive-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .st-adaptive-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+}
+
+/* Container-query auto-adaptation inside Master-Detail panels */
+@container (min-width: 520px) {
+  .st-cq-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@container (min-width: 780px) {
+  .st-cq-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+/* Foldable 50/50 split & dual-screen viewport segment support */
+@media (min-width: 600px) and (max-width: 839.98px) {
+  .st-foldable-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .st-foldable-split {
+    display: grid;
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);
+    column-gap: calc(
+      env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)
+    );
+  }
+}
+
+/* Master-Detail Workspace layouts */
+.st-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 840px) and (max-width: 1199.98px) {
+  .st-master-detail[data-split="tablet"],
+  .st-master-detail[data-split="foldable"] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 839.98px) {
+  .st-master-detail[data-split="foldable"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  .st-master-detail {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .st-master-detail {
+    grid-template-columns: minmax(0, 1fr) 456px;
+    gap: 1.5rem;
+  }
+}
+
+.st-sticky-inspector {
+  position: sticky;
+  top: 4.75rem;
+  max-height: calc(100dvh - 5.75rem);
+  overflow-y: auto;
+}
+
+/* Horizontal scroll strip that never overflows parent container */
+.st-scroll-strip {
+  display: flex;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.st-scroll-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle Street-Tech animations */
+@keyframes st-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes st-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes st-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.st-animate-sheet-up {
+  animation: st-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.st-animate-slide-left {
+  animation: st-slide-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.st-animate-fade {
+  animation: st-fade-in 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-animate-sheet-up,
+  .st-animate-slide-left,
+  .st-animate-fade {
+    animation: none;
+  }
+}

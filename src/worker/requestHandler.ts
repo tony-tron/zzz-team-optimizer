@@ -1,0 +1,101 @@
+import {
+  computeTierList,
+  computeWhoToBuild,
+  createOptimizerEngine,
+  lintFormula,
+  solveDistinctTeams,
+  type OptimizerEngine,
+} from '@/engine';
+import type {
+  WorkerRequest,
+  WorkerResponse,
+  WorkerResponseMap,
+} from '@/types';
+
+export class EngineWorkerHandler {
+  private readonly engine: OptimizerEngine = createOptimizerEngine();
+
+  handle(request: WorkerRequest): WorkerResponse {
+    try {
+      switch (request.type) {
+        case 'INIT_ENGINE': {
+          const data = this.engine.init(
+            request.characters,
+            request.builtIds,
+            request.universalEffects ?? [],
+            request.metaStrengthThreshold ?? 12
+          );
+          return this.ok(request.requestId, 'INIT_ENGINE', data);
+        }
+        case 'UPDATE_CHARACTER': {
+          const data = this.engine.updateCharacter(request.character);
+          return this.ok(request.requestId, 'UPDATE_CHARACTER', data);
+        }
+        case 'SET_UNIVERSAL_EFFECTS': {
+          const data = this.engine.setUniversalEffects(request.universalEffects);
+          return this.ok(request.requestId, 'SET_UNIVERSAL_EFFECTS', data);
+        }
+        case 'SET_ROSTER_MASKS': {
+          const data = this.engine.setBuiltIds(request.builtIds);
+          return this.ok(request.requestId, 'SET_ROSTER_MASKS', data);
+        }
+        case 'QUERY_TEAMS': {
+          const data = this.engine.queryTeams(request.query);
+          return this.ok(request.requestId, 'QUERY_TEAMS', data);
+        }
+        case 'GET_TEAM_BREAKDOWN': {
+          const data = this.engine.getTeamBreakdown(
+            request.teamId,
+            request.includeTeamStats ?? false
+          );
+          return this.ok(request.requestId, 'GET_TEAM_BREAKDOWN', data);
+        }
+        case 'COMPUTE_TIER_LIST': {
+          const data = computeTierList(this.engine, request.params);
+          return this.ok(request.requestId, 'COMPUTE_TIER_LIST', data);
+        }
+        case 'COMPUTE_WHO_TO_BUILD': {
+          const data = computeWhoToBuild(
+            this.engine,
+            request.params,
+            request.candidateIds,
+            request.whatIfCandidateIds
+          );
+          return this.ok(request.requestId, 'COMPUTE_WHO_TO_BUILD', data);
+        }
+        case 'SOLVE_DISTINCT_TEAMS': {
+          const data = solveDistinctTeams(this.engine, request.request);
+          return this.ok(request.requestId, 'SOLVE_DISTINCT_TEAMS', data);
+        }
+        case 'LINT_FORMULA': {
+          const diagnostics = lintFormula(request.expression, request.scope);
+          return this.ok(request.requestId, 'LINT_FORMULA', { diagnostics });
+        }
+      }
+    } catch (err) {
+      return {
+        requestId: request.requestId,
+        type: request.type,
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  private ok<K extends keyof WorkerResponseMap>(
+    requestId: string,
+    type: K,
+    data: WorkerResponseMap[K]
+  ): WorkerResponse<K> {
+    return {
+      requestId,
+      type,
+      ok: true,
+      data,
+    };
+  }
+}
+
+export function createEngineWorkerHandler(): EngineWorkerHandler {
+  return new EngineWorkerHandler();
+}
