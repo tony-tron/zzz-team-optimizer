@@ -54,6 +54,10 @@ export type EffectTrigger =
       source: UptimeSource;
       durationSec: number;
       stacks?: number;
+      additionalSources?: Array<{
+        source: UptimeSource;
+        durationSec: number;
+      }>;
     }
   | {
       kind: 'stunWindow';
@@ -86,6 +90,7 @@ export type StatEffectKey =
   | 'anomalyDmgPct'
   | 'anomalyProficiency'
   | 'anomalyBuildupPct'
+  | 'abloomDmgPct'
   | 'stunDmgMultPct'
   | 'stunRecoveryReductionPct'
   | 'stunBuildupPct'

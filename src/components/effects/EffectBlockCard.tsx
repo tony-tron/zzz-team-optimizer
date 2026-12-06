@@ -343,44 +343,22 @@ export function EffectBlockCard({
           </button>
 
           {!readOnly && convertibleTypes.length > 0 && (
-            <div
-              className="relative"
+            <button
+              type="button"
+              aria-expanded={convertMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setConvertMenuOpen((prev) => !prev)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setConvertMenuOpen(false);
               }}
+              className={`min-h-[40px] sm:min-h-[32px] rounded border px-2.5 text-xs font-medium transition-colors ${
+                convertMenuOpen
+                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <button
-                type="button"
-                aria-expanded={convertMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setConvertMenuOpen((prev) => !prev)}
-                className="min-h-[40px] sm:min-h-[32px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              >
-                Convert ▾
-              </button>
-              {convertMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Convert effect block type"
-                  className="absolute right-0 top-full z-20 mt-1 w-48 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-1 shadow-lg"
-                >
-                  {convertibleTypes.map((targetType) => (
-                    <button
-                      key={targetType}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleConvertType(targetType)}
-                      className="flex min-h-[40px] sm:min-h-[34px] w-full items-center justify-between px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--accent-primary-soft)]"
-                    >
-                      <span>{BLOCK_TYPE_BADGE[targetType].label}</span>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        {BLOCK_TYPE_BADGE[targetType].tier}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+              Convert ▾
+            </button>
           )}
 
           {!readOnly && (onMoveUp || onMoveDown) && (
@@ -418,6 +396,36 @@ export function EffectBlockCard({
           )}
         </div>
       </header>
+
+      {/* Inline Collapsible Convert Bar */}
+      {!readOnly && convertibleTypes.length > 0 && convertMenuOpen && (
+        <div
+          role="menu"
+          aria-label="Convert effect block type"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setConvertMenuOpen(false);
+          }}
+          className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2"
+        >
+          <span className="text-xs font-semibold text-[var(--text-muted)]">
+            Convert to:
+          </span>
+          {convertibleTypes.map((targetType) => (
+            <button
+              key={targetType}
+              type="button"
+              role="menuitem"
+              onClick={() => handleConvertType(targetType)}
+              className="inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-active)] hover:bg-[var(--accent-primary-soft)]"
+            >
+              <span className="font-medium">{BLOCK_TYPE_BADGE[targetType].label}</span>
+              <span className="text-xs text-[var(--text-muted)]">
+                ({BLOCK_TYPE_BADGE[targetType].tier})
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Card Body by Variant */}
       <div className="space-y-3 p-3">
@@ -645,6 +653,134 @@ export function EffectBlockCard({
                           className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
+                    </div>
+
+                    {/* Optional Secondary Uptime Sources (combined via Min(1, src1 + src2)) */}
+                    <div className="space-y-2 sm:col-span-3">
+                      {(block.trigger.additionalSources ?? []).map((extra, extraIdx) => (
+                        <div
+                          key={`${extra.source}-${extraIdx}`}
+                          className="grid grid-cols-1 gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2 sm:grid-cols-[1fr_120px_auto] sm:items-end"
+                        >
+                          <label className="flex flex-col gap-1 text-xs">
+                            <span className="font-semibold text-[var(--text-secondary)]">
+                              + Combined Uptime Source (capped at 100%)
+                            </span>
+                            <select
+                              disabled={readOnly}
+                              value={extra.source}
+                              onChange={(e) => {
+                                if (block.trigger?.kind !== 'uptime') return;
+                                const nextExtras = [
+                                  ...(block.trigger.additionalSources ?? []),
+                                ];
+                                nextExtras[extraIdx] = {
+                                  ...extra,
+                                  source: e.target.value as UptimeSource,
+                                };
+                                onChange({
+                                  ...block,
+                                  trigger: {
+                                    ...block.trigger,
+                                    additionalSources: nextExtras,
+                                  },
+                                });
+                              }}
+                              className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            >
+                              {(Object.keys(UPTIME_SOURCE_META) as UptimeSource[]).map(
+                                (src) => (
+                                  <option key={src} value={src}>
+                                    {UPTIME_SOURCE_META[src]}
+                                  </option>
+                                )
+                              )}
+                            </select>
+                          </label>
+
+                          <label className="flex flex-col gap-1 text-xs">
+                            <span className="font-semibold text-[var(--text-secondary)]">
+                              Duration (s)
+                            </span>
+                            <NumericField
+                              min={0}
+                              step={1}
+                              disabled={readOnly}
+                              value={extra.durationSec}
+                              onCommit={(nextDuration) => {
+                                if (block.trigger?.kind !== 'uptime') return;
+                                const nextExtras = [
+                                  ...(block.trigger.additionalSources ?? []),
+                                ];
+                                nextExtras[extraIdx] = {
+                                  ...extra,
+                                  durationSec: nextDuration,
+                                };
+                                onChange({
+                                  ...block,
+                                  trigger: {
+                                    ...block.trigger,
+                                    additionalSources: nextExtras,
+                                  },
+                                });
+                              }}
+                              className="font-mono-num min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            />
+                          </label>
+
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (block.trigger?.kind !== 'uptime') return;
+                                const nextExtras = (
+                                  block.trigger.additionalSources ?? []
+                                ).filter((_, idx) => idx !== extraIdx);
+                                onChange({
+                                  ...block,
+                                  trigger: {
+                                    ...block.trigger,
+                                    additionalSources:
+                                      nextExtras.length > 0 ? nextExtras : undefined,
+                                  },
+                                });
+                              }}
+                              className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--status-danger)] hover:border-[var(--status-danger)]"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      ))}
+
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (block.trigger?.kind !== 'uptime') return;
+                            const nextExtras = [
+                              ...(block.trigger.additionalSources ?? []),
+                              {
+                                source:
+                                  block.trigger.source === 'stun'
+                                    ? ('anomaly' as UptimeSource)
+                                    : ('stun' as UptimeSource),
+                                durationSec: 15,
+                              },
+                            ];
+                            onChange({
+                              ...block,
+                              trigger: {
+                                ...block.trigger,
+                                additionalSources: nextExtras,
+                              },
+                            });
+                          }}
+                          className="inline-flex min-h-[36px] sm:min-h-[28px] items-center rounded border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+                        >
+                          + Add Combined Uptime Source
+                        </button>
+                      )}
                     </div>
                   </>
                 )}

@@ -144,58 +144,58 @@ export function EffectBlockListEditor({
           )}
 
           {!readOnly && allowedTypes.length > 0 && (
-            <div
-              className="relative"
+            <button
+              type="button"
+              aria-expanded={addMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setAddMenuOpen((prev) => !prev)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setAddMenuOpen(false);
               }}
+              className="chamfer-sm min-h-[44px] sm:min-h-[34px] bg-[var(--accent-primary)] px-3.5 text-xs font-bold text-[var(--accent-primary-ink)] transition-opacity hover:opacity-90"
             >
-              <button
-                type="button"
-                aria-expanded={addMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setAddMenuOpen((prev) => !prev)}
-                className="chamfer-sm min-h-[44px] sm:min-h-[34px] bg-[var(--accent-primary)] px-3.5 text-xs font-bold text-[var(--accent-primary-ink)] transition-opacity hover:opacity-90"
-              >
-                + Add Effect ▾
-              </button>
-
-              {addMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Add new effect block"
-                  className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-xl"
-                >
-                  {allowedTypes.map((type) => {
-                    const meta = ADD_MENU_META[type];
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleAddBlock(type)}
-                        className="flex min-h-[48px] w-full items-start justify-between gap-2 rounded px-2.5 py-2 text-left transition-colors hover:bg-[var(--accent-primary-soft)]"
-                      >
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--text-primary)]">
-                            {meta.title}
-                          </div>
-                          <div className="text-xs text-[var(--text-secondary)]">
-                            {meta.subtitle}
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--accent-primary-text)]">
-                          {meta.badge}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+              {addMenuOpen ? '× Close Picker' : '+ Add Effect ▾'}
+            </button>
           )}
         </div>
       </div>
+
+      {/* Inline Collapsible Add Effect Tray (never clipped by ancestor overflow-hidden or off-screen on mobile) */}
+      {!readOnly && allowedTypes.length > 0 && addMenuOpen && (
+        <div
+          role="menu"
+          aria-label="Add new effect block"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setAddMenuOpen(false);
+          }}
+          className="grid grid-cols-1 gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-card)] sm:grid-cols-2"
+        >
+          {allowedTypes.map((type) => {
+            const meta = ADD_MENU_META[type];
+            return (
+              <button
+                key={type}
+                type="button"
+                role="menuitem"
+                onClick={() => handleAddBlock(type)}
+                className="flex min-h-[48px] w-full items-start justify-between gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--border-active)] hover:bg-[var(--accent-primary-soft)]"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                    {meta.title}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    {meta.subtitle}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded border border-[var(--border-default)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-medium text-[var(--accent-primary-text)]">
+                  {meta.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Effect Block Cards */}
       {blocks.length === 0 ? (

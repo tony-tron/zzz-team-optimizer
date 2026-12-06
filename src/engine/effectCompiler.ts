@@ -124,10 +124,20 @@ function buildTriggerExpr(
     case 'uptime': {
       const fn = UPTIME_FN_MAP[trigger.source];
       const base = `${fn}(${formatCalibratedNumber(trigger.durationSec)})`;
+      const combined =
+        trigger.additionalSources && trigger.additionalSources.length > 0
+          ? `Min(1, ${[
+              base,
+              ...trigger.additionalSources.map(
+                (extra) =>
+                  `${UPTIME_FN_MAP[extra.source]}(${formatCalibratedNumber(extra.durationSec)})`
+              ),
+            ].join(' + ')})`
+          : base;
       if (trigger.stacks !== undefined && trigger.stacks !== 1) {
-        return `${base} * ${formatCalibratedNumber(trigger.stacks)}`;
+        return `${combined} * ${formatCalibratedNumber(trigger.stacks)}`;
       }
-      return base;
+      return combined;
     }
     case 'stunWindow': {
       if (stat === 'stunDmgMultPct') return null; // Handled directly by StunDamageMultiplier*
@@ -435,10 +445,17 @@ export function compileEffectBlocks(
 function summarizeTrigger(trigger?: EffectTrigger): string {
   if (!trigger || trigger.kind === 'always') return '';
   switch (trigger.kind) {
-    case 'uptime':
-      return `${trigger.source} (${trigger.durationSec}s${
-        trigger.stacks && trigger.stacks !== 1 ? ` x${trigger.stacks}` : ''
-      }): `;
+    case 'uptime': {
+      const sources = [
+        `${trigger.source} (${trigger.durationSec}s)`,
+        ...(trigger.additionalSources ?? []).map(
+          (extra) => `${extra.source} (${extra.durationSec}s)`
+        ),
+      ].join(' + ');
+      const stacksSuffix =
+        trigger.stacks && trigger.stacks !== 1 ? ` x${trigger.stacks}` : '';
+      return `${sources}${stacksSuffix}: `;
+    }
     case 'stunWindow':
       return trigger.outsideWindow ? 'Outside/Inside Stun: ' : 'Stun Window: ';
     case 'squadThreshold':

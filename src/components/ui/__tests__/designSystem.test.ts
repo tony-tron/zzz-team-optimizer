@@ -318,8 +318,9 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
     expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
 
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(0);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(1);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(3);
     expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
       CANONICAL_CHANGELOG.entries.length
     );
@@ -426,6 +427,6 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(controlsHtml).toContain('value="Miyabi"');
     expect(controlsHtml).toContain('Theme preference');
     expect(controlsHtml).toContain('Test Modal');
-    expect(controlsHtml).toContain('v3.2.11');
+    expect(controlsHtml).toContain('v4.0');
   });
 });

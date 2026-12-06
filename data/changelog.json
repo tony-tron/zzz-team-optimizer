@@ -1,7 +1,23 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "3.2.11",
+  "latestVersion": "4.0",
   "entries": [
+    {
+      "version": "4.0",
+      "date": "2026-12-05",
+      "categories": [
+        "ui",
+        "engine",
+        "rotations"
+      ],
+      "summary": "Migrated from Google Sheets & Apps Script to a standalone, client-side web app with instant Web Worker optimization, structured Effect Blocks, and optional cloud sync.",
+      "details": [
+        "Instant local calculation: Full 3-agent squad scoring, Dynamic Tier List, Who-To-Build impact analysis, and multi-team Endgame solvers (Deadly Assault, Shiyu Defense, Custom) now run client-side in a dedicated Web Worker with zero spreadsheet lag.",
+        "2-Tier Effect Builder: Stage buffs, boss mechanics, and agent passives use readable Stat Buff cards calibrated to real in-game percentages, alongside a safe AST-based Formula editor with chip shortcuts, live linting, and undo/redo.",
+        "Roster & Team Explorer: Filter and sort all agents by Release Date, Tier Score, or Name; inspect full 5-part score breakdowns; and customize Mindscapes, stats, or buffs with automatic upstream conflict detection.",
+        "Save & Sync anywhere: All edits persist locally in your browser with optional Google sign-in for Firestore cloud sync, plus one-click JSON export/import and responsive Dark/Light layouts for desktop, foldable, and mobile."
+      ]
+    },
     {
       "version": "3.2.11",
       "categories": [

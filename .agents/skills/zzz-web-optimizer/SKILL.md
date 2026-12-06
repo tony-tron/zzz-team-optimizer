@@ -13,7 +13,7 @@ Use this skill whenever adding new agents, updating Shiyu Defense / Deadly Assau
 Always author new buffs, endgame stages, and agent synergy rules using **Tier 1 Structured `EffectBlock`s** (`statEffect`, `elementMod`, `flat`) with **real in-game numbers** whenever possible. Decompose multi-part in-game buff sentences into **separate `statEffect` cards** instead of packing multiple stats into a single raw `formula` string.
 
 - **Use `elementMod`** (or `slot.weak` / `slot.resistant` on `EndgameStageSlot`) for enemy elemental weaknesses & resistances — never write `Buff('...')` / `Nerf('...')` in canonical JSON.
-- **Use `statEffect`** for single-stat bonuses, specialty/attribute/action-scoped buffs, uptime triggers (`exSpecial`, `ultimate`, `anomaly`, `disorder`, `stun`, `chain`, `abloom`, `contamination`), stun-window multipliers, squad thresholds (`defensiveAssist >= 2`), and squad-count tables.
+- **Use `statEffect`** for single-stat bonuses, specialty/attribute/action-scoped buffs, uptime triggers (`exSpecial`, `ultimate`, `anomaly`, `disorder`, `stun`, `chain`, `abloom`, `contamination`, with optional `stacks` and `additionalSources` for `Min(1, src1 + src2)` dual-trigger caps), stun-window multipliers, squad thresholds (`defensiveAssist >= 2`), and squad-count tables.
 - **Use `flat`** for unconditional constant strength bonuses/penalties.
 - **Use `formula` (Tier 2)** only for genuinely bespoke ~10–15% mechanics that cannot be represented cleanly by `statEffect` (e.g., `Tags.includes('CounterAssist') * 0.5`, `EtherVeilFocus * (...)`, `VortexFocus`, or custom nonlinear expressions). Always use clean built-ins (`Max`, `Min`, `Sqrt`, `Abs`, `Round` — not `Math.*`) and parenthesize comparisons/ternaries inside sums (e.g., `+ (NumDefensiveAssist >= 2)`).
 
@@ -38,6 +38,7 @@ Never hand-convert percentages inside `statEffect.amount`; always enter the **li
 | `anomalyDmgPct` | `25` (`+25% Anomaly DMG`) | `amount / 100` (`0.25`) | `TotalAnomalyDamage` / `anomalyDamage` |
 | `anomalyProficiency` | `30` (`+30 AP`) | `amount / 300` (`0.1`) | `TotalAnomalyDamage` / `anomalyDamage` |
 | `anomalyBuildupPct` | `20` (`+20% Buildup`) | `amount / 100` (`0.2`) | `TotalAnomalyBuildup` / `anomalyBuildup` |
+| `abloomDmgPct` | `10` (`+10% Abloom DMG`) | `amount / 100` (`0.1`) | `AbloomDamage` / `abloomDamage` |
 | `stunDmgMultPct` | `30` (`+30% Stun DMG Mult`) | `amount / 100` (`0.3`) | `StunDamageMultiplier*` |
 | `stunRecoveryReductionPct` | `10` (`-10% Recovery Speed`) | `StunUptime * (amount / 100)` | Combined with uptime trigger |
 | `decibels` | `500` (`+500 Decibels`) | `(amount / 3000) * UltimateFocus` | `UltimateFocus` |

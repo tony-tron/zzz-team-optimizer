@@ -379,9 +379,66 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "AnomalyBuffUptime(15/3) * (AbloomDamage * 0.1 + CritDamageBenefit * 0.25 + 0.25) * 3 - CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2)",
-              "label": "Phaethon of the Scorched Horizon - Stage Mechanics"
+              "type": "statEffect",
+              "label": "Anti-CRIT Boss Mechanic (CRIT DMG -125%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": -125
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 1
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly Stack: Abloom DMG +10% (5s ×3 stacks)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 5,
+                "stacks": 3
+              },
+              "stat": "abloomDmgPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly Stack: CRIT DMG +25% (5s ×3 stacks)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 5,
+                "stacks": 3
+              },
+              "stat": "critDmgPct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly Stack: Boss Mechanic Bonus (5s ×3 stacks)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 5,
+                "stacks": 3
+              },
+              "stat": "flatScore",
+              "amount": 0.25
             }
           ],
           "bossName": "Phaethon of the Scorched Horizon"
@@ -397,9 +454,50 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "TotalAnomalyBuildup * 0.10 + Min(1, AnomalyBuffUptime(10) + StunBuffUptime(20)) * (TotalAnomalyDamage * 0.30 + TotalAnomalyBuildup * 0.05)",
-              "label": "Etheric Other - Truvia - Stage Mechanics"
+              "type": "statEffect",
+              "label": "Anomaly Buildup +10%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly (10s) / Stun (20s): Anomaly DMG +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 10,
+                "additionalSources": [
+                  {
+                    "source": "stun",
+                    "durationSec": 20
+                  }
+                ]
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly (10s) / Stun (20s): Anomaly Buildup +5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 10,
+                "additionalSources": [
+                  {
+                    "source": "stun",
+                    "durationSec": 20
+                  }
+                ]
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 5
             }
           ],
           "bossName": "Etheric Other - Truvia"

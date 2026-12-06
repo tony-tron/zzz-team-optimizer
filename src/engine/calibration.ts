@@ -114,6 +114,14 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     teamVar: 'TotalAnomalyBuildup',
     perCharVar: 'anomalyBuildup',
   },
+  abloomDmgPct: {
+    key: 'abloomDmgPct',
+    label: 'Abloom DMG %',
+    unit: '%',
+    multiplier: 1 / 100,
+    teamVar: 'AbloomDamage',
+    perCharVar: 'abloomDamage',
+  },
   stunDmgMultPct: {
     key: 'stunDmgMultPct',
     label: 'Stun DMG Multiplier %',

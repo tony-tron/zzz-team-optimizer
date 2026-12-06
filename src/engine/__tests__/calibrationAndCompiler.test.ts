@@ -88,6 +88,7 @@ describe('Unit Calibration & Effect Compiler', () => {
       ['anomalyDmgPct', 50, 0.5],
       ['anomalyProficiency', 30, 0.1],
       ['anomalyBuildupPct', 20, 0.2],
+      ['abloomDmgPct', 10, 0.1],
       ['stunDmgMultPct', 30, 0.3],
       ['stunRecoveryReductionPct', 10, 0.1],
       ['stunBuildupPct', 25, 0.25],
@@ -98,7 +99,7 @@ describe('Unit Calibration & Effect Compiler', () => {
       ['flatScore', 1.25, 1.25],
     ];
 
-    expect(Object.keys(STAT_CALIBRATIONS)).toHaveLength(21);
+    expect(Object.keys(STAT_CALIBRATIONS)).toHaveLength(22);
     for (const [key, amount, expected] of expectations) {
       expect(calibrateStatAmount(key, amount), key).toBeCloseTo(expected, 8);
     }
@@ -252,6 +253,36 @@ describe('Unit Calibration & Effect Compiler', () => {
       '(NumDefensiveAssist >= 2) * UltimateFocus * 0.5'
     );
     expect(compileEffectBlock(decibelBlock).evaluate(team)).toBeCloseTo(3 * 0.5, 6);
+
+    // 5b. StatEffect: abloomDmgPct with stacked uptime & dual-source combined uptime
+    const abloomStackBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      trigger: { kind: 'uptime', source: 'anomaly', durationSec: 5, stacks: 3 },
+      stat: 'abloomDmgPct',
+      amount: 10,
+    };
+    expect(previewEffectBlock(abloomStackBlock).compiledFormula).toBe(
+      'AnomalyBuffUptime(5) * 3 * AbloomDamage * 0.1'
+    );
+    expect(previewEffectBlock(abloomStackBlock).diagnostics).toEqual([]);
+
+    const dualUptimeBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      trigger: {
+        kind: 'uptime',
+        source: 'anomaly',
+        durationSec: 10,
+        additionalSources: [{ source: 'stun', durationSec: 20 }],
+      },
+      stat: 'anomalyDmgPct',
+      amount: 30,
+    };
+    expect(previewEffectBlock(dualUptimeBlock).compiledFormula).toBe(
+      'Min(1, AnomalyBuffUptime(10) + StunBuffUptime(20)) * TotalAnomalyDamage * 0.3'
+    );
+    expect(previewEffectBlock(dualUptimeBlock).diagnostics).toEqual([]);
 
     const tableBlock: EffectBlock = {
       type: 'statEffect',

@@ -548,13 +548,13 @@ export function RosterView(): JSX.Element {
                   <div className="flex min-w-0 items-center gap-3">
                     <div>
                       <div className="text-xs text-[var(--text-muted)]">Field Time</div>
-                      <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                      <div className="font-mono-num text-sm font-normal text-[var(--text-primary)]">
                         {formatScoreValue(char.fieldTime, 2)}
                       </div>
                     </div>
                     <div>
                       <div className="text-xs text-[var(--text-muted)]">Dmg Focus</div>
-                      <div className="font-mono-num text-sm font-semibold text-[var(--text-secondary)]">
+                      <div className="font-mono-num text-sm font-normal text-[var(--text-primary)]">
                         {formatScoreValue(derivedDamageFocus, 2)}
                       </div>
                     </div>

@@ -139,6 +139,14 @@ export const STAT_EFFECT_META: Record<StatEffectKey, StatEffectMeta> = {
     defaultAmount: 20,
     step: 5,
   },
+  abloomDmgPct: {
+    key: 'abloomDmgPct',
+    label: 'Abloom DMG %',
+    shortLabel: 'Abloom%',
+    unit: '%',
+    defaultAmount: 10,
+    step: 5,
+  },
   stunDmgMultPct: {
     key: 'stunDmgMultPct',
     label: 'Stun DMG Multiplier %',
@@ -466,7 +474,16 @@ export function cloneEffectBlocksWithIds(
         ...block,
         id,
         filter: block.filter ? { ...block.filter } : undefined,
-        trigger: block.trigger ? { ...block.trigger } : undefined,
+        trigger: block.trigger
+          ? block.trigger.kind === 'uptime' && block.trigger.additionalSources
+            ? {
+                ...block.trigger,
+                additionalSources: block.trigger.additionalSources.map((s) => ({
+                  ...s,
+                })),
+              }
+            : { ...block.trigger }
+          : undefined,
       };
     }
     return { ...block, id };
@@ -583,6 +600,8 @@ function statToTeamExpression(stat: StatEffectKey, amount: number): string {
       return `TotalAnomalyDamage * (${roundReadable(amount)} / 300)`;
     case 'anomalyBuildupPct':
       return `TotalAnomalyBuildup * ${roundReadable(amount / 100)}`;
+    case 'abloomDmgPct':
+      return `AbloomDamage * ${roundReadable(amount / 100)}`;
     case 'stunDmgMultPct':
       return `StunDamageMultiplier(${roundReadable(amount / 100)})`;
     case 'stunRecoveryReductionPct':
@@ -630,6 +649,8 @@ function statToPerCharExpression(stat: StatEffectKey, amount: number): string {
       return `anomalyDamage * (${roundReadable(amount)} / 300)`;
     case 'anomalyBuildupPct':
       return `anomalyBuildup * ${roundReadable(amount / 100)}`;
+    case 'abloomDmgPct':
+      return `abloomDamage * ${roundReadable(amount / 100)}`;
     case 'stunDmgMultPct':
       return `damageFocus * ${roundReadable(amount / 100)}`;
     case 'stunRecoveryReductionPct':
@@ -701,8 +722,19 @@ function formatTriggerFactor(
       abloom: 'AbloomBuffUptime',
       contamination: 'ContaminationBuffUptime',
     };
-    const fn = `${fnMap[trigger.source]}(${trigger.durationSec})`;
-    return trigger.stacks && trigger.stacks > 1 ? `${fn} * ${trigger.stacks}` : fn;
+    const base = `${fnMap[trigger.source]}(${trigger.durationSec})`;
+    const combined =
+      trigger.additionalSources && trigger.additionalSources.length > 0
+        ? `Min(1, ${[
+            base,
+            ...trigger.additionalSources.map(
+              (extra) => `${fnMap[extra.source]}(${extra.durationSec})`
+            ),
+          ].join(' + ')})`
+        : base;
+    return trigger.stacks && trigger.stacks > 1
+      ? `${combined} * ${trigger.stacks}`
+      : combined;
   }
 
   if (trigger.kind === 'stunWindow') {
@@ -774,9 +806,18 @@ export function formatStatEffectSummary(block: StatEffectBlock): string {
   }
   if (block.trigger && block.trigger.kind !== 'always') {
     if (block.trigger.kind === 'uptime') {
-      parts.push(
-        `${UPTIME_SOURCE_META[block.trigger.source]} (${block.trigger.durationSec}s)`
-      );
+      const sources = [
+        `${UPTIME_SOURCE_META[block.trigger.source]} (${block.trigger.durationSec}s)`,
+        ...(block.trigger.additionalSources ?? []).map(
+          (extra) =>
+            `${UPTIME_SOURCE_META[extra.source]} (${extra.durationSec}s)`
+        ),
+      ].join(' + ');
+      const stacksSuffix =
+        block.trigger.stacks && block.trigger.stacks > 1
+          ? ` ×${block.trigger.stacks}`
+          : '';
+      parts.push(`${sources}${stacksSuffix}`);
     } else if (block.trigger.kind === 'stunWindow') {
       parts.push(block.trigger.outsideWindow ? 'Outside Stun' : 'In Stun Window');
     } else if (block.trigger.kind === 'squadThreshold') {
