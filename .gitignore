@@ -6,3 +6,8 @@ coverage/
 *.local
 .DS_Store
 *.tsbuildinfo
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+service-account*.json
