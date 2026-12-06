@@ -213,19 +213,19 @@ export function MaintainerToolsPanel(): JSX.Element {
               downloadJsonFile('characters.json', exportMergedCharactersAsJson())
             }
           >
-            Export Merged characters.json
+            Export Merged Characters JSON
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() =>
               void handleCopy(
-                'Merged characters.json',
+                'Merged Characters JSON',
                 exportMergedCharactersAsJson()
               )
             }
           >
-            Copy Merged characters.json
+            Copy Merged Characters JSON
           </Button>
         </div>
 
@@ -254,7 +254,7 @@ export function MaintainerToolsPanel(): JSX.Element {
                 />
               )}
               <span className="text-xs font-semibold text-[var(--text-primary)]">
-                `validateCharacterSchema` Roster Check
+                Roster Schema Check
               </span>
             </div>
 
@@ -307,7 +307,7 @@ export function MaintainerToolsPanel(): JSX.Element {
         <section className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-              Live Canonical Diff (`diffCanonicalCharacters`)
+              Canonical Data Diff
             </h4>
             <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs">
               <Badge variant="default" mono>
@@ -375,7 +375,7 @@ export function MaintainerToolsPanel(): JSX.Element {
         <section className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-              Auto-Generated `data/changelog.json` Entry
+              Changelog Entry Generator
             </h4>
             <Button
               variant="secondary"

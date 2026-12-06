@@ -2,6 +2,7 @@ import {
   ASSIST_TYPES,
   ATTRIBUTES,
   SPECIALTIES,
+  type AgentInvestment,
   type Attribute,
   type ChangelogCategory,
   type ChangelogEntry,
@@ -10,6 +11,7 @@ import {
   type EndgameMode,
   type EndgamePreset,
   type EndgameStageSlot,
+  type MindscapeLevel,
   type OverrideEntry,
   type RosterSortKey,
   type RosterSortPreference,
@@ -541,6 +543,62 @@ function sanitizeCharacterOverrides(
   return result;
 }
 
+function sanitizeInvestments(
+  rawInvestments: unknown,
+  warnings: string[]
+): Record<string, AgentInvestment> | undefined {
+  if (rawInvestments === undefined) return undefined;
+  if (!isPlainObject(rawInvestments)) {
+    warnings.push('Dropped malformed investments map (expected an object).');
+    return undefined;
+  }
+
+  const result: Record<string, AgentInvestment> = {};
+  for (const [charId, rawEntry] of Object.entries(rawInvestments)) {
+    if (!charId || charId.trim().length === 0 || !parseSafeDotPath(charId)) {
+      warnings.push(`Dropped invalid investment character key "${charId}".`);
+      continue;
+    }
+    if (!isPlainObject(rawEntry)) {
+      warnings.push(`Dropped malformed investment entry for "${charId}".`);
+      continue;
+    }
+    const clean: AgentInvestment = {};
+    if (rawEntry.mindscape !== undefined) {
+      if (
+        typeof rawEntry.mindscape === 'number' &&
+        Number.isInteger(rawEntry.mindscape) &&
+        rawEntry.mindscape >= 0 &&
+        rawEntry.mindscape <= 6
+      ) {
+        if (rawEntry.mindscape > 0) {
+          clean.mindscape = rawEntry.mindscape as MindscapeLevel;
+        }
+      } else {
+        warnings.push(
+          `Ignored invalid mindscape "${String(rawEntry.mindscape)}" for "${charId}".`
+        );
+      }
+    }
+    if (rawEntry.hasSigWEngine !== undefined) {
+      if (typeof rawEntry.hasSigWEngine === 'boolean') {
+        if (rawEntry.hasSigWEngine) {
+          clean.hasSigWEngine = true;
+        }
+      } else {
+        warnings.push(
+          `Ignored invalid hasSigWEngine "${String(rawEntry.hasSigWEngine)}" for "${charId}".`
+        );
+      }
+    }
+    if (clean.mindscape !== undefined || clean.hasSigWEngine === true) {
+      result[charId] = clean;
+    }
+  }
+
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 interface IntermediateProfileRecord extends Record<string, unknown> {
   schemaVersion: number;
 }
@@ -654,6 +712,16 @@ export function migrateUserProfile(
     working.customEndgamePresets,
     warnings
   );
+  const investments = sanitizeInvestments(working.investments, warnings);
+
+  let applyInvestments: boolean | undefined;
+  if (working.applyInvestments !== undefined) {
+    if (typeof working.applyInvestments === 'boolean') {
+      applyInvestments = working.applyInvestments;
+    } else {
+      warnings.push('Invalid applyInvestments flag; reverted to default (true).');
+    }
+  }
 
   let rosterSort: RosterSortPreference | undefined;
   if (working.rosterSort !== undefined) {
@@ -700,6 +768,8 @@ export function migrateUserProfile(
       characters,
       ...(tierListParams ? { tierListParams } : {}),
     },
+    ...(investments ? { investments } : {}),
+    ...(applyInvestments !== undefined ? { applyInvestments } : {}),
     ...(customEndgamePresets ? { customEndgamePresets } : {}),
     updatedAt,
   };
@@ -733,12 +803,32 @@ function summarizeValueShort(value: unknown): string {
     }
     return JSON.stringify(value);
   }
+  if (
+    isPlainObject(value) &&
+    ('effects' in value || 'baseStrengthDelta' in value || 'summary' in value || 'tagsToAdd' in value)
+  ) {
+    const parts: string[] = [];
+    if (typeof value.summary === 'string' && value.summary.trim().length > 0) {
+      parts.push(value.summary.trim());
+    }
+    if (typeof value.baseStrengthDelta === 'number') {
+      parts.push(`baseDelta(${value.baseStrengthDelta >= 0 ? '+' : ''}${value.baseStrengthDelta})`);
+    }
+    if (Array.isArray(value.tagsToAdd) && value.tagsToAdd.length > 0) {
+      parts.push(`tags(+${value.tagsToAdd.join(',')})`);
+    }
+    if (Array.isArray(value.effects) && value.effects.length > 0) {
+      parts.push(summarizeValueShort(value.effects));
+    }
+    return parts.join(' | ') || '{}';
+  }
   return JSON.stringify(value);
 }
 
 const SCALAR_TOP_FIELDS: readonly (keyof Character)[] = [
   'name',
   'released',
+  'rank',
   'specialty',
   'attribute',
   'coreStat',
@@ -948,6 +1038,9 @@ export function validateCharacterSchema(char: Character): string[] {
   }
   if (typeof char.released !== 'boolean') {
     errors.push('released must be a boolean.');
+  }
+  if (char.rank !== 'S' && char.rank !== 'A') {
+    errors.push(`rank "${String(char.rank)}" must be "S" or "A".`);
   }
   if (!SPECIALTY_SET.has(char.specialty)) {
     errors.push(`specialty "${String(char.specialty)}" is not a valid Specialty.`);

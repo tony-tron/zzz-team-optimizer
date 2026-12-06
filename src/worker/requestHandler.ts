@@ -1,8 +1,11 @@
 import {
+  computeEndgameWhoToBuild,
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
+  evaluateSandboxTeam,
   lintFormula,
+  runAbBalanceDiff,
   solveDistinctTeams,
   type OptimizerEngine,
 } from '@/engine';
@@ -23,7 +26,12 @@ export class EngineWorkerHandler {
             request.characters,
             request.builtIds,
             request.universalEffects ?? [],
-            request.metaStrengthThreshold ?? 12
+            request.metaStrengthThreshold ?? 12,
+            {
+              investments: request.investments,
+              applyInvestments: request.applyInvestments ?? true,
+              calibrationOverrides: request.calibrationOverrides,
+            }
           );
           return this.ok(request.requestId, 'INIT_ENGINE', data);
         }
@@ -34,6 +42,13 @@ export class EngineWorkerHandler {
         case 'SET_UNIVERSAL_EFFECTS': {
           const data = this.engine.setUniversalEffects(request.universalEffects);
           return this.ok(request.requestId, 'SET_UNIVERSAL_EFFECTS', data);
+        }
+        case 'SET_INVESTMENTS': {
+          const data = this.engine.setInvestments(
+            request.investments,
+            request.applyInvestments ?? true
+          );
+          return this.ok(request.requestId, 'SET_INVESTMENTS', data);
         }
         case 'SET_ROSTER_MASKS': {
           const data = this.engine.setBuiltIds(request.builtIds);
@@ -65,6 +80,18 @@ export class EngineWorkerHandler {
             request.whatIfCandidateIds
           );
           return this.ok(request.requestId, 'COMPUTE_WHO_TO_BUILD', data);
+        }
+        case 'COMPUTE_ENDGAME_WHO_TO_BUILD': {
+          const data = computeEndgameWhoToBuild(this.engine, request.request);
+          return this.ok(request.requestId, 'COMPUTE_ENDGAME_WHO_TO_BUILD', data);
+        }
+        case 'EVALUATE_SANDBOX_TEAM': {
+          const data = evaluateSandboxTeam(this.engine, request.request);
+          return this.ok(request.requestId, 'EVALUATE_SANDBOX_TEAM', data);
+        }
+        case 'RUN_AB_BALANCE_DIFF': {
+          const data = runAbBalanceDiff(this.engine, request.request);
+          return this.ok(request.requestId, 'RUN_AB_BALANCE_DIFF', data);
         }
         case 'SOLVE_DISTINCT_TEAMS': {
           const data = solveDistinctTeams(this.engine, request.request);

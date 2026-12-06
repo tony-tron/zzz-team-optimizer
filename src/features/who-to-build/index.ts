@@ -17,3 +17,7 @@ export {
   type WhatIfSynergyComparison,
   type WhoToBuildFilterState,
 } from './whoToBuildHelpers';
+export {
+  EndgameWhoToBuildPanel,
+  type EndgameWhoToBuildPanelProps,
+} from './EndgameWhoToBuildPanel';

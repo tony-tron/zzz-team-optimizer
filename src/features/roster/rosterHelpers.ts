@@ -513,3 +513,26 @@ export function filterTagSuggestions(
     return tag.toLowerCase().includes(q);
   });
 }
+
+/**
+ * Formats a compact investment pill label when an agent differs from their rank baseline
+ * (`M2`, `W1`, or `M2·W1`, or `M4` for an A-rank below M6). Returns null at baseline.
+ */
+export function formatAgentInvestmentBadge(
+  character: Pick<Character, 'rank'>,
+  investment?: { mindscape?: number; hasSigWEngine?: boolean }
+): string | null {
+  if (!investment) return null;
+  const baselineMindscape = character.rank === 'A' ? 6 : 0;
+  const mindscape = investment.mindscape ?? baselineMindscape;
+  const hasSig = Boolean(investment.hasSigWEngine);
+
+  const parts: string[] = [];
+  if (mindscape !== baselineMindscape) {
+    parts.push(`M${mindscape}`);
+  }
+  if (hasSig) {
+    parts.push('W1');
+  }
+  return parts.length > 0 ? parts.join('·') : null;
+}

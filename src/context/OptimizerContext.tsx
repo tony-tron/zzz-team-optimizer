@@ -13,10 +13,17 @@ import type { AppNavTabId } from '@/components/layout';
 import { deepEqualValues } from '@/schema';
 import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
 import type {
+  AbBalanceDiffRequest,
+  AbBalanceDiffResult,
+  AgentInvestment,
   Character,
   CharacterTierEntry,
   EffectBlock,
+  EndgameWhoToBuildRequest,
+  EndgameWhoToBuildResult,
   EngineComputeStats,
+  SandboxTeamRequest,
+  SandboxTeamResult,
   TierListParams,
   TierListResult,
 } from '@/types';
@@ -40,6 +47,15 @@ export interface OptimizerContextValue {
   closeCharacterDetail: () => void;
   pinnedTeamFilterCharIds: string[];
   jumpToTeamsWithCharacters: (characterIds: string[]) => void;
+  computeEndgameWhoToBuild: (
+    request: EndgameWhoToBuildRequest
+  ) => Promise<EndgameWhoToBuildResult>;
+  evaluateSandboxTeam: (
+    request: SandboxTeamRequest
+  ) => Promise<SandboxTeamResult>;
+  runAbBalanceDiff: (
+    request: AbBalanceDiffRequest
+  ) => Promise<AbBalanceDiffResult>;
 }
 
 export interface OptimizerProviderProps {
@@ -53,6 +69,8 @@ interface SyncedEngineSnapshot {
   charactersById: Map<string, Character>;
   builtIds: string[];
   universalEffects: EffectBlock[];
+  investments: Record<string, AgentInvestment>;
+  applyInvestments: boolean;
   metaStrengthThreshold: number;
   tierListParams: TierListParams | null;
 }
@@ -74,7 +92,7 @@ export function OptimizerProvider({
   forceInThread,
 }: OptimizerProviderProps): JSX.Element {
   const { characters } = useMergedCharacters();
-  const { builtIds, tierListParams } = useUserProfile();
+  const { builtIds, tierListParams, investments, applyInvestments } = useUserProfile();
   const authSync = useAuthSync();
 
   const [client, setClient] = useState<OptimizerClient>(() =>
@@ -187,7 +205,11 @@ export function OptimizerProvider({
             nextCharacters,
             nextBuiltIds,
             nextUniversalEffects,
-            nextTierListParams.metaStrengthThreshold
+            nextTierListParams.metaStrengthThreshold,
+            {
+              investments,
+              applyInvestments,
+            }
           );
           if (unmountedRef.current || clientDisposedRef.current) return;
 
@@ -196,6 +218,8 @@ export function OptimizerProvider({
             charactersById: nextCharMap,
             builtIds: [...nextBuiltIds],
             universalEffects: nextUniversalEffects,
+            investments,
+            applyInvestments,
             metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
             tierListParams: prev?.client === targetClient ? prev.tierListParams : null,
           };
@@ -216,7 +240,11 @@ export function OptimizerProvider({
               nextCharacters,
               nextBuiltIds,
               nextUniversalEffects,
-              nextTierListParams.metaStrengthThreshold
+              nextTierListParams.metaStrengthThreshold,
+              {
+                investments,
+                applyInvestments,
+              }
             );
             if (unmountedRef.current || clientDisposedRef.current) return;
 
@@ -225,6 +253,8 @@ export function OptimizerProvider({
               charactersById: nextCharMap,
               builtIds: [...nextBuiltIds],
               universalEffects: nextUniversalEffects,
+              investments,
+              applyInvestments,
               metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
               tierListParams: prev.tierListParams,
             };
@@ -255,6 +285,22 @@ export function OptimizerProvider({
               nextStats = await targetClient.setUniversalEffects(nextUniversalEffects);
               if (unmountedRef.current || clientDisposedRef.current) return;
               prev.universalEffects = nextUniversalEffects;
+              engineMutated = true;
+              tierNeedsRecompute = true;
+            }
+
+            if (
+              prev.applyInvestments !== applyInvestments ||
+              (prev.investments !== investments &&
+                !deepEqualValues(prev.investments, investments))
+            ) {
+              nextStats = await targetClient.setInvestments(
+                investments,
+                applyInvestments
+              );
+              if (unmountedRef.current || clientDisposedRef.current) return;
+              prev.investments = investments;
+              prev.applyInvestments = applyInvestments;
               engineMutated = true;
               tierNeedsRecompute = true;
             }
@@ -309,7 +355,7 @@ export function OptimizerProvider({
     };
 
     syncQueueRef.current = syncQueueRef.current.then(runSync, runSync);
-  }, [client, characters, builtIds, universalEffects, tierListParams]);
+  }, [client, characters, builtIds, universalEffects, tierListParams, investments, applyInvestments]);
 
   const setUniversalEffects = useCallback((effects: EffectBlock[]) => {
     setUniversalEffectsState(effects);
@@ -329,6 +375,22 @@ export function OptimizerProvider({
     setPinnedTeamFilterCharIds(uniqueIds);
     setActiveTab('teams');
   }, []);
+
+  const computeEndgameWhoToBuild = useCallback(
+    (request: EndgameWhoToBuildRequest) =>
+      client.computeEndgameWhoToBuild(request),
+    [client]
+  );
+
+  const evaluateSandboxTeam = useCallback(
+    (request: SandboxTeamRequest) => client.evaluateSandboxTeam(request),
+    [client]
+  );
+
+  const runAbBalanceDiff = useCallback(
+    (request: AbBalanceDiffRequest) => client.runAbBalanceDiff(request),
+    [client]
+  );
 
   const tierByCharacterId = useMemo<ReadonlyMap<string, CharacterTierEntry>>(() => {
     if (!tierList) return new Map();
@@ -354,6 +416,9 @@ export function OptimizerProvider({
       closeCharacterDetail,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
+      computeEndgameWhoToBuild,
+      evaluateSandboxTeam,
+      runAbBalanceDiff,
     }),
     [
       client,
@@ -372,6 +437,9 @@ export function OptimizerProvider({
       closeCharacterDetail,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
+      computeEndgameWhoToBuild,
+      evaluateSandboxTeam,
+      runAbBalanceDiff,
     ]
   );
 

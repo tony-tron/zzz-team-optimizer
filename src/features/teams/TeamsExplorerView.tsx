@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   FilterPillBar,
+  InvestmentModeToggle,
   MasterDetailLayout,
   SearchInput,
   type FilterPillOption,
@@ -73,7 +74,13 @@ export function TeamsExplorerView(): JSX.Element {
     tierList,
   } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
-  const { builtIdSet, tierListParams } = useUserProfile();
+  const {
+    builtIdSet,
+    tierListParams,
+    investments,
+    applyInvestments,
+    setApplyInvestments,
+  } = useUserProfile();
   const { isPhone, isFoldable } = useFormFactor();
 
   const metaThreshold =
@@ -330,7 +337,7 @@ export function TeamsExplorerView(): JSX.Element {
         className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-[var(--shadow-card)] sm:p-3.5"
       >
         {/* Top Row: Quick Search + Primary Toggles + Collapse */}
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <SearchInput
             value={filterState.searchQuery}
             onChange={(searchQuery) =>
@@ -338,10 +345,16 @@ export function TeamsExplorerView(): JSX.Element {
             }
             placeholder="Quick search agent names (e.g. Miyabi, Astra)..."
             aria-label="Quick search teams by agent name"
-            containerClassName="flex-1 lg:max-w-md"
+            containerClassName="w-full min-w-[240px] flex-1"
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <InvestmentModeToggle
+              applyInvestments={applyInvestments}
+              onToggle={setApplyInvestments}
+              investments={investments}
+              compact
+            />
             <button
               type="button"
               aria-pressed={filterState.onlyIncludeBuilt}

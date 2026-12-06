@@ -180,3 +180,5 @@ export interface FormulaSymbolDoc {
   description: string;
   example?: string;
 }
+
+export type CalibrationOverrides = Partial<Record<StatEffectKey, number>>;

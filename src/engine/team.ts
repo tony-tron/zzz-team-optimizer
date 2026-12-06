@@ -1,18 +1,163 @@
 import {
   getDerivedDamageFocus,
   getEffectiveDamageBonusBenefit,
+  type AgentInvestment,
   type AgentNumericField,
   type AgentPredicate,
+  type AgentRank,
   type Attribute,
   type Character,
   type DynamicAttributeMode,
+  type EffectBlock,
+  type InvestmentTierModifier,
+  type MindscapeTierKey,
 } from '@/types';
+import type { CalibrationOverrides } from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
 import {
   compileFormula,
   type PerCharRuntimeContext,
   type TeamRuntimeContext,
 } from './expression/evaluator';
+
+export function defaultInvestmentForRank(
+  rank: AgentRank
+): Required<AgentInvestment> {
+  return rank === 'A'
+    ? { mindscape: 6, hasSigWEngine: false }
+    : { mindscape: 0, hasSigWEngine: false };
+}
+
+export function getEffectiveAgentInvestment(
+  character: Pick<Character, 'id' | 'rank'>,
+  investments?: Readonly<Record<string, AgentInvestment>>,
+  applyInvestments = true
+): Required<AgentInvestment> {
+  const baseline = defaultInvestmentForRank(character.rank);
+  if (!applyInvestments) {
+    return baseline;
+  }
+  const raw = investments?.[character.id];
+  return {
+    mindscape: raw?.mindscape ?? baseline.mindscape,
+    hasSigWEngine: raw?.hasSigWEngine ?? baseline.hasSigWEngine,
+  };
+}
+
+export function normalizeInvestmentTierModifier(
+  entry?: InvestmentTierModifier | readonly EffectBlock[]
+): InvestmentTierModifier {
+  if (!entry) return {};
+  if (Array.isArray(entry)) {
+    return { effects: entry as EffectBlock[] };
+  }
+  return entry as InvestmentTierModifier;
+}
+
+export interface ActiveInvestmentEntry {
+  key: 'sigWEngine' | MindscapeTierKey;
+  label: string;
+  modifier: InvestmentTierModifier;
+}
+
+export interface ResolvedActiveInvestment {
+  effective: Required<AgentInvestment>;
+  baseStrengthDelta: number;
+  tagsToAdd: string[];
+  effects: EffectBlock[];
+  activeEntries: ActiveInvestmentEntry[];
+  hasActiveEffects: boolean;
+}
+
+export function resolveActiveInvestmentModifiers(
+  character: Character,
+  investment?: AgentInvestment,
+  applyInvestments = true
+): ResolvedActiveInvestment {
+  const effective = applyInvestments
+    ? {
+        mindscape:
+          investment?.mindscape ?? defaultInvestmentForRank(character.rank).mindscape,
+        hasSigWEngine:
+          investment?.hasSigWEngine ??
+          defaultInvestmentForRank(character.rank).hasSigWEngine,
+      }
+    : defaultInvestmentForRank(character.rank);
+
+  if (!applyInvestments || !character.investmentModifiers) {
+    return {
+      effective,
+      baseStrengthDelta: 0,
+      tagsToAdd: [],
+      effects: [],
+      activeEntries: [],
+      hasActiveEffects: false,
+    };
+  }
+
+  const mods = character.investmentModifiers;
+  const activeEntries: ActiveInvestmentEntry[] = [];
+  let baseStrengthDelta = 0;
+  const tagsToAdd: string[] = [];
+  const effects: EffectBlock[] = [];
+
+  if (mods.mindscapes) {
+    for (let m = 1; m <= effective.mindscape; m++) {
+      const tierKey = m as MindscapeTierKey;
+      const rawEntry = mods.mindscapes[tierKey];
+      if (!rawEntry) continue;
+      const norm = normalizeInvestmentTierModifier(rawEntry);
+      activeEntries.push({
+        key: tierKey,
+        label: `M${m}`,
+        modifier: norm,
+      });
+      if (typeof norm.baseStrengthDelta === 'number' && Number.isFinite(norm.baseStrengthDelta)) {
+        baseStrengthDelta += norm.baseStrengthDelta;
+      }
+      if (norm.tagsToAdd) {
+        for (const t of norm.tagsToAdd) {
+          if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+        }
+      }
+      if (norm.effects) {
+        effects.push(...norm.effects);
+      }
+    }
+  }
+
+  if (effective.hasSigWEngine && mods.sigWEngine) {
+    const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
+    activeEntries.push({
+      key: 'sigWEngine',
+      label: mods.sigWEngineName ? `W1 (${mods.sigWEngineName})` : 'W1 Sig W-Engine',
+      modifier: norm,
+    });
+    if (typeof norm.baseStrengthDelta === 'number' && Number.isFinite(norm.baseStrengthDelta)) {
+      baseStrengthDelta += norm.baseStrengthDelta;
+    }
+    if (norm.tagsToAdd) {
+      for (const t of norm.tagsToAdd) {
+        if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+      }
+    }
+    if (norm.effects) {
+      effects.push(...norm.effects);
+    }
+  }
+
+  const hasActiveEffects =
+    baseStrengthDelta !== 0 || tagsToAdd.length > 0 || effects.length > 0;
+
+  return {
+    effective,
+    baseStrengthDelta,
+    tagsToAdd,
+    effects,
+    activeEntries,
+    hasActiveEffects,
+  };
+}
 
 const DAMAGE_CROWDING_THRESHOLD = 3;
 
@@ -35,6 +180,8 @@ export function clearFormulaCacheContext(ctx: FormulaCacheContext): void {
 
 export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly character: Character;
+  readonly effectiveCharacter: Character;
+  readonly effectiveTags: readonly string[];
   readonly _cid: number;
   readonly _cloned: boolean;
   readonly _isDynamicChar: boolean;
@@ -43,6 +190,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly _polarDisorder: number;
   readonly _attrLower: string;
   readonly _isLumiflux: boolean;
+  readonly hasActiveInvestment: boolean;
   _buffVal: number;
 
   // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
@@ -110,11 +258,19 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
 
   readonly evalSynergyBonus: (team: TeamRuntimeContext) => number;
   readonly evalTeamSynergy: (team: TeamRuntimeContext) => number;
+  readonly evalInvestment: (team: TeamRuntimeContext) => number;
+}
+
+export interface BuildCharRuntimeParamsOptions {
+  investment?: AgentInvestment;
+  applyInvestments?: boolean;
+  calibrationOverrides?: CalibrationOverrides;
 }
 
 export function buildCharRuntimeParams(
   character: Character,
-  cid: number
+  cid: number,
+  options?: BuildCharRuntimeParamsOptions
 ): CharRuntimeParams {
   const specialty = character.specialty;
   const attribute = character.attribute;
@@ -126,21 +282,51 @@ export function buildCharRuntimeParams(
   const aftershockFocus = Number(character.focus.aftershock || 0);
   const abloomFocus = Number(character.focus.abloom || 0);
   const stunBuildup = Number(character.stunBuildup || 0);
-  const tagsStr = character.tags.join(',');
+
+  const resolvedInvestment = resolveActiveInvestmentModifiers(
+    character,
+    options?.investment,
+    options?.applyInvestments ?? true
+  );
+  const effectiveTags =
+    resolvedInvestment.tagsToAdd.length > 0
+      ? Array.from(new Set([...character.tags, ...resolvedInvestment.tagsToAdd]))
+      : character.tags;
+  const effectiveCharacter =
+    resolvedInvestment.tagsToAdd.length > 0
+      ? { ...character, tags: effectiveTags }
+      : character;
+
+  const tagsStr = effectiveTags.join(',');
   const attrLower = String(attribute).toLowerCase();
   const subtype = character.traits?.anomalySubtype;
   const damageBonusBenefit = getEffectiveDamageBonusBenefit(character);
   const isArmorer = specialty === 'Armorer' ? 1 : 0;
 
-  const evalSynergyBonus = compileEffectBlocks(character.synergyBonus, {
+  const compileOpts = {
     selfCharacterName: character.name,
-  });
-  const evalTeamSynergy = compileEffectBlocks(character.teamSynergy, {
-    selfCharacterName: character.name,
-  });
+    calibrationOverrides: options?.calibrationOverrides,
+  };
+  const evalSynergyBonus = compileEffectBlocks(character.synergyBonus, compileOpts);
+  const evalTeamSynergy = compileEffectBlocks(character.teamSynergy, compileOpts);
+
+  const hasActiveInvestment =
+    resolvedInvestment.baseStrengthDelta !== 0 ||
+    resolvedInvestment.effects.length > 0;
+  const evalInvestmentBlocks =
+    resolvedInvestment.effects.length > 0
+      ? compileEffectBlocks(resolvedInvestment.effects, compileOpts)
+      : null;
+  const invBaseDelta = resolvedInvestment.baseStrengthDelta;
+  const evalInvestment = hasActiveInvestment
+    ? (team: TeamRuntimeContext): number =>
+        invBaseDelta + (evalInvestmentBlocks ? evalInvestmentBlocks(team) : 0)
+    : (): number => 0;
 
   return {
     character,
+    effectiveCharacter,
+    effectiveTags,
     _cid: cid,
     _cloned: false,
     _isDynamicChar:
@@ -149,11 +335,12 @@ export function buildCharRuntimeParams(
     dynamicAttributeMode: character.traits?.dynamicAttributeMode,
     ignoreStunWindowForMultiplier:
       character.traits?.ignoreStunWindowForMultiplier === true,
-    _polarDisorder: character.tags.some((t) => t.includes('PolarDisorder'))
+    _polarDisorder: effectiveTags.some((t) => t.includes('PolarDisorder'))
       ? 1
       : 0,
     _attrLower: attrLower,
     _isLumiflux: attrLower === 'lumiflux',
+    hasActiveInvestment,
     _buffVal: damageFocus * 0.2 + stunBuildup * 0.2 + anomalyBuildup * 0.2,
 
     name: character.name,
@@ -268,6 +455,7 @@ export function buildCharRuntimeParams(
 
     evalSynergyBonus,
     evalTeamSynergy,
+    evalInvestment,
   };
 }
 

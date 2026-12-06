@@ -35,85 +35,86 @@ function compareMetrics(
   return minB - minA;
 }
 
-export function solveDistinctTeams(
+export interface PrecomputedEndgameSlotCache {
+  readonly wordCount: number;
+  readonly poolTeamIds: Int32Array;
+  readonly poolSize: number;
+  readonly poolMasksFlat: Uint32Array;
+  readonly poolStrengths: Float64Array;
+  readonly numOpts: number;
+  readonly allowDupOpts: boolean;
+  readonly maxChosenBonus: Float64Array;
+  readonly bestOptIdx: Int32Array;
+  readonly optBonusesFlat: Float64Array;
+  readonly topOptIndicesByTeam: number[][];
+  readonly slotSigs: string[];
+  readonly slotEligible: Uint8Array[];
+  readonly slotBonus: Float64Array[];
+  readonly slotBaseEff: Float64Array[];
+  readonly slotEff: Float64Array[];
+}
+
+export interface PrecomputeEndgameSlotCacheOptions {
+  candidateTeamIds?: Int32Array;
+  allowedMask?: Uint32Array;
+  onlyIncludeReleased?: boolean;
+  minTeamStrength?: number;
+}
+
+export interface SolveDistinctTeamsOptions {
+  overrideBuiltMask?: Uint32Array;
+  precomputedSlotCache?: PrecomputedEndgameSlotCache;
+}
+
+function buildPrecomputedSlotCacheFromIds(
   engine: OptimizerEngine,
-  request: DistinctTeamsRequest
-): DistinctTeamsResult {
-  const t0 = performance.now();
+  request: DistinctTeamsRequest,
+  poolTeamIds: Int32Array
+): PrecomputedEndgameSlotCache {
   const k = request.slots.length;
-  if (k === 0 || k > 5) {
-    return {
-      combinations: [],
-      candidateTeamsEvaluated: 0,
-      computeTimeMs: performance.now() - t0,
-    };
-  }
-
-  const candidateTeamIds = engine.getFilteredValidTeamIds({
-    onlyIncludeBuilt: request.onlyIncludeBuilt,
-    onlyIncludeReleased: request.onlyIncludeReleased,
-    minStrength: request.minTeamStrength,
-  });
-
-  const n = candidateTeamIds.length;
-  if (n < k) {
-    return {
-      combinations: [],
-      candidateTeamsEvaluated: n,
-      computeTimeMs: performance.now() - t0,
-    };
-  }
-
-  const limit =
-    typeof request.maxOptions === 'number' && request.maxOptions > 0
-      ? Math.floor(request.maxOptions)
-      : 50;
-
-  const characters = engine.getCharacters();
+  const n = poolTeamIds.length;
   const wordCount = engine.getWordCount();
   const masksFlat = engine.getTeamMasksFlat();
-  const teamChars = engine.getTeamCharIndices();
   const teamStrengths = engine.getTeamStrengths();
 
-  // Extract flat candidate masks and strengths; build TeamInstance lazily only when needed
-  const candMasksFlat = new Uint32Array(n * wordCount);
-  const candStrengths = new Float64Array(n);
+  const poolMasksFlat = new Uint32Array(n * wordCount);
+  const poolStrengths = new Float64Array(n);
   const candTeamCache: Array<TeamInstance | undefined> = new Array(n);
 
   function getCandTeam(i: number): TeamInstance {
     let t = candTeamCache[i];
     if (!t) {
-      t = engine.buildTeamInstance(candidateTeamIds[i]!);
+      t = engine.buildTeamInstance(poolTeamIds[i]!);
       candTeamCache[i] = t;
     }
     return t;
   }
 
   for (let i = 0; i < n; i++) {
-    const tid = candidateTeamIds[i]!;
-    candStrengths[i] = teamStrengths[tid]!;
+    const tid = poolTeamIds[i]!;
+    poolStrengths[i] = teamStrengths[tid]!;
     const srcOff = tid * wordCount;
     const dstOff = i * wordCount;
     for (let w = 0; w < wordCount; w++) {
-      candMasksFlat[dstOff + w] = masksFlat[srcOff + w]!;
+      poolMasksFlat[dstOff + w] = masksFlat[srcOff + w]!;
     }
   }
 
-  // Precompute selectable buff options
   const buffOptions = request.buffOptions ?? [];
   const numOpts = buffOptions.length;
   const allowDupOpts = request.allowDuplicateBuffOptions !== false;
 
   const maxChosenBonus = new Float64Array(n);
   const bestOptIdx = new Int32Array(n).fill(-1);
-  // When allowDupOpts is false, store optBonusesFlat[i * numOpts + b] and topK option indices per team
   const optBonusesFlat =
     numOpts > 0 ? new Float64Array(n * numOpts) : new Float64Array(0);
   const topOptIndicesByTeam: number[][] = numOpts > 0 ? new Array(n) : [];
 
+  const calibrationOverrides = engine.getCalibrationOverrides();
+
   if (numOpts > 0) {
     const optEvaluators = buffOptions.map((opt) =>
-      compileEffectBlocks(opt.effects)
+      compileEffectBlocks(opt.effects, { calibrationOverrides })
     );
     for (let i = 0; i < n; i++) {
       const team = getCandTeam(i);
@@ -145,24 +146,6 @@ export function solveDistinctTeams(
     }
   }
 
-  const maxGlobalOptSum = (() => {
-    if (allowDupOpts || numOpts === 0) return Infinity;
-    const optMax = new Float64Array(numOpts);
-    for (let i = 0; i < n; i++) {
-      const rowOff = i * numOpts;
-      for (let b = 0; b < numOpts; b++) {
-        const v = optBonusesFlat[rowOff + b]!;
-        if (v > optMax[b]!) optMax[b] = v;
-      }
-    }
-    optMax.sort((a, b) => b - a);
-    let sum = 0;
-    const cap = Math.min(k, numOpts);
-    for (let b = 0; b < cap; b++) sum += optMax[b]!;
-    return Math.round(sum * 1000) / 1000;
-  })();
-
-  // Precompute per-slot eligibility, bonuses, and effective strengths (with slot dedup)
   const slotEligible: Uint8Array[] = new Array(k);
   const slotBonus: Float64Array[] = new Array(k);
   const slotBaseEff: Float64Array[] = new Array(k);
@@ -201,7 +184,6 @@ export function solveDistinctTeams(
     const baseEffs = new Float64Array(n);
     const effs = new Float64Array(n);
 
-    // Check pinned / banned constraints
     let impossible = false;
     let pinnedMask: Uint32Array | null = null;
     if (pinnedSorted.length > 0) {
@@ -252,13 +234,15 @@ export function solveDistinctTeams(
     }
     combinedEffects.push(...slot.effects);
     const hasSlotEffects = combinedEffects.some((e) => e.enabled !== false);
-    const evalSlot = hasSlotEffects ? compileEffectBlocks(combinedEffects) : null;
+    const evalSlot = hasSlotEffects
+      ? compileEffectBlocks(combinedEffects, { calibrationOverrides })
+      : null;
 
     const tmpMask = createMask(wordCount);
     for (let i = 0; i < n; i++) {
       const mOff = i * wordCount;
       for (let w = 0; w < wordCount; w++) {
-        tmpMask[w] = candMasksFlat[mOff + w]!;
+        tmpMask[w] = poolMasksFlat[mOff + w]!;
       }
 
       if (pinnedMask && !isSubset(pinnedMask, tmpMask)) {
@@ -277,7 +261,7 @@ export function solveDistinctTeams(
         ? Math.round(evalSlot(getCandTeam(i)) * 1000) / 1000
         : 0;
       bonuses[i] = roundedBonus;
-      const baseEff = Math.round((candStrengths[i]! + roundedBonus) * 1000) / 1000;
+      const baseEff = Math.round((poolStrengths[i]! + roundedBonus) * 1000) / 1000;
       baseEffs[i] = baseEff;
       effs[i] = Math.round((baseEff + maxChosenBonus[i]!) * 1000) / 1000;
     }
@@ -287,6 +271,282 @@ export function solveDistinctTeams(
     slotBaseEff[s] = baseEffs;
     slotEff[s] = effs;
   }
+
+  return {
+    wordCount,
+    poolTeamIds,
+    poolSize: n,
+    poolMasksFlat,
+    poolStrengths,
+    numOpts,
+    allowDupOpts,
+    maxChosenBonus,
+    bestOptIdx,
+    optBonusesFlat,
+    topOptIndicesByTeam,
+    slotSigs,
+    slotEligible,
+    slotBonus,
+    slotBaseEff,
+    slotEff,
+  };
+}
+
+export function precomputeEndgameSlotCache(
+  engine: OptimizerEngine,
+  request: DistinctTeamsRequest,
+  options?: PrecomputeEndgameSlotCacheOptions
+): PrecomputedEndgameSlotCache {
+  const candidateTeamIds =
+    options?.candidateTeamIds ??
+    engine.getFilteredValidTeamIds({
+      onlyIncludeBuilt: options?.allowedMask ? true : request.onlyIncludeBuilt,
+      onlyIncludeReleased:
+        options?.onlyIncludeReleased ?? request.onlyIncludeReleased,
+      overrideBuiltMask: options?.allowedMask,
+      minStrength: options?.minTeamStrength ?? request.minTeamStrength,
+    });
+  return buildPrecomputedSlotCacheFromIds(engine, request, candidateTeamIds);
+}
+
+function slicePrecomputedSlotCache(
+  engine: OptimizerEngine,
+  request: DistinctTeamsRequest,
+  cache: PrecomputedEndgameSlotCache,
+  overrideBuiltMask?: Uint32Array
+): PrecomputedEndgameSlotCache {
+  const k = request.slots.length;
+  const wordCount = cache.wordCount;
+  const allowedMask = new Uint32Array(engine.getAllMask());
+  if (request.onlyIncludeBuilt) {
+    const built = overrideBuiltMask ?? engine.getBuiltMask();
+    for (let w = 0; w < wordCount; w++) {
+      allowedMask[w]! &= built[w]!;
+    }
+  }
+  if (request.onlyIncludeReleased) {
+    const released = engine.getReleasedMask();
+    for (let w = 0; w < wordCount; w++) {
+      allowedMask[w]! &= released[w]!;
+    }
+  }
+
+  const minStr = request.minTeamStrength;
+  const activePoolIndices: number[] = [];
+  for (let p = 0; p < cache.poolSize; p++) {
+    if (minStr !== undefined && cache.poolStrengths[p]! < minStr) {
+      break;
+    }
+    const mOff = p * wordCount;
+    let ok = true;
+    for (let w = 0; w < wordCount; w++) {
+      const mw = cache.poolMasksFlat[mOff + w]!;
+      if (mw !== 0 && (mw & ~allowedMask[w]!) !== 0) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) activePoolIndices.push(p);
+  }
+
+  const n = activePoolIndices.length;
+  const numOpts = cache.numOpts;
+  const allowDupOpts = cache.allowDupOpts;
+
+  const poolTeamIds = new Int32Array(n);
+  const poolMasksFlat = new Uint32Array(n * wordCount);
+  const poolStrengths = new Float64Array(n);
+  const maxChosenBonus = new Float64Array(n);
+  const bestOptIdx = new Int32Array(n);
+  const optBonusesFlat =
+    numOpts > 0 ? new Float64Array(n * numOpts) : new Float64Array(0);
+  const topOptIndicesByTeam: number[][] = numOpts > 0 ? new Array(n) : [];
+
+  for (let i = 0; i < n; i++) {
+    const p = activePoolIndices[i]!;
+    poolTeamIds[i] = cache.poolTeamIds[p]!;
+    poolStrengths[i] = cache.poolStrengths[p]!;
+    maxChosenBonus[i] = cache.maxChosenBonus[p]!;
+    bestOptIdx[i] = cache.bestOptIdx[p]!;
+
+    const srcM = p * wordCount;
+    const dstM = i * wordCount;
+    for (let w = 0; w < wordCount; w++) {
+      poolMasksFlat[dstM + w] = cache.poolMasksFlat[srcM + w]!;
+    }
+
+    if (numOpts > 0) {
+      const srcO = p * numOpts;
+      const dstO = i * numOpts;
+      for (let b = 0; b < numOpts; b++) {
+        optBonusesFlat[dstO + b] = cache.optBonusesFlat[srcO + b]!;
+      }
+      if (!allowDupOpts) {
+        topOptIndicesByTeam[i] = cache.topOptIndicesByTeam[p]!;
+      }
+    }
+  }
+
+  const slotEligible: Uint8Array[] = new Array(k);
+  const slotBonus: Float64Array[] = new Array(k);
+  const slotBaseEff: Float64Array[] = new Array(k);
+  const slotEff: Float64Array[] = new Array(k);
+
+  for (let s = 0; s < k; s++) {
+    let dupOf = -1;
+    for (let prev = 0; prev < s; prev++) {
+      if (cache.slotSigs[prev] === cache.slotSigs[s]) {
+        dupOf = prev;
+        break;
+      }
+    }
+    if (dupOf !== -1) {
+      slotEligible[s] = slotEligible[dupOf]!;
+      slotBonus[s] = slotBonus[dupOf]!;
+      slotBaseEff[s] = slotBaseEff[dupOf]!;
+      slotEff[s] = slotEff[dupOf]!;
+      continue;
+    }
+
+    const srcEl = cache.slotEligible[s]!;
+    const srcBon = cache.slotBonus[s]!;
+    const srcBase = cache.slotBaseEff[s]!;
+    const srcEff = cache.slotEff[s]!;
+
+    const dstEl = new Uint8Array(n);
+    const dstBon = new Float64Array(n);
+    const dstBase = new Float64Array(n);
+    const dstEff = new Float64Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const p = activePoolIndices[i]!;
+      dstEl[i] = srcEl[p]!;
+      dstBon[i] = srcBon[p]!;
+      dstBase[i] = srcBase[p]!;
+      dstEff[i] = srcEff[p]!;
+    }
+
+    slotEligible[s] = dstEl;
+    slotBonus[s] = dstBon;
+    slotBaseEff[s] = dstBase;
+    slotEff[s] = dstEff;
+  }
+
+  return {
+    wordCount,
+    poolTeamIds,
+    poolSize: n,
+    poolMasksFlat,
+    poolStrengths,
+    numOpts,
+    allowDupOpts,
+    maxChosenBonus,
+    bestOptIdx,
+    optBonusesFlat,
+    topOptIndicesByTeam,
+    slotSigs: cache.slotSigs,
+    slotEligible,
+    slotBonus,
+    slotBaseEff,
+    slotEff,
+  };
+}
+
+export function solveDistinctTeams(
+  engine: OptimizerEngine,
+  request: DistinctTeamsRequest,
+  options?: SolveDistinctTeamsOptions
+): DistinctTeamsResult {
+  const t0 = performance.now();
+  const k = request.slots.length;
+  if (k === 0 || k > 5) {
+    return {
+      combinations: [],
+      candidateTeamsEvaluated: 0,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  let precomputed: PrecomputedEndgameSlotCache;
+  if (options?.precomputedSlotCache) {
+    precomputed = slicePrecomputedSlotCache(
+      engine,
+      request,
+      options.precomputedSlotCache,
+      options.overrideBuiltMask
+    );
+  } else {
+    const candidateTeamIds = engine.getFilteredValidTeamIds({
+      onlyIncludeBuilt: request.onlyIncludeBuilt,
+      onlyIncludeReleased: request.onlyIncludeReleased,
+      overrideBuiltMask: options?.overrideBuiltMask,
+      minStrength: request.minTeamStrength,
+    });
+    if (candidateTeamIds.length < k) {
+      return {
+        combinations: [],
+        candidateTeamsEvaluated: candidateTeamIds.length,
+        computeTimeMs: performance.now() - t0,
+      };
+    }
+    precomputed = buildPrecomputedSlotCacheFromIds(
+      engine,
+      request,
+      candidateTeamIds
+    );
+  }
+
+  const candidateTeamIds = precomputed.poolTeamIds;
+  const n = candidateTeamIds.length;
+  if (n < k) {
+    return {
+      combinations: [],
+      candidateTeamsEvaluated: n,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  const limit =
+    typeof request.maxOptions === 'number' && request.maxOptions > 0
+      ? Math.floor(request.maxOptions)
+      : 50;
+
+  const characters = engine.getCharacters();
+  const wordCount = precomputed.wordCount;
+  const teamChars = engine.getTeamCharIndices();
+  const buffOptions = request.buffOptions ?? [];
+  const {
+    poolMasksFlat: candMasksFlat,
+    poolStrengths: candStrengths,
+    numOpts,
+    allowDupOpts,
+    maxChosenBonus,
+    bestOptIdx,
+    optBonusesFlat,
+    topOptIndicesByTeam,
+    slotEligible,
+    slotBonus,
+    slotBaseEff,
+    slotEff,
+    slotSigs,
+  } = precomputed;
+
+  const maxGlobalOptSum = (() => {
+    if (allowDupOpts || numOpts === 0) return Infinity;
+    const optMax = new Float64Array(numOpts);
+    for (let i = 0; i < n; i++) {
+      const rowOff = i * numOpts;
+      for (let b = 0; b < numOpts; b++) {
+        const v = optBonusesFlat[rowOff + b]!;
+        if (v > optMax[b]!) optMax[b] = v;
+      }
+    }
+    optMax.sort((a, b) => b - a);
+    let sum = 0;
+    const cap = Math.min(k, numOpts);
+    for (let b = 0; b < cap; b++) sum += optMax[b]!;
+    return Math.round(sum * 1000) / 1000;
+  })();
 
   // Sort eligible candidate indices per slot descending by effective strength
   const slotOrder: Int32Array[] = new Array(k);

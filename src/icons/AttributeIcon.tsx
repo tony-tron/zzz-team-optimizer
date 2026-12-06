@@ -1,5 +1,8 @@
-import type { SVGProps } from 'react';
+import { useState, type CSSProperties, type SVGProps } from 'react';
 import type { Attribute } from '@/types';
+import { ATTRIBUTE_ASSET_PATHS } from './assetPaths';
+
+export { ATTRIBUTE_ASSET_PATHS };
 
 export interface IconSvgPrimitive {
   tag: 'path';
@@ -189,6 +192,7 @@ export interface AttributeIconProps extends Omit<SVGProps<SVGSVGElement>, 'child
   decorative?: boolean;
   useSemanticColor?: boolean;
   title?: string;
+  forceFallback?: boolean;
 }
 
 export function AttributeIcon({
@@ -197,12 +201,42 @@ export function AttributeIcon({
   decorative = true,
   useSemanticColor = true,
   title,
+  forceFallback = false,
   style,
   className = '',
   ...rest
 }: AttributeIconProps) {
+  const [imgFailed, setImgFailed] = useState(false);
   const def = ATTRIBUTE_ICON_DEFS[attribute];
   const accessibleTitle = title ?? (decorative ? undefined : def.label);
+  const assetSrc = ATTRIBUTE_ASSET_PATHS[attribute];
+
+  if (!forceFallback && !imgFailed && assetSrc) {
+    return (
+      <img
+        id={rest.id}
+        src={assetSrc}
+        width={size}
+        height={size}
+        alt={accessibleTitle ?? ''}
+        title={accessibleTitle}
+        aria-hidden={decorative && !title ? true : undefined}
+        aria-label={!decorative && !title ? def.label : rest['aria-label']}
+        role={decorative && !title ? undefined : 'img'}
+        data-attribute={attribute}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => setImgFailed(true)}
+        className={`attr-icon-img inline-block shrink-0 select-none object-contain ${className}`.trim()}
+        style={{
+          width: size,
+          height: size,
+          ...(style as CSSProperties),
+        }}
+      />
+    );
+  }
 
   return (
     <svg

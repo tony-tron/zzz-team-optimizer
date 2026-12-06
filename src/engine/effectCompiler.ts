@@ -16,12 +16,14 @@ import {
   STAT_CALIBRATIONS,
   calibrateStatAmount,
   formatCalibratedNumber,
+  type CalibrationOverrides,
 } from './calibration';
 import { compileFormula, lintFormula } from './expression';
 import type { TeamRuntimeContext } from './expression/evaluator';
 
 export interface CompileEffectOptions {
   selfCharacterName?: string;
+  calibrationOverrides?: CalibrationOverrides;
 }
 
 export interface CompiledEffect {
@@ -218,7 +220,11 @@ export function buildStatEffectFormula(
   options?: CompileEffectOptions
 ): string {
   if (block.enabled === false) return '0';
-  const calibrated = calibrateStatAmount(block.stat, block.amount);
+  const calibrated = calibrateStatAmount(
+    block.stat,
+    block.amount,
+    options?.calibrationOverrides
+  );
   const calibratedStr = formatCalibratedNumber(calibrated);
   const triggerExpr = buildTriggerExpr(block.trigger, block.stat);
   const filter = block.filter;

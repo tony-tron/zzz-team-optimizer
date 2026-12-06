@@ -408,6 +408,39 @@ export function TeamBreakdownDrawer({
                 </div>
               </div>
             </div>
+
+            {/* Sum 6 — Mindscapes & Signature W-Engines */}
+            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  Sum 6 — Mindscapes &amp; Sig W-Engines
+                </span>
+                <span
+                  className={`font-mono-num text-sm font-bold ${
+                    breakdown.sumInvestment > 0
+                      ? 'text-[var(--accent-primary-text)]'
+                      : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  +{breakdown.sumInvestment.toFixed(2)}
+                </span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-xs">
+                {breakdown.characterIds.map((cid, idx) => (
+                  <div
+                    key={cid}
+                    className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1"
+                  >
+                    <div className="truncate text-[var(--text-secondary)]">
+                      {charactersById.get(cid)?.name ?? cid}
+                    </div>
+                    <div className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      +{breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2].toFixed(2)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Collapsible Team Combat Stats Inspector */}

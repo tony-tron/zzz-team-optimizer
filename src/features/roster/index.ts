@@ -15,6 +15,7 @@ export {
   filterRosterCharacters,
   filterTagSuggestions,
   formatAdditionalAbilityCondition,
+  formatAgentInvestmentBadge,
   formatAgentPredicate,
   formatScoreValue,
   getCharacterTraitBadges,

@@ -82,4 +82,8 @@ export const TIER_NAMES = [
 
 export type TierName = (typeof TIER_NAMES)[number];
 
+export const AGENT_RANKS = ['S', 'A'] as const;
+
+export type AgentRank = (typeof AGENT_RANKS)[number];
+
 export type ThemePreference = 'dark' | 'light' | 'system';

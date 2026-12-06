@@ -1,7 +1,46 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.0",
+  "latestVersion": "4.1",
   "entries": [
+    {
+      "version": "4.1",
+      "date": "2026-12-06",
+      "categories": [
+        "ui",
+        "engine",
+        "characters",
+        "balance"
+      ],
+      "summary": "Phase 2 Fast-Follow: Added PWA offline support, official Attribute/Specialty icons, Endgame-aware Who-To-Build, Mindscapes (M0-M6) & Signature W-Engines for 20 S-Rank agents, Lab Sandbox & A/B Diff, and automated CI checks.",
+      "details": [
+        "Mindscapes & Signature W-Engines: Added S/A rank baselines across all 64 agents and seeded Tier 1 Mindscape (M1-M6) & Signature W-Engine modifiers for the top 20 priority S-Rank agents.",
+        "Endgame-Aware Who-To-Build: Simulated every unbuilt agent directly against active Shiyu Defense & Deadly Assault stage slots, showing clear unlocks and multi-agent pull impacts.",
+        "Official ZZZ Icons & Installable PWA: Added self-hosted icons for all 7 Attributes, 7 Specialties, and 4 Anomaly Subtypes alongside full PWA offline caching.",
+        "Reorganized Config & Lab: Split Config into General, Lab (Formula Sandbox & A/B Balance Diff), and Maintainer sub-tabs."
+      ],
+      "affectedCharacterIds": [
+        "sunbringer",
+        "ye-shunguang",
+        "remielle",
+        "velina",
+        "phoenix",
+        "claret",
+        "miyabi",
+        "yixuan",
+        "aria",
+        "severian",
+        "sigrid",
+        "starlight-billy",
+        "banyue",
+        "dialyn",
+        "norma",
+        "sunna",
+        "yuzuha",
+        "astra-yao",
+        "lucia",
+        "robin"
+      ]
+    },
     {
       "version": "4.0",
       "date": "2026-12-05",

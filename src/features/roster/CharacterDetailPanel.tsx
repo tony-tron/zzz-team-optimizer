@@ -21,6 +21,7 @@ import {
   previewEffectBlock,
 } from '@/engine';
 import {
+  AnomalySubtypeIcon,
   AttributeIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -34,6 +35,7 @@ import {
 import {
   KNOWN_TAGS,
   getDerivedDamageFocus,
+  type AgentInvestment,
   type Character,
   type CharacterTierEntry,
   type CompactTeamSummary,
@@ -41,6 +43,7 @@ import {
   type OverrideConflict,
 } from '@/types';
 import type { OptimizerClient } from '@/worker';
+import { CharacterInvestmentSection } from './CharacterInvestmentSection';
 import {
   CHARACTER_BENEFITS_FIELDS,
   CHARACTER_FOCUS_FIELDS,
@@ -67,6 +70,10 @@ export interface CharacterDetailPanelProps {
   conflicts: readonly OverrideConflict[];
   isBuilt: boolean;
   onToggleBuilt: (characterId: string) => void;
+  investment?: AgentInvestment;
+  applyInvestments?: boolean;
+  onSetInvestment?: (patch: Partial<AgentInvestment>) => void;
+  onResetInvestment?: () => void;
   onSetOverride: (characterId: string, fieldPath: string, value: unknown) => void;
   onResetField: (characterId: string, fieldPath: string) => void;
   onResetCharacter: (characterId: string) => void;
@@ -299,6 +306,10 @@ export function CharacterDetailPanel({
   conflicts,
   isBuilt,
   onToggleBuilt,
+  investment,
+  applyInvestments = true,
+  onSetInvestment,
+  onResetInvestment,
   onSetOverride,
   onResetField,
   onResetCharacter,
@@ -499,6 +510,9 @@ export function CharacterDetailPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={character.rank === 'S' ? 'accent' : 'default'} size="sm" mono>
+                {character.rank}-Rank
+              </Badge>
               <AttributeBadge attribute={character.attribute} size="sm" />
               <SpecialtyBadge specialty={character.specialty} size="sm" />
               <Badge variant="outline" size="sm">
@@ -693,6 +707,20 @@ export function CharacterDetailPanel({
         )}
       </section>
 
+      {/* 3b. Mindscapes & Signature W-Engine */}
+      <CharacterInvestmentSection
+        character={character}
+        canonicalCharacter={canonicalCharacter}
+        investment={investment}
+        applyInvestments={applyInvestments}
+        customizedFields={customizedFields}
+        onSetInvestment={onSetInvestment}
+        onResetInvestment={onResetInvestment}
+        onSetOverride={onSetOverride}
+        onResetField={onResetField}
+        onPreviewBlock={handlePreviewBlock}
+      />
+
       {/* 4. Declarative Synergy Rules & Traits */}
       <section
         aria-label="Declarative Synergy Rules"
@@ -743,6 +771,14 @@ export function CharacterDetailPanel({
                   variant={trait.variant}
                   size="sm"
                   title={trait.detail}
+                  icon={
+                    trait.key === 'subtype' && character.traits?.anomalySubtype ? (
+                      <AnomalySubtypeIcon
+                        subtype={character.traits.anomalySubtype}
+                        size={14}
+                      />
+                    ) : undefined
+                  }
                 >
                   {trait.label}
                   {trait.detail && trait.label === 'Dynamic Attribute'

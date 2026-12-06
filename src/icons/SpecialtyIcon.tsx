@@ -1,6 +1,9 @@
-import type { SVGProps } from 'react';
+import { useEffect, useState, type CSSProperties, type SVGProps } from 'react';
 import type { Specialty } from '@/types';
+import { SPECIALTY_ASSET_PATHS } from './assetPaths';
 import type { IconSvgPrimitive } from './AttributeIcon';
+
+export { SPECIALTY_ASSET_PATHS };
 
 export interface SpecialtyIconMeta {
   specialty: Specialty;
@@ -159,6 +162,7 @@ export interface SpecialtyIconProps extends Omit<SVGProps<SVGSVGElement>, 'child
   size?: number | string;
   decorative?: boolean;
   title?: string;
+  forceFallback?: boolean;
 }
 
 export function SpecialtyIcon({
@@ -166,11 +170,50 @@ export function SpecialtyIcon({
   size = 18,
   decorative = true,
   title,
+  forceFallback = false,
+  style,
   className = '',
   ...rest
 }: SpecialtyIconProps) {
+  const [imgFailed, setImgFailed] = useState(false);
   const def = SPECIALTY_ICON_DEFS[specialty];
   const accessibleTitle = title ?? (decorative ? undefined : def.label);
+  const assetSrc = SPECIALTY_ASSET_PATHS[specialty];
+
+  useEffect(() => {
+    if (forceFallback || !assetSrc || typeof Image === 'undefined') return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.onerror = () => {
+      if (!cancelled) setImgFailed(true);
+    };
+    probe.src = assetSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [assetSrc, forceFallback]);
+
+  if (!forceFallback && !imgFailed && assetSrc) {
+    return (
+      <span
+        id={rest.id}
+        role={decorative && !title ? undefined : 'img'}
+        aria-hidden={decorative && !title ? true : undefined}
+        aria-label={!decorative && !title ? def.label : rest['aria-label']}
+        title={accessibleTitle}
+        data-specialty={specialty}
+        data-specialty-src={assetSrc}
+        className={`specialty-mask-icon ${className}`.trim()}
+        style={{
+          width: size,
+          height: size,
+          WebkitMaskImage: `url(${assetSrc})`,
+          maskImage: `url(${assetSrc})`,
+          ...(style as CSSProperties),
+        }}
+      />
+    );
+  }
 
   return (
     <svg
@@ -184,6 +227,7 @@ export function SpecialtyIcon({
       role={decorative && !title ? undefined : 'img'}
       data-specialty={specialty}
       className={`inline-block shrink-0 ${className}`.trim()}
+      style={style}
       {...rest}
     >
       {accessibleTitle ? <title>{accessibleTitle}</title> : null}

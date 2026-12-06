@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { OptimizerProvider } from '@/context';
 import {
   CANONICAL_CHARACTERS,
+  CANONICAL_ROTATIONS,
   DEFAULT_TIER_LIST_PARAMS,
 } from '@/data';
 import {
+  computeEndgameWhoToBuild,
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
@@ -28,6 +30,7 @@ import {
   validateTierListParams,
 } from '../index';
 import {
+  EndgameWhoToBuildPanel,
   WhatIfPullSimulator,
   WhoToBuildView,
   buildBaselineRecommendationsFromTierList,
@@ -445,5 +448,101 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     expect(simHtml).toContain('Combined Meta');
     expect(simHtml).toContain('Synergistic Jump vs Building Solo');
     expect(simHtml).toContain('Combined Best Teams Unlocked');
+  });
+
+  it('computes Endgame Who-To-Build marginal gains, unlockedFirstClear, whatIfCandidateIds, and renders EndgameWhoToBuildPanel', () => {
+    const preset = CANONICAL_ROTATIONS.rotations.find((r) => r.teamCount === 2)!;
+    const pool = CANONICAL_CHARACTERS.slice(0, 12);
+
+    // 1. Sparse roster (5 built agents -> cannot clear 2 teams of 3 -> unlockedFirstClear = true when adding 6th)
+    const sparseBuilt = pool.slice(0, 5).map((c) => c.id);
+    const sparseEngine = createOptimizerEngine();
+    sparseEngine.init(pool, sparseBuilt);
+
+    const unlockRes = computeEndgameWhoToBuild(sparseEngine, {
+      presetId: preset.id,
+      presetName: preset.name,
+      request: {
+        slots: preset.slots,
+        buffOptions: preset.buffOptions,
+        allowDuplicateBuffOptions: preset.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      candidateIds: [pool[5]!.id, pool[6]!.id],
+      whatIfCandidateIds: [pool[5]!.id],
+      includeUnreleased: true,
+    });
+
+    expect(unlockRes.baselineCombination).toBeNull();
+    expect(unlockRes.recommendations.length).toBe(2);
+    expect(unlockRes.recommendations.some((r) => r.unlockedFirstClear)).toBe(true);
+    expect(unlockRes.whatIfResult?.unlockedFirstClear).toBe(true);
+    expect(unlockRes.whatIfResult?.combination).not.toBeNull();
+
+    // 2. Existing baseline (8 built agents) -> measures positive deltaTotalStrength / improvedSlotNames
+    const fullBuilt = pool.slice(0, 8).map((c) => c.id);
+    const fullEngine = createOptimizerEngine();
+    fullEngine.init(pool, fullBuilt);
+    const upgradeRes = computeEndgameWhoToBuild(fullEngine, {
+      presetId: preset.id,
+      presetName: preset.name,
+      request: {
+        slots: preset.slots,
+        buffOptions: preset.buffOptions,
+        allowDuplicateBuffOptions: preset.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      candidateIds: [pool[8]!.id, pool[9]!.id],
+      includeUnreleased: true,
+    });
+
+    expect(upgradeRes.baselineCombination).not.toBeNull();
+    expect(upgradeRes.recommendations).toHaveLength(2);
+    for (const rec of upgradeRes.recommendations) {
+      expect(typeof rec.deltaSortScore).toBe('number');
+      expect(typeof rec.deltaTotalStrength).toBe('number');
+      expect(Array.isArray(rec.improvedSlotNames)).toBe(true);
+    }
+
+    // 3. SSR render of EndgameWhoToBuildPanel and WhoToBuildView mode toggle
+    const profile = createDefaultUserProfile('2026-12-06T00:00:00.000Z');
+    profile.builtIds = fullBuilt;
+    const panelHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(EndgameWhoToBuildPanel, {
+            selectedWhatIfIds: [],
+            onToggleWhatIf: () => {},
+            onClearWhatIf: () => {},
+            includeUnreleased: true,
+            onToggleIncludeUnreleased: () => {},
+          }),
+        }),
+      })
+    );
+    expect(panelHtml).toContain('endgame-who-to-build-panel');
+    expect(panelHtml).toContain('Target Endgame Rotation');
+
+    const wtbViewHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+    expect(wtbViewHtml).toContain('General Meta');
+    expect(wtbViewHtml).toContain('Endgame Impact');
   });
 });

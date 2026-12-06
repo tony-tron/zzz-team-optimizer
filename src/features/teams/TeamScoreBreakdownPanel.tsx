@@ -540,6 +540,49 @@ export function TeamScoreBreakdownPanel({
             </div>
           </CardContent>
         </Card>
+
+        {/* Sum 6 — Mindscapes & Signature W-Engines */}
+        <Card variant="subtle" padding="sm" data-testid="breakdown-sum-6">
+          <CardContent className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
+                  Sum 6 — Mindscapes &amp; Sig W-Engines
+                </h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Cumulative M1–M6 &amp; Sig W-Engine deltas vs rank baseline
+                </p>
+              </div>
+              <span
+                className={`font-mono-num text-sm font-bold ${
+                  breakdown.sumInvestment > 0
+                    ? 'text-[var(--accent-primary-text)]'
+                    : breakdown.sumInvestment < 0
+                      ? 'text-[var(--status-danger)]'
+                      : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {formatSignedScore(breakdown.sumInvestment)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+              {slotAgents.map((slot, idx) => (
+                <div
+                  key={`sum6-${slot.id}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                >
+                  <span className="truncate text-xs text-[var(--text-secondary)]">
+                    {slot.char?.name ?? slot.id}
+                  </span>
+                  <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                    {formatSignedScore(breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2])}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Collapsible Team Combat Stats Inspector */}

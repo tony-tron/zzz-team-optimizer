@@ -151,6 +151,10 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
           editedAt: '2026-12-05T00:00:00.000Z',
         },
       },
+      investments: {
+        miyabi: { mindscape: 2, hasSigWEngine: true },
+      },
+      applyInvestments: false,
       customEndgamePresets: [presetSharedNew],
       updatedAt: '2026-12-05T10:00:00.000Z',
     };
@@ -188,6 +192,11 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
           editedAt: '2026-12-01T00:00:00.000Z',
         },
       },
+      investments: {
+        miyabi: { mindscape: 1 },
+        'astra-yao': { hasSigWEngine: true },
+      },
+      applyInvestments: true,
       customEndgamePresets: [presetCloudOnly, presetSharedOld],
       updatedAt: '2026-12-04T10:00:00.000Z',
     };
@@ -202,6 +211,11 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
     expect(merged.overrides.characters.vivian?.baseStrength?.value).toBe(-2.5);
     expect(merged.overrides.characters.anby?.baseStrength?.value).toBe(2.5);
     expect(merged.overrides.tierListParams?.value.metaStrengthThreshold).toBe(14);
+    expect(merged.investments).toEqual({
+      miyabi: { mindscape: 2, hasSigWEngine: true },
+      'astra-yao': { hasSigWEngine: true },
+    });
+    expect(merged.applyInvestments).toBe(false);
     expect(merged.customEndgamePresets?.map((p) => p.id).sort()).toEqual([
       'cloud-preset',
       'shared-preset',
