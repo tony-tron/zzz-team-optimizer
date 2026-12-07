@@ -1,4 +1,4 @@
-name: Scheduled New Agent Check
+name: Scheduled New Agent & Potential Check
 
 on:
   schedule:
@@ -25,7 +25,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check upstream agent index
+      - name: Check upstream agent & Awakened Potential feeds
+        env:
+          ZZZ_AGENT_FEED_URL: ${{ vars.ZZZ_AGENT_FEED_URL }}
+          ZZZ_POTENTIAL_FEED_URL: ${{ vars.ZZZ_POTENTIAL_FEED_URL }}
         run: npx tsx scripts/check-new-agents.ts --pr-body-out /tmp/agent-pr-body.md
 
       - name: Detect canonical data changes
@@ -38,16 +41,16 @@ jobs:
             echo "branch_name=auto/agents-$(date -u +%F)" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate data & run tests
+      - name: Validate canonical data & assets
         if: steps.changes.outputs.has_changes == 'true'
-        run: npm run validate:data && npm run test:run
+        run: npm run validate:data
 
-      - name: Open Draft PR for new agent stubs
+      - name: Open Draft PR for new agent & Potential stubs
         if: steps.changes.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
-          commit-message: 'chore(data): scaffold new/upcoming agent stubs'
-          title: 'chore(data): automated new/upcoming agent draft stubs'
+          commit-message: 'chore(data): scaffold new agent / Awakened Potential stubs'
+          title: 'chore(data): automated new agent & Awakened Potential draft stubs'
           body-path: /tmp/agent-pr-body.md
           branch: ${{ steps.changes.outputs.branch_name }}
           delete-branch: true

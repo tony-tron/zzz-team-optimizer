@@ -13,7 +13,7 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 1. **`data/characters.json`:**
    - Non-empty array with unique kebab-case IDs and valid `rank` (`"S"` | `"A"`).
    - Full `validateCharacterSchema` invariants (`baseStrength` in `0.25` increments, `fieldTime <= 2.0`, valid predicates, finite numeric maps).
-   - Strict `validateEffectBlockArray` + AST `lintFormula` (fails on both errors **and** warnings such as operator precedence ambiguity) across `synergyBonus`, `teamSynergy`, and `investmentModifiers` (`sigWEngine` & `mindscapes`).
+   - Strict `validateEffectBlockArray` + AST `lintFormula` (fails on both errors **and** warnings such as operator precedence ambiguity) across `synergyBonus`, `teamSynergy`, and `investmentModifiers` (`sigWEngine`, `mindscapes`, & `potentials`).
    - Compiles every `EffectBlock` via `compileEffectBlocks` and checks compiled expressions for errors.
 2. **`data/rotations.json`:**
    - Unique preset IDs, valid modes, matching `slots.length === teamCount`, no overlap between `weak` and `resistant` attributes on any slot, and strict `EffectBlock` + `lintFormula` validation across all slot effects and `buffOptions`.
@@ -33,18 +33,18 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 - **Schedule:** Mondays & Fridays at `06:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-rotations.ts`
 - **Behavior:**
-  - Fetches structured schedule data (`ZZZ_ROTATION_FEED_URL` or fallback endpoint) with a 10s timeout. Exits cleanly (`exit 0`) without failing CI if the upstream source is unreachable or unchanged.
+  - Fetches structured schedule data (`vars.ZZZ_ROTATION_FEED_URL` or fallback endpoint) with a 10s timeout. Exits cleanly (`exit 0`) without failing CI if the upstream source is unreachable or unchanged.
   - Matches bosses/buffs against `data/sampleBuffs.json`. Unrecognized mechanics emit safe `0`-weight `TODO` placeholder blocks and checklist items in the Draft PR body so CI stays green while alerting the maintainer.
-  - Updates `data/rotations.json`, prepends a draft entry to `data/changelog.json`, validates via `npm run validate:data && npm run test:run`, and opens a **Draft PR** (`auto/rotation-YYYY-MM-DD`).
+  - Updates `data/rotations.json`, prepends a draft entry to `data/changelog.json`, gates PR creation via `npm run validate:data` (so canonical snapshot counts in `src/data/__tests__/canonicalData.test.ts` do not block draft creation before maintainer review), and opens a **Draft PR** (`auto/rotation-YYYY-MM-DD`).
 
-### New / Upcoming Agent Check
+### New / Upcoming Agent & Awakened Potential Check
 - **Workflow:** `.github/workflows/new-agent-check.yml`
 - **Schedule:** Wednesdays at `06:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-new-agents.ts`
 - **Behavior:**
-  - Compares structured upstream agent entries (`ZZZ_AGENT_FEED_URL` or public API) against `data/characters.json`.
-  - For any missing agent, scaffolds a schema-valid stub with `released: false`, pre-filled rank/attribute/specialty metadata, and neutral placeholder weights, plus a maintainer checklist referencing `.agents/skills/zzz-web-optimizer/SKILL.md`.
-  - Opens a **Draft PR** (`auto/agents-YYYY-MM-DD`).
+  - **New / Upcoming Agents:** Compares structured upstream agent entries (`vars.ZZZ_AGENT_FEED_URL` -> Hakush.in API -> ZZZ Fandom Wiki `Category:Playable_Agents` MediaWiki fallback) against `data/characters.json` using canonical IDs and full-name aliases (`matchExistingCharacter`). Scaffolds any missing agent as `released: false` with pre-filled rank/attribute/specialty metadata, starter `investmentModifiers`, and neutral placeholder weights.
+  - **Awakened Potential (`P1–P6`):** Independently checks `vars.ZZZ_POTENTIAL_FEED_URL` -> ZZZ Fandom Wiki `Potential_Vision/Skills` (`prop=links`, matching `File:Agent <Name> Icon.png` entries) against existing characters in `data/characters.json`. Agents that already have `investmentModifiers.potentials["1".."6"]` are skipped idempotently; newly detected agents receive schema-valid `0`-weight `P1–P6` `TODO` placeholders, a `data/changelog.json` entry, and a dedicated maintainer review checklist referencing `.agents/skills/zzz-web-optimizer/SKILL.md`.
+  - **Pre-PR Validation:** Runs `npm run validate:data` before opening the **Draft PR** (`auto/agents-YYYY-MM-DD`) so strict schema, AST formula lint, and asset checks pass without failing on snapshot assertions (`canonicalData.test.ts`) prior to maintainer finalization.
 
 ---
 
@@ -58,18 +58,18 @@ npx tsx scripts/check-rotations.ts --dry-run
 npx tsx scripts/check-new-agents.ts --dry-run
 ```
 
-To simulate a detected update locally with a fixture JSON file:
+To simulate a detected update locally with a fixture JSON file (`scripts/check-new-agents.ts --fixture` accepts either a legacy array of agents or `{ "agents": [...], "potentials": [...] }`):
 
 ```bash
 npx tsx scripts/check-rotations.ts --dry-run --fixture /path/to/rotations-feed.json
-npx tsx scripts/check-new-agents.ts --dry-run --fixture /path/to/agents-feed.json
+npx tsx scripts/check-new-agents.ts --dry-run --fixture /path/to/agents-and-potentials-feed.json
 ```
 
 ---
 
 ## 4. Safety & GitHub Actions `GITHUB_TOKEN` Caveat
 
-- **Draft PRs Only:** Both workflows pass `draft: true` to `peter-evans/create-pull-request@v7` and never commit directly to `main`. Every automated PR must be manually reviewed (verifying in-game kit numbers, calibrated Tier 1 `EffectBlock`s, and `baseStrength`/`fieldTime` weights per `.agents/skills/zzz-web-optimizer/SKILL.md`) before clicking **Ready for review**.
+- **Draft PRs Only:** Both workflows pass `draft: true` to `peter-evans/create-pull-request@v7` and never commit directly to `main`. Every automated PR must be manually reviewed (verifying in-game kit numbers, calibrated Tier 1 `EffectBlock`s, `baseStrength`/`fieldTime` weights, Awakened Potential `P1–P6` tiers, and `canonicalData.test.ts` snapshot counts per `.agents/skills/zzz-web-optimizer/SKILL.md`, then running `npm run validate:data && npm run typecheck && npm run test:run && npm run build`) before clicking **Ready for review**.
 - **`GITHUB_TOKEN` PR Trigger Limitation:** By default, GitHub Actions suppresses `pull_request` workflows (including `.github/workflows/firebase-hosting.yml` Firebase Preview deploys) on PRs opened using the default `secrets.GITHUB_TOKEN` to prevent recursive workflow loops. To generate a Firebase Hosting preview URL for an automated Draft PR:
   1. Close and immediately reopen the PR as a maintainer (or run `workflow_dispatch` on CI), **or**
   2. Configure a scoped repository PAT / GitHub App installation token secret and pass it via `token:` in `peter-evans/create-pull-request@v7`.
