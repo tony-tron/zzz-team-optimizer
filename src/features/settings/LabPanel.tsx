@@ -1,12 +1,14 @@
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { SegmentedControl } from '@/components/ui';
 import { AbBalanceDiffPanel } from './AbBalanceDiffPanel';
 import { FormulaSandboxPanel } from './FormulaSandboxPanel';
+import type { LabSubMode } from './labHelpers';
+import { setLabMode, useLabSessionState } from './labSessionStore';
 
-export type LabSubMode = 'sandbox' | 'ab-diff';
+export type { LabSubMode };
 
 export function LabPanel(): JSX.Element {
-  const [mode, setMode] = useState<LabSubMode>('sandbox');
+  const { mode } = useLabSessionState();
 
   return (
     <div className="space-y-4" data-testid="lab-panel">
@@ -16,13 +18,13 @@ export function LabPanel(): JSX.Element {
             Theorycrafting Lab
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
-            Sandbox custom team formulas or diff calibration &amp; balance drafts in isolation.
+            Sandbox custom team formulas or diff character, investment, and calibration balance drafts in isolation.
           </p>
         </div>
         <SegmentedControl<LabSubMode>
           ariaLabel="Lab workspace tool"
           value={mode}
-          onChange={setMode}
+          onChange={setLabMode}
           options={[
             { value: 'sandbox', label: 'Formula Sandbox' },
             { value: 'ab-diff', label: 'A/B Balance Diff' },
@@ -30,7 +32,19 @@ export function LabPanel(): JSX.Element {
         />
       </div>
 
-      {mode === 'sandbox' ? <FormulaSandboxPanel /> : <AbBalanceDiffPanel />}
+      {/* Keep both panels mounted via CSS hidden so active UI state survives sub-mode switches */}
+      <div
+        className={mode === 'sandbox' ? '' : 'hidden'}
+        aria-hidden={mode !== 'sandbox'}
+      >
+        <FormulaSandboxPanel />
+      </div>
+      <div
+        className={mode === 'ab-diff' ? '' : 'hidden'}
+        aria-hidden={mode !== 'ab-diff'}
+      >
+        <AbBalanceDiffPanel isActive={mode === 'ab-diff'} />
+      </div>
     </div>
   );
 }

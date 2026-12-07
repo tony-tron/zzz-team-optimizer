@@ -17,23 +17,29 @@ import {
 import { useOptimizer } from '@/context';
 import { CANONICAL_SAMPLE_BUFFS } from '@/data';
 import { FORMULA_SYMBOL_DOCS, lintFormula, previewEffectBlock } from '@/engine';
-import { ResetIcon } from '@/icons';
-import { useMergedCharacters, useUserProfile } from '@/state';
 import { TeamScoreBreakdownPanel } from '@/features/teams/TeamScoreBreakdownPanel';
+import { PlusIcon, ResetIcon } from '@/icons';
+import { useMergedCharacters, useUserProfile } from '@/state';
 import type {
-  AgentInvestment,
   EffectBlock,
   MindscapeLevel,
   SandboxTeamResult,
 } from '@/types';
+import { SANDBOX_QUICK_PRESETS } from './labHelpers';
+import {
+  resetSandboxSession,
+  updateSandboxSession,
+  useLabSessionState,
+} from './labSessionStore';
 
 const SAMPLE_BUFF_PRESETS = CANONICAL_SAMPLE_BUFFS.buffs;
 const MINDSCAPE_OPTIONS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export function FormulaSandboxPanel(): JSX.Element {
-  const { ready, evaluateSandboxTeam } = useOptimizer();
+  const { ready, engineRevision, evaluateSandboxTeam, tierList } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
-  const { investments, applyInvestments } = useUserProfile();
+  const { investments, applyInvestments, tierListParams } = useUserProfile();
+  const { sandbox } = useLabSessionState();
 
   const defaultTrio = useMemo<[string, string, string]>(() => {
     const ids = characters.slice(0, 3).map((c) => c.id);
@@ -44,29 +50,30 @@ export function FormulaSandboxPanel(): JSX.Element {
     ];
   }, [characters]);
 
-  const [slotIds, setSlotIds] = useState<[string, string, string]>(defaultTrio);
-  const [slotInvestments, setSlotInvestments] = useState<
-    Record<string, AgentInvestment>
-  >({});
-  const [preserveSlotOrder, setPreserveSlotOrder] = useState(false);
-  const [effects, setEffects] = useState<EffectBlock[]>([
-    {
-      type: 'statEffect',
-      id: 'sandbox-dmg-1',
-      label: 'Sample Squad DMG +25%',
-      scope: 'team',
-      stat: 'dmgBonusPct',
-      amount: 25,
-    },
-  ]);
+  const slotIds = useMemo<[string, string, string]>(() => {
+    const saved = sandbox.slotIds;
+    if (
+      saved &&
+      charactersById.has(saved[0]) &&
+      charactersById.has(saved[1]) &&
+      charactersById.has(saved[2])
+    ) {
+      return saved;
+    }
+    return defaultTrio;
+  }, [sandbox.slotIds, charactersById, defaultTrio]);
 
-  const [varQuery, setVarQuery] = useState('');
-  const [varScope, setVarScope] = useState<'all' | 'team' | 'perChar'>('all');
+  const { effects, slotInvestments, preserveSlotOrder, varQuery, varScope } =
+    sandbox;
+
   const [result, setResult] = useState<SandboxTeamResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const uniqueSquadCount = new Set(slotIds).size;
+  const hasSlotInvOverrides = Object.keys(slotInvestments).length > 0;
+  const activeMetaThreshold =
+    tierList?.resolvedMetaThreshold ?? tierListParams.metaStrengthThreshold;
 
   useEffect(() => {
     if (!ready || uniqueSquadCount < 3) return;
@@ -77,8 +84,13 @@ export function FormulaSandboxPanel(): JSX.Element {
     evaluateSandboxTeam({
       characterIds: slotIds,
       effects,
-      slotInvestments: { ...investments, ...slotInvestments },
-      applyInvestments,
+      // When no sandbox investment overrides exist, inherit live engine settings so scores match Teams Explorer exactly.
+      ...(hasSlotInvOverrides
+        ? {
+            slotInvestments: { ...investments, ...slotInvestments },
+            applyInvestments: true,
+          }
+        : {}),
       preserveSlotOrder,
     })
       .then((res) => {
@@ -99,25 +111,43 @@ export function FormulaSandboxPanel(): JSX.Element {
     };
   }, [
     ready,
+    engineRevision,
     uniqueSquadCount,
     slotIds,
     effects,
     investments,
     slotInvestments,
-    applyInvestments,
+    hasSlotInvOverrides,
     preserveSlotOrder,
     evaluateSandboxTeam,
   ]);
 
+  const setEffects = (
+    nextOrUpdater: EffectBlock[] | ((prev: EffectBlock[]) => EffectBlock[])
+  ) => {
+    updateSandboxSession((prev) => ({
+      ...prev,
+      effects:
+        typeof nextOrUpdater === 'function'
+          ? nextOrUpdater(prev.effects)
+          : nextOrUpdater,
+    }));
+  };
+
   const weaknessState = useMemo(() => {
-    const elem = effects.find((e) => e.type === 'elementMod' && e.enabled !== false);
+    const elem = effects.find(
+      (e) => e.type === 'elementMod' && e.enabled !== false
+    );
     if (elem && elem.type === 'elementMod') {
       return { weak: elem.weak, resistant: elem.resistant };
     }
     return { weak: [], resistant: [] };
   }, [effects]);
 
-  const handleElementChange = (next: { weak: typeof weaknessState.weak; resistant: typeof weaknessState.resistant }) => {
+  const handleElementChange = (next: {
+    weak: typeof weaknessState.weak;
+    resistant: typeof weaknessState.resistant;
+  }) => {
     setEffects((prev) => {
       const rest = prev.filter((e) => e.type !== 'elementMod');
       if (next.weak.length === 0 && next.resistant.length === 0) {
@@ -165,7 +195,7 @@ export function FormulaSandboxPanel(): JSX.Element {
                 Sandbox Squad &amp; Investments
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Test arbitrary 3-agent squads, Mindscapes, and custom EffectBlocks live without altering live profile state.
+                Starts with zero custom buffs so every squad matches Teams Explorer out of the box. Override Mindscapes or add EffectBlocks below in isolation.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -177,7 +207,12 @@ export function FormulaSandboxPanel(): JSX.Element {
               <button
                 type="button"
                 aria-pressed={!preserveSlotOrder}
-                onClick={() => setPreserveSlotOrder((prev) => !prev)}
+                onClick={() =>
+                  updateSandboxSession((prev) => ({
+                    ...prev,
+                    preserveSlotOrder: !prev.preserveSlotOrder,
+                  }))
+                }
                 className={[
                   'st-touch-adaptive rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
                   !preserveSlotOrder
@@ -187,15 +222,28 @@ export function FormulaSandboxPanel(): JSX.Element {
               >
                 {preserveSlotOrder ? 'Manual Slot Order' : 'Auto-Order Squad'}
               </button>
+              {hasSlotInvOverrides ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<ResetIcon size={12} />}
+                  onClick={() =>
+                    updateSandboxSession((prev) => ({
+                      ...prev,
+                      slotInvestments: {},
+                    }))
+                  }
+                >
+                  Reset Slot Inv
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="sm"
                 leftIcon={<ResetIcon size={12} />}
-                onClick={() => {
-                  setSlotInvestments({});
-                }}
+                onClick={() => resetSandboxSession(null)}
               >
-                Reset Slot Inv
+                Reset Sandbox
               </Button>
             </div>
           </div>
@@ -204,19 +252,27 @@ export function FormulaSandboxPanel(): JSX.Element {
             {([0, 1, 2] as const).map((slotIdx) => {
               const cid = slotIds[slotIdx];
               const char = charactersById.get(cid);
-              const inv =
-                slotInvestments[cid] ??
-                investments[cid] ?? {
-                  mindscape: char?.rank === 'A' ? 6 : 0,
+              const defaultMindscape: MindscapeLevel =
+                char?.rank === 'A' ? 6 : 0;
+              const profileInv = applyInvestments ? investments[cid] : undefined;
+              const inv = slotInvestments[cid] ??
+                profileInv ?? {
+                  mindscape: defaultMindscape,
                   hasSigWEngine: false,
                 };
-              const mindscape = inv.mindscape ?? (char?.rank === 'A' ? 6 : 0);
+              const mindscape = inv.mindscape ?? defaultMindscape;
               const hasSig = Boolean(inv.hasSigWEngine);
+              const isOverridden = Object.hasOwn(slotInvestments, cid);
 
               return (
                 <div
                   key={slotIdx}
-                  className="space-y-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
+                  className={[
+                    'space-y-2 rounded-sm border p-2.5 transition-colors',
+                    isOverridden
+                      ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_35%,var(--bg-subtle))]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-subtle)]',
+                  ].join(' ')}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -227,8 +283,16 @@ export function FormulaSandboxPanel(): JSX.Element {
                     </label>
                     {char ? (
                       <div className="flex items-center gap-1">
-                        <AttributeBadge attribute={char.attribute} size="sm" iconOnly />
-                        <SpecialtyBadge specialty={char.specialty} size="sm" iconOnly />
+                        <AttributeBadge
+                          attribute={char.attribute}
+                          size="sm"
+                          iconOnly
+                        />
+                        <SpecialtyBadge
+                          specialty={char.specialty}
+                          size="sm"
+                          iconOnly
+                        />
                       </div>
                     ) : null}
                   </div>
@@ -238,11 +302,12 @@ export function FormulaSandboxPanel(): JSX.Element {
                     value={cid}
                     onChange={(e) => {
                       const nextId = e.target.value;
-                      setSlotIds((prev) => {
-                        const copy: [string, string, string] = [...prev];
-                        copy[slotIdx] = nextId;
-                        return copy;
-                      });
+                      const copy: [string, string, string] = [...slotIds];
+                      copy[slotIdx] = nextId;
+                      updateSandboxSession((prev) => ({
+                        ...prev,
+                        slotIds: copy,
+                      }));
                     }}
                     className="st-touch-adaptive min-h-[38px] w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                   >
@@ -259,9 +324,12 @@ export function FormulaSandboxPanel(): JSX.Element {
                       value={mindscape}
                       onChange={(e) => {
                         const lvl = Number(e.target.value) as MindscapeLevel;
-                        setSlotInvestments((prev) => ({
+                        updateSandboxSession((prev) => ({
                           ...prev,
-                          [cid]: { ...inv, mindscape: lvl },
+                          slotInvestments: {
+                            ...prev.slotInvestments,
+                            [cid]: { ...inv, mindscape: lvl },
+                          },
                         }));
                       }}
                       className="font-mono-num min-h-[32px] flex-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
@@ -277,9 +345,12 @@ export function FormulaSandboxPanel(): JSX.Element {
                       type="button"
                       aria-pressed={hasSig}
                       onClick={() =>
-                        setSlotInvestments((prev) => ({
+                        updateSandboxSession((prev) => ({
                           ...prev,
-                          [cid]: { ...inv, hasSigWEngine: !hasSig },
+                          slotInvestments: {
+                            ...prev.slotInvestments,
+                            [cid]: { ...inv, hasSigWEngine: !hasSig },
+                          },
                         }))
                       }
                       className={[
@@ -309,15 +380,52 @@ export function FormulaSandboxPanel(): JSX.Element {
       <Card variant="default" padding="md">
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
-              Sandbox Buffs &amp; Boss Modifiers
-            </h3>
+            <div>
+              <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
+                Sandbox Buffs &amp; Boss Modifiers
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                {effects.length === 0
+                  ? 'Clean baseline (0 active sandbox buffs) — exact parity with Teams Explorer.'
+                  : `${effects.filter((e) => e.enabled !== false).length} active sandbox buff(s) applied on top of baseline.`}
+              </p>
+            </div>
             <SampleBuffPicker
               buffs={SAMPLE_BUFF_PRESETS}
               onApplyEffects={handleApplySampleBuff}
               initialCategory="stageBuff"
               triggerLabel="Insert Sample Buff / Boss"
             />
+          </div>
+
+          {/* On-Demand Quick-Add Buff Presets */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Quick Add:
+            </span>
+            {SANDBOX_QUICK_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() =>
+                  setEffects((prev) => [...prev, preset.createBlock()])
+                }
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--accent-primary-text)]"
+              >
+                <PlusIcon size={11} />
+                <span>{preset.label}</span>
+              </button>
+            ))}
+            {effects.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setEffects([])}
+                className="ml-auto inline-flex min-h-[28px] items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--status-danger)] hover:text-[var(--status-danger)]"
+              >
+                <ResetIcon size={11} />
+                <span>Clear Buffs</span>
+              </button>
+            ) : null}
           </div>
 
           <ElementWeaknessBar
@@ -335,7 +443,7 @@ export function FormulaSandboxPanel(): JSX.Element {
             onPreviewBlock={(b) => previewEffectBlock(b)}
             symbolDocs={FORMULA_SYMBOL_DOCS}
             showCompiledMathToggle
-            emptyMessage="Add a Tier 1 Stat Buff or Tier 2 Formula block to evaluate it live."
+            emptyMessage="No sandbox buffs active (matches Teams Explorer exact score). Add a Quick Preset, Sample Buff, or custom EffectBlock to test live."
           />
         </CardContent>
       </Card>
@@ -351,9 +459,12 @@ export function FormulaSandboxPanel(): JSX.Element {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="xl:col-span-6">
             <TeamScoreBreakdownPanel
-              teamId={result.breakdown.teamId >= 0 ? result.breakdown.teamId : null}
+              teamId={
+                result.breakdown.teamId >= 0 ? result.breakdown.teamId : null
+              }
               initialBreakdown={result.breakdown}
               highlightedCharacterIds={result.orderedCharacterIds}
+              metaStrengthThreshold={activeMetaThreshold}
             />
           </div>
 
@@ -366,27 +477,30 @@ export function FormulaSandboxPanel(): JSX.Element {
                   </h3>
                   <Badge variant="accent" mono>
                     Sum 4: {result.sandboxEffectsScore >= 0 ? '+' : ''}
-                    {result.sandboxEffectsScore.toFixed(2)} · {result.computeTimeMs.toFixed(1)} ms
+                    {result.sandboxEffectsScore.toFixed(2)} ·{' '}
+                    {result.computeTimeMs.toFixed(1)} ms
                   </Badge>
                 </div>
 
                 {result.effectEvaluations.length === 0 ? (
                   <p className="text-xs text-[var(--text-muted)]">
-                    No sandbox effect blocks configured.
+                    No sandbox effect blocks configured (Sum 4 = 0.00).
                   </p>
                 ) : (
                   <div className="space-y-2">
                     {result.effectEvaluations.map((ev) => (
                       <div
                         key={ev.index}
-                        className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 text-xs space-y-1"
+                        className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-[var(--text-primary)]">
                             #{ev.index + 1} · {ev.label || ev.summary || ev.type}
                           </span>
                           <span className="font-mono-num font-bold text-[var(--accent-primary-text)]">
-                            {ev.enabled ? `${ev.score >= 0 ? '+' : ''}${ev.score.toFixed(3)}` : 'Disabled'}
+                            {ev.enabled
+                              ? `${ev.score >= 0 ? '+' : ''}${ev.score.toFixed(3)}`
+                              : 'Disabled'}
                           </span>
                         </div>
                         <code className="block break-all font-mono-num text-[11px] text-[var(--text-secondary)]">
@@ -420,7 +534,12 @@ export function FormulaSandboxPanel(): JSX.Element {
                       <button
                         key={s}
                         type="button"
-                        onClick={() => setVarScope(s)}
+                        onClick={() =>
+                          updateSandboxSession((prev) => ({
+                            ...prev,
+                            varScope: s,
+                          }))
+                        }
                         className={[
                           'rounded-sm border px-2 py-0.5 text-xs font-semibold',
                           varScope === s
@@ -436,7 +555,12 @@ export function FormulaSandboxPanel(): JSX.Element {
 
                 <SearchInput
                   value={varQuery}
-                  onChange={setVarQuery}
+                  onChange={(nextVal) =>
+                    updateSandboxSession((prev) => ({
+                      ...prev,
+                      varQuery: nextVal,
+                    }))
+                  }
                   placeholder="Filter variables (e.g. Disorder, Crit, damageFocus)..."
                 />
 
@@ -482,7 +606,8 @@ export function FormulaSandboxPanel(): JSX.Element {
                           className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2"
                         >
                           <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-                            p{idx + 1}: {agentVars.characterName} ({vars.length} fields)
+                            p{idx + 1}: {agentVars.characterName} ({vars.length}{' '}
+                            fields)
                           </summary>
                           <div className="mt-2 grid max-h-48 grid-cols-1 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
                             {vars.map((v) => (
