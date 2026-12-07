@@ -3363,8 +3363,7 @@
         },
         "2": {
           "name": "Minimal Effort, Maximum Impact",
-          "summary": "Subjugation Stun DMG Multiplier scales to 135% (80% -> 108%, +28% Stun DMG Multiplier), plus +15% Daze vs max-Subjugation targets.",
-          "baseStrengthDelta": 0.15,
+          "summary": "Subjugation Stun DMG Multiplier scales to 135% (80% -> 108%, +28% Stun DMG Multiplier at max stacks), plus +15% Daze vs max-Subjugation targets.",
           "effects": [
             {
               "type": "statEffect",
@@ -3373,7 +3372,7 @@
                 "kind": "stunWindow"
               },
               "stat": "stunDmgMultPct",
-              "amount": 28
+              "amount": 24
             },
             {
               "type": "statEffect",
@@ -10040,15 +10039,15 @@
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 20,
-            "label": "Neon Fantasies Squad +30% DMG (calibrated)"
+            "amount": 15,
+            "label": "Neon Fantasies Squad +30% DMG (net over F2P)"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 90,
-            "label": "Neon Fantasies Net +150 AP & AM Impact Value"
+            "amount": 60,
+            "label": "Neon Fantasies Net AP & AM Impact over W0"
           }
         ]
       },
@@ -10900,14 +10899,14 @@
     "investmentModifiers": {
       "sigWEngineName": "Joyau Dore",
       "sigWEngine": {
-        "summary": "60% ER mainstat (caps Core AM/DMG), +70 self AP, +14% Vortex/Windswept DMG & +60 squad AP",
+        "summary": "60% ER mainstat (off-role ER W-Engines cover most of the ER threshold), +70 self AP, +14% Vortex/Windswept DMG & +60 squad AP",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 70,
-            "label": "Joyau Dore Self +70 AP"
+            "amount": 30,
+            "label": "Joyau Dore Net Self AP over W0"
           },
           {
             "type": "statEffect",
@@ -10922,13 +10921,6 @@
             "stat": "anomalyDmgPct",
             "amount": 14,
             "label": "Joyau Dore Vortex & Windswept +14% DMG"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.25,
-            "label": "Joyau Dore 60% ER Core AM/DMG Cap"
           }
         ]
       },
@@ -11322,8 +11314,8 @@
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 18,
-            "label": "Chief Sidekick Squad +25% DMG (calibrated)"
+            "amount": 15,
+            "label": "Chief Sidekick Squad +25% DMG (net over Steam Oven)"
           },
           {
             "type": "statEffect",
@@ -11331,13 +11323,6 @@
             "stat": "resShredPct",
             "amount": 15,
             "label": "Chief Sidekick 15% Fire RES Ignore"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.2,
-            "label": "Chief Sidekick Net Off-Field Energy Regen"
           }
         ]
       },
@@ -11534,15 +11519,15 @@
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 20,
+            "amount": 14,
             "label": "Ode of Resurrected Wings Squad +30% DMG (net over F2P)"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 96,
-            "label": "Ode of Resurrected Wings +96 AP"
+            "amount": 45,
+            "label": "Ode of Resurrected Wings Net AP over W0"
           },
           {
             "type": "statEffect",
