@@ -162,6 +162,30 @@ export interface TierListResult {
   computeTimeMs: number;
 }
 
+export interface EndgameTierListPresetInput {
+  presetId: string;
+  presetName: string;
+  request: DistinctTeamsRequest;
+}
+
+export interface EndgameTierListRequest {
+  tierListParams: TierListParams;
+  presets: EndgameTierListPresetInput[];
+}
+
+export interface EndgameTierSlotDetail {
+  presetId: string;
+  presetName: string;
+  bestSlotName: string;
+  bestEffectiveStrength: number;
+  bestTeam: CompactTeamSummary | null;
+}
+
+export interface EndgameTierListResult extends TierListResult {
+  presetNames: string[];
+  slotDetailsByCharId?: Record<string, EndgameTierSlotDetail[]>;
+}
+
 export interface WhoToBuildRecommendation {
   characterId: string;
   numMetaTeams: number;
@@ -238,6 +262,20 @@ export interface PullUpgradeOption {
   tierScore?: number;
   characterMetaTeamsCount?: number;
   characterMaxTeamStrength?: number;
+
+  baselineTier?: string;
+  baselineTierScore?: number;
+  newTier?: string;
+  newTierScore?: number;
+  deltaTierScore?: number;
+  deltaTierScorePct?: number;
+  deltaTierScorePctPerPull?: number;
+  charMaxTeamStrengthBefore?: number;
+  charMaxTeamStrengthAfter?: number;
+  charDeltaMaxTeamStrength?: number;
+  charMetaTeamsBefore?: number;
+  charMetaTeamsAfter?: number;
+  charDeltaMetaTeams?: number;
 }
 
 export interface GeneralPullAdvisorRequest {
@@ -273,10 +311,22 @@ export interface EngineComputeStats {
 export type UniversalEffectsInput = EffectBlock[];
 export type TierListParamsInput = TierListParams;
 
+export interface EndgamePresetBreakdownEntry {
+  presetId: string;
+  presetName: string;
+  deltaSortScore: number;
+  deltaTotalStrength: number;
+  deltaMinStrength?: number;
+  unlockedFirstClear: boolean;
+  improvedSlotNames: string[];
+  bestLineup?: DistinctTeamsCombination | null;
+}
+
 export interface EndgameWhoToBuildRequest {
   presetId: string;
   presetName: string;
   request: DistinctTeamsRequest;
+  combinedPresets?: EndgameTierListPresetInput[];
   candidateIds?: string[];
   whatIfCandidateIds?: string[];
   whatIfInvestments?: Record<string, AgentInvestment>;
@@ -299,6 +349,7 @@ export interface EndgameWhoToBuildEntry {
   unlockedFirstClear: boolean;
   improvedSlotNames: string[];
   bestLineup: DistinctTeamsCombination | null;
+  perPresetBreakdown?: EndgamePresetBreakdownEntry[];
 }
 
 export interface EndgameVerticalUpgradeEntry extends EndgameWhoToBuildEntry {
@@ -317,6 +368,11 @@ export interface EndgameWhoToBuildResult {
   presetId: string;
   presetName: string;
   baselineCombination: DistinctTeamsCombination | null;
+  baselineCombinationsByPreset?: Array<{
+    presetId: string;
+    presetName: string;
+    combination: DistinctTeamsCombination | null;
+  }>;
   recommendations: EndgameWhoToBuildEntry[];
   verticalRecommendations?: EndgameVerticalUpgradeEntry[];
   whatIfResult?: {
@@ -327,6 +383,8 @@ export interface EndgameWhoToBuildResult {
     deltaTotalStrength: number;
     deltaMinStrength: number;
     unlockedFirstClear: boolean;
+    improvedSlotNames?: string[];
+    perPresetBreakdown?: EndgamePresetBreakdownEntry[];
   };
   computeTimeMs: number;
 }

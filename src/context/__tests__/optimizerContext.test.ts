@@ -14,7 +14,7 @@ function ContextProbe() {
   return createElement(
     'div',
     { 'data-testid': 'optimizer-probe' },
-    `${ctx.activeTab}|ready=${String(ctx.ready)}|computing=${String(ctx.computing)}|rev=${ctx.engineRevision}|selected=${String(ctx.selectedCharacterId)}|pinned=${ctx.pinnedTeamFilterCharIds.join(',')}|client=${typeof ctx.client.queryTeams}`
+    `${ctx.activeTab}|ready=${String(ctx.ready)}|computing=${String(ctx.computing)}|rev=${ctx.engineRevision}|selected=${String(ctx.selectedCharacterId)}|pinned=${ctx.pinnedTeamFilterCharIds.join(',')}|client=${typeof ctx.client.queryTeams}|endgameTier=${typeof ctx.computeEndgameTierList}`
   );
 }
 
@@ -39,7 +39,7 @@ describe('OptimizerContext & OptimizerProvider', () => {
 
     expect(html).toContain('optimizer-probe');
     expect(html).toContain(
-      'teams|ready=false|computing=true|rev=0|selected=null|pinned=|client=function'
+      'teams|ready=false|computing=true|rev=0|selected=null|pinned=|client=function|endgameTier=function'
     );
   });
 });

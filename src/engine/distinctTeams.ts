@@ -59,6 +59,8 @@ export interface PrecomputeEndgameSlotCacheOptions {
   allowedMask?: Uint32Array;
   onlyIncludeReleased?: boolean;
   minTeamStrength?: number;
+  /** Optional shared TeamInstance cache aligned 1:1 with candidateTeamIds for multi-preset reuse. */
+  sharedTeamCache?: Array<TeamInstance | undefined>;
 }
 
 export interface SolveDistinctTeamsOptions {
@@ -73,7 +75,8 @@ export interface SolveDistinctTeamsOptions {
 function buildPrecomputedSlotCacheFromIds(
   engine: OptimizerEngine,
   request: DistinctTeamsRequest,
-  poolTeamIds: Int32Array
+  poolTeamIds: Int32Array,
+  sharedTeamCache?: Array<TeamInstance | undefined>
 ): PrecomputedEndgameSlotCache {
   const k = request.slots.length;
   const n = poolTeamIds.length;
@@ -83,7 +86,10 @@ function buildPrecomputedSlotCacheFromIds(
 
   const poolMasksFlat = new Uint32Array(n * wordCount);
   const poolStrengths = new Float64Array(n);
-  const candTeamCache: Array<TeamInstance | undefined> = new Array(n);
+  const candTeamCache: Array<TeamInstance | undefined> =
+    sharedTeamCache && sharedTeamCache.length === n
+      ? sharedTeamCache
+      : new Array(n);
 
   function getCandTeam(i: number): TeamInstance {
     let t = candTeamCache[i];
@@ -242,32 +248,46 @@ function buildPrecomputedSlotCacheFromIds(
       ? compileEffectBlocks(combinedEffects, { calibrationOverrides })
       : null;
 
-    const tmpMask = createMask(wordCount);
-    for (let i = 0; i < n; i++) {
-      const mOff = i * wordCount;
-      for (let w = 0; w < wordCount; w++) {
-        tmpMask[w] = poolMasksFlat[mOff + w]!;
+    const hasPinOrBan = pinnedMask !== null || bannedMask !== null;
+    if (!hasPinOrBan) {
+      eligible.fill(1);
+      for (let i = 0; i < n; i++) {
+        const roundedBonus = evalSlot
+          ? Math.round(evalSlot(getCandTeam(i)) * 1000) / 1000
+          : 0;
+        bonuses[i] = roundedBonus;
+        const baseEff = Math.round((poolStrengths[i]! + roundedBonus) * 1000) / 1000;
+        baseEffs[i] = baseEff;
+        effs[i] = Math.round((baseEff + maxChosenBonus[i]!) * 1000) / 1000;
       }
+    } else {
+      const tmpMask = createMask(wordCount);
+      for (let i = 0; i < n; i++) {
+        const mOff = i * wordCount;
+        for (let w = 0; w < wordCount; w++) {
+          tmpMask[w] = poolMasksFlat[mOff + w]!;
+        }
 
-      if (pinnedMask && !isSubset(pinnedMask, tmpMask)) {
-        baseEffs[i] = -Infinity;
-        effs[i] = -Infinity;
-        continue;
-      }
-      if (bannedMask && intersects(tmpMask, bannedMask)) {
-        baseEffs[i] = -Infinity;
-        effs[i] = -Infinity;
-        continue;
-      }
+        if (pinnedMask && !isSubset(pinnedMask, tmpMask)) {
+          baseEffs[i] = -Infinity;
+          effs[i] = -Infinity;
+          continue;
+        }
+        if (bannedMask && intersects(tmpMask, bannedMask)) {
+          baseEffs[i] = -Infinity;
+          effs[i] = -Infinity;
+          continue;
+        }
 
-      eligible[i] = 1;
-      const roundedBonus = evalSlot
-        ? Math.round(evalSlot(getCandTeam(i)) * 1000) / 1000
-        : 0;
-      bonuses[i] = roundedBonus;
-      const baseEff = Math.round((poolStrengths[i]! + roundedBonus) * 1000) / 1000;
-      baseEffs[i] = baseEff;
-      effs[i] = Math.round((baseEff + maxChosenBonus[i]!) * 1000) / 1000;
+        eligible[i] = 1;
+        const roundedBonus = evalSlot
+          ? Math.round(evalSlot(getCandTeam(i)) * 1000) / 1000
+          : 0;
+        bonuses[i] = roundedBonus;
+        const baseEff = Math.round((poolStrengths[i]! + roundedBonus) * 1000) / 1000;
+        baseEffs[i] = baseEff;
+        effs[i] = Math.round((baseEff + maxChosenBonus[i]!) * 1000) / 1000;
+      }
     }
 
     slotEligible[s] = eligible;
@@ -310,7 +330,12 @@ export function precomputeEndgameSlotCache(
       overrideBuiltMask: options?.allowedMask,
       minStrength: options?.minTeamStrength ?? request.minTeamStrength,
     });
-  return buildPrecomputedSlotCacheFromIds(engine, request, candidateTeamIds);
+  return buildPrecomputedSlotCacheFromIds(
+    engine,
+    request,
+    candidateTeamIds,
+    options?.sharedTeamCache
+  );
 }
 
 export function buildNeutralSlotCacheFromIds(

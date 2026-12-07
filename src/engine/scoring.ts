@@ -309,6 +309,7 @@ export class OptimizerEngine {
   private calibrationOverrides?: CalibrationOverrides;
 
   private readonly cacheCtx: FormulaCacheContext = createFormulaCacheContext();
+  private mutationVersion = 0;
 
   private totalCombinations = 0;
   private teamCharIndices: Uint16Array = new Uint16Array(0);
@@ -328,6 +329,7 @@ export class OptimizerEngine {
     options?: OptimizerEngineInitOptions
   ): EngineComputeStats {
     const t0 = performance.now();
+    this.mutationVersion++;
     this.characters = characters.slice();
     const n = this.characters.length;
     this.wordCount = wordsForCount(n);
@@ -606,6 +608,7 @@ export class OptimizerEngine {
       );
     }
 
+    this.mutationVersion++;
     this.characters[idx] = updatedChar;
     this.charParams[idx] = buildCharRuntimeParams(updatedChar, idx, {
       investment: this.investments[updatedChar.id],
@@ -642,6 +645,7 @@ export class OptimizerEngine {
 
   setUniversalEffects(universalEffects: readonly EffectBlock[]): EngineComputeStats {
     const t0 = performance.now();
+    this.mutationVersion++;
     this.universalEffects = universalEffects.slice();
     this.universalEvaluator = compileEffectBlocks(this.universalEffects, {
       calibrationOverrides: this.calibrationOverrides,
@@ -699,6 +703,7 @@ export class OptimizerEngine {
       };
     }
 
+    this.mutationVersion++;
     for (let k = 0; k < changedIndices.length; k++) {
       const idx = changedIndices[k]!;
       const char = this.characters[idx]!;
@@ -1227,6 +1232,14 @@ export class OptimizerEngine {
   // Expose internal snapshot accessors for TierList, WhoToBuild, and DistinctTeams
   getRosterSize(): number {
     return this.characters.length;
+  }
+
+  getMutationVersion(): number {
+    return this.mutationVersion;
+  }
+
+  getTotalCombinations(): number {
+    return this.totalCombinations;
   }
 
   getWordCount(): number {

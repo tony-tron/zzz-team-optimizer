@@ -1211,4 +1211,295 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       expect(postStrengths[t]).toBe(preStrengths[t]);
     }
   });
+
+  it('computes fixed-denominator deltaTierScorePct for Vertical upgrades (including Astra Yao M0->M1 outside Top-3 and #1 built agent W0->W1)', () => {
+    const builtIds = [
+      'sunbringer',
+      'velina',
+      'aria',
+      'sunna',
+      'yuzuha',
+      'dialyn',
+      'miyabi',
+      'yanagi',
+      'vivian',
+      'lucia',
+      'yixuan',
+      'ye-shunguang',
+      'zhao',
+      'robin',
+      'ju-fufu',
+      'evelyn',
+      'lighter',
+      'astra-yao',
+    ];
+    const engine = createOptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, builtIds);
+
+    const preStrengths = new Float64Array(engine.getTeamStrengths());
+    const builtTierList = computeTierList(engine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+    });
+    const topBuiltEntry = builtTierList.entries[0]!;
+
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+    });
+
+    // Horizontal options preserve exact tier & tierScore
+    for (const hOpt of advisor.horizontalOptions) {
+      expect(hOpt.tier).toBeDefined();
+      expect(typeof hOpt.tierScore).toBe('number');
+      expect(Number.isFinite(hOpt.tierScore)).toBe(true);
+    }
+
+    // Astra Yao M0->M1 sits outside Top-3 neutral squads (deltaTop3 === 0) yet shows strong positive fixed-denominator deltaTierScorePct
+    const astraM1 = advisor.verticalOptions.find(
+      (o) => o.characterId === 'astra-yao' && o.label === 'M0→M1'
+    )!;
+    expect(astraM1).toBeDefined();
+    expect(astraM1.deltaTop3Strength).toBe(0);
+    expect(astraM1.baselineTierScore).toBeGreaterThan(0.8);
+    expect(astraM1.newTierScore).toBeGreaterThan(astraM1.baselineTierScore!);
+    expect(astraM1.deltaTierScore).toBeGreaterThan(0);
+    expect(astraM1.deltaTierScorePct).toBeGreaterThan(5);
+    expect(astraM1.deltaTierScorePctPerPull).toBe(astraM1.deltaTierScorePct);
+    expect(astraM1.baselineTier).toBeDefined();
+    expect(astraM1.newTier).toBeDefined();
+    expect(astraM1.charDeltaMaxTeamStrength).toBeGreaterThan(0);
+    expect(astraM1.charMetaTeamsAfter!).toBeGreaterThanOrEqual(
+      astraM1.charMetaTeamsBefore!
+    );
+
+    // #1 built agent W0->W1 is NOT clamped at 1.000 and shows honest positive % Tier Score growth
+    const topW1 = advisor.verticalOptions.find(
+      (o) =>
+        o.characterId === topBuiltEntry.characterId &&
+        o.upgradeKind === 'sigWEngine'
+    )!;
+    expect(topW1).toBeDefined();
+    expect(topW1.baselineTierScore).toBeCloseTo(topBuiltEntry.tierScore, 6);
+    expect(topW1.newTierScore!).toBeGreaterThan(topW1.baselineTierScore!);
+    expect(topW1.newTierScore!).toBeGreaterThan(1.0);
+    expect(topW1.deltaTierScore).toBeGreaterThan(0);
+    expect(topW1.deltaTierScorePct).toBeGreaterThan(0);
+    expect(topW1.deltaTierScorePctPerPull).toBe(topW1.deltaTierScorePct);
+
+    // Engine state strictly unmutated
+    const postStrengths = engine.getTeamStrengths();
+    for (let t = 0; t < preStrengths.length; t++) {
+      expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
+  });
+
+  it('computes 50/50 averaged Combined Multi-Preset Endgame Who-To-Build (SD5 + DA) for Horizontal, Vertical, and What-If without mutating engine state', () => {
+    const builtIds = [
+      'miyabi',
+      'yanagi',
+      'astra-yao',
+      'yuzuha',
+      'nicole',
+      'soukaku',
+      'trigger',
+      'evelyn',
+      'lighter',
+      'lycaon',
+      'caesar',
+      'burnice',
+      'vivian',
+      'yixuan',
+      'lucy',
+      'piper',
+      'pyrois',
+      'anby',
+    ];
+    const initialInvestments: Record<string, AgentInvestment> = {
+      miyabi: { mindscape: 0, hasSigWEngine: false },
+    };
+    const engine = createOptimizerEngine();
+    engine.init(
+      CANONICAL_CHARACTERS,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: initialInvestments, applyInvestments: true }
+    );
+
+    const sd5 = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.mode === 'shiyu-frontier-5'
+    )!;
+    const da = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.mode === 'deadly-assault'
+    )!;
+    const sd5Req = {
+      slots: sd5.slots,
+      buffOptions: sd5.buffOptions,
+      allowDuplicateBuffOptions: sd5.allowDuplicateBuffOptions,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+      maxOptions: 1,
+    };
+    const daReq = {
+      slots: da.slots,
+      buffOptions: da.buffOptions,
+      allowDuplicateBuffOptions: da.allowDuplicateBuffOptions,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+      maxOptions: 1,
+    };
+    const combinedPresets = [
+      { presetId: sd5.id, presetName: sd5.name, request: sd5Req },
+      { presetId: da.id, presetName: da.name, request: daReq },
+    ];
+
+    const sampleCandidates = ['sunbringer', 'ye-shunguang', 'sunna', 'norma'];
+    const sampleVerticalChars = ['miyabi', 'astra-yao', 'evelyn'];
+    const whatIfCandidateIds = ['sunbringer', 'astra-yao'];
+    const whatIfInvestments: Record<string, AgentInvestment> = {
+      sunbringer: { mindscape: 0, hasSigWEngine: true },
+      'astra-yao': { mindscape: 1, hasSigWEngine: false },
+    };
+
+    const preStrengths = new Float64Array(engine.getTeamStrengths());
+    const preInv = { ...engine.getInvestments() };
+    const preApply = engine.getApplyInvestments();
+
+    const sd5Only = computeEndgameWhoToBuild(engine, {
+      presetId: sd5.id,
+      presetName: sd5.name,
+      request: sd5Req,
+      candidateIds: sampleCandidates,
+      includeVerticalUpgrades: true,
+      verticalCharacterIds: sampleVerticalChars,
+      whatIfCandidateIds,
+      whatIfInvestments,
+    });
+    const daOnly = computeEndgameWhoToBuild(engine, {
+      presetId: da.id,
+      presetName: da.name,
+      request: daReq,
+      candidateIds: sampleCandidates,
+      includeVerticalUpgrades: true,
+      verticalCharacterIds: sampleVerticalChars,
+      whatIfCandidateIds,
+      whatIfInvestments,
+    });
+    const combined = computeEndgameWhoToBuild(engine, {
+      presetId: 'combined-sd5-da',
+      presetName: 'Current Endgame (SD5 + DA)',
+      request: sd5Req,
+      combinedPresets,
+      candidateIds: sampleCandidates,
+      includeVerticalUpgrades: true,
+      verticalCharacterIds: sampleVerticalChars,
+      whatIfCandidateIds,
+      whatIfInvestments,
+    });
+
+    expect(combined.baselineCombinationsByPreset).toHaveLength(2);
+    expect(combined.recommendations).toHaveLength(sampleCandidates.length);
+    expect(combined.verticalRecommendations?.length).toBeGreaterThan(0);
+
+    // Horizontal exact 50/50 averaging & perPresetBreakdown + SD5:/DA: prefixed slots
+    const sd5RecById = new Map(sd5Only.recommendations.map((r) => [r.characterId, r]));
+    const daRecById = new Map(daOnly.recommendations.map((r) => [r.characterId, r]));
+    for (const rec of combined.recommendations) {
+      const s1 = sd5RecById.get(rec.characterId)!;
+      const s2 = daRecById.get(rec.characterId)!;
+      expect(rec.deltaSortScore).toBe(
+        roundToCent((s1.deltaSortScore + s2.deltaSortScore) / 2)
+      );
+      expect(rec.deltaTotalStrength).toBe(
+        roundToCent((s1.deltaTotalStrength + s2.deltaTotalStrength) / 2)
+      );
+      expect(rec.deltaMinStrength).toBe(
+        roundToCent((s1.deltaMinStrength + s2.deltaMinStrength) / 2)
+      );
+      expect(rec.unlockedFirstClear).toBe(
+        s1.unlockedFirstClear || s2.unlockedFirstClear
+      );
+      expect(rec.perPresetBreakdown).toHaveLength(2);
+      expect(rec.perPresetBreakdown![0]).toMatchObject({
+        presetId: sd5.id,
+        deltaSortScore: s1.deltaSortScore,
+        deltaTotalStrength: s1.deltaTotalStrength,
+      });
+      expect(rec.perPresetBreakdown![1]).toMatchObject({
+        presetId: da.id,
+        deltaSortScore: s2.deltaSortScore,
+        deltaTotalStrength: s2.deltaTotalStrength,
+      });
+      const expectedPrefixed = [
+        ...s1.improvedSlotNames.map((n) => `SD5: ${n}`),
+        ...s2.improvedSlotNames.map((n) => `DA: ${n}`),
+      ];
+      expect(rec.improvedSlotNames).toEqual(expectedPrefixed);
+    }
+
+    // Vertical exact 50/50 averaging & perPresetBreakdown
+    const sd5VertById = new Map(
+      sd5Only.verticalRecommendations!.map((v) => [v.id, v])
+    );
+    const daVertById = new Map(
+      daOnly.verticalRecommendations!.map((v) => [v.id, v])
+    );
+    for (const vert of combined.verticalRecommendations!) {
+      const v1 = sd5VertById.get(vert.id)!;
+      const v2 = daVertById.get(vert.id)!;
+      expect(vert.deltaSortScore).toBe(
+        roundToCent((v1.deltaSortScore + v2.deltaSortScore) / 2)
+      );
+      expect(vert.deltaTotalStrength).toBe(
+        roundToCent((v1.deltaTotalStrength + v2.deltaTotalStrength) / 2)
+      );
+      expect(vert.deltaSortScorePerPull).toBe(
+        roundToCent(vert.deltaSortScore / Math.max(1, vert.pullCost))
+      );
+      expect(vert.perPresetBreakdown).toHaveLength(2);
+      const expectedPrefixed = [
+        ...v1.improvedSlotNames.map((n) => `SD5: ${n}`),
+        ...v2.improvedSlotNames.map((n) => `DA: ${n}`),
+      ];
+      expect(vert.improvedSlotNames).toEqual(expectedPrefixed);
+    }
+
+    // What-If exact 50/50 averaging & perPresetBreakdown
+    expect(combined.whatIfResult).toBeDefined();
+    expect(combined.whatIfResult!.deltaSortScore).toBe(
+      roundToCent(
+        (sd5Only.whatIfResult!.deltaSortScore +
+          daOnly.whatIfResult!.deltaSortScore) /
+          2
+      )
+    );
+    expect(combined.whatIfResult!.deltaTotalStrength).toBe(
+      roundToCent(
+        (sd5Only.whatIfResult!.deltaTotalStrength +
+          daOnly.whatIfResult!.deltaTotalStrength) /
+          2
+      )
+    );
+    expect(combined.whatIfResult!.deltaMinStrength).toBe(
+      roundToCent(
+        (sd5Only.whatIfResult!.deltaMinStrength +
+          daOnly.whatIfResult!.deltaMinStrength) /
+          2
+      )
+    );
+    expect(combined.whatIfResult!.perPresetBreakdown).toHaveLength(2);
+    expect(combined.whatIfResult!.combination).not.toBeNull();
+
+    // Engine state MUST remain bit-for-bit unmutated
+    expect(engine.getInvestments()).toEqual(preInv);
+    expect(engine.getApplyInvestments()).toBe(preApply);
+    const postStrengths = engine.getTeamStrengths();
+    for (let t = 0; t < preStrengths.length; t++) {
+      expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
+  });
 });
+

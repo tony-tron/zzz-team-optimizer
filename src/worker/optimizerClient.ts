@@ -6,6 +6,8 @@ import type {
   Character,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameTierListRequest,
+  EndgameTierListResult,
   EndgameWhoToBuildRequest,
   EndgameWhoToBuildResult,
   EngineComputeStats,
@@ -214,6 +216,15 @@ export class OptimizerClient {
     return this.request({
       type: 'COMPUTE_TIER_LIST',
       params,
+    });
+  }
+
+  computeEndgameTierList(
+    request: EndgameTierListRequest
+  ): Promise<EndgameTierListResult> {
+    return this.request({
+      type: 'COMPUTE_ENDGAME_TIER_LIST',
+      request,
     });
   }
 

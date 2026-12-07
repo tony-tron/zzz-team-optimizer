@@ -6,7 +6,9 @@ import type {
   DistinctTeamsCombination,
   DistinctTeamsRequest,
   EffectBlock,
+  EndgamePresetBreakdownEntry,
   EndgameStageSlot,
+  EndgameTierListPresetInput,
   EndgameVerticalUpgradeEntry,
   EndgameWhoToBuildEntry,
   EndgameWhoToBuildRequest,
@@ -45,7 +47,11 @@ import {
   type ResolvedActiveInvestment,
   type TeamInstance,
 } from './team';
-import { computeTierList, resolveEffectiveMetaThreshold } from './tierList';
+import {
+  computeTierList,
+  kthLargestInFloat64Range,
+  resolveEffectiveMetaThreshold,
+} from './tierList';
 
 function lowestTierName(params: TierListParams): string {
   if (params.breakpoints.length === 0) return 'Tier 4';
@@ -565,6 +571,7 @@ function sortPullUpgradeOptions(options: PullUpgradeOption[]): void {
     (a, b) =>
       b.deltaTop3PerPull - a.deltaTop3PerPull ||
       b.deltaTop3Strength - a.deltaTop3Strength ||
+      (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
       b.deltaPeakStrength - a.deltaPeakStrength ||
       b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
       a.id.localeCompare(b.id)
@@ -974,6 +981,21 @@ export function computeGeneralPullAdvisor(
 
   // 2. Vertical (Built Agent Upgrade) Options
   if (includeVertical && builtPoolCount > 0) {
+    const builtTierEvalParams: TierListParams = {
+      ...req.tierListParams,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+    };
+    const baseBuiltTierList = computeTierList(engine, builtTierEvalParams);
+    const baseBuiltEntryByCharId = new Map(
+      baseBuiltTierList.entries.map((entry) => [entry.characterId, entry])
+    );
+    const baseMaxStrength = baseBuiltTierList.maxTeamStrength;
+    const baseMaxMeta = Math.max(1, baseBuiltTierList.maxNumMetaTeams);
+    const baseMetaThreshold =
+      baseBuiltTierList.resolvedMetaThreshold ??
+      req.tierListParams.metaStrengthThreshold;
+
     const verticalIndices: number[] = [];
     if (req.verticalCharacterIds && req.verticalCharacterIds.length > 0) {
       const seen = new Set<number>();
@@ -1028,6 +1050,16 @@ export function computeGeneralPullAdvisor(
       const affectedPoolIndices = builtPoolIndicesByChar[charIdx]!;
       if (affectedPoolIndices.length === 0) continue;
       const savedStrengths = new Float64Array(affectedPoolIndices.length);
+      const afterCharStrengths = new Float64Array(affectedPoolIndices.length);
+
+      const baseEntry = baseBuiltEntryByCharId.get(char.id);
+      const baselineTierScore = baseEntry?.tierScore ?? 0;
+      const baselineTier =
+        baseEntry?.tier ?? lowestTierName(req.tierListParams);
+      const charMaxTeamStrengthBefore = baseEntry
+        ? roundToCent(baseEntry.maxTeamStrength)
+        : 0;
+      const charMetaTeamsBefore = baseEntry?.numMetaTeams ?? 0;
 
       for (const spec of specs) {
         const compiled = compileTargetInvestmentEvaluator(
@@ -1049,6 +1081,8 @@ export function computeGeneralPullAdvisor(
         const localCacheCtx = tagsChanged ? createFormulaCacheContext() : null;
 
         let metaDelta = 0;
+        let charMaxAfter = 0;
+        let charMetaTeamsAfter = 0;
         const teamDeltas: Array<{
           tid: number;
           before: number;
@@ -1080,6 +1114,10 @@ export function computeGeneralPullAdvisor(
               newStr = roundToCent(oldStr - oldInvSelf + newInvSelf);
             }
 
+            afterCharStrengths[j] = newStr;
+            if (newStr > charMaxAfter) charMaxAfter = newStr;
+            if (newStr >= baseMetaThreshold) charMetaTeamsAfter++;
+
             if (builtNeutralCache) {
               basePoolStrengths[p] = newStr;
               baseSlotBaseEff[p] = newStr;
@@ -1098,6 +1136,48 @@ export function computeGeneralPullAdvisor(
               delta: roundToCent(newStr - oldStr),
             });
           }
+
+          // Fixed-denominator Tier Score delta against baseline Built Tier List
+          const repIdx = Math.min(
+            afterCharStrengths.length - 1,
+            Math.max(0, Math.round(afterCharStrengths.length * topX))
+          );
+          const afterRepStrength = kthLargestInFloat64Range(
+            afterCharStrengths,
+            0,
+            afterCharStrengths.length,
+            repIdx
+          );
+          const beforeStrScore = baseEntry?.maxTeamStrengthTierScore ?? 0;
+          const beforeMetaScore = baseEntry?.numMetaTeamsTierScore ?? 0;
+          const afterStrScore =
+            baseMaxStrength > 0 ? afterRepStrength / baseMaxStrength : 0;
+          const afterMetaScore =
+            baseMaxMeta > 0 ? charMetaTeamsAfter / baseMaxMeta : 0;
+          const rawDeltaTierScore =
+            tierWeight * (afterStrScore - beforeStrScore) +
+            (1 - tierWeight) * (afterMetaScore - beforeMetaScore);
+          const newTierScore = baselineTierScore + rawDeltaTierScore;
+          const deltaTierScore =
+            Math.round((newTierScore - baselineTierScore) * 10000) / 10000;
+          const deltaTierScorePct =
+            baselineTierScore > 0
+              ? roundToCent(
+                  ((newTierScore - baselineTierScore) / baselineTierScore) * 100
+                )
+              : 0;
+          const deltaTierScorePctPerPull = roundToCent(
+            deltaTierScorePct / Math.max(1, spec.pullCost)
+          );
+          const newTier = resolveTierFromSortedBreakpoints(
+            newTierScore,
+            sortedBreakpoints
+          );
+          const charMaxTeamStrengthAfter = roundToCent(charMaxAfter);
+          const charDeltaMaxTeamStrength = roundToCent(
+            charMaxTeamStrengthAfter - charMaxTeamStrengthBefore
+          );
+          const charDeltaMetaTeams = charMetaTeamsAfter - charMetaTeamsBefore;
 
           let newPeak = 0;
           if (builtNeutralCache) {
@@ -1181,6 +1261,23 @@ export function computeGeneralPullAdvisor(
             deltaMetaTeamsCount,
             newTop3Lineup,
             topImprovedTeams,
+            tier: newTier,
+            tierScore: newTierScore,
+            characterMetaTeamsCount: charMetaTeamsAfter,
+            characterMaxTeamStrength: charMaxTeamStrengthAfter,
+            baselineTier,
+            baselineTierScore,
+            newTier,
+            newTierScore,
+            deltaTierScore,
+            deltaTierScorePct,
+            deltaTierScorePctPerPull,
+            charMaxTeamStrengthBefore,
+            charMaxTeamStrengthAfter,
+            charDeltaMaxTeamStrength,
+            charMetaTeamsBefore,
+            charMetaTeamsAfter,
+            charDeltaMetaTeams,
           });
         } finally {
           if (builtNeutralCache) {
@@ -1617,6 +1714,208 @@ function evaluateEndgameVerticalRecommendations(
   return results;
 }
 
+function formatShortPresetTag(presetId: string, presetName: string): string {
+  const combined = `${presetId} ${presetName}`;
+  if (/shiyu.*5|frontier\s*5|shiyu-f5/i.test(combined)) return 'SD5';
+  if (/shiyu.*4|frontier\s*4|shiyu-f4/i.test(combined)) return 'SD4';
+  if (/deadly[\s-]*assault/i.test(combined)) return 'DA';
+  if (/threshold/i.test(combined)) return 'TS';
+  return presetName.trim() || presetId;
+}
+
+/**
+ * Filters valid teams inside `unionMask` down to teams that can actually be
+ * formed during baseline, single-candidate horizontal, built vertical, or
+ * multi-candidate What-If solves (at least 2 built agents, OR all 3 inside `whatIfMask`).
+ */
+function buildEndgameRelevantTeamIds(
+  engine: OptimizerEngine,
+  baseBuiltMask: Uint32Array,
+  unionMask: Uint32Array,
+  whatIfMask: Uint32Array | null,
+  minTeamStrength?: number
+): Int32Array {
+  const unionIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: true,
+    onlyIncludeReleased: false,
+    overrideBuiltMask: unionMask,
+    minStrength: minTeamStrength,
+  });
+  const teamChars = engine.getTeamCharIndices();
+  const out: number[] = [];
+  for (let i = 0; i < unionIds.length; i++) {
+    const tid = unionIds[i]!;
+    const cOff = tid * 3;
+    const i0 = teamChars[cOff]!;
+    const i1 = teamChars[cOff + 1]!;
+    const i2 = teamChars[cOff + 2]!;
+    const b0 = hasBit(baseBuiltMask, i0) ? 1 : 0;
+    const b1 = hasBit(baseBuiltMask, i1) ? 1 : 0;
+    const b2 = hasBit(baseBuiltMask, i2) ? 1 : 0;
+    if (b0 + b1 + b2 >= 2) {
+      out.push(tid);
+      continue;
+    }
+    if (
+      whatIfMask &&
+      hasBit(whatIfMask, i0) &&
+      hasBit(whatIfMask, i1) &&
+      hasBit(whatIfMask, i2)
+    ) {
+      out.push(tid);
+    }
+  }
+  return Int32Array.from(out);
+}
+
+interface SinglePresetEndgameEval {
+  preset: EndgameTierListPresetInput;
+  shortTag: string;
+  baseDistinctReq: DistinctTeamsRequest;
+  precomputedSlotCache: PrecomputedEndgameSlotCache;
+  baselineCombination: DistinctTeamsCombination | null;
+  baselineSortScore: number;
+  baselineTotalStrength: number;
+  baselineMinStrength: number;
+  recommendationsByCid: Map<string, EndgameWhoToBuildEntry>;
+  verticalById?: Map<string, EndgameVerticalUpgradeEntry>;
+}
+
+function evaluateSinglePresetCore(
+  engine: OptimizerEngine,
+  req: EndgameWhoToBuildRequest,
+  preset: EndgameTierListPresetInput,
+  baseBuiltMask: Uint32Array,
+  candidateIds: readonly string[],
+  candidateTeamIds: Int32Array,
+  sharedTeamCache?: Array<TeamInstance | undefined>
+): SinglePresetEndgameEval {
+  const baseDistinctReq: DistinctTeamsRequest = {
+    ...preset.request,
+    onlyIncludeBuilt: true,
+    onlyIncludeReleased: false,
+    maxOptions: 1,
+  };
+
+  const precomputedSlotCache = precomputeEndgameSlotCache(
+    engine,
+    baseDistinctReq,
+    {
+      candidateTeamIds,
+      sharedTeamCache,
+    }
+  );
+
+  const baselineResult = solveDistinctTeams(engine, baseDistinctReq, {
+    overrideBuiltMask: baseBuiltMask,
+    precomputedSlotCache,
+  });
+  const baselineCombination = baselineResult.combinations[0] ?? null;
+
+  const baselineSortScore = baselineCombination?.sortScore ?? 0;
+  const baselineTotalStrength = baselineCombination?.totalStrength ?? 0;
+  const baselineMinStrength = baselineCombination?.minStrength ?? 0;
+
+  const recommendationsByCid = new Map<string, EndgameWhoToBuildEntry>();
+  for (const cid of candidateIds) {
+    const idx = engine.getCharIndex(cid);
+    if (idx < 0) {
+      recommendationsByCid.set(cid, {
+        characterId: cid,
+        baselineSortScore,
+        newSortScore: baselineSortScore,
+        deltaSortScore: 0,
+        baselineTotalStrength,
+        newTotalStrength: baselineTotalStrength,
+        deltaTotalStrength: 0,
+        baselineMinStrength,
+        newMinStrength: baselineMinStrength,
+        deltaMinStrength: 0,
+        unlockedFirstClear: false,
+        improvedSlotNames: [],
+        bestLineup: baselineCombination,
+      });
+      continue;
+    }
+
+    const tempMask = cloneMask(baseBuiltMask);
+    setBit(tempMask, idx);
+    const res = solveDistinctTeams(engine, baseDistinctReq, {
+      overrideBuiltMask: tempMask,
+      precomputedSlotCache,
+    });
+    const bestLineup = res.combinations[0] ?? null;
+    const unlockedFirstClear =
+      baselineCombination === null && bestLineup !== null;
+    const newSortScore = bestLineup?.sortScore ?? baselineSortScore;
+    const newTotalStrength = bestLineup?.totalStrength ?? baselineTotalStrength;
+    const newMinStrength = bestLineup?.minStrength ?? baselineMinStrength;
+
+    recommendationsByCid.set(cid, {
+      characterId: cid,
+      baselineSortScore,
+      newSortScore,
+      deltaSortScore: roundToCent(newSortScore - baselineSortScore),
+      baselineTotalStrength,
+      newTotalStrength,
+      deltaTotalStrength: roundToCent(newTotalStrength - baselineTotalStrength),
+      baselineMinStrength,
+      newMinStrength,
+      deltaMinStrength: roundToCent(newMinStrength - baselineMinStrength),
+      unlockedFirstClear,
+      improvedSlotNames: getImprovedSlotNames(baselineCombination, bestLineup),
+      bestLineup,
+    });
+  }
+
+  let verticalById: Map<string, EndgameVerticalUpgradeEntry> | undefined;
+  if (req.includeVerticalUpgrades) {
+    const list = evaluateEndgameVerticalRecommendations(
+      engine,
+      req,
+      baseDistinctReq,
+      baseBuiltMask,
+      baselineCombination,
+      baselineSortScore,
+      baselineTotalStrength,
+      baselineMinStrength,
+      precomputedSlotCache
+    );
+    verticalById = new Map(list.map((entry) => [entry.id, entry]));
+  }
+
+  return {
+    preset,
+    shortTag: formatShortPresetTag(preset.presetId, preset.presetName),
+    baseDistinctReq,
+    precomputedSlotCache,
+    baselineCombination,
+    baselineSortScore,
+    baselineTotalStrength,
+    baselineMinStrength,
+    recommendationsByCid,
+    verticalById,
+  };
+}
+
+function pickBestLineupFromSubs(
+  subEntries: ReadonlyArray<{
+    deltaSortScore: number;
+    bestLineup: DistinctTeamsCombination | null;
+  }>
+): DistinctTeamsCombination | null {
+  let chosen: DistinctTeamsCombination | null = null;
+  let bestDelta = -Infinity;
+  for (let i = 0; i < subEntries.length; i++) {
+    const sub = subEntries[i]!;
+    if (sub.bestLineup && sub.deltaSortScore > bestDelta) {
+      bestDelta = sub.deltaSortScore;
+      chosen = sub.bestLineup;
+    }
+  }
+  return chosen;
+}
+
 export function computeEndgameWhoToBuild(
   engine: OptimizerEngine,
   req: EndgameWhoToBuildRequest
@@ -1651,86 +1950,374 @@ export function computeEndgameWhoToBuild(
     const idx = engine.getCharIndex(cid);
     if (idx >= 0) setBit(unionMask, idx);
   }
-  for (const cid of effectiveWhatIfIds) {
-    const idx = engine.getCharIndex(cid);
-    if (idx >= 0) setBit(unionMask, idx);
+
+  let whatIfMask: Uint32Array | null = null;
+  if (effectiveWhatIfIds.length > 0) {
+    whatIfMask = cloneMask(baseBuiltMask);
+    for (const cid of effectiveWhatIfIds) {
+      const idx = engine.getCharIndex(cid);
+      if (idx >= 0) {
+        setBit(unionMask, idx);
+        setBit(whatIfMask, idx);
+      }
+    }
   }
 
-  const baseDistinctReq: DistinctTeamsRequest = {
-    ...req.request,
-    onlyIncludeBuilt: true,
-    onlyIncludeReleased: false,
-    maxOptions: 1,
+  const teamPoolByMinStr = new Map<
+    string,
+    { ids: Int32Array; teamCache: Array<TeamInstance | undefined> }
+  >();
+  const getPoolForMinStrength = (minStr?: number) => {
+    const key = minStr === undefined ? 'none' : String(minStr);
+    let pool = teamPoolByMinStr.get(key);
+    if (!pool) {
+      const ids = buildEndgameRelevantTeamIds(
+        engine,
+        baseBuiltMask,
+        unionMask,
+        whatIfMask,
+        minStr
+      );
+      pool = { ids, teamCache: new Array(ids.length) };
+      teamPoolByMinStr.set(key, pool);
+    }
+    return pool;
   };
 
-  const precomputedSlotCache = precomputeEndgameSlotCache(
-    engine,
-    baseDistinctReq,
-    {
-      allowedMask: unionMask,
-      onlyIncludeReleased: false,
-    }
-  );
-
-  const baselineResult = solveDistinctTeams(engine, baseDistinctReq, {
-    overrideBuiltMask: baseBuiltMask,
-    precomputedSlotCache,
-  });
-  const baselineCombination = baselineResult.combinations[0] ?? null;
-
-  const baselineSortScore = baselineCombination?.sortScore ?? 0;
-  const baselineTotalStrength = baselineCombination?.totalStrength ?? 0;
-  const baselineMinStrength = baselineCombination?.minStrength ?? 0;
-
-  const recommendations: EndgameWhoToBuildEntry[] = candidateIds.map((cid) => {
-    const idx = engine.getCharIndex(cid);
-    if (idx < 0) {
-      return {
-        characterId: cid,
-        baselineSortScore,
-        newSortScore: baselineSortScore,
-        deltaSortScore: 0,
-        baselineTotalStrength,
-        newTotalStrength: baselineTotalStrength,
-        deltaTotalStrength: 0,
-        baselineMinStrength,
-        newMinStrength: baselineMinStrength,
-        deltaMinStrength: 0,
-        unlockedFirstClear: false,
-        improvedSlotNames: [],
-        bestLineup: baselineCombination,
-      };
-    }
-
-    const tempMask = cloneMask(baseBuiltMask);
-    setBit(tempMask, idx);
-    const res = solveDistinctTeams(engine, baseDistinctReq, {
-      overrideBuiltMask: tempMask,
-      precomputedSlotCache,
+  // Multi-preset combined mode (equal-weight average across >= 2 presets, e.g. SD5 + DA 50/50)
+  if (req.combinedPresets && req.combinedPresets.length >= 2) {
+    const presets = req.combinedPresets;
+    const m = presets.length;
+    const subResults: SinglePresetEndgameEval[] = presets.map((preset) => {
+      const pool = getPoolForMinStrength(preset.request.minTeamStrength);
+      return evaluateSinglePresetCore(
+        engine,
+        req,
+        preset,
+        baseBuiltMask,
+        candidateIds,
+        pool.ids,
+        pool.teamCache
+      );
     });
-    const bestLineup = res.combinations[0] ?? null;
-    const unlockedFirstClear = baselineCombination === null && bestLineup !== null;
-    const newSortScore = bestLineup?.sortScore ?? baselineSortScore;
-    const newTotalStrength = bestLineup?.totalStrength ?? baselineTotalStrength;
-    const newMinStrength = bestLineup?.minStrength ?? baselineMinStrength;
+
+    const baselineCombinationsByPreset = subResults.map((sub) => ({
+      presetId: sub.preset.presetId,
+      presetName: sub.preset.presetName,
+      combination: sub.baselineCombination,
+    }));
+    const baselineCombination =
+      subResults.find((s) => s.baselineCombination !== null)
+        ?.baselineCombination ?? null;
+
+    // Combine Horizontal recommendations (50/50 equal-weight average across presets)
+    const recommendations: EndgameWhoToBuildEntry[] = candidateIds.map(
+      (cid) => {
+        const subEntries = subResults.map(
+          (sub) => sub.recommendationsByCid.get(cid)!
+        );
+        let sumBaseSort = 0;
+        let sumNewSort = 0;
+        let sumDeltaSort = 0;
+        let sumBaseTot = 0;
+        let sumNewTot = 0;
+        let sumDeltaTot = 0;
+        let sumBaseMin = 0;
+        let sumNewMin = 0;
+        let sumDeltaMin = 0;
+        let unlockedFirstClear = false;
+        const improvedSlotNames: string[] = [];
+        const perPresetBreakdown: EndgamePresetBreakdownEntry[] = [];
+
+        for (let i = 0; i < m; i++) {
+          const entry = subEntries[i]!;
+          const sub = subResults[i]!;
+          sumBaseSort += entry.baselineSortScore;
+          sumNewSort += entry.newSortScore;
+          sumDeltaSort += entry.deltaSortScore;
+          sumBaseTot += entry.baselineTotalStrength;
+          sumNewTot += entry.newTotalStrength;
+          sumDeltaTot += entry.deltaTotalStrength;
+          sumBaseMin += entry.baselineMinStrength;
+          sumNewMin += entry.newMinStrength;
+          sumDeltaMin += entry.deltaMinStrength;
+          if (entry.unlockedFirstClear) unlockedFirstClear = true;
+          for (const slotName of entry.improvedSlotNames) {
+            improvedSlotNames.push(`${sub.shortTag}: ${slotName}`);
+          }
+          perPresetBreakdown.push({
+            presetId: sub.preset.presetId,
+            presetName: sub.preset.presetName,
+            deltaSortScore: entry.deltaSortScore,
+            deltaTotalStrength: entry.deltaTotalStrength,
+            deltaMinStrength: entry.deltaMinStrength,
+            unlockedFirstClear: entry.unlockedFirstClear,
+            improvedSlotNames: entry.improvedSlotNames,
+            bestLineup: entry.bestLineup,
+          });
+        }
+
+        return {
+          characterId: cid,
+          baselineSortScore: roundToCent(sumBaseSort / m),
+          newSortScore: roundToCent(sumNewSort / m),
+          deltaSortScore: roundToCent(sumDeltaSort / m),
+          baselineTotalStrength: roundToCent(sumBaseTot / m),
+          newTotalStrength: roundToCent(sumNewTot / m),
+          deltaTotalStrength: roundToCent(sumDeltaTot / m),
+          baselineMinStrength: roundToCent(sumBaseMin / m),
+          newMinStrength: roundToCent(sumNewMin / m),
+          deltaMinStrength: roundToCent(sumDeltaMin / m),
+          unlockedFirstClear,
+          improvedSlotNames,
+          bestLineup: pickBestLineupFromSubs(subEntries),
+          perPresetBreakdown,
+        };
+      }
+    );
+
+    recommendations.sort(
+      (a, b) =>
+        Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
+        b.deltaSortScore - a.deltaSortScore ||
+        b.deltaMinStrength - a.deltaMinStrength ||
+        b.deltaTotalStrength - a.deltaTotalStrength ||
+        a.characterId.localeCompare(b.characterId)
+    );
+
+    // Combine Vertical recommendations (50/50 equal-weight average across presets)
+    let verticalRecommendations: EndgameVerticalUpgradeEntry[] | undefined;
+    if (req.includeVerticalUpgrades) {
+      const templateById = new Map<string, EndgameVerticalUpgradeEntry>();
+      for (const sub of subResults) {
+        if (!sub.verticalById) continue;
+        for (const [id, entry] of sub.verticalById) {
+          if (!templateById.has(id)) {
+            templateById.set(id, entry);
+          }
+        }
+      }
+
+      verticalRecommendations = [];
+      for (const [id, tmpl] of templateById) {
+        let sumBaseSort = 0;
+        let sumNewSort = 0;
+        let sumDeltaSort = 0;
+        let sumBaseTot = 0;
+        let sumNewTot = 0;
+        let sumDeltaTot = 0;
+        let sumBaseMin = 0;
+        let sumNewMin = 0;
+        let sumDeltaMin = 0;
+        let unlockedFirstClear = false;
+        const improvedSlotNames: string[] = [];
+        const perPresetBreakdown: EndgamePresetBreakdownEntry[] = [];
+        const lineupCandidates: Array<{
+          deltaSortScore: number;
+          bestLineup: DistinctTeamsCombination | null;
+        }> = [];
+
+        for (let i = 0; i < m; i++) {
+          const sub = subResults[i]!;
+          const found = sub.verticalById?.get(id);
+          const baseSort = found?.baselineSortScore ?? sub.baselineSortScore;
+          const newSort = found?.newSortScore ?? sub.baselineSortScore;
+          const deltaSort = found?.deltaSortScore ?? 0;
+          const baseTot =
+            found?.baselineTotalStrength ?? sub.baselineTotalStrength;
+          const newTot = found?.newTotalStrength ?? sub.baselineTotalStrength;
+          const deltaTot = found?.deltaTotalStrength ?? 0;
+          const baseMin = found?.baselineMinStrength ?? sub.baselineMinStrength;
+          const newMin = found?.newMinStrength ?? sub.baselineMinStrength;
+          const deltaMin = found?.deltaMinStrength ?? 0;
+          const unlocked = found?.unlockedFirstClear ?? false;
+          const slots = found?.improvedSlotNames ?? [];
+          const lineup = found?.bestLineup ?? sub.baselineCombination;
+
+          sumBaseSort += baseSort;
+          sumNewSort += newSort;
+          sumDeltaSort += deltaSort;
+          sumBaseTot += baseTot;
+          sumNewTot += newTot;
+          sumDeltaTot += deltaTot;
+          sumBaseMin += baseMin;
+          sumNewMin += newMin;
+          sumDeltaMin += deltaMin;
+          if (unlocked) unlockedFirstClear = true;
+          for (const slotName of slots) {
+            improvedSlotNames.push(`${sub.shortTag}: ${slotName}`);
+          }
+          perPresetBreakdown.push({
+            presetId: sub.preset.presetId,
+            presetName: sub.preset.presetName,
+            deltaSortScore: deltaSort,
+            deltaTotalStrength: deltaTot,
+            deltaMinStrength: deltaMin,
+            unlockedFirstClear: unlocked,
+            improvedSlotNames: slots,
+            bestLineup: lineup,
+          });
+          lineupCandidates.push({
+            deltaSortScore: deltaSort,
+            bestLineup: lineup,
+          });
+        }
+
+        const avgDeltaSort = roundToCent(sumDeltaSort / m);
+        const avgDeltaTot = roundToCent(sumDeltaTot / m);
+        const costDiv = Math.max(1, tmpl.pullCost);
+
+        verticalRecommendations.push({
+          id: tmpl.id,
+          characterId: tmpl.characterId,
+          upgradeKind: tmpl.upgradeKind,
+          label: tmpl.label,
+          fromInvestment: tmpl.fromInvestment,
+          toInvestment: tmpl.toInvestment,
+          pullCost: tmpl.pullCost,
+          costLabel: tmpl.costLabel,
+          baselineSortScore: roundToCent(sumBaseSort / m),
+          newSortScore: roundToCent(sumNewSort / m),
+          deltaSortScore: avgDeltaSort,
+          deltaSortScorePerPull: roundToCent(avgDeltaSort / costDiv),
+          baselineTotalStrength: roundToCent(sumBaseTot / m),
+          newTotalStrength: roundToCent(sumNewTot / m),
+          deltaTotalStrength: avgDeltaTot,
+          deltaTotalStrengthPerPull: roundToCent(avgDeltaTot / costDiv),
+          baselineMinStrength: roundToCent(sumBaseMin / m),
+          newMinStrength: roundToCent(sumNewMin / m),
+          deltaMinStrength: roundToCent(sumDeltaMin / m),
+          unlockedFirstClear,
+          improvedSlotNames,
+          bestLineup: pickBestLineupFromSubs(lineupCandidates),
+          perPresetBreakdown,
+        });
+      }
+
+      verticalRecommendations.sort(
+        (a, b) =>
+          Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
+          b.deltaSortScorePerPull - a.deltaSortScorePerPull ||
+          b.deltaSortScore - a.deltaSortScore ||
+          b.deltaMinStrength - a.deltaMinStrength ||
+          b.deltaTotalStrength - a.deltaTotalStrength ||
+          a.id.localeCompare(b.id)
+      );
+    }
+
+    // Combine What-If simulation (single temporary investment toggle across all sub-presets)
+    let whatIfResult: EndgameWhoToBuildResult['whatIfResult'];
+    if (effectiveWhatIfIds.length > 0 && whatIfMask) {
+      const combinedMask = whatIfMask;
+      whatIfResult = withTemporaryInvestments(
+        engine,
+        req.whatIfInvestments,
+        (didChangeInvestments) => {
+          let sumDeltaSort = 0;
+          let sumDeltaTot = 0;
+          let sumDeltaMin = 0;
+          let unlockedFirstClear = false;
+          const improvedSlotNames: string[] = [];
+          const perPresetBreakdown: EndgamePresetBreakdownEntry[] = [];
+          const lineupCandidates: Array<{
+            deltaSortScore: number;
+            bestLineup: DistinctTeamsCombination | null;
+          }> = [];
+
+          for (let i = 0; i < m; i++) {
+            const sub = subResults[i]!;
+            const solve = solveDistinctTeams(engine, sub.baseDistinctReq, {
+              overrideBuiltMask: combinedMask,
+              ...(didChangeInvestments
+                ? {}
+                : { precomputedSlotCache: sub.precomputedSlotCache }),
+            });
+            const combo = solve.combinations[0] ?? null;
+            const nextSort = combo?.sortScore ?? sub.baselineSortScore;
+            const nextTot = combo?.totalStrength ?? sub.baselineTotalStrength;
+            const nextMin = combo?.minStrength ?? sub.baselineMinStrength;
+            const deltaSort = roundToCent(nextSort - sub.baselineSortScore);
+            const deltaTot = roundToCent(nextTot - sub.baselineTotalStrength);
+            const deltaMin = roundToCent(nextMin - sub.baselineMinStrength);
+            const unlocked = sub.baselineCombination === null && combo !== null;
+            const slots = getImprovedSlotNames(sub.baselineCombination, combo);
+
+            sumDeltaSort += deltaSort;
+            sumDeltaTot += deltaTot;
+            sumDeltaMin += deltaMin;
+            if (unlocked) unlockedFirstClear = true;
+            for (const slotName of slots) {
+              improvedSlotNames.push(`${sub.shortTag}: ${slotName}`);
+            }
+            perPresetBreakdown.push({
+              presetId: sub.preset.presetId,
+              presetName: sub.preset.presetName,
+              deltaSortScore: deltaSort,
+              deltaTotalStrength: deltaTot,
+              deltaMinStrength: deltaMin,
+              unlockedFirstClear: unlocked,
+              improvedSlotNames: slots,
+              bestLineup: combo,
+            });
+            lineupCandidates.push({
+              deltaSortScore: deltaSort,
+              bestLineup: combo,
+            });
+          }
+
+          return {
+            candidateIds: effectiveWhatIfIds.slice(),
+            ...(req.whatIfInvestments &&
+            Object.keys(req.whatIfInvestments).length > 0
+              ? { whatIfInvestments: { ...req.whatIfInvestments } }
+              : {}),
+            combination: pickBestLineupFromSubs(lineupCandidates),
+            deltaSortScore: roundToCent(sumDeltaSort / m),
+            deltaTotalStrength: roundToCent(sumDeltaTot / m),
+            deltaMinStrength: roundToCent(sumDeltaMin / m),
+            unlockedFirstClear,
+            improvedSlotNames,
+            perPresetBreakdown,
+          };
+        }
+      );
+    }
 
     return {
-      characterId: cid,
-      baselineSortScore,
-      newSortScore,
-      deltaSortScore: roundToCent(newSortScore - baselineSortScore),
-      baselineTotalStrength,
-      newTotalStrength,
-      deltaTotalStrength: roundToCent(newTotalStrength - baselineTotalStrength),
-      baselineMinStrength,
-      newMinStrength,
-      deltaMinStrength: roundToCent(newMinStrength - baselineMinStrength),
-      unlockedFirstClear,
-      improvedSlotNames: getImprovedSlotNames(baselineCombination, bestLineup),
-      bestLineup,
+      presetId: req.presetId,
+      presetName: req.presetName,
+      baselineCombination,
+      baselineCombinationsByPreset,
+      recommendations,
+      ...(verticalRecommendations !== undefined
+        ? { verticalRecommendations }
+        : {}),
+      ...(whatIfResult ? { whatIfResult } : {}),
+      computeTimeMs: performance.now() - t0,
     };
-  });
+  }
 
+  // Single-preset mode (default, or combinedPresets with length === 1)
+  const effectivePreset: EndgameTierListPresetInput =
+    req.combinedPresets && req.combinedPresets.length === 1
+      ? req.combinedPresets[0]!
+      : {
+          presetId: req.presetId,
+          presetName: req.presetName,
+          request: req.request,
+        };
+  const pool = getPoolForMinStrength(effectivePreset.request.minTeamStrength);
+  const single = evaluateSinglePresetCore(
+    engine,
+    req,
+    effectivePreset,
+    baseBuiltMask,
+    candidateIds,
+    pool.ids,
+    pool.teamCache
+  );
+
+  const recommendations = Array.from(single.recommendationsByCid.values());
   recommendations.sort(
     (a, b) =>
       Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
@@ -1740,39 +2327,29 @@ export function computeEndgameWhoToBuild(
       a.characterId.localeCompare(b.characterId)
   );
 
-  const verticalRecommendations = req.includeVerticalUpgrades
-    ? evaluateEndgameVerticalRecommendations(
-        engine,
-        req,
-        baseDistinctReq,
-        baseBuiltMask,
-        baselineCombination,
-        baselineSortScore,
-        baselineTotalStrength,
-        baselineMinStrength,
-        precomputedSlotCache
-      )
+  const verticalRecommendations = single.verticalById
+    ? Array.from(single.verticalById.values())
     : undefined;
 
   let whatIfResult: EndgameWhoToBuildResult['whatIfResult'];
-  if (effectiveWhatIfIds.length > 0) {
+  if (effectiveWhatIfIds.length > 0 && whatIfMask) {
+    const combinedMask = whatIfMask;
     whatIfResult = withTemporaryInvestments(
       engine,
       req.whatIfInvestments,
       (didChangeInvestments) => {
-        const combinedMask = cloneMask(baseBuiltMask);
-        for (const cid of effectiveWhatIfIds) {
-          const idx = engine.getCharIndex(cid);
-          if (idx >= 0) setBit(combinedMask, idx);
-        }
-        const whatIfSolve = solveDistinctTeams(engine, baseDistinctReq, {
+        const whatIfSolve = solveDistinctTeams(engine, single.baseDistinctReq, {
           overrideBuiltMask: combinedMask,
-          ...(didChangeInvestments ? {} : { precomputedSlotCache }),
+          ...(didChangeInvestments
+            ? {}
+            : { precomputedSlotCache: single.precomputedSlotCache }),
         });
         const combo = whatIfSolve.combinations[0] ?? null;
-        const nextSortScore = combo?.sortScore ?? baselineSortScore;
-        const nextTotalStrength = combo?.totalStrength ?? baselineTotalStrength;
-        const nextMinStrength = combo?.minStrength ?? baselineMinStrength;
+        const nextSortScore = combo?.sortScore ?? single.baselineSortScore;
+        const nextTotalStrength =
+          combo?.totalStrength ?? single.baselineTotalStrength;
+        const nextMinStrength =
+          combo?.minStrength ?? single.baselineMinStrength;
 
         return {
           candidateIds: effectiveWhatIfIds.slice(),
@@ -1781,12 +2358,19 @@ export function computeEndgameWhoToBuild(
             ? { whatIfInvestments: { ...req.whatIfInvestments } }
             : {}),
           combination: combo,
-          deltaSortScore: roundToCent(nextSortScore - baselineSortScore),
+          deltaSortScore: roundToCent(nextSortScore - single.baselineSortScore),
           deltaTotalStrength: roundToCent(
-            nextTotalStrength - baselineTotalStrength
+            nextTotalStrength - single.baselineTotalStrength
           ),
-          deltaMinStrength: roundToCent(nextMinStrength - baselineMinStrength),
-          unlockedFirstClear: baselineCombination === null && combo !== null,
+          deltaMinStrength: roundToCent(
+            nextMinStrength - single.baselineMinStrength
+          ),
+          unlockedFirstClear:
+            single.baselineCombination === null && combo !== null,
+          improvedSlotNames: getImprovedSlotNames(
+            single.baselineCombination,
+            combo
+          ),
         };
       }
     );
@@ -1795,7 +2379,7 @@ export function computeEndgameWhoToBuild(
   return {
     presetId: req.presetId,
     presetName: req.presetName,
-    baselineCombination,
+    baselineCombination: single.baselineCombination,
     recommendations,
     ...(verticalRecommendations !== undefined
       ? { verticalRecommendations }
@@ -1804,3 +2388,4 @@ export function computeEndgameWhoToBuild(
     computeTimeMs: performance.now() - t0,
   };
 }
+

@@ -1,15 +1,78 @@
 import type {
   CharacterTierEntry,
   CompactTeamSummary,
+  EndgameTierListRequest,
+  EndgameTierListResult,
+  EndgameTierSlotDetail,
   TierListBreakpoint,
   TierListParams,
   TierListResult,
 } from '@/types';
-import type { OptimizerEngine } from './scoring';
+import { precomputeEndgameSlotCache } from './distinctTeams';
+import { roundToCent, type OptimizerEngine } from './scoring';
+import type { TeamInstance } from './team';
 
 export const AUTO_META_TOP_PERCENTS = [
   0.01, 0.025, 0.05, 0.1, 0.15, 0.2,
 ] as const;
+
+/**
+ * Finds the k-th largest value (0-indexed: k=0 is max) in `arr[start .. start + len - 1]`.
+ * Partitions that slice in place using 3-way Dutch National Flag quickselect so
+ * every element in `[start .. start + target]` is `>= result` and every element
+ * in `[start + target + 1 .. start + len - 1]` is `<= result`.
+ */
+export function kthLargestInFloat64Range(
+  arr: Float64Array,
+  start: number,
+  len: number,
+  k: number
+): number {
+  if (len <= 0) return 0;
+  const target = start + Math.max(0, Math.min(len - 1, k));
+  let left = start;
+  let right = start + len - 1;
+  while (left < right) {
+    const mid = (left + right) >>> 1;
+    const a = arr[left]!;
+    const b = arr[mid]!;
+    const c = arr[right]!;
+    let pivot: number;
+    if ((a >= b && b >= c) || (c >= b && b >= a)) pivot = b;
+    else if ((b >= a && a >= c) || (c >= a && a >= b)) pivot = a;
+    else pivot = c;
+
+    let lt = left;
+    let i = left;
+    let gt = right;
+    while (i <= gt) {
+      const val = arr[i]!;
+      if (val > pivot) {
+        const tmp = arr[lt]!;
+        arr[lt] = val;
+        arr[i] = tmp;
+        lt++;
+        i++;
+      } else if (val < pivot) {
+        const tmp = arr[gt]!;
+        arr[gt] = val;
+        arr[i] = tmp;
+        gt--;
+      } else {
+        i++;
+      }
+    }
+
+    if (target < lt) {
+      right = lt - 1;
+    } else if (target > gt) {
+      left = gt + 1;
+    } else {
+      return pivot;
+    }
+  }
+  return arr[left]!;
+}
 
 export function resolveEffectiveMetaMode(
   params: Pick<TierListParams, 'metaThresholdMode' | 'metaStrengthThreshold'>
@@ -236,3 +299,505 @@ export function computeTierList(
     computeTimeMs: performance.now() - t0,
   };
 }
+
+interface CachedPresetByTid {
+  readonly slotEligibleFull: Uint8Array[];
+  readonly slotEffFull: Float64Array[];
+  readonly slotEligibleByTid: Uint8Array[];
+  readonly slotEffByTid: Float64Array[];
+}
+
+interface EngineEndgameTierCache {
+  version: number;
+  byPresetKey: Map<string, CachedPresetByTid>;
+}
+
+const endgameTierCacheByEngine = new WeakMap<
+  OptimizerEngine,
+  EngineEndgameTierCache
+>();
+
+function getEngineEndgameTierCache(
+  engine: OptimizerEngine
+): Map<string, CachedPresetByTid> {
+  const version = engine.getMutationVersion();
+  let entry = endgameTierCacheByEngine.get(engine);
+  if (!entry || entry.version !== version) {
+    entry = { version, byPresetKey: new Map() };
+    endgameTierCacheByEngine.set(engine, entry);
+  }
+  return entry.byPresetKey;
+}
+
+function buildPresetSlotCacheKey(
+  request: EndgameTierListRequest['presets'][number]['request']
+): string {
+  return JSON.stringify({
+    slots: request.slots,
+    buffOptions: request.buffOptions ?? [],
+    allowDup: request.allowDuplicateBuffOptions !== false,
+  });
+}
+
+export function computeEndgameTierList(
+  engine: OptimizerEngine,
+  request: EndgameTierListRequest
+): EndgameTierListResult {
+  const t0 = performance.now();
+  const { tierListParams, presets } = request;
+  const presetNames = presets.map((p) => p.presetName);
+  const validPresets = presets.filter((p) => p.request.slots.length > 0);
+
+  const teamIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: tierListParams.onlyIncludeBuilt,
+    onlyIncludeReleased: tierListParams.onlyIncludeReleased,
+  });
+
+  if (validPresets.length === 0 || teamIds.length === 0) {
+    return {
+      entries: [],
+      maxNumMetaTeams: 0,
+      maxTeamStrength: 0,
+      resolvedMetaThreshold: tierListParams.metaStrengthThreshold,
+      autoThresholdsByPercent: {},
+      presetNames,
+      slotDetailsByCharId: {},
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  const characters = engine.getCharacters();
+  const teamChars = engine.getTeamCharIndices();
+  const n = characters.length;
+  const poolSize = teamIds.length;
+  const totalCombos = engine.getTotalCombinations();
+  const isFullPool = poolSize === totalCombos;
+  const presetCacheMap = getEngineEndgameTierCache(engine);
+
+  // Pre-extract flat character indices and per-character offsets for zero-allocation slot scans
+  const poolC0 = new Int32Array(poolSize);
+  const poolC1 = new Int32Array(poolSize);
+  const poolC2 = new Int32Array(poolSize);
+  const charMaxCounts = new Int32Array(n);
+
+  for (let i = 0; i < poolSize; i++) {
+    const cOff = teamIds[i]! * 3;
+    const i0 = teamChars[cOff]!;
+    const i1 = teamChars[cOff + 1]!;
+    const i2 = teamChars[cOff + 2]!;
+    poolC0[i] = i0;
+    poolC1[i] = i1;
+    poolC2[i] = i2;
+    charMaxCounts[i0]!++;
+    charMaxCounts[i1]!++;
+    charMaxCounts[i2]!++;
+  }
+
+  const charOffsets = new Int32Array(n + 1);
+  for (let ci = 0; ci < n; ci++) {
+    charOffsets[ci + 1] = charOffsets[ci]! + charMaxCounts[ci]!;
+  }
+  const charSlotEffs = new Float64Array(charOffsets[n]!);
+  const charSlotCounts = new Int32Array(n);
+  const charSlotBestEff = new Float64Array(n);
+  const charSlotBestPoolIdx = new Int32Array(n);
+  const slotScratch = new Float64Array(poolSize);
+
+  let sharedTeamCache: Array<TeamInstance | undefined> | undefined;
+  const teamBestEff = new Float64Array(poolSize).fill(-Infinity);
+
+  const isAutoMeta = resolveEffectiveMetaMode(tierListParams) === 'auto';
+  const activeAutoPct = tierListParams.metaAutoTopPercent ?? 0.05;
+  const autoPctSet = new Set<number>(AUTO_META_TOP_PERCENTS);
+  autoPctSet.add(activeAutoPct);
+  const autoPctsDesc = Array.from(autoPctSet).sort((a, b) => b - a);
+  const sumAutoThresholds = new Map<number, number>();
+  for (const pct of autoPctsDesc) sumAutoThresholds.set(pct, 0);
+
+  let totalSlotsEvaluated = 0;
+  let sumSlotMetaThresholds = 0;
+
+  const topX = tierListParams.topXPercentStrongestTeam;
+  const charHasAnyTeam = new Uint8Array(n);
+  const charTotalMetaCount = new Int32Array(n);
+  const charSumBestRep = new Float64Array(n);
+  const charSumBestPeak = new Float64Array(n);
+  const slotDetailsByCharIdx: EndgameTierSlotDetail[][] = Array.from(
+    { length: n },
+    () => []
+  );
+
+  const presetBestRep = new Float64Array(n);
+  const presetBestPeak = new Float64Array(n);
+  const presetBestSlotIdx = new Int32Array(n);
+  const presetBestTeamPoolIdx = new Int32Array(n);
+
+  for (let p = 0; p < validPresets.length; p++) {
+    const preset = validPresets[p]!;
+    const k = preset.request.slots.length;
+    const presetKey = buildPresetSlotCacheKey(preset.request);
+    const cachedFull = presetCacheMap.get(presetKey);
+
+    let liveCache: ReturnType<typeof precomputeEndgameSlotCache> | null = null;
+    if (!cachedFull) {
+      if (!sharedTeamCache) {
+        sharedTeamCache = new Array(poolSize);
+      }
+      liveCache = precomputeEndgameSlotCache(engine, preset.request, {
+        candidateTeamIds: teamIds,
+        sharedTeamCache,
+      });
+
+      if (isFullPool && totalCombos > 0) {
+        const slotEligibleByTid: Uint8Array[] = new Array(k);
+        const slotEffByTid: Float64Array[] = new Array(k);
+        for (let s = 0; s < k; s++) {
+          const elByTid = new Uint8Array(totalCombos);
+          const efByTid = new Float64Array(totalCombos);
+          const srcEl = liveCache.slotEligible[s]!;
+          const srcEf = liveCache.slotEff[s]!;
+          for (let i = 0; i < poolSize; i++) {
+            const tid = teamIds[i]!;
+            elByTid[tid] = srcEl[i]!;
+            efByTid[tid] = srcEf[i]!;
+          }
+          slotEligibleByTid[s] = elByTid;
+          slotEffByTid[s] = efByTid;
+        }
+        if (presetCacheMap.size >= 8) {
+          presetCacheMap.clear();
+        }
+        presetCacheMap.set(presetKey, {
+          slotEligibleFull: liveCache.slotEligible,
+          slotEffFull: liveCache.slotEff,
+          slotEligibleByTid,
+          slotEffByTid,
+        });
+      }
+    }
+
+    presetBestRep.fill(-Infinity);
+    presetBestPeak.fill(-Infinity);
+    presetBestSlotIdx.fill(-1);
+    presetBestTeamPoolIdx.fill(-1);
+
+    for (let s = 0; s < k; s++) {
+      const useDirectAligned = !cachedFull || isFullPool;
+      const directEligible = cachedFull
+        ? cachedFull.slotEligibleFull[s]!
+        : liveCache!.slotEligible[s]!;
+      const directEff = cachedFull
+        ? cachedFull.slotEffFull[s]!
+        : liveCache!.slotEff[s]!;
+
+      charSlotCounts.fill(0);
+      charSlotBestEff.fill(-Infinity);
+      charSlotBestPoolIdx.fill(-1);
+
+      let eligibleCount = 0;
+      if (useDirectAligned) {
+        for (let i = 0; i < poolSize; i++) {
+          if (directEligible[i] !== 1) continue;
+          const eff = directEff[i]!;
+          slotScratch[eligibleCount++] = eff;
+          if (eff > teamBestEff[i]!) teamBestEff[i] = eff;
+
+          const i0 = poolC0[i]!;
+          const i1 = poolC1[i]!;
+          const i2 = poolC2[i]!;
+
+          const pos0 = charOffsets[i0]! + charSlotCounts[i0]!++;
+          charSlotEffs[pos0] = eff;
+          if (eff > charSlotBestEff[i0]!) {
+            charSlotBestEff[i0] = eff;
+            charSlotBestPoolIdx[i0] = i;
+          }
+
+          const pos1 = charOffsets[i1]! + charSlotCounts[i1]!++;
+          charSlotEffs[pos1] = eff;
+          if (eff > charSlotBestEff[i1]!) {
+            charSlotBestEff[i1] = eff;
+            charSlotBestPoolIdx[i1] = i;
+          }
+
+          const pos2 = charOffsets[i2]! + charSlotCounts[i2]!++;
+          charSlotEffs[pos2] = eff;
+          if (eff > charSlotBestEff[i2]!) {
+            charSlotBestEff[i2] = eff;
+            charSlotBestPoolIdx[i2] = i;
+          }
+        }
+      } else {
+        const eligibleByTid = cachedFull!.slotEligibleByTid[s]!;
+        const effByTid = cachedFull!.slotEffByTid[s]!;
+        for (let i = 0; i < poolSize; i++) {
+          const tid = teamIds[i]!;
+          if (eligibleByTid[tid] !== 1) continue;
+          const eff = effByTid[tid]!;
+          slotScratch[eligibleCount++] = eff;
+          if (eff > teamBestEff[i]!) teamBestEff[i] = eff;
+
+          const i0 = poolC0[i]!;
+          const i1 = poolC1[i]!;
+          const i2 = poolC2[i]!;
+
+          const pos0 = charOffsets[i0]! + charSlotCounts[i0]!++;
+          charSlotEffs[pos0] = eff;
+          if (eff > charSlotBestEff[i0]!) {
+            charSlotBestEff[i0] = eff;
+            charSlotBestPoolIdx[i0] = i;
+          }
+
+          const pos1 = charOffsets[i1]! + charSlotCounts[i1]!++;
+          charSlotEffs[pos1] = eff;
+          if (eff > charSlotBestEff[i1]!) {
+            charSlotBestEff[i1] = eff;
+            charSlotBestPoolIdx[i1] = i;
+          }
+
+          const pos2 = charOffsets[i2]! + charSlotCounts[i2]!++;
+          charSlotEffs[pos2] = eff;
+          if (eff > charSlotBestEff[i2]!) {
+            charSlotBestEff[i2] = eff;
+            charSlotBestPoolIdx[i2] = i;
+          }
+        }
+      }
+
+      if (eligibleCount === 0) continue;
+
+      let prevSearchLen = eligibleCount;
+      let activeAutoThreshold = tierListParams.metaStrengthThreshold;
+      for (let pi = 0; pi < autoPctsDesc.length; pi++) {
+        const pct = autoPctsDesc[pi]!;
+        const clampedPct = Math.max(0, Math.min(1, pct));
+        const idx = Math.min(
+          eligibleCount - 1,
+          Math.max(0, Math.floor(eligibleCount * clampedPct))
+        );
+        const raw = kthLargestInFloat64Range(slotScratch, 0, prevSearchLen, idx);
+        prevSearchLen = idx + 1;
+        const rounded = Number(raw.toFixed(3));
+        sumAutoThresholds.set(pct, (sumAutoThresholds.get(pct) ?? 0) + rounded);
+        if (pct === activeAutoPct) {
+          activeAutoThreshold = rounded;
+        }
+      }
+
+      const slotMetaThreshold = isAutoMeta
+        ? activeAutoThreshold
+        : tierListParams.metaStrengthThreshold;
+      sumSlotMetaThresholds += slotMetaThreshold;
+      totalSlotsEvaluated++;
+
+      for (let ci = 0; ci < n; ci++) {
+        const cnt = charSlotCounts[ci]!;
+        if (cnt === 0) continue;
+        charHasAnyTeam[ci] = 1;
+
+        const off = charOffsets[ci]!;
+        let slotMeta = 0;
+        for (let j = 0; j < cnt; j++) {
+          if (charSlotEffs[off + j]! >= slotMetaThreshold) {
+            slotMeta++;
+          }
+        }
+        charTotalMetaCount[ci]! += slotMeta;
+
+        const topIdx = Math.min(cnt - 1, Math.max(0, Math.round(cnt * topX)));
+        const repStrength = kthLargestInFloat64Range(
+          charSlotEffs,
+          off,
+          cnt,
+          topIdx
+        );
+        const peakStrength = charSlotBestEff[ci]!;
+
+        if (
+          repStrength > presetBestRep[ci]! ||
+          (repStrength === presetBestRep[ci]! &&
+            peakStrength > presetBestPeak[ci]!)
+        ) {
+          presetBestRep[ci] = repStrength;
+          presetBestPeak[ci] = peakStrength;
+          presetBestSlotIdx[ci] = s;
+          presetBestTeamPoolIdx[ci] = charSlotBestPoolIdx[ci]!;
+        }
+      }
+    }
+
+    for (let ci = 0; ci < n; ci++) {
+      const bestSlotIdx = presetBestSlotIdx[ci]!;
+      if (bestSlotIdx >= 0) {
+        charSumBestRep[ci]! += presetBestRep[ci]!;
+        charSumBestPeak[ci]! += presetBestPeak[ci]!;
+        const bestPoolIdx = presetBestTeamPoolIdx[ci]!;
+        const bestStrength = roundToCent(presetBestPeak[ci]!);
+        let bestTeam: CompactTeamSummary | null = null;
+        if (bestPoolIdx >= 0) {
+          const tid = teamIds[bestPoolIdx]!;
+          bestTeam = {
+            teamId: tid,
+            characterIds: [
+              characters[poolC0[bestPoolIdx]!]!.id,
+              characters[poolC1[bestPoolIdx]!]!.id,
+              characters[poolC2[bestPoolIdx]!]!.id,
+            ],
+            totalStrength: bestStrength,
+          };
+        }
+        slotDetailsByCharIdx[ci]!.push({
+          presetId: preset.presetId,
+          presetName: preset.presetName,
+          bestSlotName: preset.request.slots[bestSlotIdx]!.name,
+          bestEffectiveStrength: bestStrength,
+          bestTeam,
+        });
+      } else {
+        slotDetailsByCharIdx[ci]!.push({
+          presetId: preset.presetId,
+          presetName: preset.presetName,
+          bestSlotName: '—',
+          bestEffectiveStrength: 0,
+          bestTeam: null,
+        });
+      }
+    }
+  }
+
+  // Collect top-3 distinct endgame teams per character using each team's best slot strength
+  const top3PoolIdx = new Int32Array(n * 3).fill(-1);
+  const top3Eff = new Float64Array(n * 3).fill(-Infinity);
+
+  for (let i = 0; i < poolSize; i++) {
+    const eff = teamBestEff[i]!;
+    if (eff === -Infinity) continue;
+
+    const c0 = poolC0[i]!;
+    const c1 = poolC1[i]!;
+    const c2 = poolC2[i]!;
+
+    for (let m = 0; m < 3; m++) {
+      const ci = m === 0 ? c0 : m === 1 ? c1 : c2;
+      const base = ci * 3;
+      if (eff <= top3Eff[base + 2]!) continue;
+      if (eff > top3Eff[base]!) {
+        top3Eff[base + 2] = top3Eff[base + 1]!;
+        top3PoolIdx[base + 2] = top3PoolIdx[base + 1]!;
+        top3Eff[base + 1] = top3Eff[base]!;
+        top3PoolIdx[base + 1] = top3PoolIdx[base]!;
+        top3Eff[base] = eff;
+        top3PoolIdx[base] = i;
+      } else if (eff > top3Eff[base + 1]!) {
+        top3Eff[base + 2] = top3Eff[base + 1]!;
+        top3PoolIdx[base + 2] = top3PoolIdx[base + 1]!;
+        top3Eff[base + 1] = eff;
+        top3PoolIdx[base + 1] = i;
+      } else {
+        top3Eff[base + 2] = eff;
+        top3PoolIdx[base + 2] = i;
+      }
+    }
+  }
+
+  const presetCount = validPresets.length;
+  let maxNumMetaTeams = 0;
+  let maxAvgBestRep = 0;
+  let maxAvgBestPeak = 0;
+
+  for (let ci = 0; ci < n; ci++) {
+    if (charHasAnyTeam[ci] !== 1) continue;
+    const metaCount = charTotalMetaCount[ci]!;
+    if (metaCount > maxNumMetaTeams) maxNumMetaTeams = metaCount;
+    const avgRep = charSumBestRep[ci]! / presetCount;
+    if (avgRep > maxAvgBestRep) maxAvgBestRep = avgRep;
+    const avgPeak = charSumBestPeak[ci]! / presetCount;
+    if (avgPeak > maxAvgBestPeak) maxAvgBestPeak = avgPeak;
+  }
+
+  const sortedBreakpoints = [...tierListParams.breakpoints].sort(
+    (a, b) => b.minScore - a.minScore
+  );
+  const weight = tierListParams.tierScoreStrongerWeight;
+
+  const entries: CharacterTierEntry[] = [];
+  const slotDetailsByCharId: Record<string, EndgameTierSlotDetail[]> = {};
+
+  for (let ci = 0; ci < n; ci++) {
+    if (charHasAnyTeam[ci] !== 1) continue;
+
+    const charId = characters[ci]!.id;
+    const metaCount = charTotalMetaCount[ci]!;
+    const avgBestRep = charSumBestRep[ci]! / presetCount;
+    const avgBestPeak = roundToCent(charSumBestPeak[ci]! / presetCount);
+
+    const numMetaTeamsTierScore =
+      maxNumMetaTeams > 0 ? metaCount / maxNumMetaTeams : 0;
+    const maxTeamStrengthTierScore =
+      maxAvgBestRep > 0 ? Math.max(0, avgBestRep / maxAvgBestRep) : 0;
+
+    const maxScore = Math.max(numMetaTeamsTierScore, maxTeamStrengthTierScore);
+    const minScore = Math.min(numMetaTeamsTierScore, maxTeamStrengthTierScore);
+    const tierScore = maxScore * weight + minScore * (1 - weight);
+
+    const strongestTeams: CompactTeamSummary[] = [];
+    const base = ci * 3;
+    for (let j = 0; j < 3; j++) {
+      const pIdx = top3PoolIdx[base + j]!;
+      if (pIdx < 0) break;
+      strongestTeams.push({
+        teamId: teamIds[pIdx]!,
+        characterIds: [
+          characters[poolC0[pIdx]!]!.id,
+          characters[poolC1[pIdx]!]!.id,
+          characters[poolC2[pIdx]!]!.id,
+        ],
+        totalStrength: roundToCent(top3Eff[base + j]!),
+      });
+    }
+
+    entries.push({
+      characterId: charId,
+      numMetaTeams: metaCount,
+      numMetaTeamsTierScore,
+      maxTeamStrength: avgBestPeak,
+      maxTeamStrengthTierScore,
+      tierScore,
+      tier: resolveTier(tierScore, sortedBreakpoints),
+      strongestTeams,
+    });
+    slotDetailsByCharId[charId] = slotDetailsByCharIdx[ci]!;
+  }
+
+  entries.sort(
+    (a, b) =>
+      b.tierScore - a.tierScore ||
+      b.maxTeamStrength - a.maxTeamStrength ||
+      a.characterId.localeCompare(b.characterId)
+  );
+
+  const autoThresholdsByPercent: Record<string, number> = {};
+  if (totalSlotsEvaluated > 0) {
+    for (const pct of autoPctsDesc) {
+      autoThresholdsByPercent[String(pct)] = Number(
+        ((sumAutoThresholds.get(pct) ?? 0) / totalSlotsEvaluated).toFixed(3)
+      );
+    }
+  }
+  const resolvedMetaThreshold =
+    totalSlotsEvaluated > 0
+      ? Number((sumSlotMetaThresholds / totalSlotsEvaluated).toFixed(3))
+      : tierListParams.metaStrengthThreshold;
+
+  return {
+    entries,
+    maxNumMetaTeams,
+    maxTeamStrength: roundToCent(maxAvgBestPeak),
+    resolvedMetaThreshold,
+    autoThresholdsByPercent,
+    presetNames,
+    slotDetailsByCharId,
+    computeTimeMs: performance.now() - t0,
+  };
+}
+

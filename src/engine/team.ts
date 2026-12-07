@@ -18,7 +18,10 @@ import {
 import type { CalibrationOverrides } from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
 import {
+  attributeListToBitmask,
+  attributeStringToBit,
   compileFormula,
+  type CompiledFormula,
   type PerCharRuntimeContext,
   type TeamRuntimeContext,
 } from './expression/evaluator';
@@ -362,6 +365,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly ignoreStunWindowForMultiplier: boolean;
   readonly _polarDisorder: number;
   readonly _attrLower: string;
+  readonly _attrBit: number;
   readonly _isLumiflux: boolean;
   readonly hasActiveInvestment: boolean;
   readonly resolvedInvestment: ResolvedActiveInvestment;
@@ -559,6 +563,7 @@ export function buildCharRuntimeParams(
       ? 1
       : 0,
     _attrLower: attrLower,
+    _attrBit: attributeStringToBit(attrLower),
     _isLumiflux: attrLower === 'lumiflux',
     hasActiveInvestment,
     resolvedInvestment,
@@ -745,7 +750,9 @@ export function applyDamageCrowding(
 }
 
 export class TeamInstance implements TeamRuntimeContext {
-  readonly characters: readonly [string, string, string];
+  get characters(): readonly [string, string, string] {
+    return [this.p1.name, this.p2.name, this.p3.name];
+  }
   readonly p1: CharRuntimeParams;
   readonly p2: CharRuntimeParams;
   readonly p3: CharRuntimeParams;
@@ -880,7 +887,6 @@ export class TeamInstance implements TeamRuntimeContext {
       globalP2._cid + 1,
       globalP3._cid + 1
     );
-    this.characters = [globalP1.name, globalP2.name, globalP3.name];
 
     const rawOnFieldDamage =
       globalP1.onFieldDamage + globalP2.onFieldDamage + globalP3.onFieldDamage;
@@ -930,7 +936,10 @@ export class TeamInstance implements TeamRuntimeContext {
       p1.defensiveAssist + p2.defensiveAssist + p3.defensiveAssist;
     this.NumEvasiveAssist =
       p1.evasiveAssist + p2.evasiveAssist + p3.evasiveAssist;
-    this.Tags = [p1.tags, p2.tags, p3.tags].filter(Boolean).join(',');
+    let tags = p1.tags;
+    if (p2.tags) tags = tags ? `${tags},${p2.tags}` : p2.tags;
+    if (p3.tags) tags = tags ? `${tags},${p3.tags}` : p3.tags;
+    this.Tags = tags;
     this.FieldTime = p1.fieldTime + p2.fieldTime + p3.fieldTime;
     this.StunBuildup = p1.stunBuildup + p2.stunBuildup + p3.stunBuildup;
     this.StunExtension = p1.stunExtension + p2.stunExtension + p3.stunExtension;
@@ -1299,11 +1308,10 @@ export class TeamInstance implements TeamRuntimeContext {
     );
   }
 
-  PerChar(calcExpression: string): number {
-    if (!calcExpression) return 0;
-    const expr = String(calcExpression);
-    const fn = compileFormula(expr, 'perChar');
-
+  evalPerCharCompiled(
+    expr: string,
+    fn: CompiledFormula<PerCharRuntimeContext>
+  ): number {
     let charVals = this.cacheCtx.perCharValCache.get(expr);
     if (!charVals || charVals.length < this.rosterSize) {
       charVals = new Float64Array(this.rosterSize);
@@ -1351,11 +1359,16 @@ export class TeamInstance implements TeamRuntimeContext {
     return v1 + v2 + v3;
   }
 
-  MaxChar(calcExpression: string): number {
+  PerChar(calcExpression: string): number {
     if (!calcExpression) return 0;
     const expr = String(calcExpression);
-    const fn = compileFormula(expr, 'perChar');
+    return this.evalPerCharCompiled(expr, compileFormula(expr, 'perChar'));
+  }
 
+  evalMaxCharCompiled(
+    expr: string,
+    fn: CompiledFormula<PerCharRuntimeContext>
+  ): number {
     let charVals = this.cacheCtx.maxCharValCache.get(expr);
     if (!charVals || charVals.length < this.rosterSize) {
       charVals = new Float64Array(this.rosterSize);
@@ -1403,17 +1416,22 @@ export class TeamInstance implements TeamRuntimeContext {
     return Math.max(v1, v2, v3);
   }
 
-  Buff(attributes: string): number {
-    if (!attributes) return 0;
+  MaxChar(calcExpression: string): number {
+    if (!calcExpression) return 0;
+    const expr = String(calcExpression);
+    return this.evalMaxCharCompiled(expr, compileFormula(expr, 'perChar'));
+  }
+
+  evalBuffMask(attrMask: number): number {
+    if (attrMask === 0) return 0;
     let total = 0;
     const p1 = this.p1;
     const p2 = this.p2;
     const p3 = this.p3;
-    const attrLower = String(attributes).toLowerCase();
 
-    const c1 = attrLower.includes(p1._attrLower);
-    const c2 = attrLower.includes(p2._attrLower);
-    const c3 = attrLower.includes(p3._attrLower);
+    const c1 = (attrMask & p1._attrBit) !== 0;
+    const c2 = (attrMask & p2._attrBit) !== 0;
+    const c3 = (attrMask & p3._attrBit) !== 0;
 
     if (c1 || (p1._isLumiflux && (c2 || c3))) total += p1._buffVal;
     if (c2 || (p2._isLumiflux && (c1 || c3))) total += p2._buffVal;
@@ -1422,23 +1440,32 @@ export class TeamInstance implements TeamRuntimeContext {
     return total;
   }
 
-  Nerf(attributes: string): number {
+  Buff(attributes: string): number {
     if (!attributes) return 0;
+    return this.evalBuffMask(attributeListToBitmask(attributes));
+  }
+
+  evalNerfMask(attrMask: number): number {
+    if (attrMask === 0) return 0;
     let total = 0;
     const p1 = this.p1;
     const p2 = this.p2;
     const p3 = this.p3;
-    const attrLower = String(attributes).toLowerCase();
 
-    const c1 = attrLower.includes(p1._attrLower);
-    const c2 = attrLower.includes(p2._attrLower);
-    const c3 = attrLower.includes(p3._attrLower);
+    const c1 = (attrMask & p1._attrBit) !== 0;
+    const c2 = (attrMask & p2._attrBit) !== 0;
+    const c3 = (attrMask & p3._attrBit) !== 0;
 
     if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._buffVal;
     if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._buffVal;
     if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._buffVal;
 
     return total;
+  }
+
+  Nerf(attributes: string): number {
+    if (!attributes) return 0;
+    return this.evalNerfMask(attributeListToBitmask(attributes));
   }
 
   calculateBuff(calcExpression: string): number {

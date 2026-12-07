@@ -7,13 +7,18 @@ import {
 } from '@/data';
 import {
   compileEffectBlocks,
+  computeEndgameTierList,
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
   solveDistinctTeams,
 } from '@/engine';
 import { createOptimizerClient } from '@/worker';
-import type { EndgameStageSlot, SelectableBuffOption } from '@/types';
+import type {
+  EndgameStageSlot,
+  EndgameTierListPresetInput,
+  SelectableBuffOption,
+} from '@/types';
 
 describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
   it('evaluates all 64 CANONICAL_CHARACTERS (41,664 teams) and filters in <2ms', () => {
@@ -232,6 +237,47 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     const tier = await client.computeTierList(DEFAULT_TIER_LIST_PARAMS);
     expect(tier.entries).toHaveLength(12);
 
+    const endgameTierPresets: EndgameTierListPresetInput[] = [
+      {
+        presetId: 'shiyu-f5-worker',
+        presetName: 'Shiyu Defense — Frontier 5',
+        request: {
+          slots: [
+            { id: 's1', name: 'Slot A', weak: ['Ice'], resistant: [], effects: [] },
+            { id: 's2', name: 'Slot B', weak: ['Fire'], resistant: [], effects: [] },
+          ],
+          onlyIncludeBuilt: false,
+          onlyIncludeReleased: false,
+          maxOptions: 1,
+        },
+      },
+      {
+        presetId: 'deadly-assault-worker',
+        presetName: 'Deadly Assault',
+        request: {
+          slots: [
+            { id: 'd1', name: 'Boss X', weak: ['Ether'], resistant: [], effects: [] },
+            { id: 'd2', name: 'Boss Y', weak: ['Electric'], resistant: [], effects: [] },
+          ],
+          onlyIncludeBuilt: false,
+          onlyIncludeReleased: false,
+          maxOptions: 1,
+        },
+      },
+    ];
+    const endgameTier = await client.computeEndgameTierList({
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      presets: endgameTierPresets,
+    });
+    expect(endgameTier.entries).toHaveLength(12);
+    expect(endgameTier.presetNames).toEqual([
+      'Shiyu Defense — Frontier 5',
+      'Deadly Assault',
+    ]);
+    expect(
+      endgameTier.slotDetailsByCharId?.[subset[0]!.id]
+    ).toHaveLength(2);
+
     const wtb = await client.computeWhoToBuild(
       DEFAULT_TIER_LIST_PARAMS,
       [subset[10]!.id, subset[11]!.id],
@@ -259,19 +305,21 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     expect(pullAdvisor.options.length).toBe(
       pullAdvisor.horizontalOptions.length + pullAdvisor.verticalOptions.length
     );
+    expect(
+      pullAdvisor.verticalOptions.every(
+        (o) =>
+          typeof o.deltaTierScorePct === 'number' &&
+          typeof o.deltaTierScorePctPerPull === 'number' &&
+          typeof o.baselineTierScore === 'number' &&
+          typeof o.newTierScore === 'number'
+      )
+    ).toBe(true);
 
     const endgameWtb = await client.computeEndgameWhoToBuild({
       presetId: 'worker-test-preset',
       presetName: 'Worker Test Preset',
-      request: {
-        slots: [
-          { id: 's1', name: 'Slot 1', weak: ['Ice'], resistant: [], effects: [] },
-          { id: 's2', name: 'Slot 2', weak: ['Fire'], resistant: [], effects: [] },
-        ],
-        onlyIncludeBuilt: true,
-        onlyIncludeReleased: false,
-        maxOptions: 1,
-      },
+      request: endgameTierPresets[0]!.request,
+      combinedPresets: endgameTierPresets,
       includeVerticalUpgrades: true,
       whatIfCandidateIds: [subset[10]!.id, subset[0]!.id],
       whatIfInvestments: {
@@ -280,7 +328,10 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
       },
     });
     expect(endgameWtb.verticalRecommendations?.length).toBeGreaterThan(0);
+    expect(endgameWtb.recommendations[0]?.perPresetBreakdown).toHaveLength(2);
+    expect(endgameWtb.verticalRecommendations?.[0]?.perPresetBreakdown).toHaveLength(2);
     expect(endgameWtb.whatIfResult?.combination).not.toBeNull();
+    expect(endgameWtb.whatIfResult?.perPresetBreakdown).toHaveLength(2);
 
     const distinct = await client.solveDistinctTeams({
       slots: [
@@ -299,4 +350,117 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     client.dispose();
     await expect(client.lintFormula('1', 'team')).rejects.toThrow();
   });
+
+  it('computes Current Endgame (SD5 + DA) Tier List across all 64 agents with valid scores, breakpoints, slot details, and cache invalidation', () => {
+    const engine = createOptimizerEngine();
+    const builtIds = CANONICAL_CHARACTERS.slice(0, 18).map((c) => c.id);
+    engine.init(CANONICAL_CHARACTERS, builtIds);
+
+    const sd5 = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.mode === 'shiyu-frontier-5'
+    )!;
+    const da = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.mode === 'deadly-assault'
+    )!;
+    const sd5SlotNames = new Set(sd5.slots.map((s) => s.name));
+    const daSlotNames = new Set(da.slots.map((s) => s.name));
+    const validTiers = new Set(
+      DEFAULT_TIER_LIST_PARAMS.breakpoints.map((b) => b.tier)
+    );
+
+    const presets: EndgameTierListPresetInput[] = [sd5, da].map((r) => ({
+      presetId: r.id,
+      presetName: r.name,
+      request: {
+        slots: r.slots,
+        buffOptions: r.buffOptions,
+        allowDuplicateBuffOptions: r.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: false,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+    }));
+
+    const first = computeEndgameTierList(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      presets,
+    });
+
+    expect(first.entries).toHaveLength(64);
+    expect(first.presetNames).toEqual([sd5.name, da.name]);
+    expect(first.maxNumMetaTeams).toBeGreaterThan(0);
+    expect(first.maxTeamStrength).toBeGreaterThan(10);
+    expect(first.resolvedMetaThreshold).toBeGreaterThan(0);
+    expect(first.entries[0]!.tier).toBe('Tier 0');
+
+    for (let i = 0; i < first.entries.length; i++) {
+      const entry = first.entries[i]!;
+      expect(Number.isFinite(entry.tierScore)).toBe(true);
+      expect(entry.tierScore).toBeGreaterThanOrEqual(0);
+      expect(entry.tierScore).toBeLessThanOrEqual(1.000001);
+      expect(validTiers.has(entry.tier)).toBe(true);
+      expect(entry.strongestTeams).toHaveLength(3);
+      expect(new Set(entry.strongestTeams.map((t) => t.teamId)).size).toBe(3);
+      for (let j = 1; j < entry.strongestTeams.length; j++) {
+        expect(entry.strongestTeams[j - 1]!.totalStrength).toBeGreaterThanOrEqual(
+          entry.strongestTeams[j]!.totalStrength
+        );
+      }
+
+      const details = first.slotDetailsByCharId?.[entry.characterId];
+      expect(details).toHaveLength(2);
+      expect(sd5SlotNames.has(details![0]!.bestSlotName)).toBe(true);
+      expect(daSlotNames.has(details![1]!.bestSlotName)).toBe(true);
+      expect(details![0]!.bestEffectiveStrength).toBeGreaterThan(0);
+      expect(details![1]!.bestEffectiveStrength).toBeGreaterThan(0);
+      expect(details![0]!.bestTeam?.characterIds).toContain(entry.characterId);
+      expect(details![1]!.bestTeam?.characterIds).toContain(entry.characterId);
+      expect(details![0]!.bestTeam?.totalStrength).toBe(
+        details![0]!.bestEffectiveStrength
+      );
+      expect(details![1]!.bestTeam?.totalStrength).toBe(
+        details![1]!.bestEffectiveStrength
+      );
+
+      if (i > 0) {
+        expect(first.entries[i - 1]!.tierScore).toBeGreaterThanOrEqual(
+          entry.tierScore
+        );
+      }
+    }
+
+    // Built-only slice reuses cached per-slot strengths cleanly and fast (< 50ms)
+    const builtOnly = computeEndgameTierList(engine, {
+      tierListParams: {
+        ...DEFAULT_TIER_LIST_PARAMS,
+        onlyIncludeBuilt: true,
+      },
+      presets,
+    });
+    expect(builtOnly.entries).toHaveLength(builtIds.length);
+    expect(builtOnly.computeTimeMs).toBeLessThan(50);
+
+    // Repeat full call returns exact bit-for-bit parity with first call
+    const repeat = computeEndgameTierList(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      presets,
+    });
+    expect(repeat.entries.map((e) => [e.characterId, e.tierScore])).toEqual(
+      first.entries.map((e) => [e.characterId, e.tierScore])
+    );
+
+    // Mutating engine investments invalidates cached preset slots cleanly
+    const targetId = 'miyabi';
+    const beforeMiyabi = first.entries.find((e) => e.characterId === targetId)!;
+    engine.setInvestments({ [targetId]: { mindscape: 6, hasSigWEngine: true } }, true);
+    const afterM6W1 = computeEndgameTierList(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      presets,
+    });
+    const afterMiyabi = afterM6W1.entries.find((e) => e.characterId === targetId)!;
+    expect(afterMiyabi.maxTeamStrength).toBeGreaterThan(
+      beforeMiyabi.maxTeamStrength
+    );
+  });
 });
+

@@ -1,4 +1,5 @@
 import {
+  computeEndgameTierList,
   computeEndgameWhoToBuild,
   computeGeneralPullAdvisor,
   computeTierList,
@@ -72,6 +73,10 @@ export class EngineWorkerHandler {
             this.engine.setMetaStrengthThreshold(data.resolvedMetaThreshold);
           }
           return this.ok(request.requestId, 'COMPUTE_TIER_LIST', data);
+        }
+        case 'COMPUTE_ENDGAME_TIER_LIST': {
+          const data = computeEndgameTierList(this.engine, request.request);
+          return this.ok(request.requestId, 'COMPUTE_ENDGAME_TIER_LIST', data);
         }
         case 'COMPUTE_WHO_TO_BUILD': {
           const data = computeWhoToBuild(

@@ -10,13 +10,14 @@
         "ui",
         "engine"
       ],
-      "summary": "Added Mindscapes (M0–M6) & Signature W-Engines calibrated to Standard S-Rank W0 baselines across all 64 agents (with Pyrois free M6W1 & Trigger rebalance), Holistic Horizontal + Vertical Pull Advisor & investment-aware What-If simulator, 0.01 scoring precision across all 41,664 squads, Theorycrafting Lab overhaul, and Teams Explorer scrollbar.",
+      "summary": "Added Mindscapes (M0–M6) & Signature W-Engines calibrated to Standard S-Rank W0 baselines across all 64 agents (with Pyrois free M6W1 & Trigger rebalance), 2-Lens General Meta + Current Endgame (SD5 + DA) Tier List & Horizontal/Vertical Pull Advisor with fixed-denominator % Tier Score upgrades, Confirm + Undo action guards, 0.01 scoring precision across all 41,664 squads, Theorycrafting Lab overhaul, and Teams Explorer scrollbar.",
       "details": [
         "Mindscapes & Signature W-Engines (Sum 6): Authored calibrated M1–M6 & W1 Signature modifiers for all 64 agents with S-rank M0W0, A-rank M6W0, and Pyrois free M6W1 (0.00) baselines, plus Standard S-Rank W-Engine W0 baseline calibration across all 51 S-Ranks, Trigger M0W0 rebalance (base 1.00, synergy 0.75), and a global Investment Mode toggle across Teams, Endgame, Tier List, Who-To-Build, and Roster.",
-        "Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If: Upgraded Who To Build to compare new M0W0 agents against Built agent +W1, +M1, +M2, and A-rank →M6 vertical upgrades in both General Meta (via Top-3 Neutral Roster Lift, Lift/Pull, Peak Gain, and Meta Flexibility) and Endgame Impact, alongside an investment-aware What-If Pull Simulator supporting both unbuilt pulls and built agent upgrades with inline M0–M6 and W1 controls.",
+        "2-Lens Tier List & Pull Advisor (General Meta + Current Endgame SD5 + DA): Added a Current Endgame (Shiyu Frontier 5 + Deadly Assault 50/50 average) lens to both Tier List and Who To Build alongside General Meta, comparing new M0W0 pulls against Built agent +W1, +M1, +M2, and A-rank →M6 vertical upgrades using fixed-denominator % Tier Score deltas in General Meta and 50/50 multi-preset Endgame impact, plus an investment-aware What-If Pull Simulator.",
+        "Confirm + Undo Action Guards: Added confirmation dialogs with clear impact summaries and one-click Undo toast restoration across roster/investment bulk updates, resets, and Pull Advisor profile actions.",
         "Engine Precision & Full Squad Coverage: Removed the legacy > 3 squad validity cutoff so all 41,664 squads are indexed, and standardized 0.01 scoring precision across Sums 1–6.",
         "Theorycrafting Lab Overhaul (Config -> Lab): Empty default Formula Sandbox matching Teams Explorer scores out of the box, persistent session draft state, full character parameter & formula editing, human-friendly Global Stat Calibration Weights, 1-click A/B investment diff scenarios, and schema-validated Draft JSON import/export.",
-        "Teams Explorer Scrollbar & Footer Cleanup: Added a responsive draggable scrubber scrollbar with rank/strength readout pill and deep-scrub batch loading, simplified the app footer, and set Phoenix's Attack Type to Slash."
+        "Teams Explorer Scrollbar & Footer Cleanup: Added a responsive draggable scrubber scrollbar with rank/strength readout pill and deep-scrub batch loading, and simplified the app footer."
       ]
     },
     {
