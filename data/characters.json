@@ -1027,7 +1027,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Weeping Cradle",
-        "summary": "24% PEN Ratio mainstat (directly scales Rina's Core Passive team PEN Ratio buff); +0.6/s off-field Energy Regen; attacks boost squad DMG vs struck targets by 10% ramping up to 20.2% over 3s.",
+        "summary": "24% PEN Ratio mainstat (scales Core Passive team PEN Ratio buff); +0.6/s off-field ER; attacks boost squad DMG by 10%-20.2% over 3s (modest net gain over Kaboom the Cannon S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -1046,8 +1046,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 10,
-            "note": "Net marginal effective average of 10%-20.2% ramping 3s team DMG bonus over W0 Support W-Engines"
+            "amount": 4,
+            "note": "Net marginal 3s ramping team DMG bonus over W0 Kaboom the Cannon S5 Combat ATK"
           },
           {
             "type": "statEffect",
@@ -1056,7 +1056,8 @@
               "kind": "always"
             },
             "stat": "energyRegen",
-            "amount": 0.35
+            "amount": 0.1,
+            "note": "Small net off-field Energy Regen edge over W0 Kaboom S5 50% ER"
           }
         ]
       },
@@ -1440,7 +1441,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Hellfire Gears",
-        "summary": "18% Impact mainstat; +0.6/s off-field Energy Regen; EX Special grants +10% Impact x 2 (+20% Impact) for 10s.",
+        "summary": "18% Impact mainstat; +0.6/s off-field Energy Regen; EX Special grants +10% Impact x 2 (+20% Impact) for 10s (modest net uplift over Steam Oven S5 / Fossilized Core S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -1449,7 +1450,8 @@
               "kind": "always"
             },
             "stat": "energyRegen",
-            "amount": 0.35
+            "amount": 0.25,
+            "note": "Net off-field Energy Regen edge over W0 Steam Oven S5"
           },
           {
             "type": "statEffect",
@@ -1458,8 +1460,8 @@
               "kind": "always"
             },
             "stat": "stunBuildupPct",
-            "amount": 10,
-            "note": "Marginal Impact/Daze uplift over W0 Steam Oven / Fossilized Core"
+            "amount": 8,
+            "note": "Net Impact/Daze uplift over W0 Steam Oven S5 / Fossilized Core S5"
           }
         ]
       },
@@ -2155,7 +2157,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "The Brimstone",
-        "summary": "30% ATK mainstat; Basic, Dash, or Dodge Counter hits grant +3.5% Combat ATK up to 8 stacks (+28% Combat ATK for 8s; net marginal Combat ATK uplift over W0 Starlight Engine S5).",
+        "summary": "30% ATK mainstat; Basic, Dash, or Dodge Counter hits grant +3.5% Combat ATK up to 8 stacks (+28% Combat ATK for 8s; modest net uplift over Starlight Engine S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -2164,8 +2166,8 @@
               "kind": "always"
             },
             "stat": "atkPct",
-            "amount": 14,
-            "note": "Marginal Combat ATK edge over W0 Starlight Engine S5 accounting for burst-window stack decay"
+            "amount": 11,
+            "note": "Net Combat ATK edge over W0 Starlight Engine S5 (~6% Prydwen gap)"
           }
         ]
       },
@@ -2874,7 +2876,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Deep Sea Visitor",
-        "summary": "24% CRIT Rate mainstat; +25% Ice DMG; +10% CRIT Rate on Basic hit (8s) + +10% CRIT Rate on Ice Dash Attack (15s) for +44% total CRIT Rate.",
+        "summary": "24% CRIT Rate mainstat; +25% Ice DMG; +10% CRIT Rate on Basic hit (8s) + +10% CRIT Rate on Ice Dash Attack (15s) for +44% total CRIT Rate (calibrated net over Steel Cushion W1).",
         "effects": [
           {
             "type": "statEffect",
@@ -2883,7 +2885,8 @@
               "kind": "always"
             },
             "stat": "critRatePct",
-            "amount": 20
+            "amount": 20,
+            "note": "+20% passive CRIT Rate edge over Steel Cushion W1 24% CR mainstat"
           },
           {
             "type": "statEffect",
@@ -2897,7 +2900,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 25
+            "amount": 16,
+            "note": "Net +25% Ice DMG over Steel Cushion W1 accounting for Ice DMG% saturation"
           }
         ]
       },
@@ -3103,7 +3107,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Riot Suppressor Mark VI",
-        "summary": "48% CRIT DMG mainstat; +15% CRIT Rate; EX Special grants 8 Charge stacks boosting Ether Basic Attack DMG by 35% (modest uplift over Starlight Engine S5 / Brimstone due to DMG% saturation).",
+        "summary": "48% CRIT DMG mainstat; +15% CRIT Rate; EX Special grants 8 Charge stacks boosting Ether Basic Attack DMG by 35% (modest/luxury uplift; The Brimstone W1 matches or beats it in burst rotations).",
         "effects": [
           {
             "type": "statEffect",
@@ -3112,7 +3116,8 @@
               "kind": "always"
             },
             "stat": "critRatePct",
-            "amount": 15
+            "amount": 12,
+            "note": "Net CRIT Rate comfort over W0 Starlight Engine S5 / Brimstone W1"
           },
           {
             "type": "statEffect",
@@ -3129,8 +3134,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 20,
-            "note": "Discounted net Ether Basic DMG over W0 accounting for 8-stack limit and heavy Core Passive DMG% saturation"
+            "amount": 12,
+            "note": "Modest net Ether Basic DMG edge over W0 accounting for Brimstone W1 parity and Core DMG% saturation"
           }
         ]
       },
@@ -3311,7 +3316,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Ice-Jade Teapot",
-        "summary": "18% Impact mainstat; Basic hits stack up to +21% Combat Impact (30 x 0.7%); at >=15 stacks, all squad members gain +20% DMG for 10s.",
+        "summary": "18% Impact mainstat; Basic hits stack up to +21% Combat Impact; at >=15 stacks all squad members gain +20% DMG for 10s (modest net uplift over The Restrained W1 / Steam Oven S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -3320,8 +3325,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 16,
-            "note": "Effective ~80% burst uptime of +20% squad DMG buff"
+            "amount": 10,
+            "note": "Net +20% squad DMG (~80% burst uptime & DMG% saturation) over W0 The Restrained W1"
           },
           {
             "type": "statEffect",
@@ -3330,8 +3335,8 @@
               "kind": "always"
             },
             "stat": "stunBuildupPct",
-            "amount": 12,
-            "note": "Marginal Combat Impact/Daze uplift over W0 Steam Oven / Fossilized Core"
+            "amount": 6,
+            "note": "Net Combat Impact/Daze uplift over W0 The Restrained W1"
           }
         ]
       },
@@ -3529,7 +3534,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Sharpened Stinger",
-        "summary": "90 AP mainstat; Dash Attack / entry / Perfect Dodge grants +12% Physical DMG x 3 (+36% for 10s); at 3 stacks +40% Anomaly Buildup Rate.",
+        "summary": "90 AP mainstat; Dash Attack / entry / Perfect Dodge grants +36% Physical DMG (10s); at 3 stacks +40% Anomaly Buildup Rate (calibrated net over Fusion Compiler W1 / Weeping Gemini S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -3543,8 +3548,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "note": "Marginal Physical DMG edge over W0 Weeping Gemini S5 accounting for stack uptime"
+            "amount": 14,
+            "note": "Net Physical DMG edge over W0 Fusion Compiler W1 / Weeping Gemini S5"
           },
           {
             "type": "statEffect",
@@ -3553,8 +3558,8 @@
               "kind": "always"
             },
             "stat": "anomalyBuildupPct",
-            "amount": 15,
-            "note": "Marginal Anomaly Buildup advantage at max Predatory Instinct stacks"
+            "amount": 13,
+            "note": "Net Anomaly Buildup advantage at max Predatory Instinct stacks"
           }
         ]
       },
@@ -4111,7 +4116,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Flamemaker Shaker",
-        "summary": "30% ATK mainstat; +0.6/s off-field Energy Regen; EX/Assist hits stack +3.5% DMG x 10 (+35% DMG, doubled stack rate off-field) and +50 AP at >=5 stacks.",
+        "summary": "30% ATK mainstat; +0.6/s off-field Energy Regen; EX/Assist hits stack +35% DMG and +50 AP (modest net gain over Weeping Gemini S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -4120,7 +4125,8 @@
               "kind": "always"
             },
             "stat": "energyRegen",
-            "amount": 0.4
+            "amount": 0.3,
+            "note": "Off-field Energy Regen comfort over W0 Weeping Gemini S5"
           },
           {
             "type": "statEffect",
@@ -4129,8 +4135,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 20,
-            "note": "Marginal DMG/AP edge over W0 Weeping Gemini S5 accounting for ramp-up"
+            "amount": 14,
+            "note": "Net DMG/AP edge over W0 Weeping Gemini S5 (~4.4% Prydwen full-team gap)"
           }
         ]
       },
@@ -4296,7 +4302,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Timeweaver",
-        "summary": "30% ATK mainstat; +30% Electric Anomaly Buildup; Special/EX vs Anomaly targets grants +75 AP (15s); at >=375 AP, personal Disorder DMG increases by +25%.",
+        "summary": "30% ATK mainstat; +30% Electric Anomaly Buildup; +75 AP; +25% personal Disorder DMG (modest net gain; Weeping Gemini S5 stays within ~1% full-team).",
         "effects": [
           {
             "type": "statEffect",
@@ -4305,8 +4311,8 @@
               "kind": "always"
             },
             "stat": "anomalyBuildupPct",
-            "amount": 12,
-            "note": "Marginal Electric Buildup uplift over W0 Weeping Gemini S5 accounting for team Disorder pacing"
+            "amount": 8,
+            "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5"
           },
           {
             "type": "statEffect",
@@ -4315,8 +4321,8 @@
               "kind": "always"
             },
             "stat": "anomalyDmgPct",
-            "amount": 15,
-            "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total Anomaly damage share"
+            "amount": 10,
+            "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)"
           }
         ]
       },
@@ -4504,7 +4510,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Blazing Laurel",
-        "summary": "18% Impact mainstat + 25% Combat Impact on Quick/Perfect Assist (crucial to cap 270 Impact Elation); Basic hits stack Wilt x20 for +30% teamwide Ice & Fire CRIT DMG.",
+        "summary": "18% Impact mainstat + 25% Combat Impact on Quick/Perfect Assist (eases 270 Impact Elation cap); Basic hits stack Wilt x20 for +30% teamwide Ice & Fire CRIT DMG (calibrated net over Hellfire Gears W1).",
         "effects": [
           {
             "type": "statEffect",
@@ -4528,8 +4534,8 @@
               "kind": "always"
             },
             "stat": "stunBuildupPct",
-            "amount": 20,
-            "note": "25% Combat Impact + easier 270 Impact Elation cap over W0 Stun engines"
+            "amount": 16,
+            "note": "Net Combat Impact & Elation cap comfort over W0 Hellfire Gears W1"
           }
         ]
       },
@@ -4745,7 +4751,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Zanshin Herb Case",
-        "summary": "48% CRIT DMG mainstat; +10% CRIT Rate (+10% more for 15s on Anomaly/Stun = +20% CRIT Rate); Dash Attack Electric DMG +40%.",
+        "summary": "48% CRIT DMG mainstat; +10% CRIT Rate (+10% more on Anomaly/Stun); Dash Attack Electric DMG +40% (modest uplift over Standard S-Rank The Brimstone W1).",
         "effects": [
           {
             "type": "statEffect",
@@ -4754,7 +4760,8 @@
               "kind": "always"
             },
             "stat": "critRatePct",
-            "amount": 20
+            "amount": 15,
+            "note": "Net CRIT stat comfort over W0 The Brimstone W1 / Starlight S5"
           },
           {
             "type": "statEffect",
@@ -4771,7 +4778,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 40
+            "amount": 25,
+            "note": "Net Dash Attack Electric DMG edge over W0 The Brimstone W1 Combat ATK"
           }
         ]
       },
@@ -4957,8 +4965,18 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Hailstorm Shrine",
-        "summary": "743 Base ATK, 24% CRIT Rate mainstat (vital for 80% Core Passive cap); +50% CRIT DMG; EX Special or squad Anomaly grants +20% Ice DMG x 2 (+40% for 15s).",
+        "summary": "743 Base ATK, irreplaceable 24% CRIT Rate mainstat (vital for 80% Core cap with zero W0 CRIT Anomaly engines); +50% CRIT DMG; EX Special or squad Anomaly grants up to +40% Ice DMG.",
         "effects": [
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "trigger": {
+              "kind": "always"
+            },
+            "stat": "critRatePct",
+            "amount": 20,
+            "note": "Irreplaceable 24% CRIT Rate mainstat + 743 Base ATK advantage over W0 Fusion Compiler / Weeping Gemini"
+          },
           {
             "type": "statEffect",
             "scope": "self",
@@ -4981,7 +4999,7 @@
             },
             "stat": "dmgBonusPct",
             "amount": 20,
-            "note": "Marginal Ice DMG edge over W0 Anomaly W-Engines accounting for DMG% saturation and stack ramp"
+            "note": "Marginal Ice DMG edge over W0 Anomaly W-Engines accounting for DMG% saturation"
           }
         ]
       },
@@ -5215,7 +5233,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Elegant Vanity",
-        "summary": "30% ATK mainstat; squad Assist/Chain restores 5 Energy (5s CD); spending >=25 Energy grants all squad +10% DMG x 2 (+20% for 20s) — luxury marginal gain over W5 Bashful Demon / Kaboom.",
+        "summary": "30% ATK mainstat; squad Assist/Chain restores 5 Energy (5s CD); spending >=25 Energy grants all squad +20% DMG (luxury marginal gain over W5 Bashful Demon / Kaboom).",
         "effects": [
           {
             "type": "statEffect",
@@ -5224,7 +5242,7 @@
               "kind": "always"
             },
             "stat": "energyRegen",
-            "amount": 0.15,
+            "amount": 0.12,
             "note": "Marginal Chord/Energy comfort over W0 Kaboom / Bashful Demon"
           },
           {
@@ -5234,8 +5252,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 8,
-            "note": "Net team buff edge over W0 Bashful Demon / Kaboom the Cannon (widely considered luxury)"
+            "amount": 7,
+            "note": "Net team buff edge over W0 Bashful Demon / Kaboom the Cannon (luxury)"
           }
         ]
       },
@@ -5388,7 +5406,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Heartstring Nocturne",
-        "summary": "24% CRIT Rate mainstat; +50% CRIT DMG; entry/Chain/Ult grants up to 2 Heartstring stacks causing Chain Attack and Ultimate to ignore 25% of target's Fire RES (30s).",
+        "summary": "24% CRIT Rate mainstat; +50% CRIT DMG; entry/Chain/Ult grants up to 2 Heartstring stacks causing Chain Attack and Ultimate to ignore 25% Fire RES (calibrated net over Starlight S5 / Brimstone W1).",
         "effects": [
           {
             "type": "statEffect",
@@ -5397,7 +5415,8 @@
               "kind": "always"
             },
             "stat": "critDmgPct",
-            "amount": 50
+            "amount": 28,
+            "note": "Net CRIT DMG & CRIT Rate mainstat edge over W0 Starlight Engine S5 / Brimstone W1"
           },
           {
             "type": "statEffect",
@@ -5608,7 +5627,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Severed Innocence",
-        "summary": "48% CRIT DMG mainstat; +30% CRIT DMG + +10% CRIT DMG x 3 (+108% total CRIT DMG, also scaling Core Passive Aftershock CD share); at 3 stacks +20% Electric DMG.",
+        "summary": "48% CRIT DMG mainstat; +30% CRIT DMG + +10% CRIT DMG x 3 (+108% total CRIT DMG, scaling Core Aftershock CD share); at 3 stacks +20% Electric DMG (calibrated net over Marcato S5 / Brimstone W1).",
         "effects": [
           {
             "type": "statEffect",
@@ -5617,8 +5636,8 @@
               "kind": "always"
             },
             "stat": "critDmgPct",
-            "amount": 30,
-            "note": "Marginal CRIT DMG advantage over W0 Attack W-Engines (amplified by 1.5x critDamage benefit from Aftershock CD share)"
+            "amount": 24,
+            "note": "Net CRIT DMG advantage over W0 Marcato Desire S5 / Brimstone W1 (amplified by 1.5x Aftershock CD share)"
           },
           {
             "type": "statEffect",
@@ -5632,8 +5651,8 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 18,
-            "note": "+20% Electric DMG at 3 stacks (high uptime via Basic/Special/Aftershock)"
+            "amount": 14,
+            "note": "Net +20% Electric DMG at 3 stacks over W0 ATK% buffs"
           }
         ]
       },
@@ -5949,12 +5968,12 @@
         }
       ]
     },
-    "baseStrength": 1.75,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1
+        "value": 0.75
       }
     ],
     "teamSynergy": [
@@ -6015,7 +6034,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Spectral Gaze",
-        "summary": "24% CRIT Rate mainstat (vital for 90% CR Additional Ability Daze cap); Electric Aftershock shreds target DEF by 25% for 5s (teamwide) and stacks up to +20% Combat Impact.",
+        "summary": "24% CRIT Rate mainstat (irreplaceable for 90% CR Additional Ability Daze cap); Electric Aftershock shreds target DEF by 25% for 5s (teamwide) and stacks up to +20% Combat Impact.",
         "effects": [
           {
             "type": "statEffect",
@@ -6033,7 +6052,8 @@
               "kind": "always"
             },
             "stat": "stunBuildupPct",
-            "amount": 20
+            "amount": 16,
+            "note": "Net Combat Impact/Daze uplift over W0 Hellfire Gears W1 / The Restrained W1"
           },
           {
             "type": "statEffect",
@@ -6228,7 +6248,7 @@
     "investmentModifiers": {
       "sigWEngine": {
         "wEngineName": "Flight of Fancy",
-        "summary": "90 AP mainstat; +40% Anomaly Buildup Rate; Ether DMG stacks +20 AP x 6 (+120 AP, 210 total AP permanently maintained via Vivian's Prophecy).",
+        "summary": "90 AP mainstat; +40% Anomaly Buildup Rate; Ether DMG stacks +120 AP (210 total AP; modest net gain over Weeping Gemini S5).",
         "effects": [
           {
             "type": "statEffect",
@@ -6237,8 +6257,8 @@
               "kind": "always"
             },
             "stat": "anomalyBuildupPct",
-            "amount": 18,
-            "note": "Marginal Anomaly Buildup advantage over W0 Weeping Gemini S5 accounting for AM saturation"
+            "amount": 12,
+            "note": "Net Anomaly Buildup advantage over W0 Weeping Gemini S5 (~7.8% Prydwen full-team gap)"
           },
           {
             "type": "statEffect",
@@ -6247,8 +6267,8 @@
               "kind": "always"
             },
             "stat": "anomalyProficiency",
-            "amount": 30,
-            "note": "Net AP and 100% uptime advantage over W0 Weeping Gemini S5"
+            "amount": 24,
+            "note": "Net AP uptime advantage over W0 Weeping Gemini S5"
           }
         ]
       },
@@ -6467,14 +6487,14 @@
     "investmentModifiers": {
       "sigWEngineName": "Myriad Eclipse",
       "sigWEngine": {
-        "summary": "+45% CRIT DMG; EX/Chain/Ult Ice hits ignore 25% DEF for 3s",
+        "summary": "24% CR mainstat, +45% CRIT DMG; EX/Chain/Ult Ice hits ignore 25% DEF for 3s (calibrated net over Steel Cushion W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critDmgPct",
-            "amount": 45,
-            "label": "Myriad Eclipse CRIT DMG"
+            "amount": 38,
+            "label": "Myriad Eclipse Net CRIT DMG over Steel Cushion W1"
           },
           {
             "type": "statEffect",
@@ -7068,21 +7088,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Roaring Fur-nace",
       "sigWEngine": {
-        "summary": "+28% EX/Chain/Ult Daze, ATK% mainstat & +20% squad DMG (2 stacks on Fire Chain/Ult)",
+        "summary": "+28% EX/Chain/Ult Daze, ATK% mainstat & +20% squad DMG (2 stacks; modest net gain over Hellfire Gears W1 / Steam Oven S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Roaring Fur-nace Net Squad DMG over F2P"
+            "amount": 10,
+            "label": "Roaring Fur-nace Net Squad DMG over Hellfire Gears W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "stunBuildupPct",
-            "amount": 8,
-            "label": "Roaring Fur-nace Net Daze Gain over F2P"
+            "amount": 5,
+            "label": "Roaring Fur-nace Net Daze Gain over Hellfire Gears W1"
           }
         ]
       },
@@ -7276,20 +7296,20 @@
     "investmentModifiers": {
       "sigWEngineName": "Metanukimorphosis",
       "sigWEngine": {
-        "summary": "+30 self Anomaly Mastery (caps 200 AM passive) & +60 squad Anomaly Proficiency on Aftershock",
+        "summary": "+30 self Anomaly Mastery (caps 200 AM passive) & +60 squad Anomaly Proficiency on Aftershock (modest net gain over Weeping Cradle W1 / Kaboom S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "anomalyProficiency",
-            "amount": 60,
-            "label": "Metanukimorphosis Squad AP"
+            "amount": 36,
+            "label": "Metanukimorphosis Net Squad AP over Weeping Cradle W1 / Kaboom S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyBuildupPct",
-            "amount": 10,
+            "amount": 8,
             "label": "Metanukimorphosis +30 AM Core Cap"
           }
         ]
@@ -7486,21 +7506,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Practiced Perfection",
       "sigWEngine": {
-        "summary": "+60 Anomaly Mastery (+96 AP via Core) & +40% Physical DMG (2 stacks on Assault)",
+        "summary": "+60 Anomaly Mastery (+96 AP via Core) & +40% Physical DMG (2 stacks on Assault; calibrated net over Fusion Compiler W1 / Weeping Gemini S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 96,
-            "label": "Practiced Perfection +60 AM -> +96 AP Conversion"
+            "amount": 72,
+            "label": "Practiced Perfection Net +60 AM -> AP Conversion over Fusion Compiler W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 22,
-            "label": "Practiced Perfection Net Physical DMG over F2P",
+            "amount": 19,
+            "label": "Practiced Perfection Net Physical DMG over Fusion Compiler W1",
             "filter": {
               "attributes": [
                 "Physical"
@@ -7700,7 +7720,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Cordis Germina",
       "sigWEngine": {
-        "summary": "+15% CRIT Rate, +25% Electric DMG (2 stacks) & Basic/Ult ignore 20% DEF",
+        "summary": "24% CR mainstat, +15% CRIT Rate, +25% Electric DMG (2 stacks) & Basic/Ult ignore 20% DEF (calibrated net over The Brimstone W1)",
         "effects": [
           {
             "type": "statEffect",
@@ -7713,8 +7733,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Cordis Germina Electric DMG (2 stacks)",
+            "amount": 16,
+            "label": "Cordis Germina Net Electric DMG over Brimstone W1",
             "filter": {
               "attributes": [
                 "Electric"
@@ -7929,14 +7949,14 @@
     "investmentModifiers": {
       "sigWEngineName": "Bellicose Blaze",
       "sigWEngine": {
-        "summary": "+20% CRIT Rate, 60% ER mainstat & Fire Aftershocks ignore up to 30% DEF (2 stacks)",
+        "summary": "+20% CRIT Rate, 60% ER mainstat & Fire Aftershocks ignore up to 30% DEF (2 stacks; calibrated net over Gilded Blossom S5 / Drill Rig S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
-            "amount": 20,
-            "label": "Bellicose Blaze CRIT Rate"
+            "amount": 15,
+            "label": "Bellicose Blaze Net CRIT Rate over W0"
           },
           {
             "type": "statEffect",
@@ -7949,8 +7969,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "energyRegen",
-            "amount": 0.4,
-            "label": "Bellicose Blaze 60% ER Core Cap Value"
+            "amount": 0.25,
+            "label": "Bellicose Blaze Net 60% ER Core Cap Value"
           }
         ]
       },
@@ -8139,28 +8159,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Dreamlit Hearth",
       "sigWEngine": {
-        "summary": "+0.4 Energy/s, 30% HP mainstat & Ether Veil grants +25% squad DMG & +15% squad Max HP",
+        "summary": "+0.4 Energy/s, 30% HP mainstat & Ether Veil grants +25% squad DMG & +15% squad Max HP (calibrated net over Weeping Cradle W1 / Kaboom S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "hpPct",
             "amount": 15,
-            "label": "Dreamlit Hearth Squad +15% Max HP"
+            "label": "Dreamlit Hearth Squad +15% Max HP & Self 30% HP Cap"
           },
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 10,
-            "label": "Dreamlit Hearth Net Squad DMG over F2P"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "energyRegen",
-            "amount": 0.2,
-            "label": "Dreamlit Hearth Net Energy Regen"
+            "amount": 6,
+            "label": "Dreamlit Hearth Net Squad DMG over Weeping Cradle W1"
           }
         ]
       },
@@ -8765,28 +8778,28 @@
     "investmentModifiers": {
       "sigWEngineName": "Yesterday Calls",
       "sigWEngine": {
-        "summary": "+1.5 Energy/s off-field, +27% Daze (3 stacks), 24% CR mainstat & +30% squad CRIT DMG",
+        "summary": "+1.5 Energy/s off-field, +27% Daze (3 stacks), 24% CR mainstat & +30% squad CRIT DMG (calibrated net over Hellfire Gears W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "critDmgPct",
-            "amount": 30,
-            "label": "Yesterday Calls Squad +30% CRIT DMG"
+            "amount": 26,
+            "label": "Yesterday Calls Net Squad +30% CRIT DMG"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "stunBuildupPct",
-            "amount": 12,
-            "label": "Yesterday Calls Net Daze Gain over F2P"
+            "amount": 8,
+            "label": "Yesterday Calls Net Daze Gain over Hellfire Gears W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "energyRegen",
-            "amount": 0.35,
-            "label": "Yesterday Calls Net Off-Field Energy Regen"
+            "amount": 0.2,
+            "label": "Yesterday Calls Net Off-Field Energy Regen over Hellfire Gears W1"
           }
         ]
       },
@@ -9197,7 +9210,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Cloudcleave Radiance",
       "sigWEngine": {
-        "summary": "Ignores 20% Physical RES; Ether Veil grants +25% DMG & +25% CRIT DMG (743 Base ATK / 48% CD)",
+        "summary": "Ignores 20% Physical RES; Ether Veil grants +25% DMG & +25% CRIT DMG (743 Base ATK / 48% CD; calibrated net over The Brimstone W1)",
         "effects": [
           {
             "type": "statEffect",
@@ -9210,15 +9223,15 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 25,
-            "label": "Cloudcleave Radiance Ether Veil +25% DMG"
+            "amount": 12,
+            "label": "Cloudcleave Radiance Net Ether Veil DMG over Brimstone W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critDmgPct",
-            "amount": 25,
-            "label": "Cloudcleave Radiance Ether Veil +25% CRIT DMG"
+            "amount": 16,
+            "label": "Cloudcleave Radiance Net CRIT DMG over Brimstone W1"
           }
         ]
       },
@@ -9413,21 +9426,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Half-Sugar Bunny",
       "sigWEngine": {
-        "summary": "+0.46 Energy/s, 30% HP mainstat, +10% squad ATK/HP & Ether Veil grants +30% squad CRIT DMG",
+        "summary": "+0.46 Energy/s, 30% HP mainstat, +10% squad ATK/HP & Ether Veil grants +30% squad CRIT DMG (calibrated net over Original Transmorpher S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "atkPct",
-            "amount": 6,
+            "amount": 5,
             "label": "Half-Sugar Bunny Net Squad ATK"
           },
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "critDmgPct",
-            "amount": 25,
-            "label": "Half-Sugar Bunny Ether Veil Squad CRIT DMG"
+            "amount": 22,
+            "label": "Half-Sugar Bunny Ether Veil Squad CRIT DMG (calibrated)"
           },
           {
             "type": "statEffect",
@@ -9440,8 +9453,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "energyRegen",
-            "amount": 0.25,
-            "label": "Half-Sugar Bunny Energy Regen"
+            "amount": 0.2,
+            "label": "Half-Sugar Bunny Net Energy Regen"
           }
         ]
       },
@@ -9608,21 +9621,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Thoughtbop",
       "sigWEngine": {
-        "summary": "+0.6 Energy/s off-field; Physical EX grants +25% squad DMG & +10% squad ATK (2 stacks)",
+        "summary": "+0.6 Energy/s off-field; Physical EX grants +25% squad DMG & +10% squad ATK (2 stacks; calibrated net over Weeping Cradle W1 / Kaboom S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Thoughtbop Net Squad DMG & ATK over Kaboom S5"
+            "amount": 11,
+            "label": "Thoughtbop Net Squad DMG & ATK over Weeping Cradle W1 / Kaboom S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "energyRegen",
-            "amount": 0.35,
-            "label": "Thoughtbop Net Off-Field Energy Regen"
+            "amount": 0.2,
+            "label": "Thoughtbop Net Combined ER Mainstat + Off-Field Regen"
           }
         ]
       },
@@ -9803,14 +9816,14 @@
     "investmentModifiers": {
       "sigWEngineName": "Angel in the Shell",
       "sigWEngine": {
-        "summary": "+90 AP, 30% AM mainstat, +20% DMG vs Anomalous enemies & +10% Anomaly/Disorder DMG",
+        "summary": "+90 AP, 30% AM mainstat, +20% DMG vs Anomalous enemies & +10% Anomaly/Disorder DMG (calibrated net over Weeping Gemini S5 / Fusion Compiler W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 90,
-            "label": "Angel in the Shell +90 AP"
+            "amount": 54,
+            "label": "Angel in the Shell Net AP over Weeping Gemini S5"
           },
           {
             "type": "statEffect",
@@ -10033,21 +10046,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Neon Fantasies",
       "sigWEngine": {
-        "summary": "30% AM mainstat (+30 Impact via Core), +150 self AP & +30% squad DMG (2 stacks on Ether EX/Basic)",
+        "summary": "30% AM mainstat (+30 Impact via Core), +150 self AP & +30% squad DMG (calibrated net over Hellfire Gears W1 / Simmering Pot S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Neon Fantasies Squad +30% DMG (net over F2P)"
+            "amount": 10,
+            "label": "Neon Fantasies Net Squad +30% DMG over Hellfire Gears W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 60,
-            "label": "Neon Fantasies Net AP & AM Impact over W0"
+            "amount": 45,
+            "label": "Neon Fantasies Net AP & AM Impact over Hellfire Gears W1"
           }
         ]
       },
@@ -10249,28 +10262,28 @@
     "investmentModifiers": {
       "sigWEngineName": "Serpentine Seeker",
       "sigWEngine": {
-        "summary": "+25% CRIT Rate, 60% ER mainstat (caps Core DEF Shred) & Electric DMG ignores 28% DEF",
+        "summary": "+25% CRIT Rate, 60% ER mainstat (Drill Rig S5 already supplies 50% ER & Basic DMG) & Electric DMG ignores 28% DEF",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
-            "amount": 20,
-            "label": "Serpentine Seeker Net CRIT Rate"
+            "amount": 16,
+            "label": "Serpentine Seeker Net CRIT Rate over Drill Rig S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "defShredPct",
-            "amount": 28,
-            "label": "Serpentine Seeker 28% Electric DEF Ignore"
+            "amount": 24,
+            "label": "Serpentine Seeker Net 28% Electric DEF Ignore over Drill Rig S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "energyRegen",
-            "amount": 0.3,
-            "label": "Serpentine Seeker 60% ER Core Cap Value"
+            "amount": 0.08,
+            "label": "Serpentine Seeker Net 60% vs 50% ER Mainstat Edge"
           }
         ]
       },
@@ -10471,21 +10484,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Frostfall Sickle",
       "sigWEngine": {
-        "summary": "30% AM mainstat (fuels Core AP & squad Abloom), +40% Ice DMG (2 stacks) & +35% self Abloom DMG",
+        "summary": "30% AM mainstat (fuels Core AP & squad Abloom), +40% Ice DMG & +35% self Abloom DMG (modest net gain over Fusion Compiler W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "abloomDmgPct",
-            "amount": 14,
-            "label": "Frostfall Sickle Net Abloom & AM Core Scaling"
+            "amount": 10,
+            "label": "Frostfall Sickle Net Abloom & AM Core Scaling over Fusion Compiler W1"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 8,
-            "label": "Frostfall Sickle Net Ice DMG over F2P",
+            "amount": 6,
+            "label": "Frostfall Sickle Net Ice DMG over Fusion Compiler W1",
             "filter": {
               "attributes": [
                 "Ice"
@@ -10899,28 +10912,28 @@
     "investmentModifiers": {
       "sigWEngineName": "Joyau Dore",
       "sigWEngine": {
-        "summary": "60% ER mainstat (off-role ER W-Engines cover most of the ER threshold), +70 self AP, +14% Vortex/Windswept DMG & +60 squad AP",
+        "summary": "60% ER mainstat, +70 self AP, +14% Vortex/Windswept DMG & +60 squad AP (calibrated net over Kaboom S5 / Weeping Gemini S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 30,
+            "amount": 18,
             "label": "Joyau Dore Net Self AP over W0"
           },
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "anomalyProficiency",
-            "amount": 60,
-            "label": "Joyau Dore Squad +60 AP"
+            "amount": 42,
+            "label": "Joyau Dore Net Squad +60 AP (calibrated)"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyDmgPct",
-            "amount": 14,
-            "label": "Joyau Dore Vortex & Windswept +14% DMG"
+            "amount": 12,
+            "label": "Joyau Dore Vortex & Windswept +14% DMG (calibrated)"
           }
         ]
       },
@@ -11109,6 +11122,10 @@
     },
     "investmentModifiers": {
       "sigWEngineName": "Sol Exuvia",
+      "baselineInvestment": {
+        "mindscape": 6,
+        "hasSigWEngine": true
+      },
       "sigWEngine": {
         "summary": "Free Signature: +20% CRIT Rate & Eclipse ignores 16% Ether RES for 45s",
         "effects": [
@@ -11308,14 +11325,14 @@
     "investmentModifiers": {
       "sigWEngineName": "Chief Sidekick",
       "sigWEngine": {
-        "summary": "+30 Impact, 24% CR mainstat, 15% self Fire RES Ignore, +0.4 Energy/s & +25% squad DMG (2 stacks)",
+        "summary": "+30 Impact, 24% CR mainstat, 15% self Fire RES Ignore, +0.4 Energy/s & +25% squad DMG (2 stacks; calibrated net over Steam Oven S5 / Hellfire Gears W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Chief Sidekick Squad +25% DMG (net over Steam Oven)"
+            "amount": 10,
+            "label": "Chief Sidekick Net Squad +25% DMG over Steam Oven S5 / Hellfire Gears W1"
           },
           {
             "type": "statEffect",
@@ -11513,21 +11530,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Ode of Resurrected Wings",
       "sigWEngine": {
-        "summary": "743 Base ATK / 36% ATK (caps 4,000 ATK buff), +96 AP, +20% self Anomaly DMG & +30% squad DMG",
+        "summary": "743 Base ATK / 36% ATK (caps 4,000 ATK buff), +96 AP, +20% self Anomaly DMG & +30% squad DMG (calibrated net over Weeping Gemini S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 14,
-            "label": "Ode of Resurrected Wings Squad +30% DMG (net over F2P)"
+            "amount": 11,
+            "label": "Ode of Resurrected Wings Net Squad +30% DMG over Weeping Gemini S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 45,
-            "label": "Ode of Resurrected Wings Net AP over W0"
+            "amount": 36,
+            "label": "Ode of Resurrected Wings Net AP & 4k ATK Cap over W0"
           },
           {
             "type": "statEffect",
@@ -11732,7 +11749,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Knight's Extolment",
       "sigWEngine": {
-        "summary": "48% CD mainstat, +64% CRIT DMG (2 stacks on Basic/EX) & Bonechill ignores 20% Ice RES",
+        "summary": "48% CD mainstat, +64% CRIT DMG (2 stacks on Basic/EX) & Bonechill ignores 20% Ice RES (calibrated net over The Brimstone W1)",
         "effects": [
           {
             "type": "statEffect",
@@ -11745,8 +11762,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "critDmgPct",
-            "amount": 32,
-            "label": "Knight's Extolment Net CRIT DMG over F2P"
+            "amount": 20,
+            "label": "Knight's Extolment Net CRIT DMG over Brimstone W1"
           }
         ]
       },
@@ -12145,21 +12162,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Crimson Moon Casket",
       "sigWEngine": {
-        "summary": "60% ER mainstat (caps Core Impact), +24% CRIT Rate, 15% self Wind RES Ignore, +16% Daze & +20% ally DMG",
+        "summary": "60% ER mainstat (caps Core Impact), +24% CRIT Rate, 15% self Wind RES Ignore, +16% Daze & +20% ally DMG (calibrated net over Steam Oven S5 / Hellfire Gears W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 15,
-            "label": "Crimson Moon Casket +20% Other Squad Members DMG"
+            "amount": 10,
+            "label": "Crimson Moon Casket Net +20% Ally-Only DMG"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
-            "amount": 24,
-            "label": "Crimson Moon Casket +24% CRIT Rate (Core Buff Cap)"
+            "amount": 20,
+            "label": "Crimson Moon Casket Net +24% CRIT Rate (Core Buff Cap)"
           },
           {
             "type": "statEffect",
@@ -12167,13 +12184,6 @@
             "stat": "resShredPct",
             "amount": 15,
             "label": "Crimson Moon Casket Self 15% Wind RES Ignore"
-          },
-          {
-            "type": "statEffect",
-            "scope": "self",
-            "stat": "stunBuildupPct",
-            "amount": 8,
-            "label": "Crimson Moon Casket Net Daze over Steam Oven"
           }
         ]
       },
@@ -12381,20 +12391,20 @@
     "investmentModifiers": {
       "sigWEngineName": "Plume of Rebirth",
       "sigWEngine": {
-        "summary": "30 AM mainstat (caps 255 AM 100% Anomaly CR), +90 AP & +40% Fire DMG on squad Anomaly CRIT",
+        "summary": "30 AM mainstat (irreplaceable for 255 AM 100% squad Anomaly CR cap), +90 AP & +40% Fire DMG on squad Anomaly CRIT (calibrated net over Weeping Gemini S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "anomalyProficiency",
-            "amount": 90,
-            "label": "Plume of Rebirth +90 AP"
+            "amount": 30,
+            "label": "Plume of Rebirth Net AP Consistency over Weeping Gemini S5"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 40,
+            "amount": 38,
             "label": "Plume of Rebirth +40% Fire DMG on Anomaly CRIT",
             "filter": {
               "attributes": [
@@ -12591,21 +12601,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Incarcerating Grip",
       "sigWEngine": {
-        "summary": "24% CR mainstat + 24% CRIT Rate passive (caps 850 ATK passive), +10% ATK & ignores 16% Wind RES",
+        "summary": "24% CR mainstat + 24% CRIT Rate passive (caps 850 ATK passive), +10% ATK & ignores 16% Wind RES (calibrated net over free Sol Exuvia W1 / Brimstone W1)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
             "amount": 24,
-            "label": "Incarcerating Grip +24% Passive CRIT Rate"
+            "label": "Incarcerating Grip +24% Passive CRIT Rate (Core Cap)"
           },
           {
             "type": "statEffect",
             "scope": "self",
             "stat": "atkPct",
-            "amount": 10,
-            "label": "Incarcerating Grip +10% ATK"
+            "amount": 4,
+            "label": "Incarcerating Grip Net ATK% over Sol Exuvia W1"
           },
           {
             "type": "statEffect",
@@ -12805,7 +12815,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Dragonfire Mirage",
       "sigWEngine": {
-        "summary": "446 Base DEF / 48% DEF, +20% CRIT Rate, +20% Fire DMG & +10% Fire Sharp DMG",
+        "summary": "446 Base DEF / 48% DEF, +20% CRIT Rate, +20% Fire DMG & +10% Fire Sharp DMG (calibrated net over Catty Luck S5)",
         "effects": [
           {
             "type": "statEffect",
@@ -12825,8 +12835,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "dmgBonusPct",
-            "amount": 14,
-            "label": "Dragonfire Mirage Net Fire DMG over Catty Luck",
+            "amount": 10,
+            "label": "Dragonfire Mirage Net Fire DMG over Catty Luck S5",
             "filter": {
               "attributes": [
                 "Fire"
@@ -13031,21 +13041,21 @@
     "investmentModifiers": {
       "sigWEngineName": "Iridescent Starsong",
       "sigWEngine": {
-        "summary": "30% HP mainstat (caps 26k HP DEF buff), +15% Shield, +15% squad Laceration DMG & +17% squad DMG",
+        "summary": "30% HP mainstat (caps 26k HP DEF buff), +15% Shield, +15% squad Laceration DMG & +17% squad DMG (calibrated net over Original Transmorpher S5)",
         "effects": [
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "lacerationDmgPct",
-            "amount": 9,
+            "amount": 6,
             "label": "Iridescent Starsong Squad +15% Laceration DMG (calibrated)"
           },
           {
             "type": "statEffect",
             "scope": "team",
             "stat": "dmgBonusPct",
-            "amount": 10,
-            "label": "Iridescent Starsong Net Squad Aftershock DMG"
+            "amount": 8,
+            "label": "Iridescent Starsong Net Squad Aftershock DMG over Original Transmorpher S5"
           }
         ]
       },

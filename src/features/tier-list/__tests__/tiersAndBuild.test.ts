@@ -9,6 +9,7 @@ import {
 } from '@/data';
 import {
   computeEndgameWhoToBuild,
+  computeGeneralPullAdvisor,
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
@@ -34,11 +35,15 @@ import {
   WhatIfPullSimulator,
   WhoToBuildView,
   buildBaselineRecommendationsFromTierList,
+  buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
   computeWhatIfSynergyComparisons,
+  filterAndSortGeneralPullOptions,
   filterWhatIfPoolCharacters,
   filterWhoToBuildRecommendations,
+  formatPullUpgradeBadgeLabel,
   getUnbuiltCandidateIds,
+  mergeAndSortEndgamePullOptions,
   pruneBuiltCandidateIds,
   toggleWhatIfCandidate,
 } from '@/features/who-to-build';
@@ -203,8 +208,10 @@ describe('Who To Build & What-If Candidate Selection Helpers', () => {
     expect(unbuiltAll.length).toBe(SAMPLE_CHARS.length - 8);
     expect(unbuiltAll.every((id) => !builtSet.has(id))).toBe(true);
 
-    // Toggling built agent is ignored; toggling unbuilt agent adds & removes cleanly
+    // Toggling built agent is supported for vertical upgrade simulation; toggling again removes it
     let selected = toggleWhatIfCandidate([], builtIds[0]!, builtSet);
+    expect(selected).toEqual([builtIds[0]!]);
+    selected = toggleWhatIfCandidate(selected, builtIds[0]!, builtSet);
     expect(selected).toEqual([]);
 
     const candA = unbuiltAll[0]!;
@@ -559,3 +566,342 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     expect(wtbViewHtml).toContain('Endgame Impact');
   });
 });
+
+describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If', () => {
+  it('filters and sorts unified General Meta pull options across All Pulls, New Agents, Vertical Upgrades, 2-Pull M2 toggle, and sort metrics', () => {
+    const builtIds = [
+      'miyabi',
+      'trigger',
+      'astra-yao',
+      'nicole',
+      'soukaku',
+      'yanagi',
+      'lighter',
+      'evelyn',
+      'lucy',
+    ];
+    const unbuiltIds = ['ye-shunguang', 'yixuan', 'vivian', 'jane-doe'];
+    const subset = [...builtIds, ...unbuiltIds]
+      .map((id) => CHARS_BY_ID.get(id)!)
+      .filter(Boolean);
+
+    const engine = createOptimizerEngine();
+    engine.init(subset, builtIds);
+
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+      includeUnreleased: true,
+    });
+
+    expect(advisor.horizontalOptions.length).toBe(unbuiltIds.length);
+    expect(advisor.verticalOptions.length).toBeGreaterThan(0);
+    expect(
+      advisor.verticalOptions.some(
+        (opt) => opt.upgradeKind === 'mindscapeJump' && opt.pullCost === 2
+      )
+    ).toBe(true);
+
+    const baseFilter = {
+      scope: 'all' as const,
+      sortBy: 'deltaTop3' as const,
+      includeTwoPullM2: true,
+      onlyReleased: false,
+      searchQuery: '',
+      attributes: [] as const,
+      specialties: [] as const,
+    };
+
+    const allPulls = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      baseFilter
+    );
+    expect(allPulls.some((i) => i.option.category === 'horizontal')).toBe(true);
+    expect(allPulls.some((i) => i.option.category === 'vertical')).toBe(true);
+    for (let i = 1; i < allPulls.length; i += 1) {
+      expect(allPulls[i - 1]!.option.deltaTop3Strength).toBeGreaterThanOrEqual(
+        allPulls[i]!.option.deltaTop3Strength
+      );
+    }
+
+    const onlyHorizontal = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      { ...baseFilter, scope: 'horizontal' }
+    );
+    expect(onlyHorizontal.length).toBe(unbuiltIds.length);
+    expect(
+      onlyHorizontal.every((i) => i.option.category === 'horizontal')
+    ).toBe(true);
+
+    const onlyVertical = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      { ...baseFilter, scope: 'vertical' }
+    );
+    expect(onlyVertical.length).toBeGreaterThan(0);
+    expect(onlyVertical.every((i) => i.option.category === 'vertical')).toBe(
+      true
+    );
+
+    // Toggle off 2-Pull M2: filters out S-rank mindscapeJump options
+    const noTwoPullM2 = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      { ...baseFilter, scope: 'vertical', includeTwoPullM2: false }
+    );
+    expect(
+      noTwoPullM2.some(
+        (i) =>
+          i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
+      )
+    ).toBe(false);
+    expect(noTwoPullM2.length).toBeLessThan(onlyVertical.length);
+
+    // Sort by Lift / Pull
+    const byPerPull = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      { ...baseFilter, sortBy: 'deltaTop3PerPull' }
+    );
+    for (let i = 1; i < byPerPull.length; i += 1) {
+      expect(byPerPull[i - 1]!.option.deltaTop3PerPull).toBeGreaterThanOrEqual(
+        byPerPull[i]!.option.deltaTop3PerPull
+      );
+    }
+
+    // Trigger W1 badge includes real signature W-Engine name
+    const triggerW1 = advisor.verticalOptions.find(
+      (o) => o.characterId === 'trigger' && o.upgradeKind === 'sigWEngine'
+    );
+    expect(triggerW1).toBeDefined();
+    expect(
+      formatPullUpgradeBadgeLabel(triggerW1!, CHARS_BY_ID.get('trigger')!)
+    ).toBe('W0 → W1 · Spectral Gaze');
+
+    // Endgame unified Horizontal + Vertical merge, scope, M2 filter, and sort
+    const preset = CANONICAL_ROTATIONS.rotations.find((r) => r.teamCount === 2)!;
+    const endgameRes = computeEndgameWhoToBuild(engine, {
+      presetId: preset.id,
+      presetName: preset.name,
+      request: {
+        slots: preset.slots,
+        buffOptions: preset.buffOptions,
+        allowDuplicateBuffOptions: preset.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      includeUnreleased: true,
+      includeVerticalUpgrades: true,
+    });
+    expect(endgameRes.verticalRecommendations?.length).toBeGreaterThan(0);
+
+    const unifiedEndgameAll = mergeAndSortEndgamePullOptions(
+      endgameRes.recommendations,
+      endgameRes.verticalRecommendations,
+      CHARS_BY_ID,
+      {
+        scope: 'all',
+        sortBy: 'deltaSortScore',
+        includeTwoPullM2: true,
+      }
+    );
+    expect(unifiedEndgameAll.some((o) => o.category === 'horizontal')).toBe(true);
+    expect(unifiedEndgameAll.some((o) => o.category === 'vertical')).toBe(true);
+
+    const unifiedEndgamePerPull = mergeAndSortEndgamePullOptions(
+      endgameRes.recommendations,
+      endgameRes.verticalRecommendations,
+      CHARS_BY_ID,
+      {
+        scope: 'vertical',
+        sortBy: 'deltaSortScorePerPull',
+        includeTwoPullM2: false,
+      }
+    );
+    expect(unifiedEndgamePerPull.every((o) => o.category === 'vertical')).toBe(
+      true
+    );
+    expect(
+      unifiedEndgamePerPull.some(
+        (o) => o.upgradeKind === 'mindscapeJump' && o.character.rank === 'S'
+      )
+    ).toBe(false);
+    for (let i = 1; i < unifiedEndgamePerPull.length; i += 1) {
+      expect(
+        unifiedEndgamePerPull[i - 1]!.deltaSortScorePerPull
+      ).toBeGreaterThanOrEqual(unifiedEndgamePerPull[i]!.deltaSortScorePerPull);
+    }
+  });
+
+  it('supports Built Upgrades + Unbuilt What-If pool filtering, auto-upgrade defaults, and inline M0-M6 / W1 SSR controls', () => {
+    const builtIds = ['miyabi', 'astra-yao', 'nicole', 'soukaku', 'yanagi', 'lighter'];
+    const builtSet = new Set(builtIds);
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+    const trigger = CHARS_BY_ID.get('trigger')!;
+
+    // Pool filtering: Built Upgrades vs Unbuilt vs All
+    const builtPool = filterWhatIfPoolCharacters(
+      CANONICAL_CHARACTERS,
+      builtSet,
+      'built',
+      ''
+    );
+    expect(builtPool).toHaveLength(builtIds.length);
+    expect(builtPool.every((c) => builtSet.has(c.id))).toBe(true);
+
+    const unbuiltPool = filterWhatIfPoolCharacters(
+      CANONICAL_CHARACTERS,
+      builtSet,
+      'unbuilt',
+      ''
+    );
+    expect(unbuiltPool).toHaveLength(CANONICAL_CHARACTERS.length - builtIds.length);
+    expect(unbuiltPool.every((c) => !builtSet.has(c.id))).toBe(true);
+
+    const allPool = filterWhatIfPoolCharacters(
+      CANONICAL_CHARACTERS,
+      builtSet,
+      'all',
+      ''
+    );
+    expect(allPool).toHaveLength(CANONICAL_CHARACTERS.length);
+
+    // Auto-initialization defaults for Built vs Unbuilt What-If selections
+    expect(buildDefaultWhatIfInvestment(miyabi, builtSet, {}, true)).toEqual({
+      mindscape: 0,
+      hasSigWEngine: true,
+    });
+    expect(
+      buildDefaultWhatIfInvestment(
+        miyabi,
+        builtSet,
+        { miyabi: { mindscape: 0, hasSigWEngine: true } },
+        true
+      )
+    ).toEqual({
+      mindscape: 1,
+      hasSigWEngine: true,
+    });
+    expect(buildDefaultWhatIfInvestment(trigger, builtSet, {}, true)).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+    });
+
+    // Run real investment-aware What-If with Trigger M0W1 (unbuilt) + Miyabi M2W1 (built)
+    const subset = [...builtIds, 'trigger', 'ye-shunguang']
+      .map((id) => CHARS_BY_ID.get(id)!)
+      .filter(Boolean);
+    const engine = createOptimizerEngine();
+    engine.init(subset, builtIds);
+    const whatIfInvestments = {
+      trigger: { mindscape: 0 as const, hasSigWEngine: true },
+      miyabi: { mindscape: 2 as const, hasSigWEngine: true },
+    };
+    const simResult = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      ['trigger', 'ye-shunguang'],
+      ['trigger', 'miyabi'],
+      whatIfInvestments
+    );
+
+    const simHtml = renderToStaticMarkup(
+      createElement(WhatIfPullSimulator, {
+        characters: subset,
+        charactersById: CHARS_BY_ID,
+        builtIdSet: builtSet,
+        selectedIds: ['trigger', 'miyabi'],
+        whatIfInvestments,
+        currentInvestments: {},
+        applyInvestments: true,
+        onToggleCandidate: () => {},
+        onSetCandidates: () => {},
+        onUpdateWhatIfInvestment: () => {},
+        onClearSelection: () => {},
+        soloRecommendations: simResult.recommendations,
+        simulation: simResult.whatIfSimulation,
+        loading: false,
+        metaStrengthThreshold: DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+        onOpenCharacterDetail: () => {},
+        onJumpToTeam: () => {},
+      })
+    );
+
+    expect(simHtml).toContain('Unbuilt');
+    expect(simHtml).toContain('Built Upgrades');
+    expect(simHtml).toContain('Trigger simulated Mindscape');
+    expect(simHtml).toContain('Miyabi simulated Mindscape');
+    expect(simHtml).toContain('Trigger simulated W1 Signature W-Engine');
+    expect(simHtml).toContain('Miyabi simulated W1 Signature W-Engine');
+    expect(simHtml).toContain('>M0<');
+    expect(simHtml).toContain('>M2<');
+    expect(simHtml).toContain('>M6<');
+    expect(simHtml).toContain('>W1<');
+    expect(simHtml).toContain('Built');
+    expect(simHtml).toContain('New');
+    expect(simHtml).toContain('Any Pull (1+)');
+    expect(simHtml).toContain('2+ Pulls Together');
+  });
+
+  it('renders WhoToBuildView and EndgameWhoToBuildPanel holistic Pull Advisor controls cleanly via SSR', () => {
+    const profile = createDefaultUserProfile('2026-12-06T00:00:00.000Z');
+    profile.builtIds = SAMPLE_CHARS.slice(0, 9).map((c) => c.id);
+
+    const generalHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+
+    expect(generalHtml).toContain('All Pulls');
+    expect(generalHtml).toContain('New Agents');
+    expect(generalHtml).toContain('Vertical Upgrades');
+    expect(generalHtml).toContain('Top-3 Lift');
+    expect(generalHtml).toContain('Lift / Pull');
+    expect(generalHtml).toContain('Peak Team');
+    expect(generalHtml).toContain('Meta Flexibility');
+    expect(generalHtml).toContain('Include 2-Pull M2');
+
+    const endgameHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(EndgameWhoToBuildPanel, {
+            selectedWhatIfIds: [profile.builtIds[0]!],
+            whatIfInvestments: {
+              [profile.builtIds[0]!]: { mindscape: 1, hasSigWEngine: true },
+            },
+            onToggleWhatIf: () => {},
+            onUpdateWhatIfInvestment: () => {},
+            onClearWhatIf: () => {},
+            includeUnreleased: true,
+            onToggleIncludeUnreleased: () => {},
+          }),
+        }),
+      })
+    );
+
+    expect(endgameHtml).toContain('All Pulls');
+    expect(endgameHtml).toContain('New Agents');
+    expect(endgameHtml).toContain('Vertical Upgrades');
+    expect(endgameHtml).toContain('Include 2-Pull M2');
+    expect(endgameHtml).toContain('Δ Endgame Score');
+    expect(endgameHtml).toContain('Δ / Pull');
+    expect(endgameHtml).toContain('>M1<');
+    expect(endgameHtml).toContain('>W1<');
+  });
+});
+

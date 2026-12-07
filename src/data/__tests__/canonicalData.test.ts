@@ -8,6 +8,7 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
 } from '@/data';
+import { validateCharacterSchema } from '@/schema';
 import {
   ASSIST_TYPES,
   ATTRIBUTES,
@@ -71,6 +72,7 @@ describe('Canonical Characters Data', () => {
       expect(char.fieldTime).toBeLessThanOrEqual(2.0);
       expect(char.additionalAbility.any.length).toBeGreaterThan(0);
       expect(char.investmentModifiers).toBeDefined();
+      expect(validateCharacterSchema(char), char.id).toEqual([]);
     }
 
     expect(CHARACTERS_BY_ID.get('phoenix')?.attackType).toBe('Slash');
@@ -185,12 +187,22 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
 
-  it('assigns valid S/A rank and investmentModifiers to all 64 canonical characters', () => {
+  it('assigns valid S/A rank, investmentModifiers, Trigger M0W0 balance, and Pyrois free M6W1 baseline across all 64 canonical characters', () => {
     const aRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'A');
     const sRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'S');
     expect(aRanks).toHaveLength(13);
     expect(sRanks).toHaveLength(CANONICAL_CHARACTERS.length - 13);
     expect(CANONICAL_CHARACTERS.every((c) => Boolean(c.investmentModifiers))).toBe(true);
+
+    const trigger = CHARACTERS_BY_ID.get('trigger');
+    expect(trigger?.baseStrength).toBe(1);
+    expect(trigger?.synergyBonus).toEqual([{ type: 'flat', value: 0.75 }]);
+
+    const pyrois = CHARACTERS_BY_ID.get('pyrois');
+    expect(pyrois?.investmentModifiers?.baselineInvestment).toEqual({
+      mindscape: 6,
+      hasSigWEngine: true,
+    });
   });
 
   it('contains zero legacy JS workarounds, unparenthesized precedence traps, or wrong-scope identifiers', () => {

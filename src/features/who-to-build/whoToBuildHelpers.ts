@@ -1,7 +1,20 @@
 import { getTierStampMeta } from '@/components/ui';
+import {
+  defaultInvestmentForCharacter,
+  getEffectiveAgentInvestment,
+  isFreeInvestmentCharacter,
+} from '@/engine';
 import type {
+  AgentInvestment,
   Attribute,
   Character,
+  DistinctTeamsCombination,
+  EndgameVerticalUpgradeEntry,
+  EndgameWhoToBuildEntry,
+  MindscapeLevel,
+  PullAdvisorCategory,
+  PullUpgradeKind,
+  PullUpgradeOption,
   Specialty,
   TierListResult,
   WhatIfSimulationResult,
@@ -34,7 +47,164 @@ export interface WhatIfSynergyComparison {
   tierImproved: boolean;
 }
 
-export type WhatIfPoolFilter = 'all' | 'released' | 'upcoming';
+export type WhatIfPoolFilter =
+  | 'unbuilt'
+  | 'built'
+  | 'upcoming'
+  | 'all'
+  | 'released';
+
+export type PullAdvisorScope = 'all' | 'horizontal' | 'vertical';
+
+export type GeneralPullSortBy =
+  | 'deltaTop3'
+  | 'deltaTop3PerPull'
+  | 'deltaPeak'
+  | 'deltaMeta';
+
+export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
+
+export interface GeneralPullAdvisorFilterState {
+  scope: PullAdvisorScope;
+  sortBy: GeneralPullSortBy;
+  includeTwoPullM2: boolean;
+  onlyReleased: boolean;
+  searchQuery: string;
+  attributes: readonly Attribute[];
+  specialties: readonly Specialty[];
+}
+
+export interface RankedPullUpgradeItem {
+  rank: number;
+  option: PullUpgradeOption;
+  character: Character;
+}
+
+export interface UnifiedEndgamePullItem {
+  id: string;
+  rank: number;
+  category: PullAdvisorCategory;
+  upgradeKind: PullUpgradeKind;
+  characterId: string;
+  character: Character;
+  label: string;
+  pullCost: number;
+  costLabel: string;
+  fromInvestment: Required<AgentInvestment> | null;
+  toInvestment: Required<AgentInvestment>;
+  baselineSortScore: number;
+  newSortScore: number;
+  deltaSortScore: number;
+  deltaSortScorePerPull: number;
+  baselineTotalStrength: number;
+  newTotalStrength: number;
+  deltaTotalStrength: number;
+  deltaTotalStrengthPerPull: number;
+  baselineMinStrength: number;
+  newMinStrength: number;
+  deltaMinStrength: number;
+  unlockedFirstClear: boolean;
+  improvedSlotNames: string[];
+  bestLineup: DistinctTeamsCombination | null;
+}
+
+export interface EndgamePullFilterState {
+  scope: PullAdvisorScope;
+  sortBy: EndgamePullSortBy;
+  includeTwoPullM2: boolean;
+}
+
+export function getCharacterSigWEngineName(
+  character: Character
+): string | undefined {
+  const mods = character.investmentModifiers;
+  if (!mods) return undefined;
+  if (typeof mods.sigWEngineName === 'string' && mods.sigWEngineName.trim()) {
+    return mods.sigWEngineName.trim();
+  }
+  const sigObj = mods.sigWEngine as { wEngineName?: unknown } | undefined;
+  if (
+    sigObj &&
+    !Array.isArray(sigObj) &&
+    typeof sigObj.wEngineName === 'string' &&
+    sigObj.wEngineName.trim()
+  ) {
+    return sigObj.wEngineName.trim();
+  }
+  return undefined;
+}
+
+export function formatAgentInvestmentShort(
+  inv: AgentInvestment,
+  character?: Character
+): string {
+  const fallback = character
+    ? defaultInvestmentForCharacter(character)
+    : { mindscape: 0 as MindscapeLevel, hasSigWEngine: false };
+  const m = inv.mindscape ?? fallback.mindscape;
+  const w = inv.hasSigWEngine ?? fallback.hasSigWEngine;
+  return `M${m}${w ? 'W1' : 'W0'}`;
+}
+
+export function formatPullUpgradeBadgeLabel(
+  option: {
+    upgradeKind: PullUpgradeKind;
+    label: string;
+    fromInvestment: Required<AgentInvestment> | null;
+    toInvestment: Required<AgentInvestment>;
+  },
+  character: Character
+): string {
+  if (option.upgradeKind === 'newAgent') {
+    if (isFreeInvestmentCharacter(character)) {
+      return 'New Agent · M6W1 Free';
+    }
+    if (character.rank === 'A') {
+      return 'New Agent · A-Rank';
+    }
+    return 'New Agent · M0W0';
+  }
+  if (option.upgradeKind === 'sigWEngine') {
+    const sigName = getCharacterSigWEngineName(character);
+    return sigName ? `W0 → W1 · ${sigName}` : 'W0 → W1 · Sig W-Engine';
+  }
+  const fromM = option.fromInvestment?.mindscape ?? 0;
+  const toM = option.toInvestment.mindscape;
+  return `M${fromM} → M${toM}`;
+}
+
+export function buildDefaultWhatIfInvestment(
+  character: Character,
+  builtIdSet: ReadonlySet<string>,
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>,
+  applyInvestments = true
+): Required<AgentInvestment> {
+  if (!builtIdSet.has(character.id)) {
+    return defaultInvestmentForCharacter(character);
+  }
+
+  const current = getEffectiveAgentInvestment(
+    character,
+    currentInvestments,
+    applyInvestments
+  );
+  if (isFreeInvestmentCharacter(character)) {
+    return { ...current };
+  }
+  if (!current.hasSigWEngine) {
+    return {
+      mindscape: current.mindscape,
+      hasSigWEngine: true,
+    };
+  }
+  if (current.mindscape < 6) {
+    return {
+      mindscape: (current.mindscape + 1) as MindscapeLevel,
+      hasSigWEngine: current.hasSigWEngine,
+    };
+  }
+  return { ...current };
+}
 
 export function getUnbuiltCandidateIds(
   characters: readonly Character[],
@@ -85,12 +255,9 @@ export function pruneBuiltCandidateIds(
 export function toggleWhatIfCandidate(
   selectedIds: readonly string[],
   characterId: string,
-  builtIdSet: ReadonlySet<string>,
+  _builtIdSet?: ReadonlySet<string>,
   maxSelection = 8
 ): string[] {
-  if (builtIdSet.has(characterId)) {
-    return selectedIds.filter((id) => id !== characterId);
-  }
   if (selectedIds.includes(characterId)) {
     return selectedIds.filter((id) => id !== characterId);
   }
@@ -108,17 +275,22 @@ export function filterWhatIfPoolCharacters(
 ): Character[] {
   const query = searchQuery.trim().toLowerCase();
   return characters.filter((char) => {
-    if (builtIdSet.has(char.id)) return false;
-    if (poolFilter === 'released' && !char.released) return false;
-    if (poolFilter === 'upcoming' && char.released) return false;
+    const isBuilt = builtIdSet.has(char.id);
+    if (poolFilter === 'unbuilt' && isBuilt) return false;
+    if (poolFilter === 'built' && !isBuilt) return false;
+    if (poolFilter === 'released' && (isBuilt || !char.released)) return false;
+    if (poolFilter === 'upcoming' && (isBuilt || char.released)) return false;
+
     if (!query) return true;
 
+    const sigName = getCharacterSigWEngineName(char)?.toLowerCase() ?? '';
     return (
       char.name.toLowerCase().includes(query) ||
       char.id.toLowerCase().includes(query) ||
       char.attribute.toLowerCase().includes(query) ||
       char.specialty.toLowerCase().includes(query) ||
       char.faction.toLowerCase().includes(query) ||
+      sigName.includes(query) ||
       char.tags.some((t) => t.toLowerCase().includes(query))
     );
   });
@@ -174,6 +346,232 @@ export function filterWhoToBuildRecommendations(
   }
 
   return items;
+}
+
+export function filterAndSortGeneralPullOptions(
+  options: readonly PullUpgradeOption[],
+  charactersById: ReadonlyMap<string, Character>,
+  filters: GeneralPullAdvisorFilterState
+): RankedPullUpgradeItem[] {
+  const query = filters.searchQuery.trim().toLowerCase();
+  const attrSet =
+    filters.attributes.length > 0 ? new Set(filters.attributes) : null;
+  const specSet =
+    filters.specialties.length > 0 ? new Set(filters.specialties) : null;
+
+  const eligible: Array<{ option: PullUpgradeOption; character: Character }> = [];
+  for (const option of options) {
+    const character = charactersById.get(option.characterId);
+    if (!character) continue;
+    if (filters.scope === 'horizontal' && option.category !== 'horizontal') {
+      continue;
+    }
+    if (filters.scope === 'vertical' && option.category !== 'vertical') {
+      continue;
+    }
+    if (
+      !filters.includeTwoPullM2 &&
+      option.upgradeKind === 'mindscapeJump' &&
+      character.rank === 'S'
+    ) {
+      continue;
+    }
+    if (filters.onlyReleased && !character.released) {
+      continue;
+    }
+    eligible.push({ option, character });
+  }
+
+  eligible.sort((aEntry, bEntry) => {
+    const a = aEntry.option;
+    const b = bEntry.option;
+    switch (filters.sortBy) {
+      case 'deltaTop3PerPull':
+        return (
+          b.deltaTop3PerPull - a.deltaTop3PerPull ||
+          b.deltaTop3Strength - a.deltaTop3Strength ||
+          b.deltaPeakStrength - a.deltaPeakStrength ||
+          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
+          a.id.localeCompare(b.id)
+        );
+      case 'deltaPeak':
+        return (
+          b.deltaPeakStrength - a.deltaPeakStrength ||
+          b.newPeakStrength - a.newPeakStrength ||
+          b.deltaTop3Strength - a.deltaTop3Strength ||
+          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
+          a.id.localeCompare(b.id)
+        );
+      case 'deltaMeta':
+        return (
+          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
+          b.deltaTop3Strength - a.deltaTop3Strength ||
+          b.deltaPeakStrength - a.deltaPeakStrength ||
+          a.id.localeCompare(b.id)
+        );
+      case 'deltaTop3':
+      default:
+        return (
+          b.deltaTop3Strength - a.deltaTop3Strength ||
+          b.deltaTop3PerPull - a.deltaTop3PerPull ||
+          b.deltaPeakStrength - a.deltaPeakStrength ||
+          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
+          a.id.localeCompare(b.id)
+        );
+    }
+  });
+
+  const ranked: RankedPullUpgradeItem[] = [];
+  for (let i = 0; i < eligible.length; i += 1) {
+    const { option, character } = eligible[i]!;
+    if (attrSet && !attrSet.has(character.attribute)) continue;
+    if (specSet && !specSet.has(character.specialty)) continue;
+
+    if (query) {
+      const sigName = getCharacterSigWEngineName(character)?.toLowerCase() ?? '';
+      const badgeLabel = formatPullUpgradeBadgeLabel(option, character).toLowerCase();
+      const matches =
+        character.name.toLowerCase().includes(query) ||
+        character.id.toLowerCase().includes(query) ||
+        character.faction.toLowerCase().includes(query) ||
+        character.attribute.toLowerCase().includes(query) ||
+        character.specialty.toLowerCase().includes(query) ||
+        option.label.toLowerCase().includes(query) ||
+        badgeLabel.includes(query) ||
+        sigName.includes(query) ||
+        character.tags.some((t) => t.toLowerCase().includes(query));
+      if (!matches) continue;
+    }
+
+    ranked.push({
+      rank: i + 1,
+      option,
+      character,
+    });
+  }
+
+  return ranked;
+}
+
+export function mergeAndSortEndgamePullOptions(
+  recommendations: readonly EndgameWhoToBuildEntry[],
+  verticalRecommendations: readonly EndgameVerticalUpgradeEntry[] | undefined,
+  charactersById: ReadonlyMap<string, Character>,
+  filters: EndgamePullFilterState
+): UnifiedEndgamePullItem[] {
+  const combined: Omit<UnifiedEndgamePullItem, 'rank'>[] = [];
+
+  if (filters.scope !== 'vertical') {
+    for (const rec of recommendations) {
+      const character = charactersById.get(rec.characterId);
+      if (!character) continue;
+      const isFree = isFreeInvestmentCharacter(character);
+      const costLabel = isFree
+        ? 'Free (M6W1)'
+        : character.rank === 'A'
+          ? 'A-Rank (M6W0)'
+          : '1 Pull';
+      const label = isFree
+        ? 'New Agent · M6W1 Free'
+        : character.rank === 'A'
+          ? 'New Agent · A-Rank'
+          : 'New Agent · M0W0';
+
+      combined.push({
+        id: `new:${character.id}`,
+        category: 'horizontal',
+        upgradeKind: 'newAgent',
+        characterId: character.id,
+        character,
+        label,
+        pullCost: 1,
+        costLabel,
+        fromInvestment: null,
+        toInvestment: defaultInvestmentForCharacter(character),
+        baselineSortScore: rec.baselineSortScore,
+        newSortScore: rec.newSortScore,
+        deltaSortScore: rec.deltaSortScore,
+        deltaSortScorePerPull: rec.deltaSortScore,
+        baselineTotalStrength: rec.baselineTotalStrength,
+        newTotalStrength: rec.newTotalStrength,
+        deltaTotalStrength: rec.deltaTotalStrength,
+        deltaTotalStrengthPerPull: rec.deltaTotalStrength,
+        baselineMinStrength: rec.baselineMinStrength,
+        newMinStrength: rec.newMinStrength,
+        deltaMinStrength: rec.deltaMinStrength,
+        unlockedFirstClear: rec.unlockedFirstClear,
+        improvedSlotNames: rec.improvedSlotNames,
+        bestLineup: rec.bestLineup,
+      });
+    }
+  }
+
+  if (filters.scope !== 'horizontal' && verticalRecommendations) {
+    for (const ver of verticalRecommendations) {
+      const character = charactersById.get(ver.characterId);
+      if (!character) continue;
+      if (
+        !filters.includeTwoPullM2 &&
+        ver.upgradeKind === 'mindscapeJump' &&
+        character.rank === 'S'
+      ) {
+        continue;
+      }
+
+      combined.push({
+        id: ver.id,
+        category: 'vertical',
+        upgradeKind: ver.upgradeKind,
+        characterId: character.id,
+        character,
+        label: ver.label,
+        pullCost: ver.pullCost,
+        costLabel: ver.costLabel,
+        fromInvestment: ver.fromInvestment,
+        toInvestment: ver.toInvestment,
+        baselineSortScore: ver.baselineSortScore,
+        newSortScore: ver.newSortScore,
+        deltaSortScore: ver.deltaSortScore,
+        deltaSortScorePerPull: ver.deltaSortScorePerPull,
+        baselineTotalStrength: ver.baselineTotalStrength,
+        newTotalStrength: ver.newTotalStrength,
+        deltaTotalStrength: ver.deltaTotalStrength,
+        deltaTotalStrengthPerPull: ver.deltaTotalStrengthPerPull,
+        baselineMinStrength: ver.baselineMinStrength,
+        newMinStrength: ver.newMinStrength,
+        deltaMinStrength: ver.deltaMinStrength,
+        unlockedFirstClear: ver.unlockedFirstClear,
+        improvedSlotNames: ver.improvedSlotNames,
+        bestLineup: ver.bestLineup,
+      });
+    }
+  }
+
+  combined.sort((a, b) => {
+    if (filters.sortBy === 'deltaSortScorePerPull') {
+      return (
+        Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
+        b.deltaSortScorePerPull - a.deltaSortScorePerPull ||
+        b.deltaSortScore - a.deltaSortScore ||
+        b.deltaMinStrength - a.deltaMinStrength ||
+        b.deltaTotalStrength - a.deltaTotalStrength ||
+        a.id.localeCompare(b.id)
+      );
+    }
+    return (
+      Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
+      b.deltaSortScore - a.deltaSortScore ||
+      b.deltaSortScorePerPull - a.deltaSortScorePerPull ||
+      b.deltaMinStrength - a.deltaMinStrength ||
+      b.deltaTotalStrength - a.deltaTotalStrength ||
+      a.id.localeCompare(b.id)
+    );
+  });
+
+  return combined.map((item, idx) => ({
+    ...item,
+    rank: idx + 1,
+  }));
 }
 
 export function buildBaselineRecommendationsFromTierList(
