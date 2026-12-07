@@ -1,9 +1,11 @@
-import { DEFAULT_TIER_LIST_PARAMS } from '@/data';
+import { CANONICAL_ROTATIONS, DEFAULT_TIER_LIST_PARAMS } from '@/data';
 import {
   TIER_NAMES,
   type Attribute,
   type Character,
   type CharacterTierEntry,
+  type EndgamePreset,
+  type EndgameTierListPresetInput,
   type Specialty,
   type TierListBreakpoint,
   type TierListParams,
@@ -11,6 +13,7 @@ import {
 } from '@/types';
 
 export type TierListDisplayMode = 'board' | 'table';
+export type TierListLens = 'general' | 'endgame';
 
 export type TierTableSortField =
   | 'rank'
@@ -21,6 +24,74 @@ export type TierTableSortField =
   | 'name';
 
 export type SortDirection = 'asc' | 'desc';
+
+export interface ActiveEndgameThreeTeamMeta {
+  presets: EndgamePreset[];
+  latestUpdatedAt: string;
+}
+
+/**
+ * Selects the active 3-team endgame rotations (Shiyu Defense Frontier 5 + Deadly Assault),
+ * explicitly skipping 2-team Frontier 4 and inactive presets.
+ */
+export function getActiveEndgameThreeTeamRotations(
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): ActiveEndgameThreeTeamMeta {
+  const sd5 =
+    rotations.find((r) => r.active && r.mode === 'shiyu-frontier-5') ??
+    rotations.find((r) => r.mode === 'shiyu-frontier-5');
+  const da =
+    rotations.find((r) => r.active && r.mode === 'deadly-assault') ??
+    rotations.find((r) => r.mode === 'deadly-assault');
+
+  const presets: EndgamePreset[] = [];
+  if (sd5) presets.push(sd5);
+  if (da) presets.push(da);
+
+  let latestUpdatedAt = CANONICAL_ROTATIONS.updatedAt;
+  for (const preset of presets) {
+    if (preset.updatedAt && preset.updatedAt > latestUpdatedAt) {
+      latestUpdatedAt = preset.updatedAt;
+    }
+  }
+
+  return { presets, latestUpdatedAt };
+}
+
+export function buildEndgameTierListPresetInputs(
+  presets: readonly EndgamePreset[],
+  tierListParams: TierListParams
+): EndgameTierListPresetInput[] {
+  return presets.map((preset) => ({
+    presetId: preset.id,
+    presetName: preset.name,
+    request: {
+      slots: preset.slots,
+      buffOptions: preset.buffOptions,
+      allowDuplicateBuffOptions: preset.allowDuplicateBuffOptions,
+      onlyIncludeBuilt: tierListParams.onlyIncludeBuilt,
+      onlyIncludeReleased: tierListParams.onlyIncludeReleased,
+      maxOptions: 1,
+    },
+  }));
+}
+
+export function formatEndgamePresetShortTag(
+  presetId: string,
+  presetName: string
+): string {
+  const combined = `${presetId} ${presetName}`.toLowerCase();
+  if (combined.includes('frontier 5') || combined.includes('f5')) {
+    return 'SD5';
+  }
+  if (combined.includes('frontier 4') || combined.includes('f4')) {
+    return 'SD4';
+  }
+  if (combined.includes('deadly assault') || combined.includes('deadly-assault')) {
+    return 'DA';
+  }
+  return presetName;
+}
 
 export interface TierListFilterState {
   searchQuery: string;

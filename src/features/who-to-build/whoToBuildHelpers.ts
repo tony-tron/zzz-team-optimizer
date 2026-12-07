@@ -1,14 +1,21 @@
 import { getTierStampMeta } from '@/components/ui';
+import { CANONICAL_ROTATIONS } from '@/data';
 import {
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
   isFreeInvestmentCharacter,
 } from '@/engine';
+import {
+  formatEndgamePresetShortTag,
+  getActiveEndgameThreeTeamRotations,
+} from '@/features/tier-list/tierListHelpers';
 import type {
   AgentInvestment,
   Attribute,
   Character,
   DistinctTeamsCombination,
+  EndgamePreset,
+  EndgamePresetBreakdownEntry,
   EndgameVerticalUpgradeEntry,
   EndgameWhoToBuildEntry,
   MindscapeLevel,
@@ -20,6 +27,10 @@ import type {
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
+
+export const COMBINED_SD5_DA_PRESET_ID = 'combined-sd5-da';
+export const COMBINED_SD5_DA_PRESET_NAME =
+  'Shiyu F5 + Deadly Assault (Combined)';
 
 export interface WhoToBuildFilterState {
   onlyReleased: boolean;
@@ -54,19 +65,14 @@ export type WhatIfPoolFilter =
   | 'all'
   | 'released';
 
-export type PullAdvisorScope = 'all' | 'horizontal' | 'vertical';
+export type GeneralPullTab = 'horizontal' | 'vertical';
 
-export type GeneralPullSortBy =
-  | 'deltaTop3'
-  | 'deltaTop3PerPull'
-  | 'deltaPeak'
-  | 'deltaMeta';
+export type PullAdvisorScope = 'all' | 'horizontal' | 'vertical';
 
 export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
 
 export interface GeneralPullAdvisorFilterState {
-  scope: PullAdvisorScope;
-  sortBy: GeneralPullSortBy;
+  scope: GeneralPullTab;
   includeTwoPullM2: boolean;
   onlyReleased: boolean;
   searchQuery: string;
@@ -106,6 +112,7 @@ export interface UnifiedEndgamePullItem {
   unlockedFirstClear: boolean;
   improvedSlotNames: string[];
   bestLineup: DistinctTeamsCombination | null;
+  perPresetBreakdown?: EndgamePresetBreakdownEntry[];
 }
 
 export interface EndgamePullFilterState {
@@ -113,6 +120,63 @@ export interface EndgamePullFilterState {
   sortBy: EndgamePullSortBy;
   includeTwoPullM2: boolean;
 }
+
+export interface EndgameAdvisorPresetCatalog {
+  combinedPair: EndgamePreset[];
+  individualPresets: EndgamePreset[];
+  defaultPresetId: string;
+}
+
+/**
+ * Builds the Target Endgame Rotation catalog with Combined Shiyu F5 + Deadly Assault
+ * as default (skipping 2-team Frontier 4 from the combined pair), followed by individual
+ * active presets (Deadly Assault, Shiyu F5, Shiyu F4) and any user custom presets.
+ */
+export function buildEndgameAdvisorPresetCatalog(
+  canonicalRotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations,
+  customPresets: readonly EndgamePreset[] = []
+): EndgameAdvisorPresetCatalog {
+  const { presets: combinedPair } =
+    getActiveEndgameThreeTeamRotations(canonicalRotations);
+
+  const activeCanonical = canonicalRotations.filter((r) => r.active);
+  const baseList =
+    activeCanonical.length > 0
+      ? activeCanonical
+      : canonicalRotations.slice(0, 3);
+
+  const modeOrder = (mode: EndgamePreset['mode']): number => {
+    if (mode === 'deadly-assault') return 0;
+    if (mode === 'shiyu-frontier-5') return 1;
+    if (mode === 'shiyu-frontier-4') return 2;
+    return 3;
+  };
+
+  const orderedBase = [...baseList].sort(
+    (a, b) => modeOrder(a.mode) - modeOrder(b.mode)
+  );
+  const seen = new Set(orderedBase.map((p) => p.id));
+  const individualPresets = [...orderedBase];
+  for (const custom of customPresets) {
+    if (!seen.has(custom.id)) {
+      individualPresets.push(custom);
+      seen.add(custom.id);
+    }
+  }
+
+  const defaultPresetId =
+    combinedPair.length >= 2
+      ? COMBINED_SD5_DA_PRESET_ID
+      : (individualPresets[0]?.id ?? '');
+
+  return {
+    combinedPair,
+    individualPresets,
+    defaultPresetId,
+  };
+}
+
+export { formatEndgamePresetShortTag };
 
 export function getCharacterSigWEngineName(
   character: Character
@@ -363,13 +427,11 @@ export function filterAndSortGeneralPullOptions(
   for (const option of options) {
     const character = charactersById.get(option.characterId);
     if (!character) continue;
-    if (filters.scope === 'horizontal' && option.category !== 'horizontal') {
-      continue;
-    }
-    if (filters.scope === 'vertical' && option.category !== 'vertical') {
+    if (option.category !== filters.scope) {
       continue;
     }
     if (
+      filters.scope === 'vertical' &&
       !filters.includeTwoPullM2 &&
       option.upgradeKind === 'mindscapeJump' &&
       character.rank === 'S'
@@ -385,40 +447,31 @@ export function filterAndSortGeneralPullOptions(
   eligible.sort((aEntry, bEntry) => {
     const a = aEntry.option;
     const b = bEntry.option;
-    switch (filters.sortBy) {
-      case 'deltaTop3PerPull':
-        return (
-          b.deltaTop3PerPull - a.deltaTop3PerPull ||
-          b.deltaTop3Strength - a.deltaTop3Strength ||
-          b.deltaPeakStrength - a.deltaPeakStrength ||
-          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
-          a.id.localeCompare(b.id)
-        );
-      case 'deltaPeak':
-        return (
-          b.deltaPeakStrength - a.deltaPeakStrength ||
-          b.newPeakStrength - a.newPeakStrength ||
-          b.deltaTop3Strength - a.deltaTop3Strength ||
-          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
-          a.id.localeCompare(b.id)
-        );
-      case 'deltaMeta':
-        return (
-          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
-          b.deltaTop3Strength - a.deltaTop3Strength ||
-          b.deltaPeakStrength - a.deltaPeakStrength ||
-          a.id.localeCompare(b.id)
-        );
-      case 'deltaTop3':
-      default:
-        return (
-          b.deltaTop3Strength - a.deltaTop3Strength ||
-          b.deltaTop3PerPull - a.deltaTop3PerPull ||
-          b.deltaPeakStrength - a.deltaPeakStrength ||
-          b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
-          a.id.localeCompare(b.id)
-        );
+    if (filters.scope === 'horizontal') {
+      return (
+        (b.tierScore ?? 0) - (a.tierScore ?? 0) ||
+        (b.characterMaxTeamStrength ?? 0) - (a.characterMaxTeamStrength ?? 0) ||
+        (b.characterMetaTeamsCount ?? 0) - (a.characterMetaTeamsCount ?? 0) ||
+        a.id.localeCompare(b.id)
+      );
     }
+
+    if (filters.includeTwoPullM2) {
+      return (
+        (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
+        (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
+        (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
+        (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
+        a.id.localeCompare(b.id)
+      );
+    }
+
+    return (
+      (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
+      (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
+      (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
+      a.id.localeCompare(b.id)
+    );
   });
 
   const ranked: RankedPullUpgradeItem[] = [];
@@ -502,6 +555,7 @@ export function mergeAndSortEndgamePullOptions(
         unlockedFirstClear: rec.unlockedFirstClear,
         improvedSlotNames: rec.improvedSlotNames,
         bestLineup: rec.bestLineup,
+        perPresetBreakdown: rec.perPresetBreakdown,
       });
     }
   }
@@ -543,6 +597,7 @@ export function mergeAndSortEndgamePullOptions(
         unlockedFirstClear: ver.unlockedFirstClear,
         improvedSlotNames: ver.improvedSlotNames,
         bestLineup: ver.bestLineup,
+        perPresetBreakdown: ver.perPresetBreakdown,
       });
     }
   }

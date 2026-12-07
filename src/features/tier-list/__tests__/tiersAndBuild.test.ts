@@ -21,8 +21,11 @@ import type { Character, TierListParams } from '@/types';
 import {
   TierListView,
   TierParamsDrawer,
+  buildEndgameTierListPresetInputs,
   buildTierListDisplayEntries,
+  formatEndgamePresetShortTag,
   formatTopXPercentLabel,
+  getActiveEndgameThreeTeamRotations,
   getBreakpointThresholdMap,
   groupEntriesByTier,
   resolveTierForScore,
@@ -31,12 +34,15 @@ import {
   validateTierListParams,
 } from '../index';
 import {
+  COMBINED_SD5_DA_PRESET_ID,
+  COMBINED_SD5_DA_PRESET_NAME,
   EndgameWhoToBuildPanel,
   WhatIfPullSimulator,
   WhoToBuildView,
   buildBaselineRecommendationsFromTierList,
   buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
+  buildEndgameAdvisorPresetCatalog,
   computeWhatIfSynergyComparisons,
   filterAndSortGeneralPullOptions,
   filterWhatIfPoolCharacters,
@@ -357,6 +363,8 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     );
 
     expect(html).toContain('Agent Tier List');
+    expect(html).toContain('General Meta');
+    expect(html).toContain('Current Endgame (SD5 + DA)');
     expect(html).toContain('Tier Board');
     expect(html).toContain('Detailed Metrics Table');
     expect(html).toContain('Only Built');
@@ -364,6 +372,33 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     expect(html).toContain('Customized Weights');
     expect(html).toContain('Reset Params');
     expect(html).toContain('Customize Weights &amp; Breakpoints');
+
+    const active3Team = getActiveEndgameThreeTeamRotations(
+      CANONICAL_ROTATIONS.rotations
+    );
+    expect(active3Team.presets.map((p) => p.mode)).toEqual([
+      'shiyu-frontier-5',
+      'deadly-assault',
+    ]);
+    expect(active3Team.presets.every((p) => p.teamCount === 3)).toBe(true);
+    expect(active3Team.latestUpdatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const presetInputs = buildEndgameTierListPresetInputs(
+      active3Team.presets,
+      customParams
+    );
+    expect(presetInputs).toHaveLength(2);
+    expect(
+      formatEndgamePresetShortTag(
+        presetInputs[0]!.presetId,
+        presetInputs[0]!.presetName
+      )
+    ).toBe('SD5');
+    expect(
+      formatEndgamePresetShortTag(
+        presetInputs[1]!.presetId,
+        presetInputs[1]!.presetName
+      )
+    ).toBe('DA');
 
     const drawerHtml = renderToStaticMarkup(
       createElement(TierParamsDrawer, {
@@ -567,8 +602,8 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
   });
 });
 
-describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If', () => {
-  it('filters and sorts unified General Meta pull options across All Pulls, New Agents, Vertical Upgrades, 2-Pull M2 toggle, and sort metrics', () => {
+describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame) & Investment-Aware What-If', () => {
+  it('ranks General Meta New Agents strictly by Tier Score, Vertical Upgrades by fixed-denominator % Tier Score, and merges combined SD5+DA Endgame pulls', () => {
     const builtIds = [
       'miyabi',
       'trigger',
@@ -603,72 +638,87 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       )
     ).toBe(true);
 
-    const baseFilter = {
-      scope: 'all' as const,
-      sortBy: 'deltaTop3' as const,
-      includeTwoPullM2: true,
-      onlyReleased: false,
-      searchQuery: '',
-      attributes: [] as const,
-      specialties: [] as const,
-    };
-
-    const allPulls = filterAndSortGeneralPullOptions(
-      advisor.options,
-      CHARS_BY_ID,
-      baseFilter
-    );
-    expect(allPulls.some((i) => i.option.category === 'horizontal')).toBe(true);
-    expect(allPulls.some((i) => i.option.category === 'vertical')).toBe(true);
-    for (let i = 1; i < allPulls.length; i += 1) {
-      expect(allPulls[i - 1]!.option.deltaTop3Strength).toBeGreaterThanOrEqual(
-        allPulls[i]!.option.deltaTop3Strength
-      );
-    }
-
+    // 1. General Meta -> New Agents: strictly sorted by Tier Score descending (matches TierStamp 1-to-1)
     const onlyHorizontal = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
-      { ...baseFilter, scope: 'horizontal' }
+      {
+        scope: 'horizontal',
+        includeTwoPullM2: false,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
     );
     expect(onlyHorizontal.length).toBe(unbuiltIds.length);
     expect(
       onlyHorizontal.every((i) => i.option.category === 'horizontal')
     ).toBe(true);
+    for (let i = 1; i < onlyHorizontal.length; i += 1) {
+      const prev = onlyHorizontal[i - 1]!.option;
+      const cur = onlyHorizontal[i]!.option;
+      expect(prev.tierScore ?? 0).toBeGreaterThanOrEqual(cur.tierScore ?? 0);
+    }
 
-    const onlyVertical = filterAndSortGeneralPullOptions(
+    // 2. General Meta -> Vertical Upgrades (default includeTwoPullM2 = false):
+    //    excludes 2-pull S-rank M0->M2 jumps and sorts strictly by fixed-denominator deltaTierScorePct
+    const verticalDefault = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
-      { ...baseFilter, scope: 'vertical' }
+      {
+        scope: 'vertical',
+        includeTwoPullM2: false,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
     );
-    expect(onlyVertical.length).toBeGreaterThan(0);
-    expect(onlyVertical.every((i) => i.option.category === 'vertical')).toBe(
+    expect(verticalDefault.length).toBeGreaterThan(0);
+    expect(verticalDefault.every((i) => i.option.category === 'vertical')).toBe(
       true
     );
-
-    // Toggle off 2-Pull M2: filters out S-rank mindscapeJump options
-    const noTwoPullM2 = filterAndSortGeneralPullOptions(
-      advisor.options,
-      CHARS_BY_ID,
-      { ...baseFilter, scope: 'vertical', includeTwoPullM2: false }
-    );
     expect(
-      noTwoPullM2.some(
+      verticalDefault.some(
         (i) =>
           i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
       )
     ).toBe(false);
-    expect(noTwoPullM2.length).toBeLessThan(onlyVertical.length);
+    for (let i = 1; i < verticalDefault.length; i += 1) {
+      expect(
+        verticalDefault[i - 1]!.option.deltaTierScorePct ?? 0
+      ).toBeGreaterThanOrEqual(
+        verticalDefault[i]!.option.deltaTierScorePct ?? 0
+      );
+    }
 
-    // Sort by Lift / Pull
-    const byPerPull = filterAndSortGeneralPullOptions(
+    // 3. General Meta -> Vertical Upgrades with Include 2-Pull M2 = true:
+    //    includes 2-pull M2 jumps and sorts strictly by deltaTierScorePctPerPull
+    const verticalWithM2 = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
-      { ...baseFilter, sortBy: 'deltaTop3PerPull' }
+      {
+        scope: 'vertical',
+        includeTwoPullM2: true,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
     );
-    for (let i = 1; i < byPerPull.length; i += 1) {
-      expect(byPerPull[i - 1]!.option.deltaTop3PerPull).toBeGreaterThanOrEqual(
-        byPerPull[i]!.option.deltaTop3PerPull
+    expect(verticalWithM2.length).toBeGreaterThan(verticalDefault.length);
+    expect(
+      verticalWithM2.some(
+        (i) =>
+          i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
+      )
+    ).toBe(true);
+    for (let i = 1; i < verticalWithM2.length; i += 1) {
+      expect(
+        verticalWithM2[i - 1]!.option.deltaTierScorePctPerPull ?? 0
+      ).toBeGreaterThanOrEqual(
+        verticalWithM2[i]!.option.deltaTierScorePctPerPull ?? 0
       );
     }
 
@@ -681,9 +731,24 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       formatPullUpgradeBadgeLabel(triggerW1!, CHARS_BY_ID.get('trigger')!)
     ).toBe('W0 → W1 · Spectral Gaze');
 
-    // Endgame unified Horizontal + Vertical merge, scope, M2 filter, and sort
-    const preset = CANONICAL_ROTATIONS.rotations.find((r) => r.teamCount === 2)!;
-    const endgameRes = computeEndgameWhoToBuild(engine, {
+    // 4. Combined SD5 + DA preset catalog defaults to combined-sd5-da and skips Frontier 4 in combined pair
+    const catalog = buildEndgameAdvisorPresetCatalog(
+      CANONICAL_ROTATIONS.rotations,
+      []
+    );
+    expect(catalog.defaultPresetId).toBe(COMBINED_SD5_DA_PRESET_ID);
+    expect(catalog.combinedPair.map((p) => p.mode)).toEqual([
+      'shiyu-frontier-5',
+      'deadly-assault',
+    ]);
+    expect(catalog.individualPresets.map((p) => p.mode)).toEqual([
+      'deadly-assault',
+      'shiyu-frontier-5',
+      'shiyu-frontier-4',
+    ]);
+
+    // 5. Combined SD5 + DA Endgame unified All Pulls merge preserves perPresetBreakdown and sorts cleanly
+    const combinedInputs = catalog.combinedPair.map((preset) => ({
       presetId: preset.id,
       presetName: preset.name,
       request: {
@@ -694,9 +759,16 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
         onlyIncludeReleased: false,
         maxOptions: 1,
       },
+    }));
+    const endgameRes = computeEndgameWhoToBuild(engine, {
+      presetId: COMBINED_SD5_DA_PRESET_ID,
+      presetName: COMBINED_SD5_DA_PRESET_NAME,
+      request: combinedInputs[0]!.request,
+      combinedPresets: combinedInputs,
       includeUnreleased: true,
       includeVerticalUpgrades: true,
     });
+    expect(endgameRes.baselineCombinationsByPreset).toHaveLength(2);
     expect(endgameRes.verticalRecommendations?.length).toBeGreaterThan(0);
 
     const unifiedEndgameAll = mergeAndSortEndgamePullOptions(
@@ -706,11 +778,28 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       {
         scope: 'all',
         sortBy: 'deltaSortScore',
-        includeTwoPullM2: true,
+        includeTwoPullM2: false,
       }
     );
-    expect(unifiedEndgameAll.some((o) => o.category === 'horizontal')).toBe(true);
+    expect(unifiedEndgameAll.some((o) => o.category === 'horizontal')).toBe(
+      true
+    );
     expect(unifiedEndgameAll.some((o) => o.category === 'vertical')).toBe(true);
+    expect(
+      unifiedEndgameAll.every((o) => (o.perPresetBreakdown?.length ?? 0) === 2)
+    ).toBe(true);
+    expect(
+      unifiedEndgameAll.some(
+        (o) => o.upgradeKind === 'mindscapeJump' && o.character.rank === 'S'
+      )
+    ).toBe(false);
+    for (let i = 1; i < unifiedEndgameAll.length; i += 1) {
+      const prev = unifiedEndgameAll[i - 1]!;
+      const cur = unifiedEndgameAll[i]!;
+      if (prev.unlockedFirstClear === cur.unlockedFirstClear) {
+        expect(prev.deltaSortScore).toBeGreaterThanOrEqual(cur.deltaSortScore);
+      }
+    }
 
     const unifiedEndgamePerPull = mergeAndSortEndgamePullOptions(
       endgameRes.recommendations,
@@ -719,21 +808,20 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       {
         scope: 'vertical',
         sortBy: 'deltaSortScorePerPull',
-        includeTwoPullM2: false,
+        includeTwoPullM2: true,
       }
     );
     expect(unifiedEndgamePerPull.every((o) => o.category === 'vertical')).toBe(
       true
     );
-    expect(
-      unifiedEndgamePerPull.some(
-        (o) => o.upgradeKind === 'mindscapeJump' && o.character.rank === 'S'
-      )
-    ).toBe(false);
     for (let i = 1; i < unifiedEndgamePerPull.length; i += 1) {
-      expect(
-        unifiedEndgamePerPull[i - 1]!.deltaSortScorePerPull
-      ).toBeGreaterThanOrEqual(unifiedEndgamePerPull[i]!.deltaSortScorePerPull);
+      const prev = unifiedEndgamePerPull[i - 1]!;
+      const cur = unifiedEndgamePerPull[i]!;
+      if (prev.unlockedFirstClear === cur.unlockedFirstClear) {
+        expect(prev.deltaSortScorePerPull).toBeGreaterThanOrEqual(
+          cur.deltaSortScorePerPull
+        );
+      }
     }
   });
 
@@ -847,7 +935,7 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
     expect(simHtml).toContain('2+ Pulls Together');
   });
 
-  it('renders WhoToBuildView and EndgameWhoToBuildPanel holistic Pull Advisor controls cleanly via SSR', () => {
+  it('renders 2-lens WhoToBuildView (no 4-way Sort dropdown) and combined SD5+DA EndgameWhoToBuildPanel (2-Pull M2 off by default) via SSR', () => {
     const profile = createDefaultUserProfile('2026-12-06T00:00:00.000Z');
     profile.builtIds = SAMPLE_CHARS.slice(0, 9).map((c) => c.id);
 
@@ -863,14 +951,19 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       })
     );
 
-    expect(generalHtml).toContain('All Pulls');
+    // 2-option General Meta view (New Agents | Vertical Upgrades) with zero 4-way Sort dropdown or Top-3 Neutral bar
     expect(generalHtml).toContain('New Agents');
     expect(generalHtml).toContain('Vertical Upgrades');
-    expect(generalHtml).toContain('Top-3 Lift');
-    expect(generalHtml).toContain('Lift / Pull');
-    expect(generalHtml).toContain('Peak Team');
-    expect(generalHtml).toContain('Meta Flexibility');
-    expect(generalHtml).toContain('Include 2-Pull M2');
+    expect(generalHtml).toContain('general-endgame-hint');
+    expect(generalHtml).not.toContain('wtb-general-sort-select');
+    expect(generalHtml).not.toContain('Top-3 Lift');
+    expect(generalHtml).not.toContain('Lift / Pull');
+    expect(generalHtml).not.toContain('Peak Team');
+    expect(generalHtml).not.toContain('Meta Flexibility');
+    expect(generalHtml).not.toContain('account-baseline-bar');
+    expect(generalHtml).not.toContain('Top-3 Neutral Squads');
+    // Default tab is New Agents -> Include 2-Pull M2 toggle is hidden until Vertical Upgrades is selected
+    expect(generalHtml).not.toContain('Include 2-Pull M2');
 
     const endgameHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
@@ -894,12 +987,27 @@ describe('Holistic Horizontal + Vertical Pull Advisor & Investment-Aware What-If
       })
     );
 
+    // Combined Shiyu F5 + Deadly Assault is the first & default selected option
+    expect(endgameHtml).toContain(
+      `<option value="${COMBINED_SD5_DA_PRESET_ID}" selected="">${COMBINED_SD5_DA_PRESET_NAME}</option>`
+    );
+    expect(endgameHtml).toContain('Deadly Assault (3-team)');
+    expect(endgameHtml).toContain('Shiyu Defense — Frontier 5 (3-team)');
+    expect(endgameHtml).toContain('Shiyu Defense — Frontier 4 (2-team)');
+    expect(endgameHtml).toContain('endgame-combined-note');
+    expect(endgameHtml).toContain(
+      'Scores average the active Shiyu F5 and Deadly Assault rotations'
+    );
+
+    // Unified All Pulls | New Agents | Vertical Upgrades comparator
     expect(endgameHtml).toContain('All Pulls');
     expect(endgameHtml).toContain('New Agents');
     expect(endgameHtml).toContain('Vertical Upgrades');
+
+    // Include 2-Pull M2 defaults OFF (aria-pressed="false") and Δ Score / Δ / Pull toggle stays hidden while OFF
+    expect(endgameHtml).toContain('aria-pressed="false"');
     expect(endgameHtml).toContain('Include 2-Pull M2');
-    expect(endgameHtml).toContain('Δ Endgame Score');
-    expect(endgameHtml).toContain('Δ / Pull');
+    expect(endgameHtml).not.toContain('Endgame pull sort metric');
     expect(endgameHtml).toContain('>M1<');
     expect(endgameHtml).toContain('>W1<');
   });
