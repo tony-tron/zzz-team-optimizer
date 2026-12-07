@@ -206,6 +206,12 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
       expect(html).toContain('ZZZ Team Optimizer');
       expect(html).toContain('Sign In');
       expect(html).toContain(`v${LATEST_DATA_VERSION}`);
+      expect(html).toContain(
+        'Unofficial fan tool · Zenless Zone Zero icons &amp; trademarks © COGNOSPHERE PTE. LTD.'
+      );
+      expect(html).not.toContain('ZZZ Team Composition Optimizer');
+      expect(html).not.toContain('Client-side Web Worker');
+      expect(html).not.toContain('Zero eval');
     }
   });
 });

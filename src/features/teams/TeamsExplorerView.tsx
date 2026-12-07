@@ -39,12 +39,14 @@ import {
 } from '@/types';
 import { AgentPillPicker } from './AgentPillPicker';
 import { TeamScoreBreakdownPanel } from './TeamScoreBreakdownPanel';
+import { TeamsScrollbar } from './TeamsScrollbar';
 import { UniversalBuffBar } from './UniversalBuffBar';
 import {
   DEFAULT_TEAM_FILTER_STATE,
   DEFAULT_TEAMS_BATCH_LIMIT,
   areIdListsEqual,
   buildTeamFilterQuery,
+  computeTargetScrollTop,
   countActiveTeamFilters,
   createInitialTeamFilterState,
   formatScore,
@@ -59,6 +61,7 @@ import {
 } from './teamsHelpers';
 
 const VIRTUAL_OVERSCAN = 12;
+const TEAMS_LIST_ELEMENT_ID = 'teams-virtualized-list';
 
 export function TeamsExplorerView(): JSX.Element {
   const {
@@ -128,9 +131,38 @@ export function TeamsExplorerView(): JSX.Element {
   const [queryError, setQueryError] = useState<string | null>(null);
 
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null
+  );
+  const [queryResetSeq, setQueryResetSeq] = useState<number>(0);
 
   const listParentRef = useRef<HTMLDivElement | null>(null);
+  const setListParentRef = useCallback((node: HTMLDivElement | null) => {
+    listParentRef.current = node;
+    setScrollElement(node);
+  }, []);
+
   const queryGenRef = useRef<number>(0);
+  const loadedTeamsLenRef = useRef<number>(0);
+  const inFlightLoadRef = useRef<boolean>(false);
+  const pendingLoadTargetRef = useRef<number>(0);
+  const pendingScrubRef = useRef<{
+    ratio: number;
+    targetIndex: number;
+    isEnd: boolean;
+  } | null>(null);
+  const bottomPinRafRef = useRef<number | null>(null);
+
+  loadedTeamsLenRef.current = loadedTeams.length;
+
+  useEffect(() => {
+    return () => {
+      if (bottomPinRafRef.current !== null) {
+        cancelAnimationFrame(bottomPinRafRef.current);
+        bottomPinRafRef.current = null;
+      }
+    };
+  }, []);
 
   const activeQuery = useMemo(
     () =>
@@ -147,6 +179,13 @@ export function TeamsExplorerView(): JSX.Element {
   useEffect(() => {
     if (!ready) return;
     const gen = ++queryGenRef.current;
+    inFlightLoadRef.current = false;
+    pendingLoadTargetRef.current = 0;
+    pendingScrubRef.current = null;
+    if (bottomPinRafRef.current !== null) {
+      cancelAnimationFrame(bottomPinRafRef.current);
+      bottomPinRafRef.current = null;
+    }
     setQueryLoading(true);
     setQueryError(null);
 
@@ -154,6 +193,7 @@ export function TeamsExplorerView(): JSX.Element {
       .queryTeams(activeQuery)
       .then((res) => {
         if (gen !== queryGenRef.current) return;
+        loadedTeamsLenRef.current = res.teams.length;
         setLoadedTeams(res.teams);
         setQueryMeta({
           totalMatchingTeams: res.totalMatchingTeams,
@@ -163,6 +203,7 @@ export function TeamsExplorerView(): JSX.Element {
         });
         setQueryLoading(false);
         setLoadingMore(false);
+        setQueryResetSeq((prev) => prev + 1);
         if (listParentRef.current) {
           listParentRef.current.scrollTop = 0;
         }
@@ -175,49 +216,75 @@ export function TeamsExplorerView(): JSX.Element {
       });
   }, [client, ready, engineRevision, activeQuery]);
 
-  const loadMoreTeams = useCallback(() => {
-    if (
-      !ready ||
-      queryLoading ||
-      loadingMore ||
-      loadedTeams.length >= queryMeta.totalMatchingTeams
-    ) {
-      return;
-    }
-    const gen = queryGenRef.current;
-    setLoadingMore(true);
+  const fetchMoreTeamsUpTo = useCallback(
+    (desiredCount: number) => {
+      if (!ready || queryLoading) return;
+      const clampedTarget = Math.min(queryMeta.totalMatchingTeams, desiredCount);
+      if (clampedTarget <= loadedTeamsLenRef.current) return;
 
-    client
-      .queryTeams({
-        ...activeQuery,
-        offset: loadedTeams.length,
-        limit: DEFAULT_TEAMS_BATCH_LIMIT,
-      })
-      .then((res) => {
-        if (gen !== queryGenRef.current) return;
-        setLoadedTeams((prev) =>
-          res.teams.length > 0 ? [...prev, ...res.teams] : prev
+      if (inFlightLoadRef.current) {
+        pendingLoadTargetRef.current = Math.max(
+          pendingLoadTargetRef.current,
+          clampedTarget
         );
-        setLoadingMore(false);
-      })
-      .catch(() => {
-        if (gen !== queryGenRef.current) return;
-        setLoadingMore(false);
-      });
-  }, [
-    client,
-    ready,
-    queryLoading,
-    loadingMore,
-    loadedTeams.length,
-    queryMeta.totalMatchingTeams,
-    activeQuery,
-  ]);
+        return;
+      }
+
+      const gen = queryGenRef.current;
+      const offset = loadedTeamsLenRef.current;
+      const limit = Math.max(DEFAULT_TEAMS_BATCH_LIMIT, clampedTarget - offset);
+      inFlightLoadRef.current = true;
+      setLoadingMore(true);
+
+      client
+        .queryTeams({
+          ...activeQuery,
+          offset,
+          limit,
+        })
+        .then((res) => {
+          if (gen !== queryGenRef.current) return;
+          inFlightLoadRef.current = false;
+
+          if (res.teams.length > 0) {
+            loadedTeamsLenRef.current = offset + res.teams.length;
+            setLoadedTeams((prev) =>
+              prev.length === offset ? [...prev, ...res.teams] : prev
+            );
+          }
+
+          const remainingTarget = pendingLoadTargetRef.current;
+          if (
+            remainingTarget > loadedTeamsLenRef.current &&
+            res.teams.length > 0
+          ) {
+            pendingLoadTargetRef.current = 0;
+            fetchMoreTeamsUpTo(remainingTarget);
+          } else {
+            pendingLoadTargetRef.current = 0;
+            setLoadingMore(false);
+          }
+        })
+        .catch(() => {
+          if (gen !== queryGenRef.current) return;
+          inFlightLoadRef.current = false;
+          pendingLoadTargetRef.current = 0;
+          setLoadingMore(false);
+        });
+    },
+    [client, ready, queryLoading, queryMeta.totalMatchingTeams, activeQuery]
+  );
+
+  const loadMoreTeams = useCallback(() => {
+    fetchMoreTeamsUpTo(loadedTeamsLenRef.current + DEFAULT_TEAMS_BATCH_LIMIT);
+  }, [fetchMoreTeamsUpTo]);
+
+  const estimatedRowHeight = isPhone || isFoldable ? 104 : 72;
 
   const virtualizer = useVirtualizer({
     count: loadedTeams.length,
     getScrollElement: () => listParentRef.current,
-    estimateSize: () => (isPhone || isFoldable ? 104 : 72),
+    estimateSize: () => estimatedRowHeight,
     overscan: VIRTUAL_OVERSCAN,
   });
 
@@ -228,6 +295,104 @@ export function TeamsExplorerView(): JSX.Element {
   }, [activeTab, virtualizer]);
 
   const virtualItems = virtualizer.getVirtualItems();
+  const virtualTotalSize = virtualizer.getTotalSize();
+
+  const applyScrollPosition = useCallback(
+    (ratio: number, targetIndex: number, isEnd: boolean) => {
+      const el = listParentRef.current;
+      if (!el) return;
+
+      if (bottomPinRafRef.current !== null) {
+        cancelAnimationFrame(bottomPinRafRef.current);
+        bottomPinRafRef.current = null;
+      }
+
+      if (ratio <= 0 || targetIndex <= 0) {
+        el.scrollTop = 0;
+        return;
+      }
+
+      const allLoaded =
+        loadedTeamsLenRef.current >= queryMeta.totalMatchingTeams;
+
+      if (ratio >= 0.9999 && allLoaded && loadedTeamsLenRef.current > 0) {
+        virtualizer.scrollToIndex(loadedTeamsLenRef.current - 1, {
+          align: 'end',
+        });
+        if (isEnd) {
+          bottomPinRafRef.current = requestAnimationFrame(() => {
+            bottomPinRafRef.current = null;
+            const currentEl = listParentRef.current;
+            if (!currentEl) return;
+            currentEl.scrollTop = Math.max(
+              0,
+              currentEl.scrollHeight - currentEl.clientHeight
+            );
+          });
+        }
+        return;
+      }
+
+      const effectiveScrollHeight = Math.max(
+        el.scrollHeight,
+        virtualizer.getTotalSize()
+      );
+      el.scrollTop = computeTargetScrollTop(
+        ratio,
+        effectiveScrollHeight,
+        el.clientHeight,
+        loadedTeamsLenRef.current,
+        queryMeta.totalMatchingTeams
+      );
+    },
+    [queryMeta.totalMatchingTeams, virtualizer]
+  );
+
+  const handleScrubRatio = useCallback(
+    (ratio: number, meta: { isEnd: boolean; targetIndex: number }) => {
+      const { isEnd, targetIndex } = meta;
+      if (
+        targetIndex >= loadedTeamsLenRef.current &&
+        loadedTeamsLenRef.current < queryMeta.totalMatchingTeams
+      ) {
+        pendingScrubRef.current = { ratio, targetIndex, isEnd: true };
+        fetchMoreTeamsUpTo(targetIndex + 1000);
+        applyScrollPosition(ratio, targetIndex, false);
+        return;
+      }
+
+      pendingScrubRef.current = null;
+      if (
+        targetIndex >= loadedTeamsLenRef.current - 100 &&
+        loadedTeamsLenRef.current < queryMeta.totalMatchingTeams
+      ) {
+        fetchMoreTeamsUpTo(targetIndex + DEFAULT_TEAMS_BATCH_LIMIT);
+      }
+      applyScrollPosition(ratio, targetIndex, isEnd);
+    },
+    [queryMeta.totalMatchingTeams, fetchMoreTeamsUpTo, applyScrollPosition]
+  );
+
+  // Fulfill pending deep-scrub scroll as soon as the requested batch lands
+  useEffect(() => {
+    const pending = pendingScrubRef.current;
+    if (!pending) return;
+    if (
+      pending.targetIndex < loadedTeams.length ||
+      loadedTeams.length >= queryMeta.totalMatchingTeams
+    ) {
+      pendingScrubRef.current = null;
+      applyScrollPosition(pending.ratio, pending.targetIndex, pending.isEnd);
+    }
+  }, [loadedTeams.length, queryMeta.totalMatchingTeams, applyScrollPosition]);
+
+  const getStrengthAtIndex = useCallback(
+    (index: number): number | null => {
+      const team = loadedTeams[index];
+      return team ? team.totalStrength : null;
+    },
+    [loadedTeams]
+  );
 
   // Seamless paging if totalMatchingTeams exceeds 50k batch
   useEffect(() => {
@@ -652,20 +817,22 @@ export function TeamsExplorerView(): JSX.Element {
             ) : null}
           </div>
         ) : (
-          <div
-            ref={listParentRef}
-            data-testid="virtualized-teams-list"
-            role="list"
-            aria-label="Ranked valid teams"
-            className="h-[min(68dvh,760px)] min-h-[360px] w-full overflow-y-auto"
-          >
+          <div className="relative flex h-[min(68dvh,760px)] min-h-[360px] w-full">
             <div
-              style={{
-                height: `${virtualizer.getTotalSize()}px`,
-                width: '100%',
-                position: 'relative',
-              }}
+              id={TEAMS_LIST_ELEMENT_ID}
+              ref={setListParentRef}
+              data-testid="virtualized-teams-list"
+              role="list"
+              aria-label="Ranked valid teams"
+              className="h-full min-w-0 flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             >
+              <div
+                style={{
+                  height: `${virtualTotalSize}px`,
+                  width: '100%',
+                  position: 'relative',
+                }}
+              >
               {virtualItems.map((virtualRow) => {
                 const team = loadedTeams[virtualRow.index];
                 if (!team) return null;
@@ -814,7 +981,21 @@ export function TeamsExplorerView(): JSX.Element {
                   </div>
                 );
               })}
+              </div>
             </div>
+            <TeamsScrollbar
+              scrollElement={scrollElement}
+              controlsId={TEAMS_LIST_ELEMENT_ID}
+              totalCount={queryMeta.totalMatchingTeams}
+              loadedCount={loadedTeams.length}
+              totalSize={virtualTotalSize}
+              estimatedRowHeight={estimatedRowHeight}
+              getStrengthAtIndex={getStrengthAtIndex}
+              onScrubRatio={handleScrubRatio}
+              isLoadingMore={loadingMore}
+              resetKey={queryResetSeq}
+              isCompactTouch={isPhone}
+            />
           </div>
         )}
 
