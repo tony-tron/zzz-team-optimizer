@@ -596,6 +596,8 @@ export function CharacterDetailPanel({
               size="sm"
               leftIcon={<ResetIcon size={14} />}
               onClick={() => onResetCharacter(character.id)}
+              title={`Reset all custom overrides for ${character.name} back to canonical data`}
+              data-testid="reset-character-btn"
             >
               Reset Agent to Canonical
             </Button>
