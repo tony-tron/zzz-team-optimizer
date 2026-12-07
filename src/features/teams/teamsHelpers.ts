@@ -223,7 +223,7 @@ export function resolveMinStrength(
       const trimmed = state.customMinStrength.trim();
       if (!trimmed) return undefined;
       const parsed = Number(trimmed);
-      if (!Number.isFinite(parsed) || parsed <= 3) return undefined;
+      if (!Number.isFinite(parsed)) return undefined;
       return parsed;
     }
   }
@@ -446,3 +446,253 @@ export function filterTeamStatsEntries(
       key.toLowerCase().includes(q) || String(val).toLowerCase().includes(q)
   );
 }
+
+// --- Draggable Teams Scrollbar Math & Formatting Helpers ---
+
+export const TEAMS_SCROLLBAR_MIN_THUMB_PX = 40;
+export const TEAMS_SCROLLBAR_MIN_THUMB_TOUCH_PX = 48;
+
+export interface TeamsScrollbarMetrics {
+  overflows: boolean;
+  ratio: number;
+  thumbHeight: number;
+  maxThumbOffset: number;
+  thumbOffset: number;
+  currentIndex: number;
+  currentRank: number;
+}
+
+export function clampScrollRatio(ratio: number): number {
+  if (Number.isNaN(ratio)) return 0;
+  if (!Number.isFinite(ratio)) return ratio > 0 ? 1 : 0;
+  return Math.min(1, Math.max(0, ratio));
+}
+
+export function scrollRatioToIndex(ratio: number, totalCount: number): number {
+  if (!Number.isFinite(totalCount) || totalCount <= 1) return 0;
+  const maxIdx = Math.floor(totalCount) - 1;
+  return Math.min(maxIdx, Math.max(0, Math.round(clampScrollRatio(ratio) * maxIdx)));
+}
+
+export function indexToScrollRatio(index: number, totalCount: number): number {
+  if (!Number.isFinite(totalCount) || totalCount <= 1) return 0;
+  const maxIdx = Math.floor(totalCount) - 1;
+  const clampedIdx = Math.min(
+    maxIdx,
+    Math.max(0, Number.isFinite(index) ? Math.round(index) : 0)
+  );
+  return clampedIdx / maxIdx;
+}
+
+export function computeScrollRatioFromElement(
+  scrollTop: number,
+  scrollHeight: number,
+  clientHeight: number,
+  loadedCount: number,
+  totalCount: number
+): number {
+  const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
+  if (maxScrollTop <= 0 || totalCount <= 1 || loadedCount <= 1) {
+    return 0;
+  }
+  const loadedRatio = clampScrollRatio(scrollTop / maxScrollTop);
+  if (loadedCount >= totalCount) {
+    return loadedRatio;
+  }
+  const loadedFraction = (loadedCount - 1) / (totalCount - 1);
+  return clampScrollRatio(loadedRatio * loadedFraction);
+}
+
+export function computeTargetScrollTop(
+  ratio: number,
+  scrollHeight: number,
+  clientHeight: number,
+  loadedCount: number,
+  totalCount: number
+): number {
+  const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
+  if (maxScrollTop <= 0 || totalCount <= 1 || loadedCount <= 1) {
+    return 0;
+  }
+  const clampedRatio = clampScrollRatio(ratio);
+  if (loadedCount >= totalCount) {
+    return clampedRatio * maxScrollTop;
+  }
+  const loadedFraction = (loadedCount - 1) / (totalCount - 1);
+  if (loadedFraction <= 0) return 0;
+  return clampScrollRatio(clampedRatio / loadedFraction) * maxScrollTop;
+}
+
+export function computeScrollbarMetrics(params: {
+  ratio: number;
+  trackHeight: number;
+  viewportHeight: number;
+  contentHeight: number;
+  totalCount: number;
+  loadedCount?: number;
+  minThumbPx?: number;
+}): TeamsScrollbarMetrics {
+  const {
+    ratio,
+    trackHeight,
+    viewportHeight,
+    contentHeight,
+    totalCount,
+    loadedCount,
+    minThumbPx = TEAMS_SCROLLBAR_MIN_THUMB_PX,
+  } = params;
+
+  const safeTotal =
+    Number.isFinite(totalCount) && totalCount > 0 ? Math.floor(totalCount) : 0;
+  const safeLoaded =
+    loadedCount !== undefined && Number.isFinite(loadedCount)
+      ? Math.max(0, Math.floor(loadedCount))
+      : safeTotal;
+  const safeTrack =
+    Number.isFinite(trackHeight) && trackHeight > 0 ? trackHeight : 0;
+  const safeViewport =
+    Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 0;
+  const safeContent =
+    Number.isFinite(contentHeight) && contentHeight > 0 ? contentHeight : 0;
+
+  const effectiveContentHeight =
+    safeLoaded > 0 && safeTotal > safeLoaded
+      ? safeContent * (safeTotal / safeLoaded)
+      : safeContent;
+
+  const overflows =
+    safeTotal > 1 &&
+    safeLoaded > 0 &&
+    safeViewport > 0 &&
+    (effectiveContentHeight > safeViewport + 1 || safeTotal > safeLoaded);
+
+  const clampedRatio = overflows ? clampScrollRatio(ratio) : 0;
+
+  const visibleFraction =
+    effectiveContentHeight > 0
+      ? Math.min(1, safeViewport / effectiveContentHeight)
+      : 1;
+  const clampedMinThumb =
+    safeTrack > 0 ? Math.min(safeTrack, Math.max(16, minThumbPx)) : 0;
+  const rawThumbHeight = Math.round(safeTrack * visibleFraction);
+  const thumbHeight =
+    safeTrack > 0
+      ? Math.min(safeTrack, Math.max(clampedMinThumb, rawThumbHeight))
+      : 0;
+
+  const maxThumbOffset = Math.max(0, safeTrack - thumbHeight);
+  const thumbOffset = clampedRatio * maxThumbOffset;
+  const currentIndex = scrollRatioToIndex(clampedRatio, safeTotal);
+  const currentRank = safeTotal > 0 ? currentIndex + 1 : 0;
+
+  return {
+    overflows,
+    ratio: clampedRatio,
+    thumbHeight,
+    maxThumbOffset,
+    thumbOffset,
+    currentIndex,
+    currentRank,
+  };
+}
+
+export function computeRatioFromPointerPosition(
+  pointerClientY: number,
+  trackTop: number,
+  trackHeight: number,
+  thumbHeight: number,
+  grabOffsetPx: number
+): number {
+  const maxThumbOffset = Math.max(0, trackHeight - thumbHeight);
+  if (maxThumbOffset <= 0 || !Number.isFinite(pointerClientY)) {
+    return 0;
+  }
+  const desiredThumbTop = pointerClientY - trackTop - grabOffsetPx;
+  return clampScrollRatio(desiredThumbTop / maxThumbOffset);
+}
+
+export function computeFloatingPillTop(
+  thumbOffset: number,
+  thumbHeight: number,
+  trackHeight: number,
+  pillHeight = 32,
+  edgePadding = 6
+): number {
+  if (!Number.isFinite(trackHeight) || trackHeight <= 0) {
+    return edgePadding;
+  }
+  const thumbCenter = thumbOffset + thumbHeight / 2;
+  const idealTop = thumbCenter - pillHeight / 2;
+  const maxTop = Math.max(edgePadding, trackHeight - pillHeight - edgePadding);
+  return Math.min(maxTop, Math.max(edgePadding, Math.round(idealTop)));
+}
+
+export function computeScrollbarPageStep(
+  totalCount: number,
+  visibleRows: number
+): number {
+  const safeTotal =
+    Number.isFinite(totalCount) && totalCount > 0 ? Math.floor(totalCount) : 1;
+  const safeVisible = Math.max(
+    1,
+    Number.isFinite(visibleRows) ? Math.floor(visibleRows) : 1
+  );
+  if (safeTotal <= safeVisible * 25) {
+    return safeVisible;
+  }
+  return Math.max(safeVisible, Math.round(safeTotal * 0.05));
+}
+
+export function computeKeyboardNextIndex(
+  key: string,
+  currentIndex: number,
+  totalCount: number,
+  pageStep: number
+): number | null {
+  if (!Number.isFinite(totalCount) || totalCount <= 1) return null;
+  const maxIdx = Math.floor(totalCount) - 1;
+  const safeCurrent = Math.min(
+    maxIdx,
+    Math.max(0, Number.isFinite(currentIndex) ? Math.floor(currentIndex) : 0)
+  );
+  const safePage = Math.max(
+    1,
+    Number.isFinite(pageStep) ? Math.floor(pageStep) : 1
+  );
+
+  switch (key) {
+    case 'Home':
+      return 0;
+    case 'End':
+      return maxIdx;
+    case 'ArrowUp':
+      return Math.max(0, safeCurrent - 1);
+    case 'ArrowDown':
+      return Math.min(maxIdx, safeCurrent + 1);
+    case 'PageUp':
+      return Math.max(0, safeCurrent - safePage);
+    case 'PageDown':
+      return Math.min(maxIdx, safeCurrent + safePage);
+    default:
+      return null;
+  }
+}
+
+export function formatScrollbarReadout(
+  rank: number,
+  totalCount: number,
+  strength?: number | null
+): string {
+  const safeTotal =
+    Number.isFinite(totalCount) && totalCount > 0 ? Math.floor(totalCount) : 0;
+  const safeRank =
+    safeTotal > 0
+      ? Math.min(safeTotal, Math.max(1, Math.floor(rank)))
+      : 0;
+  const base = `#${safeRank.toLocaleString()} / ${safeTotal.toLocaleString()}`;
+  if (typeof strength === 'number' && Number.isFinite(strength)) {
+    return `${base} · ${formatScore(strength)}`;
+  }
+  return base;
+}
+

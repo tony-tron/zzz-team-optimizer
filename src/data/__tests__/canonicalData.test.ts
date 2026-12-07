@@ -8,6 +8,7 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
 } from '@/data';
+import { validateCharacterSchema } from '@/schema';
 import {
   ASSIST_TYPES,
   ATTRIBUTES,
@@ -70,7 +71,11 @@ describe('Canonical Characters Data', () => {
       expect(char.baseStrength * 4).toBeCloseTo(Math.round(char.baseStrength * 4), 6);
       expect(char.fieldTime).toBeLessThanOrEqual(2.0);
       expect(char.additionalAbility.any.length).toBeGreaterThan(0);
+      expect(char.investmentModifiers).toBeDefined();
+      expect(validateCharacterSchema(char), char.id).toEqual([]);
     }
+
+    expect(CHARACTERS_BY_ID.get('phoenix')?.attackType).toBe('Slash');
   });
 
   it('assigns exact data-driven traits to special mechanic agents', () => {
@@ -174,20 +179,80 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.1 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.1');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(52);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.1');
+  it('loads changelog history starting at v4.2 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(53);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
 
-  it('assigns valid S/A rank to all canonical characters and seeds 20 S-rank investment modifiers', () => {
+  it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 64 canonical characters', () => {
     const aRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'A');
     const sRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'S');
     expect(aRanks).toHaveLength(13);
     expect(sRanks).toHaveLength(CANONICAL_CHARACTERS.length - 13);
-    expect(CANONICAL_CHARACTERS.every((c) => !c.investmentModifiers)).toBe(true);
+    expect(CANONICAL_CHARACTERS.every((c) => Boolean(c.investmentModifiers))).toBe(true);
+    for (const char of CANONICAL_CHARACTERS) {
+      expect(
+        typeof char.investmentModifiers?.sigWEngineName === 'string' &&
+          char.investmentModifiers.sigWEngineName.trim().length > 0,
+        `${char.id} missing investmentModifiers.sigWEngineName`
+      ).toBe(true);
+      const phases = char.investmentModifiers?.wEnginePhases;
+      expect(phases, `${char.id} missing investmentModifiers.wEnginePhases`).toBeDefined();
+      for (const p of [2, 3, 4, 5] as const) {
+        const entry = phases?.[p];
+        expect(entry, `${char.id} missing wEnginePhases[${p}]`).toBeDefined();
+        const mod = Array.isArray(entry) ? { effects: entry } : entry!;
+        expect(mod.tagsToAdd ?? [], `${char.id} wEnginePhases[${p}] should not inject tagsToAdd`).toEqual([]);
+        const hasPassiveContent =
+          (mod.effects?.length ?? 0) > 0 ||
+          (typeof mod.baseStrengthDelta === 'number' && mod.baseStrengthDelta > 0);
+        expect(hasPassiveContent, `${char.id} wEnginePhases[${p}] has no passive modifier`).toBe(true);
+      }
+    }
+
+    const trigger = CHARACTERS_BY_ID.get('trigger');
+    expect(trigger?.baseStrength).toBe(1);
+    expect(trigger?.synergyBonus).toEqual([{ type: 'flat', value: 0.75 }]);
+
+    const pyrois = CHARACTERS_BY_ID.get('pyrois');
+    expect(pyrois?.investmentModifiers?.baselineInvestment).toEqual({
+      mindscape: 6,
+      wEnginePhase: 5,
+      hasSigWEngine: true,
+    });
+
+    // Awakened Potential (P1-P6) coverage: exact 13 live Potential Vision agents through v3.4
+    const expectedPotentialAgentIds = new Set([
+      'ellen',
+      'soldier-0-anby',
+      'burnice',
+      'grace',
+      'soldier-11',
+      'harumasa',
+      'lycaon',
+      'rina',
+      'jane-doe',
+      'nekomata',
+      'koleda',
+      'ju-fufu',
+      'vivian',
+    ]);
+    const actualPotentialAgents = CANONICAL_CHARACTERS.filter(
+      (c) => c.investmentModifiers?.potentials !== undefined
+    );
+    expect(actualPotentialAgents).toHaveLength(13);
+    expect(new Set(actualPotentialAgents.map((c) => c.id))).toEqual(
+      expectedPotentialAgentIds
+    );
+    for (const char of actualPotentialAgents) {
+      const potKeys = Object.keys(char.investmentModifiers!.potentials!)
+        .map(Number)
+        .sort((a, b) => a - b);
+      expect(potKeys, `${char.id} potentials keys`).toEqual([1, 2, 3, 4, 5, 6]);
+    }
   });
 
   it('contains zero legacy JS workarounds, unparenthesized precedence traps, or wrong-scope identifiers', () => {

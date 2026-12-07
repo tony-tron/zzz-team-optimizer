@@ -1,18 +1,88 @@
-import type { Character } from './character';
+import type {
+  Character,
+  InvestmentContributionMode,
+  InvestmentContributionSign,
+  InvestmentEntryKey,
+} from './character';
 import type {
   CalibrationOverrides,
   EffectBlock,
   LintDiagnostic,
 } from './effects';
-import type { Attribute, Specialty } from './enums';
+import type { AgentRank, Attribute, Specialty } from './enums';
 import type { EndgameStageSlot, SelectableBuffOption } from './rotations';
-import type { AgentInvestment, TierListParams } from './user';
+import type {
+  AgentInvestment,
+  MindscapeLevel,
+  PotentialLevel,
+  ResolvedAgentInvestment,
+  TierListParams,
+  WEnginePhase,
+} from './user';
 
 export interface CompactTeamSummary {
   teamId: number;
   characterIds: [string, string, string];
   totalStrength: number;
   highlightedCount?: number;
+}
+
+export interface TeamAgentInvestmentEntryBreakdown {
+  key: InvestmentEntryKey;
+  label: string;
+  sign: InvestmentContributionSign;
+  mode: InvestmentContributionMode;
+  delta: number;
+  summary?: string;
+}
+
+export interface TeamAgentInvestmentBreakdown {
+  characterId: string;
+  rank: AgentRank;
+  baselineMindscape: MindscapeLevel;
+  baselineWEnginePhase?: WEnginePhase;
+  baselineHasSigWEngine?: boolean;
+  baselinePotential?: PotentialLevel;
+  mindscape: MindscapeLevel;
+  wEnginePhase?: WEnginePhase;
+  hasSigWEngine: boolean;
+  potential?: PotentialLevel;
+  hasPotentials?: boolean;
+  isModified: boolean;
+  summaryLabel: string;
+  totalDelta: number;
+  entries: TeamAgentInvestmentEntryBreakdown[];
+}
+
+export interface CharacterInvestmentTierImpact {
+  key: InvestmentEntryKey;
+  deltaTierScore: number;
+  deltaTierScorePct: number | null;
+  fromTierScore: number;
+  toTierScore: number;
+}
+
+export interface CharacterInvestmentBreakdownRequest {
+  characterId: string;
+  builtCharacterIds?: string[];
+  tierListParams: TierListParams;
+  investments?: Record<string, AgentInvestment>;
+  applyInvestments?: boolean;
+}
+
+export interface CharacterInvestmentBreakdownResult {
+  characterId: string;
+  baselineTierScore: number;
+  currentTierScore: number;
+  baselineZero: boolean;
+  summary: {
+    deltaTierScore: number;
+    deltaTierScorePct: number | null;
+    fromTierScore: number;
+    toTierScore: number;
+  };
+  tiers: Partial<Record<InvestmentEntryKey, CharacterInvestmentTierImpact>>;
+  computeTimeMs: number;
 }
 
 export interface TeamScoreBreakdown {
@@ -43,6 +113,11 @@ export interface TeamScoreBreakdown {
 
   sumInvestment: number;
   sumInvestmentByAgent: [number, number, number];
+  investmentDetailsByAgent?: [
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+  ];
 
   damageCrowdingFactor: number;
   highlightedCount: number;
@@ -130,6 +205,30 @@ export interface TierListResult {
   computeTimeMs: number;
 }
 
+export interface EndgameTierListPresetInput {
+  presetId: string;
+  presetName: string;
+  request: DistinctTeamsRequest;
+}
+
+export interface EndgameTierListRequest {
+  tierListParams: TierListParams;
+  presets: EndgameTierListPresetInput[];
+}
+
+export interface EndgameTierSlotDetail {
+  presetId: string;
+  presetName: string;
+  bestSlotName: string;
+  bestEffectiveStrength: number;
+  bestTeam: CompactTeamSummary | null;
+}
+
+export interface EndgameTierListResult extends TierListResult {
+  presetNames: string[];
+  slotDetailsByCharId?: Record<string, EndgameTierSlotDetail[]>;
+}
+
 export interface WhoToBuildRecommendation {
   characterId: string;
   numMetaTeams: number;
@@ -141,6 +240,7 @@ export interface WhoToBuildRecommendation {
 
 export interface WhatIfSimulationResult {
   candidateIds: string[];
+  whatIfInvestments?: Record<string, AgentInvestment>;
   recommendations: WhoToBuildRecommendation[];
   combinedMetaTeamsCount?: number;
   combinedBestTeams?: CompactTeamSummary[];
@@ -155,6 +255,96 @@ export interface WhoToBuildResult {
   computeTimeMs: number;
 }
 
+export type PullAdvisorCategory = 'horizontal' | 'vertical';
+
+export type PullUpgradeKind =
+  | 'newAgent'
+  | 'sigWEngine'
+  | 'mindscape'
+  | 'mindscapeJump'
+  | 'potential';
+
+export interface PullAdvisorImprovedTeam {
+  teamId: number;
+  characterIds: [string, string, string];
+  beforeStrength: number | null;
+  afterStrength: number;
+  deltaStrength: number;
+}
+
+export interface PullUpgradeOption {
+  id: string;
+  category: PullAdvisorCategory;
+  upgradeKind: PullUpgradeKind;
+  characterId: string;
+  label: string;
+  pullCost: number;
+  costLabel: string;
+  fromInvestment: ResolvedAgentInvestment | null;
+  toInvestment: ResolvedAgentInvestment;
+
+  baselineTop3Strength: number;
+  newTop3Strength: number;
+  deltaTop3Strength: number;
+  deltaTop3PerPull: number;
+  baselineSlotCount: number;
+  evaluatedSlotCount: number;
+  unlockedNewSquadSlot: boolean;
+
+  baselinePeakStrength: number;
+  newPeakStrength: number;
+  deltaPeakStrength: number;
+
+  baselineMetaTeamsCount: number;
+  newMetaTeamsCount: number;
+  deltaMetaTeamsCount: number;
+
+  newTop3Lineup: DistinctTeamsCombination | null;
+  topImprovedTeams: PullAdvisorImprovedTeam[];
+
+  tier?: string;
+  tierScore?: number;
+  characterMetaTeamsCount?: number;
+  characterMaxTeamStrength?: number;
+
+  baselineTier?: string;
+  baselineTierScore?: number;
+  newTier?: string;
+  newTierScore?: number;
+  deltaTierScore?: number;
+  deltaTierScorePct?: number;
+  deltaTierScorePctPerPull?: number;
+  charMaxTeamStrengthBefore?: number;
+  charMaxTeamStrengthAfter?: number;
+  charDeltaMaxTeamStrength?: number;
+  charMetaTeamsBefore?: number;
+  charMetaTeamsAfter?: number;
+  charDeltaMetaTeams?: number;
+}
+
+export interface GeneralPullAdvisorRequest {
+  tierListParams: TierListParams;
+  includeHorizontal?: boolean;
+  includeVertical?: boolean;
+  includeUnreleased?: boolean;
+  candidateIds?: string[];
+  verticalCharacterIds?: string[];
+  maxNeutralSlots?: number;
+}
+
+export interface GeneralPullAdvisorResult {
+  baselineTop3Strength: number;
+  baselinePeakStrength: number;
+  baselineMetaTeamsCount: number;
+  baselineSlotCount: number;
+  resolvedMetaThreshold: number;
+  baselineTop3Lineup: DistinctTeamsCombination | null;
+  options: PullUpgradeOption[];
+  horizontalOptions: PullUpgradeOption[];
+  verticalOptions: PullUpgradeOption[];
+  computeTimeMs: number;
+}
+
 export interface EngineComputeStats {
   totalCharacters: number;
   totalCombinations: number;
@@ -165,13 +355,28 @@ export interface EngineComputeStats {
 export type UniversalEffectsInput = EffectBlock[];
 export type TierListParamsInput = TierListParams;
 
+export interface EndgamePresetBreakdownEntry {
+  presetId: string;
+  presetName: string;
+  deltaSortScore: number;
+  deltaTotalStrength: number;
+  deltaMinStrength?: number;
+  unlockedFirstClear: boolean;
+  improvedSlotNames: string[];
+  bestLineup?: DistinctTeamsCombination | null;
+}
+
 export interface EndgameWhoToBuildRequest {
   presetId: string;
   presetName: string;
   request: DistinctTeamsRequest;
+  combinedPresets?: EndgameTierListPresetInput[];
   candidateIds?: string[];
   whatIfCandidateIds?: string[];
+  whatIfInvestments?: Record<string, AgentInvestment>;
   includeUnreleased?: boolean;
+  includeVerticalUpgrades?: boolean;
+  verticalCharacterIds?: string[];
 }
 
 export interface EndgameWhoToBuildEntry {
@@ -188,20 +393,42 @@ export interface EndgameWhoToBuildEntry {
   unlockedFirstClear: boolean;
   improvedSlotNames: string[];
   bestLineup: DistinctTeamsCombination | null;
+  perPresetBreakdown?: EndgamePresetBreakdownEntry[];
+}
+
+export interface EndgameVerticalUpgradeEntry extends EndgameWhoToBuildEntry {
+  id: string;
+  upgradeKind: Exclude<PullUpgradeKind, 'newAgent'>;
+  label: string;
+  fromInvestment: ResolvedAgentInvestment;
+  toInvestment: ResolvedAgentInvestment;
+  pullCost: number;
+  costLabel: string;
+  deltaSortScorePerPull: number;
+  deltaTotalStrengthPerPull: number;
 }
 
 export interface EndgameWhoToBuildResult {
   presetId: string;
   presetName: string;
   baselineCombination: DistinctTeamsCombination | null;
+  baselineCombinationsByPreset?: Array<{
+    presetId: string;
+    presetName: string;
+    combination: DistinctTeamsCombination | null;
+  }>;
   recommendations: EndgameWhoToBuildEntry[];
+  verticalRecommendations?: EndgameVerticalUpgradeEntry[];
   whatIfResult?: {
     candidateIds: string[];
+    whatIfInvestments?: Record<string, AgentInvestment>;
     combination: DistinctTeamsCombination | null;
     deltaSortScore: number;
     deltaTotalStrength: number;
     deltaMinStrength: number;
     unlockedFirstClear: boolean;
+    improvedSlotNames?: string[];
+    perPresetBreakdown?: EndgamePresetBreakdownEntry[];
   };
   computeTimeMs: number;
 }
@@ -249,6 +476,10 @@ export interface SandboxTeamResult {
 export interface AbBalanceDiffRequest {
   draftCharacters: Character[];
   draftCalibrationOverrides?: CalibrationOverrides;
+  draftInvestments?: Record<string, AgentInvestment>;
+  draftApplyInvestments?: boolean;
+  baselineInvestments?: Record<string, AgentInvestment>;
+  baselineApplyInvestments?: boolean;
   tierListParams: TierListParams;
   endgameRequest?: {
     presetId: string;

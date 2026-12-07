@@ -167,8 +167,10 @@ function mergeInvestments(
       ...(guestInv?.[charId] ?? {}),
     };
     if (
-      (combined.mindscape !== undefined && combined.mindscape > 0) ||
-      combined.hasSigWEngine === true
+      combined.mindscape !== undefined ||
+      combined.wEnginePhase !== undefined ||
+      combined.hasSigWEngine !== undefined ||
+      combined.potential !== undefined
     ) {
       merged[charId] = combined;
     }

@@ -7,6 +7,7 @@ import {
   createOptimizerEngine,
   createTeam,
   orderTeamCharacters,
+  roundToCent,
   roundToQuarter,
 } from '@/engine';
 import type { Character } from '@/types';
@@ -147,7 +148,7 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
     expect(miyabi.damageFocus).toBeCloseTo(2, 6);
   });
 
-  it('computes 6-sum scoring accurately (roundToQuarter Sum 2/3b/4, Sum 5 uses TotalDamageFocus not AnomalyBuildup, validity > 3)', () => {
+  it('computes 6-sum scoring accurately (0.01 roundToCent across Sums 1-6, Sum 5 uses TotalDamageFocus not AnomalyBuildup, all combinations indexed without > 3 floor)', () => {
     // Verify Sum 5 explicitly uses TotalDamageFocus, NOT AnomalyBuildup:
     // Character with anomalyBuildup=2.5 but damageFocus=0 -> damageFocusPenalty must be 0 - 2 = -2!
     const zeroDmgHighAnomaly = buildCharRuntimeParams(
@@ -157,8 +158,8 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
         anomalyBuildup: 2.5,
         fieldTime: 1,
         baseStrength: 2,
-        synergyBonus: [],
-        teamSynergy: [],
+        synergyBonus: [{ type: 'flat', value: 0.136 }],
+        teamSynergy: [{ type: 'flat', value: 0.244 }],
       }),
       0
     );
@@ -173,21 +174,25 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
 
     const breakdown = computeTeamScoreBreakdown(
       [zeroDmgHighAnomaly, stunA, stunB],
-      [{ type: 'flat', value: 0.13 }] // roundToQuarter(0.13) = 0.25
+      [{ type: 'flat', value: 0.134 }] // roundToCent(0.134) = 0.13
     );
     expect(breakdown.totalDamageFocus).toBe(0);
     expect(breakdown.damageFocusPenalty).toBe(-2); // NOT 0!
     expect(breakdown.totalFieldTime).toBe(2.5);
-    // fieldTime = 2.5 -> 3 - 2.5*1.25 = -0.125 -> Sheets ROUND(-0.125*4)/4 = -0.25
-    expect(breakdown.fieldTimePenalty).toBe(-0.25);
-    expect(breakdown.sum5Penalties).toBe(-2.25);
-    expect(breakdown.sum4UniversalBuff).toBe(0.25);
+    // fieldTime = 2.5 -> 3 - 2.5*1.25 = -0.125 -> roundToCent(-0.125) = -0.12
+    expect(breakdown.fieldTimePenalty).toBe(-0.12);
+    expect(breakdown.sum5Penalties).toBe(-2.12);
+    expect(breakdown.sum2Synergy).toBe(0.14); // Anby activates Nicole's Cunning Hares additionalAbility -> roundToCent(0.136) = 0.14
+    expect(breakdown.sum3bTeamSynergy).toBe(0.24);
+    expect(breakdown.sum4UniversalBuff).toBe(0.13);
+    expect(breakdown.totalStrength).toBe(roundToCent(4 + 0.14 + 0.24 + 0.13 - 2.12));
+    // roundToQuarter remains exported for external compatibility
     expect(roundToQuarter(0.13)).toBe(0.25);
 
     // Zero fieldTime gives -1 fieldTimePenalty
     expect(computeSum5Penalties(2, 0).fieldTimePenalty).toBe(-1);
 
-    // Validity threshold totalStrength > 3: team with totalStrength === 3 is excluded!
+    // No arbitrary > 3 floor: teams with totalStrength <= 3 (and even negative) are still indexed!
     const weakA = cloneChar('ben', {
       id: 'weak-a',
       name: 'WeakA',
@@ -212,14 +217,49 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
       synergyBonus: [],
       teamSynergy: [],
     });
-    // sum1 = 6, sum5 = -2 (df=0) + -1 (ft=0) = -3 -> totalStrength = 3.0 (NOT > 3)
+    // sum1 = 6, sum5 = -2 (df=0) + -1 (ft=0) = -3 -> totalStrength = 3.00 (still indexed!)
     const engine = createOptimizerEngine();
     const stats = engine.init([weakA, weakB, weakC], ['weak-a', 'weak-b', 'weak-c']);
-    expect(stats.validTeamsCount).toBe(0);
+    expect(stats.totalCombinations).toBe(1);
+    expect(stats.validTeamsCount).toBe(1);
+    expect(engine.getTeamBreakdown(0)?.totalStrength).toBe(3);
 
-    // Bump weakC baseStrength by 0.25 -> totalStrength = 3.25 > 3 -> valid!
-    const updStats = engine.updateCharacter({ ...weakC, baseStrength: 3.25 });
-    expect(updStats.validTeamsCount).toBe(1);
+    // Query with custom minStrength 0 or negative finds the <= 3 team; minStrength 3.01 excludes it
+    expect(
+      engine.queryTeams({
+        onlyIncludeBuilt: false,
+        onlyIncludeReleased: false,
+        minStrength: 0,
+        offset: 0,
+        limit: 10,
+      }).totalMatchingTeams
+    ).toBe(1);
+    expect(
+      engine.queryTeams({
+        onlyIncludeBuilt: false,
+        onlyIncludeReleased: false,
+        minStrength: 3.01,
+        offset: 0,
+        limit: 10,
+      }).totalMatchingTeams
+    ).toBe(0);
+
+    // Even negative-scoring team (baseStrength sum 1 + sum5 -3 = -2) stays indexed
+    const negStats = engine.updateCharacter({ ...weakC, baseStrength: 0 });
+    expect(negStats.validTeamsCount).toBe(1);
+    expect(engine.getTeamBreakdown(0)?.totalStrength).toBe(0);
+    const reallyNegStats = engine.updateCharacter({ ...weakA, baseStrength: 0 });
+    expect(reallyNegStats.validTeamsCount).toBe(1);
+    expect(engine.getTeamBreakdown(0)?.totalStrength).toBe(-2);
+    expect(
+      engine.queryTeams({
+        onlyIncludeBuilt: false,
+        onlyIncludeReleased: false,
+        minStrength: -5,
+        offset: 0,
+        limit: 10,
+      }).totalMatchingTeams
+    ).toBe(1);
   });
 
   it('recomputes incrementally across C(N-1, 2) teams on UPDATE_CHARACTER matching full init', () => {

@@ -102,8 +102,8 @@ export function TeamBreakdownDrawer({
       size="lg"
       title={
         assignment
-          ? `5-Sum Team Breakdown — ${assignment.slotName}`
-          : '5-Sum Team Breakdown'
+          ? `6-Sum Team Breakdown — ${assignment.slotName}`
+          : '6-Sum Team Breakdown'
       }
       subtitle={
         assignment ? (
@@ -250,7 +250,7 @@ export function TeamBreakdownDrawer({
             </div>
           </div>
 
-          {/* 5-Sum Base Strength Breakdown */}
+          {/* 6-Sum Base Strength Breakdown */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
@@ -406,6 +406,89 @@ export function TeamBreakdownDrawer({
                     {breakdown.fieldTimePenalty.toFixed(2)})
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Sum 6 — Mindscapes & Signature W-Engines */}
+            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  Sum 6 — Mindscapes &amp; Sig W-Engines
+                </span>
+                <span
+                  className={`font-mono-num text-sm font-bold ${
+                    breakdown.sumInvestment > 0
+                      ? 'text-[var(--accent-primary-text)]'
+                      : breakdown.sumInvestment < 0
+                        ? 'text-[var(--status-danger)]'
+                        : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {breakdown.sumInvestment > 0 ? '+' : ''}
+                  {breakdown.sumInvestment.toFixed(2)}
+                </span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-xs">
+                {breakdown.characterIds.map((cid, idx) => {
+                  const agentDelta = breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2];
+                  const detail = breakdown.investmentDetailsByAgent?.[idx];
+                  return (
+                    <div
+                      key={cid}
+                      className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1"
+                    >
+                      <div className="truncate text-[var(--text-secondary)]">
+                        {charactersById.get(cid)?.name ?? cid}
+                      </div>
+                      <div
+                        className={`font-mono-num font-semibold ${
+                          agentDelta > 0
+                            ? 'text-[var(--accent-primary-text)]'
+                            : agentDelta < 0
+                              ? 'text-[var(--status-danger)]'
+                              : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {agentDelta > 0 ? '+' : ''}
+                        {agentDelta.toFixed(2)}
+                      </div>
+                      {detail ? (
+                        <div className="truncate text-[11px] text-[var(--text-muted)]">
+                          {detail.summaryLabel}
+                        </div>
+                      ) : null}
+                      {detail && detail.entries.length > 0 ? (
+                        <div className="mt-1 space-y-0.5 border-t border-[var(--border-default)] pt-1">
+                          {detail.entries.map((entry) => (
+                            <div
+                              key={`${cid}-${entry.key}`}
+                              className="flex items-center justify-between gap-1 text-[10px]"
+                            >
+                              <span className="truncate text-[var(--text-muted)]">
+                                {entry.mode === 'missing-penalty' &&
+                                !entry.label.startsWith('Missing ')
+                                  ? `Missing ${entry.label}`
+                                  : entry.label}
+                              </span>
+                              <span
+                                className={`font-mono-num shrink-0 ${
+                                  entry.mode === 'missing-penalty' || entry.delta < 0
+                                    ? 'text-[var(--status-danger)]'
+                                    : entry.delta > 0
+                                      ? 'text-[var(--accent-primary-text)]'
+                                      : 'text-[var(--text-muted)]'
+                                }`}
+                              >
+                                {entry.delta > 0 ? '+' : ''}
+                                {entry.delta.toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

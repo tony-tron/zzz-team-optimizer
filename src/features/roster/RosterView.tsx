@@ -11,8 +11,9 @@ import {
   TierStamp,
   type FilterPillOption,
 } from '@/components/ui';
-import { useOptimizer } from '@/context';
+import { useActionFeedback, useOptimizer } from '@/context';
 import { CHARACTERS_BY_ID } from '@/data';
+import { defaultInvestmentForCharacter } from '@/engine';
 import {
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
@@ -23,6 +24,7 @@ import {
   SpecialtyIcon,
   WarningIcon,
 } from '@/icons';
+import { cloneValue } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
 import {
   ATTRIBUTES,
@@ -38,6 +40,7 @@ import {
   ROSTER_STATUS_OPTIONS,
   computeRosterSummaryCounts,
   filterRosterCharacters,
+  formatAgentInvestmentBadge,
   formatScoreValue,
   sortRosterCharacters,
   type RosterSortKey,
@@ -57,16 +60,26 @@ export function RosterView(): JSX.Element {
   } = useOptimizer();
 
   const {
+    profile,
     rosterSort,
     setRosterSort,
+    investments,
+    applyInvestments,
+    setAgentInvestment,
+    resetAgentInvestment,
+    builtIds,
     builtIdSet,
+    tierListParams,
     toggleBuilt,
     setCharacterOverride,
     resetFieldOverride,
     resetCharacterOverrides,
     keepOverrideConflict,
     acceptUpstreamConflict,
+    restoreProfileFields,
   } = useUserProfile();
+
+  const { confirmAction, showUndoToast } = useActionFeedback();
 
   const {
     characters,
@@ -534,6 +547,22 @@ export function RosterView(): JSX.Element {
                   </Badge>
                   <AttributeBadge attribute={char.attribute} size="sm" />
                   <SpecialtyBadge specialty={char.specialty} size="sm" />
+                  {(() => {
+                    const invLabel = formatAgentInvestmentBadge(
+                      char,
+                      investments[char.id]
+                    );
+                    if (!invLabel) return null;
+                    return (
+                      <Badge
+                        variant={applyInvestments ? 'info' : 'default'}
+                        size="sm"
+                        mono
+                      >
+                        {invLabel}
+                      </Badge>
+                    );
+                  })()}
                   {!char.released ? (
                     <Badge variant="warning" size="sm">
                       Unreleased
@@ -594,6 +623,100 @@ export function RosterView(): JSX.Element {
     </div>
   );
 
+  const handleConfirmResetCharacter = (characterId: string) => {
+    const fields = customizedFieldsByChar[characterId] ?? [];
+    if (fields.length === 0) return;
+
+    const char = charactersById.get(characterId);
+    const charName = char?.name ?? characterId;
+    const prevOverrides = cloneValue(profile.overrides);
+    const fieldPreview =
+      fields.length <= 5
+        ? fields.join(', ')
+        : `${fields.slice(0, 5).join(', ')}, and ${fields.length - 5} more`;
+
+    confirmAction({
+      title: `Reset ${charName} to Canonical?`,
+      description: `This will discard all ${fields.length} custom override${fields.length === 1 ? '' : 's'} for ${charName} and restore their canonical kit stats, tags, and synergy rules.`,
+      details: [
+        `Overridden fields (${fields.length}): ${fieldPreview}.`,
+        'Does not change Built status or Mindscape/W-Engine investment.',
+      ],
+      confirmLabel: 'Reset Character',
+      tone: 'danger',
+      onConfirm: () => {
+        resetCharacterOverrides(characterId);
+      },
+      undoLabel: `Reset ${charName} overrides to canonical.`,
+      onUndo: () => {
+        restoreProfileFields({ overrides: prevOverrides });
+      },
+    });
+  };
+
+  const handleConfirmResetInvestment = (char: Character) => {
+    const currentInvestment = investments[char.id];
+    const badge = formatAgentInvestmentBadge(char, currentInvestment);
+    if (!currentInvestment && !badge) return;
+
+    const prevInvestments = cloneValue(profile.investments);
+    const baseline = defaultInvestmentForCharacter(char);
+    const potBaselineSuffix =
+      baseline.potential !== undefined ? ` / P${baseline.potential}` : '';
+    const baselineLabel =
+      baseline.wEnginePhase > 0
+        ? `M${baseline.mindscape}W${baseline.wEnginePhase}${potBaselineSuffix}`
+        : `M${baseline.mindscape} W0 (No Sig)${potBaselineSuffix}`;
+    const currentLabel = badge ?? baselineLabel;
+    const sigName = char.investmentModifiers?.sigWEngineName;
+
+    const details: string[] = [
+      `Reverts ${char.name} from ${currentLabel} to ${baselineLabel} baseline (0.00 investment delta).`,
+    ];
+    if (sigName) {
+      details.push(
+        baseline.wEnginePhase > 0
+          ? `Signature W-Engine restored to W${baseline.wEnginePhase} (${sigName}).`
+          : `Signature W-Engine unequipped (${sigName}).`
+      );
+    }
+    if (baseline.potential !== undefined) {
+      details.push(
+        `Awakened Potential restored to free P${baseline.potential} baseline (0.00).`
+      );
+    }
+    details.push(
+      'Team scores, Tier List ratings, and Pull Advisor rankings will recalculate immediately.'
+    );
+
+    confirmAction({
+      title: `Reset ${char.name} Investment?`,
+      description: `This will reset ${char.name}'s Mindscape and Signature W-Engine investment from ${currentLabel} back to their ${baselineLabel} baseline.`,
+      details,
+      confirmLabel: 'Reset Investment',
+      tone: 'danger',
+      onConfirm: () => {
+        resetAgentInvestment(char.id);
+      },
+      undoLabel: `Reset ${char.name} investment to ${baselineLabel}.`,
+      onUndo: () => {
+        restoreProfileFields({ investments: prevInvestments });
+      },
+    });
+  };
+
+  const handleResetFieldWithUndo = (characterId: string, fieldPath: string) => {
+    const prevOverrides = cloneValue(profile.overrides);
+    const charName = charactersById.get(characterId)?.name ?? characterId;
+    resetFieldOverride(characterId, fieldPath);
+    showUndoToast({
+      message: `Reset ${charName} · ${fieldPath} to canonical.`,
+      onUndo: () => {
+        restoreProfileFields({ overrides: prevOverrides });
+      },
+    });
+  };
+
   const detailPane = selectedCharacter ? (
     <CharacterDetailPanel
       character={selectedCharacter}
@@ -603,14 +726,21 @@ export function RosterView(): JSX.Element {
       conflicts={conflictsByChar[selectedCharacter.id] ?? []}
       isBuilt={builtIdSet.has(selectedCharacter.id)}
       onToggleBuilt={toggleBuilt}
+      investment={investments[selectedCharacter.id]}
+      applyInvestments={applyInvestments}
+      onSetInvestment={(patch) => setAgentInvestment(selectedCharacter.id, patch)}
+      onResetInvestment={() => handleConfirmResetInvestment(selectedCharacter)}
       onSetOverride={setCharacterOverride}
-      onResetField={resetFieldOverride}
-      onResetCharacter={resetCharacterOverrides}
+      onResetField={handleResetFieldWithUndo}
+      onResetCharacter={handleConfirmResetCharacter}
       onKeepConflict={keepOverrideConflict}
       onAcceptConflict={acceptUpstreamConflict}
       onJumpToTeams={jumpToTeamsWithCharacters}
       onOpenCharacterDetail={openCharacterDetail}
       allCharactersById={charactersById}
+      tierListParams={tierListParams}
+      builtCharacterIds={builtIds}
+      investments={investments}
       client={client}
       engineReady={ready}
       engineRevision={engineRevision}

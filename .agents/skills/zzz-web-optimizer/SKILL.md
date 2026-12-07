@@ -56,19 +56,39 @@ Never hand-convert percentages inside `statEffect.amount`; always enter the **li
    - `fieldTime` MUST be `<= 2.0`.
    - `damageBreakdown` sums automatically to `Damage Focus`; omit `benefits.damageBonus` unless intentionally overriding derived `Damage Focus`.
    - Encode special mechanics via `traits` (never hardcode character names in `src/engine/`): `anomalySubtype` (`'frost' | 'honedEdge' | 'auricInk' | 'genesisFlare'`), `dynamicAttributeMode` (`'sunna' | 'yuzuha'`), `forceLeadSlot`, `ignoreStunWindowForMultiplier`.
-3. **Changelog attribution:** Always bump `latestVersion` and prepend a new entry in `data/changelog.json` listing `affectedCharacterIds` so users with sparse local/cloud overrides get accurate `"Upstream Updated (vX.Y.Z)"` conflict diffs.
+3. **Changelog attribution & snapshot tests:** Always bump `latestVersion` and prepend a new entry in `data/changelog.json` listing `affectedCharacterIds` so users with sparse local/cloud overrides get accurate `"Upstream Updated (vX.Y.Z)"` conflict diffs, and update expected snapshot counts in `src/data/__tests__/canonicalData.test.ts`.
 
 ---
 
-## 4. Endgame Rotations (`data/rotations.json`)
+## 4. Investment Modifiers (`Mindscapes`, `Signature W-Engines`, & `Awakened Potential`)
+
+Every agent in `data/characters.json` defines `investmentModifiers` with a non-empty `sigWEngineName`.
+
+1. **Baselines (`baselineInvestment`):**
+   - **Standard S-Ranks** default to `M0W0` (positive deltas for `W1–W5` and `M1–M6`).
+   - **A-Ranks** default to `M6W5` (missing mindscapes `M(k+1)..M6` and missing W-Engine phases `W(k+1)..W5` automatically subtract negative deltas when configured below `M6W5`; `isFreeInvestment: true` at `M6W5`).
+   - **Free S-Ranks** (e.g. Pyrois) explicitly set `baselineInvestment: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true }` so `M6W5 = 0.00` and missing tiers below `M6W5` subtract negative deltas.
+2. **Signature W-Engine (`W1–W5` Overclock) Calibration:**
+   - Calibrate `investmentModifiers.sigWEngine` (`W1`) relative to the agent's **realistic accessible `W0` baseline** — including Standard S-Rank W-Engines (*The Brimstone*, *Hellfire Gears*, *Fusion Compiler*, *Weeping Cradle*, *The Restrained*, *Steel Cushion*), free event S-Rank W-Engines, W5 A-Rank W-Engines, and viable off-role Energy Regen W-Engines (not bare no-W-Engine stats).
+   - Author **incremental passive-only** refinement steps across `investmentModifiers.wEnginePhases["2".."5"]`: NEVER scale fixed Base ATK or fixed Substats (such as `24% CRIT Rate`, `48% CRIT DMG`, `50% Energy Regen`), NEVER inject `tagsToAdd`, and preserve strict monotonicity (`W0 < W1 < W2 < W3 < W4 < W5`). Use `+25%/step` (`W5 = 2.00×` W1 passive) for Standard S-Ranks, `+15%/step` (`W5 = 1.60×` W1 passive) for Limited S-Ranks and A-Ranks, and official in-game passive curves for free signatures (e.g., Pyrois `Sol Exuvia`: `+1.5%` Ether RES ignore per phase).
+3. **Awakened Potential (`P1–P6`) Rules:**
+   - Modeled as free progression with **`P6 = 0.00` canonical baseline** (`P6` is pre-baked into the character's canonical `baseStrength`, stats, `synergyBonus`, and `teamSynergy`).
+   - Whenever an existing agent receives Awakened Potential (or an automated PR scaffolds `P1–P6` `TODO` placeholders), update the agent's canonical stats to reflect the post-Potential (`P6`) kit, and author **positive** incremental **Tier 1 `EffectBlock`s** across `investmentModifiers.potentials["1".."6"]`.
+   - Maintain strict monotonicity (`P0 < P1 < P2 < P3 < P4 < P5 < P6`) and **never inject `tagsToAdd`** on potential tiers (`missing-penalty` subtraction handles `P0–P5` cleanly while preserving exact `P6 = 0.00` baseline parity).
+4. **Scoring Precision:**
+   - Engine Sums 1–6 round to `0.01` across all 41,664 squads (no `> 3` team filter floor); keep canonical `baseStrength` in `0.25` increments.
+
+---
+
+## 5. Endgame Rotations (`data/rotations.json`)
 
 - **Sync default Endgame tab & date:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, update that rotation's `updatedAt` (`YYYY-MM-DD`) and also update the initial `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` to match that mode (`'shiyu'` when updating Shiyu Defense, `'deadly-assault'` when updating Deadly Assault).
 
 ---
 
-## 5. Schema & Formula Evolution Rules
+## 6. Schema & Formula Evolution Rules
 
 - **Never break existing `UserProfile` documents** in `localStorage` or Firestore (`users/{uid}`).
 - When renaming a `Character` dot-path field, add the old-to-new mapping to `CHARACTER_FIELD_RENAME_MAP` in `src/schema/schemaEvolution.ts` so `migrateUserProfile` upgrades existing overrides automatically.
 - **Strict CSP:** Never introduce `eval`, `new Function`, or inline script execution anywhere in `src/`.
-- **Verification before committing:** Always run `npm run typecheck`, `npm run test:run`, and `npm run build` (`tsc -b && vite build`).
+- **Verification before committing:** Always run `npm run validate:data`, `npm run typecheck`, `npm run test:run`, and `npm run build` (`tsc -b && vite build`).

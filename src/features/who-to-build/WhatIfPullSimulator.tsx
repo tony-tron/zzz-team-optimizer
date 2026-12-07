@@ -13,6 +13,11 @@ import {
   TierStamp,
 } from '@/components/ui';
 import {
+  getEffectiveAgentInvestment,
+  hasAwakenedPotential,
+  resolveWEnginePhase,
+} from '@/engine';
+import {
   AttributeIcon,
   CloseIcon,
   ResetIcon,
@@ -20,25 +25,44 @@ import {
   TeamsIcon,
 } from '@/icons';
 import type {
+  AgentInvestment,
   Character,
+  MindscapeLevel,
+  PotentialLevel,
+  ResolvedAgentInvestment,
+  WEnginePhase,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
 import {
+  buildDefaultWhatIfInvestment,
   computeWhatIfSynergyComparisons,
   filterWhatIfPoolCharacters,
+  formatAgentInvestmentShort,
+  getCharacterSigWEngineName,
   type WhatIfPoolFilter,
 } from './whoToBuildHelpers';
+
+const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
+const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export interface WhatIfPullSimulatorProps {
   characters: readonly Character[];
   charactersById: ReadonlyMap<string, Character>;
   builtIdSet: ReadonlySet<string>;
   selectedIds: readonly string[];
+  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>;
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
   onToggleCandidate: (characterId: string) => void;
   onSetCandidates: (ids: string[]) => void;
+  onUpdateWhatIfInvestment?: (
+    characterId: string,
+    patch: Partial<AgentInvestment>
+  ) => void;
   onClearSelection: () => void;
   soloRecommendations: readonly WhoToBuildRecommendation[];
+  topUnbuiltFallbackIds?: readonly string[];
   simulation: WhatIfSimulationResult | undefined;
   loading: boolean;
   metaStrengthThreshold: number;
@@ -57,10 +81,15 @@ export function WhatIfPullSimulator({
   charactersById,
   builtIdSet,
   selectedIds,
+  whatIfInvestments,
+  currentInvestments,
+  applyInvestments = true,
   onToggleCandidate,
   onSetCandidates,
+  onUpdateWhatIfInvestment,
   onClearSelection,
   soloRecommendations,
+  topUnbuiltFallbackIds,
   simulation,
   loading,
   metaStrengthThreshold,
@@ -68,13 +97,13 @@ export function WhatIfPullSimulator({
   onJumpToTeam,
 }: WhatIfPullSimulatorProps): JSX.Element {
   const [poolSearch, setPoolSearch] = useState<string>('');
-  const [poolFilter, setPoolFilter] = useState<WhatIfPoolFilter>('all');
+  const [poolFilter, setPoolFilter] = useState<WhatIfPoolFilter>('unbuilt');
   const [showAllCombinedTeams, setShowAllCombinedTeams] = useState<boolean>(false);
   const [teamMatchMode, setTeamMatchMode] = useState<'any' | 'paired'>('any');
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  const unbuiltPool = useMemo(
+  const poolCharacters = useMemo(
     () =>
       filterWhatIfPoolCharacters(
         characters,
@@ -93,14 +122,17 @@ export function WhatIfPullSimulator({
     [characters, builtIdSet]
   );
 
-  const topTwoSoloIds = useMemo(
-    () =>
-      soloRecommendations
-        .filter((r) => !builtIdSet.has(r.characterId))
-        .slice(0, 2)
-        .map((r) => r.characterId),
-    [soloRecommendations, builtIdSet]
-  );
+  const topTwoSoloIds = useMemo(() => {
+    const fromSolo = soloRecommendations
+      .filter((r) => !builtIdSet.has(r.characterId))
+      .slice(0, 2)
+      .map((r) => r.characterId);
+    if (fromSolo.length >= 2) return fromSolo;
+    if (topUnbuiltFallbackIds && topUnbuiltFallbackIds.length >= 2) {
+      return topUnbuiltFallbackIds.slice(0, 2);
+    }
+    return fromSolo;
+  }, [soloRecommendations, topUnbuiltFallbackIds, builtIdSet]);
 
   const comparisons = useMemo(
     () =>
@@ -125,7 +157,29 @@ export function WhatIfPullSimulator({
     ? combinedBestTeams
     : combinedBestTeams.slice(0, 5);
 
-  const hasEnoughForMulti = selectedIds.length >= 2;
+  const hasSelection = selectedIds.length >= 1;
+
+  const resolveSimulatedInvestment = (
+    char: Character
+  ): ResolvedAgentInvestment => {
+    const fallback = buildDefaultWhatIfInvestment(
+      char,
+      builtIdSet,
+      currentInvestments,
+      applyInvestments
+    );
+    const override = whatIfInvestments?.[char.id];
+    if (!override) return fallback;
+    const pot =
+      override.potential !== undefined ? override.potential : fallback.potential;
+    const wEnginePhase = resolveWEnginePhase(override, fallback.wEnginePhase);
+    return {
+      mindscape: override.mindscape ?? fallback.mindscape,
+      wEnginePhase,
+      hasSigWEngine: wEnginePhase >= 1,
+      ...(pot !== undefined ? { potential: pot } : {}),
+    };
+  };
 
   return (
     <Card hazardAccent className="h-fit">
@@ -152,17 +206,17 @@ export function WhatIfPullSimulator({
           <CardTitle>What-If Pull Simulator</CardTitle>
         </div>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Select 2+ unbuilt or upcoming agents together to preview combined
-          synergies and tier jumps vs building each solo.
+          Combine unbuilt pulls and built agent upgrades with inline M0–M6,
+          P0–P6 &amp; W0–W5 targets to preview team scores and synergies.
         </p>
       </CardHeader>
 
       <CardContent className="mt-3 space-y-4">
-        {/* Selected Pull Bundle Tray */}
+        {/* Selected Pull & Upgrade Bundle Tray */}
         <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-              Pull Bundle ({selectedIds.length} selected)
+              Pull &amp; Upgrade Bundle ({selectedIds.length} selected)
             </span>
             {selectedIds.length === 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -192,79 +246,189 @@ export function WhatIfPullSimulator({
 
           {selectedIds.length === 0 ? (
             <p className="mt-2 text-xs text-[var(--text-muted)]">
-              Pick 2 or more agents below to simulate pulling and building them
-              together.
+              Pick unbuilt agents or Built Upgrades below to test new pulls
+              (e.g. M0W1) alongside vertical Mindscape / W0–W5 Overclock investments.
             </p>
           ) : (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 space-y-2" data-testid="what-if-selected-list">
               {selectedIds.map((cid) => {
                 const char = charactersById.get(cid);
                 if (!char) return null;
+                const isBuilt = builtIdSet.has(cid);
+                const hasPot = hasAwakenedPotential(char);
+                const targetInv = resolveSimulatedInvestment(char);
+                const currentInv = isBuilt
+                  ? getEffectiveAgentInvestment(
+                      char,
+                      currentInvestments,
+                      applyInvestments
+                    )
+                  : null;
+                const sigName = getCharacterSigWEngineName(char);
+                const hasInvestmentChange =
+                  currentInv !== null &&
+                  (currentInv.mindscape !== targetInv.mindscape ||
+                    currentInv.wEnginePhase !== targetInv.wEnginePhase ||
+                    currentInv.potential !== targetInv.potential);
+
                 return (
-                  <button
+                  <div
                     key={cid}
-                    type="button"
-                    onClick={() => onToggleCandidate(cid)}
-                    aria-label={`Remove ${char.name} from What-If bundle`}
-                    className="st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-active)] bg-[var(--accent-primary-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-text)] transition-colors hover:brightness-110"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-active)] bg-[var(--bg-surface)] px-2.5 py-2"
                   >
-                    <AttributeIcon
-                      attribute={char.attribute}
-                      size={13}
-                      useSemanticColor
-                    />
-                    <span>{char.name}</span>
-                    {!char.released ? (
-                      <span className="rounded-sm bg-[var(--accent-secondary-soft)] px-1 text-xs text-[var(--accent-secondary)]">
-                        Upcoming
-                      </span>
-                    ) : null}
-                    <CloseIcon size={12} />
-                  </button>
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <AttributeIcon
+                        attribute={char.attribute}
+                        size={14}
+                        useSemanticColor
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onOpenCharacterDetail(char.id)}
+                        className="truncate text-xs font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+                      >
+                        {char.name}
+                      </button>
+                      <Badge
+                        variant={isBuilt ? 'info' : 'accent'}
+                        size="sm"
+                      >
+                        {isBuilt ? 'Built' : 'New'}
+                      </Badge>
+                      {!char.released ? (
+                        <Badge variant="secondary" size="sm">
+                          Upcoming
+                        </Badge>
+                      ) : null}
+                      {hasInvestmentChange && currentInv ? (
+                        <span className="font-mono-num text-[11px] font-medium text-[var(--text-muted)]">
+                          {formatAgentInvestmentShort(currentInv, char)} →{' '}
+                          {formatAgentInvestmentShort(targetInv, char)}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <select
+                        aria-label={`${char.name} simulated Mindscape`}
+                        value={targetInv.mindscape}
+                        onChange={(e) => {
+                          const nextM = Number(e.target.value) as MindscapeLevel;
+                          onUpdateWhatIfInvestment?.(cid, { mindscape: nextM });
+                        }}
+                        className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                      >
+                        {MINDSCAPE_LEVELS.map((m) => (
+                          <option key={m} value={m}>
+                            M{m}
+                          </option>
+                        ))}
+                      </select>
+
+                      {hasPot ? (
+                        <select
+                          aria-label={`${char.name} simulated Awakened Potential`}
+                          value={targetInv.potential ?? 6}
+                          onChange={(e) => {
+                            const nextP = Number(
+                              e.target.value
+                            ) as PotentialLevel;
+                            onUpdateWhatIfInvestment?.(cid, {
+                              potential: nextP,
+                            });
+                          }}
+                          className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {POTENTIAL_LEVELS.map((p) => (
+                            <option key={p} value={p}>
+                              P{p}
+                            </option>
+                          ))}
+                        </select>
+                      ) : null}
+
+                      <select
+                        aria-label={`${char.name} simulated W-Engine phase`}
+                        title={
+                          sigName
+                            ? `Select Signature W-Engine phase: ${sigName}`
+                            : 'Select Signature W-Engine phase (W0–W5)'
+                        }
+                        value={targetInv.wEnginePhase}
+                        onChange={(e) => {
+                          const nextW = Number(e.target.value) as WEnginePhase;
+                          onUpdateWhatIfInvestment?.(cid, {
+                            wEnginePhase: nextW,
+                            hasSigWEngine: nextW >= 1,
+                          });
+                        }}
+                        className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                      >
+                        {([0, 1, 2, 3, 4, 5] as const).map((w) => (
+                          <option key={w} value={w}>
+                            W{w}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleCandidate(cid)}
+                        aria-label={`Remove ${char.name} from What-If bundle`}
+                        className="inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] transition-colors hover:border-[var(--status-danger)] hover:text-[var(--status-danger)]"
+                      >
+                        <CloseIcon size={12} />
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
           )}
 
           {selectedIds.length === 1 ? (
-            <p className="mt-2 text-xs font-medium text-[var(--status-warning)]">
-              Select at least 1 more character (2+ total) to evaluate combined
-              synergistic gains vs solo.
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              Adjust M0–M6 / W0–W5 above to test vertical investment, or pick 1+
+              more agent to preview multi-pull combos.
             </p>
           ) : null}
         </div>
 
-        {/* Unbuilt / Upcoming Picker */}
+        {/* Unbuilt / Built Upgrades / Upcoming Picker */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-2">
             <SearchInput
               value={poolSearch}
               onChange={setPoolSearch}
-              placeholder="Filter unbuilt / upcoming..."
-              containerClassName="min-w-[180px] flex-1"
+              placeholder="Filter unbuilt, built, or upcoming..."
+              containerClassName="w-full"
             />
-            <SegmentedControl<WhatIfPoolFilter>
-              ariaLabel="What-If candidate release filter"
-              size="sm"
-              value={poolFilter}
-              onChange={setPoolFilter}
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'released', label: 'Released' },
-                { value: 'upcoming', label: 'Upcoming' },
-              ]}
-            />
+            <div className="overflow-x-auto pb-0.5">
+              <SegmentedControl<WhatIfPoolFilter>
+                ariaLabel="What-If candidate pool filter"
+                size="sm"
+                value={poolFilter}
+                onChange={setPoolFilter}
+                options={[
+                  { value: 'unbuilt', label: 'Unbuilt' },
+                  { value: 'built', label: 'Built Upgrades' },
+                  { value: 'upcoming', label: 'Upcoming' },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
+            </div>
           </div>
 
           <div className="max-h-52 overflow-y-auto rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2">
-            {unbuiltPool.length === 0 ? (
+            {poolCharacters.length === 0 ? (
               <div className="py-4 text-center text-xs text-[var(--text-muted)]">
-                No unbuilt characters match this filter.
+                No characters match this filter.
               </div>
             ) : (
               <div className="flex flex-wrap gap-1.5">
-                {unbuiltPool.map((char) => {
+                {poolCharacters.map((char) => {
                   const selected = selectedSet.has(char.id);
+                  const isBuilt = builtIdSet.has(char.id);
                   return (
                     <button
                       key={char.id}
@@ -274,7 +438,7 @@ export function WhatIfPullSimulator({
                       className={[
                         'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
                         selected
-                          ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] font-semibold'
+                          ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary-text)]'
                           : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                       ].join(' ')}
                     >
@@ -284,8 +448,12 @@ export function WhatIfPullSimulator({
                         useSemanticColor
                       />
                       <span>{char.name}</span>
-                      {!char.released ? (
-                        <span className="rounded-sm bg-[var(--accent-secondary-soft)] px-1 text-xs text-[var(--accent-secondary)]">
+                      {isBuilt ? (
+                        <span className="rounded-sm bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] px-1 text-[10px] font-semibold text-[var(--status-info)]">
+                          Built
+                        </span>
+                      ) : !char.released ? (
+                        <span className="rounded-sm bg-[var(--accent-secondary-soft)] px-1 text-[10px] font-semibold text-[var(--accent-secondary)]">
                           Upc
                         </span>
                       ) : null}
@@ -298,25 +466,27 @@ export function WhatIfPullSimulator({
         </div>
 
         {/* Simulation Results */}
-        {loading && hasEnoughForMulti ? (
+        {loading && hasSelection ? (
           <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 text-center text-xs text-[var(--text-secondary)]">
-            Simulating combined roster synergies...
+            Simulating combined roster &amp; investment synergies...
           </div>
-        ) : hasEnoughForMulti && simulation ? (
+        ) : hasSelection && simulation ? (
           <div className="space-y-4" data-testid="what-if-results">
             {/* KPI Row */}
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
                 <div className="text-xs text-[var(--text-muted)]">
-                  {effectiveMatchMode === 'paired' ? 'Paired Meta' : 'Teams w/ Pull(s)'}
+                  {effectiveMatchMode === 'paired'
+                    ? 'Paired Meta'
+                    : 'Teams w/ Pull(s)'}
                 </div>
                 <div className="font-mono-num mt-0.5 text-lg font-bold text-[var(--accent-primary-text)]">
                   {activeMetaCount}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
                   {effectiveMatchMode === 'paired'
-                    ? `≥ ${metaStrengthThreshold} · 2+ pulls`
-                    : `≥ ${metaStrengthThreshold} w/ pull(s)`}
+                    ? `≥ ${metaStrengthThreshold.toFixed(2)} · 2+ pulls`
+                    : `≥ ${metaStrengthThreshold.toFixed(2)} w/ bundle`}
                 </div>
               </div>
 
@@ -330,7 +500,9 @@ export function WhatIfPullSimulator({
                     : '—'}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {effectiveMatchMode === 'paired' ? 'Paired peak' : 'With pull(s)'}
+                  {effectiveMatchMode === 'paired'
+                    ? 'Paired peak'
+                    : 'With bundle'}
                 </div>
               </div>
 
@@ -353,6 +525,8 @@ export function WhatIfPullSimulator({
               <div className="space-y-2">
                 {comparisons.map((cmp) => {
                   const char = cmp.character;
+                  const isBuilt = builtIdSet.has(cmp.characterId);
+                  const targetInv = char ? resolveSimulatedInvestment(char) : null;
                   const metaDeltaPositive = cmp.metaTeamsDelta > 0;
                   const scoreDeltaPositive = cmp.tierScoreDelta > 0.001;
                   const strengthDeltaPositive = cmp.maxStrengthDelta > 0.001;
@@ -363,7 +537,7 @@ export function WhatIfPullSimulator({
                       className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() =>
@@ -373,6 +547,12 @@ export function WhatIfPullSimulator({
                           >
                             {char?.name ?? cmp.characterId}
                           </button>
+                          {char && targetInv ? (
+                            <Badge variant={isBuilt ? 'info' : 'outline'} size="sm" mono>
+                              {isBuilt ? 'Built · ' : ''}
+                              {formatAgentInvestmentShort(targetInv, char)}
+                            </Badge>
+                          ) : null}
                           {char ? (
                             <>
                               <AttributeBadge

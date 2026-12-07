@@ -4,12 +4,18 @@ import type {
   AgentInvestment,
   CalibrationOverrides,
   Character,
+  CharacterInvestmentBreakdownRequest,
+  CharacterInvestmentBreakdownResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameTierListRequest,
+  EndgameTierListResult,
   EndgameWhoToBuildRequest,
   EndgameWhoToBuildResult,
   EngineComputeStats,
   FormulaScope,
+  GeneralPullAdvisorRequest,
+  GeneralPullAdvisorResult,
   LintDiagnostic,
   SandboxTeamRequest,
   SandboxTeamResult,
@@ -215,16 +221,45 @@ export class OptimizerClient {
     });
   }
 
+  computeEndgameTierList(
+    request: EndgameTierListRequest
+  ): Promise<EndgameTierListResult> {
+    return this.request({
+      type: 'COMPUTE_ENDGAME_TIER_LIST',
+      request,
+    });
+  }
+
   computeWhoToBuild(
     params: TierListParamsInput,
     candidateIds: string[],
-    whatIfCandidateIds?: string[]
+    whatIfCandidateIds?: string[],
+    whatIfInvestments?: Record<string, AgentInvestment>
   ): Promise<WhoToBuildResult> {
     return this.request({
       type: 'COMPUTE_WHO_TO_BUILD',
       params,
       candidateIds,
       whatIfCandidateIds,
+      ...(whatIfInvestments ? { whatIfInvestments } : {}),
+    });
+  }
+
+  computeGeneralPullAdvisor(
+    request: GeneralPullAdvisorRequest
+  ): Promise<GeneralPullAdvisorResult> {
+    return this.request({
+      type: 'COMPUTE_GENERAL_PULL_ADVISOR',
+      request,
+    });
+  }
+
+  computeCharacterInvestmentBreakdown(
+    request: CharacterInvestmentBreakdownRequest
+  ): Promise<CharacterInvestmentBreakdownResult> {
+    return this.request({
+      type: 'COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN',
+      request,
     });
   }
 

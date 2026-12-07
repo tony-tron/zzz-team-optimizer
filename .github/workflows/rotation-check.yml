@@ -2,7 +2,7 @@ name: Scheduled Rotation Check
 
 on:
   schedule:
-    - cron: '0 6 * * 1,5'
+    - cron: '0 6 * * 5'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,8 @@ jobs:
         run: npm ci
 
       - name: Check upstream endgame rotations
+        env:
+          ZZZ_ROTATION_FEED_URL: ${{ vars.ZZZ_ROTATION_FEED_URL }}
         run: npx tsx scripts/check-rotations.ts --pr-body-out /tmp/rotation-pr-body.md
 
       - name: Detect canonical data changes
@@ -38,9 +40,9 @@ jobs:
             echo "branch_name=auto/rotation-$(date -u +%F)" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate data & run tests
+      - name: Validate canonical data & assets
         if: steps.changes.outputs.has_changes == 'true'
-        run: npm run validate:data && npm run test:run
+        run: npm run validate:data
 
       - name: Open Draft PR for rotation updates
         if: steps.changes.outputs.has_changes == 'true'

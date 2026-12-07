@@ -204,7 +204,15 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'benefits.damageBonus',
   'investmentModifiers',
   'investmentModifiers.sigWEngineName',
+  'investmentModifiers.baselineInvestment',
+  'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
+  'investmentModifiers.wEnginePhases',
+  'investmentModifiers.wEnginePhases.1',
+  'investmentModifiers.wEnginePhases.2',
+  'investmentModifiers.wEnginePhases.3',
+  'investmentModifiers.wEnginePhases.4',
+  'investmentModifiers.wEnginePhases.5',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
   'investmentModifiers.mindscapes.2',
@@ -212,6 +220,13 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.mindscapes.4',
   'investmentModifiers.mindscapes.5',
   'investmentModifiers.mindscapes.6',
+  'investmentModifiers.potentials',
+  'investmentModifiers.potentials.1',
+  'investmentModifiers.potentials.2',
+  'investmentModifiers.potentials.3',
+  'investmentModifiers.potentials.4',
+  'investmentModifiers.potentials.5',
+  'investmentModifiers.potentials.6',
 ]);
 
 export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
@@ -247,7 +262,15 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   ...CHARACTER_BENEFITS_KEYS.map((k) => `benefits.${k}`),
   'investmentModifiers',
   'investmentModifiers.sigWEngineName',
+  'investmentModifiers.baselineInvestment',
+  'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
+  'investmentModifiers.wEnginePhases',
+  'investmentModifiers.wEnginePhases.1',
+  'investmentModifiers.wEnginePhases.2',
+  'investmentModifiers.wEnginePhases.3',
+  'investmentModifiers.wEnginePhases.4',
+  'investmentModifiers.wEnginePhases.5',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
   'investmentModifiers.mindscapes.2',
@@ -255,6 +278,13 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.mindscapes.4',
   'investmentModifiers.mindscapes.5',
   'investmentModifiers.mindscapes.6',
+  'investmentModifiers.potentials',
+  'investmentModifiers.potentials.1',
+  'investmentModifiers.potentials.2',
+  'investmentModifiers.potentials.3',
+  'investmentModifiers.potentials.4',
+  'investmentModifiers.potentials.5',
+  'investmentModifiers.potentials.6',
 ]);
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -682,6 +712,41 @@ export function validateInvestmentTierEntry(
   return errors;
 }
 
+function validateBaselineInvestment(
+  value: unknown,
+  pathLabel: string
+): string[] {
+  if (!isPlainObject(value)) {
+    return [`${pathLabel} must be an object.`];
+  }
+  const errors: string[] = [];
+  if (value.mindscape !== undefined) {
+    const m = value.mindscape;
+    if (typeof m !== 'number' || !Number.isInteger(m) || m < 0 || m > 6) {
+      errors.push(`${pathLabel}.mindscape must be an integer 0..6.`);
+    }
+  }
+  if (value.wEnginePhase !== undefined) {
+    const w = value.wEnginePhase;
+    if (typeof w !== 'number' || !Number.isInteger(w) || w < 0 || w > 5) {
+      errors.push(`${pathLabel}.wEnginePhase must be an integer 0..5.`);
+    }
+  }
+  if (
+    value.hasSigWEngine !== undefined &&
+    typeof value.hasSigWEngine !== 'boolean'
+  ) {
+    errors.push(`${pathLabel}.hasSigWEngine must be a boolean.`);
+  }
+  if (value.potential !== undefined) {
+    const p = value.potential;
+    if (typeof p !== 'number' || !Number.isInteger(p) || p < 0 || p > 6) {
+      errors.push(`${pathLabel}.potential must be an integer 0..6.`);
+    }
+  }
+  return errors;
+}
+
 export function validateInvestmentModifiers(
   value: unknown,
   pathLabel = 'investmentModifiers'
@@ -695,8 +760,39 @@ export function validateInvestmentModifiers(
   if (mods.sigWEngineName !== undefined && typeof mods.sigWEngineName !== 'string') {
     errors.push(`${pathLabel}.sigWEngineName must be a string.`);
   }
+  if (mods.baselineInvestment !== undefined) {
+    errors.push(
+      ...validateBaselineInvestment(
+        mods.baselineInvestment,
+        `${pathLabel}.baselineInvestment`
+      )
+    );
+  }
+  if (
+    mods.isFreeInvestment !== undefined &&
+    typeof mods.isFreeInvestment !== 'boolean'
+  ) {
+    errors.push(`${pathLabel}.isFreeInvestment must be a boolean.`);
+  }
   if (mods.sigWEngine !== undefined) {
     errors.push(...validateInvestmentTierEntry(mods.sigWEngine, `${pathLabel}.sigWEngine`));
+  }
+  if (mods.wEnginePhases !== undefined) {
+    if (!isPlainObject(mods.wEnginePhases)) {
+      errors.push(`${pathLabel}.wEnginePhases must be an object.`);
+    } else {
+      for (const [phase, entry] of Object.entries(mods.wEnginePhases)) {
+        const num = Number(phase);
+        if (!Number.isInteger(num) || num < 1 || num > 5) {
+          errors.push(`${pathLabel}.wEnginePhases["${phase}"] key must be an integer 1..5.`);
+        }
+        if (entry !== undefined) {
+          errors.push(
+            ...validateInvestmentTierEntry(entry, `${pathLabel}.wEnginePhases.${phase}`)
+          );
+        }
+      }
+    }
   }
   if (mods.mindscapes !== undefined) {
     if (!isPlainObject(mods.mindscapes)) {
@@ -709,6 +805,21 @@ export function validateInvestmentModifiers(
         }
         if (entry !== undefined) {
           errors.push(...validateInvestmentTierEntry(entry, `${pathLabel}.mindscapes.${level}`));
+        }
+      }
+    }
+  }
+  if (mods.potentials !== undefined) {
+    if (!isPlainObject(mods.potentials)) {
+      errors.push(`${pathLabel}.potentials must be an object.`);
+    } else {
+      for (const [level, entry] of Object.entries(mods.potentials)) {
+        const num = Number(level);
+        if (!Number.isInteger(num) || num < 1 || num > 6) {
+          errors.push(`${pathLabel}.potentials["${level}"] key must be an integer 1..6.`);
+        }
+        if (entry !== undefined) {
+          errors.push(...validateInvestmentTierEntry(entry, `${pathLabel}.potentials.${level}`));
         }
       }
     }
@@ -821,14 +932,31 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
       return typeof value === 'string'
         ? []
         : ['investmentModifiers.sigWEngineName must be a string.'];
+    case 'investmentModifiers.baselineInvestment':
+      return value === undefined || value === null
+        ? []
+        : validateBaselineInvestment(value, fieldPath);
+    case 'investmentModifiers.isFreeInvestment':
+      if (value === undefined || value === null) return [];
+      return typeof value === 'boolean'
+        ? []
+        : ['investmentModifiers.isFreeInvestment must be a boolean.'];
     case 'investmentModifiers.sigWEngine':
       return value === undefined || value === null
         ? []
         : validateInvestmentTierEntry(value, fieldPath);
+    case 'investmentModifiers.wEnginePhases':
+      return value === undefined || value === null
+        ? []
+        : validateInvestmentModifiers({ wEnginePhases: value });
     case 'investmentModifiers.mindscapes':
       return value === undefined || value === null
         ? []
         : validateInvestmentModifiers({ mindscapes: value });
+    case 'investmentModifiers.potentials':
+      return value === undefined || value === null
+        ? []
+        : validateInvestmentModifiers({ potentials: value });
     default:
       break;
   }
@@ -841,7 +969,11 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
   if (fieldPath.startsWith('focus.') || fieldPath.startsWith('benefits.')) {
     return isFiniteNumber(value) ? [] : [`${fieldPath} must be a finite number.`];
   }
-  if (fieldPath.startsWith('investmentModifiers.mindscapes.')) {
+  if (
+    fieldPath.startsWith('investmentModifiers.wEnginePhases.') ||
+    fieldPath.startsWith('investmentModifiers.mindscapes.') ||
+    fieldPath.startsWith('investmentModifiers.potentials.')
+  ) {
     return value === undefined || value === null
       ? []
       : validateInvestmentTierEntry(value, fieldPath);

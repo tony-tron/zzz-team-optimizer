@@ -1,5 +1,8 @@
 import {
+  computeCharacterInvestmentBreakdown,
+  computeEndgameTierList,
   computeEndgameWhoToBuild,
+  computeGeneralPullAdvisor,
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
@@ -72,14 +75,34 @@ export class EngineWorkerHandler {
           }
           return this.ok(request.requestId, 'COMPUTE_TIER_LIST', data);
         }
+        case 'COMPUTE_ENDGAME_TIER_LIST': {
+          const data = computeEndgameTierList(this.engine, request.request);
+          return this.ok(request.requestId, 'COMPUTE_ENDGAME_TIER_LIST', data);
+        }
         case 'COMPUTE_WHO_TO_BUILD': {
           const data = computeWhoToBuild(
             this.engine,
             request.params,
             request.candidateIds,
-            request.whatIfCandidateIds
+            request.whatIfCandidateIds,
+            request.whatIfInvestments
           );
           return this.ok(request.requestId, 'COMPUTE_WHO_TO_BUILD', data);
+        }
+        case 'COMPUTE_GENERAL_PULL_ADVISOR': {
+          const data = computeGeneralPullAdvisor(this.engine, request.request);
+          return this.ok(request.requestId, 'COMPUTE_GENERAL_PULL_ADVISOR', data);
+        }
+        case 'COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN': {
+          const data = computeCharacterInvestmentBreakdown(
+            this.engine,
+            request.request
+          );
+          return this.ok(
+            request.requestId,
+            'COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN',
+            data
+          );
         }
         case 'COMPUTE_ENDGAME_WHO_TO_BUILD': {
           const data = computeEndgameWhoToBuild(this.engine, request.request);

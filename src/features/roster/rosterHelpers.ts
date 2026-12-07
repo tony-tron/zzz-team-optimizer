@@ -1,4 +1,5 @@
 import { CANONICAL_CHARACTERS } from '@/data';
+import { defaultInvestmentForCharacter, resolveWEnginePhase } from '@/engine';
 import {
   type AdditionalAbilityCondition,
   type AgentNumericField,
@@ -515,24 +516,74 @@ export function filterTagSuggestions(
 }
 
 /**
- * Formats a compact investment pill label when an agent differs from their rank baseline
- * (`M2`, `W1`, or `M2·W1`, or `M4` for an A-rank below M6). Returns null at baseline.
+ * Formats a compact investment pill label when an agent differs from their character/rank baseline:
+ * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`..`M0W5`, or `M1W1`..`M6W5`; `null` at M0 W0.
+ * - A-Rank & Free S-Rank (M6 W5 baseline, e.g. Nicole, Pyrois): returns `M5W5`, `M6W0`..`M6W4`, `M0W0`, etc.; `null` at M6 W5.
+ * - Awakened Potential (free P6 baseline): appends `P0`..`P5` (or returns `P0`..`P5` alone) when `< P6`; `null` at exact baseline (e.g. M0W0P6 -> `null`).
  */
 export function formatAgentInvestmentBadge(
-  character: Pick<Character, 'rank'>,
-  investment?: { mindscape?: number; hasSigWEngine?: boolean }
+  character: Pick<Character, 'rank' | 'investmentModifiers'>,
+  investment?: {
+    mindscape?: number;
+    wEnginePhase?: number;
+    hasSigWEngine?: boolean;
+    potential?: number;
+  }
 ): string | null {
   if (!investment) return null;
-  const baselineMindscape = character.rank === 'A' ? 6 : 0;
-  const mindscape = investment.mindscape ?? baselineMindscape;
-  const hasSig = Boolean(investment.hasSigWEngine);
+  const baseline = defaultInvestmentForCharacter(character);
+  const rawMindscape = investment.mindscape ?? baseline.mindscape;
+  const mindscape = Number.isFinite(rawMindscape)
+    ? Math.max(0, Math.min(6, Math.round(rawMindscape)))
+    : baseline.mindscape;
+  const rawWPhase =
+    typeof investment.wEnginePhase === 'number' &&
+    Number.isFinite(investment.wEnginePhase)
+      ? Math.max(0, Math.min(5, Math.round(investment.wEnginePhase)))
+      : undefined;
+  const wEnginePhase = resolveWEnginePhase(
+    {
+      ...(rawWPhase !== undefined
+        ? { wEnginePhase: rawWPhase as 0 | 1 | 2 | 3 | 4 | 5 }
+        : {}),
+      ...(typeof investment.hasSigWEngine === 'boolean'
+        ? { hasSigWEngine: investment.hasSigWEngine }
+        : {}),
+    },
+    baseline.wEnginePhase
+  );
+  const hasPot = baseline.potential !== undefined;
+  const rawPotential = investment.potential ?? baseline.potential;
+  const potential =
+    hasPot && typeof rawPotential === 'number' && Number.isFinite(rawPotential)
+      ? Math.max(0, Math.min(6, Math.round(rawPotential)))
+      : baseline.potential;
 
-  const parts: string[] = [];
-  if (mindscape !== baselineMindscape) {
-    parts.push(`M${mindscape}`);
+  const mindscapeDiffers = mindscape !== baseline.mindscape;
+  const wDiffers = wEnginePhase !== baseline.wEnginePhase;
+  const potDiffers = hasPot && potential !== baseline.potential;
+
+  if (!mindscapeDiffers && !wDiffers && !potDiffers) {
+    return null;
   }
-  if (hasSig) {
-    parts.push('W1');
+
+  const potSuffix = potDiffers && potential !== undefined ? `P${potential}` : '';
+  if (!mindscapeDiffers && !wDiffers) {
+    return potSuffix || null;
   }
-  return parts.length > 0 ? parts.join('·') : null;
+  if (wEnginePhase > 0 || baseline.wEnginePhase > 0) {
+    return `M${mindscape}W${wEnginePhase}${potSuffix}`;
+  }
+  return `M${mindscape}${potSuffix}`;
+}
+
+/**
+ * Formats a signed investment strength delta with explicit sign (`+0.50`, `-0.50`, or `0.00`).
+ */
+export function formatSignedInvestmentDelta(value: number, decimals = 2): string {
+  if (!Number.isFinite(value)) return (0).toFixed(decimals);
+  const factor = 10 ** decimals;
+  const rounded = normalizeZero(Math.round(value * factor) / factor);
+  if (rounded > 0) return `+${rounded.toFixed(decimals)}`;
+  return rounded.toFixed(decimals);
 }

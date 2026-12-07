@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useFormFactor } from '@/components/layout';
 import {
   AttributeBadge,
@@ -7,13 +7,15 @@ import {
   Card,
   CardContent,
   FilterPillBar,
+  InvestmentModeToggle,
   SearchInput,
   SegmentedControl,
   SpecialtyBadge,
   TierStamp,
   type FilterPillOption,
 } from '@/components/ui';
-import { useOptimizer } from '@/context';
+import { useActionFeedback, useOptimizer } from '@/context';
+import { getEffectiveAgentInvestment } from '@/engine';
 import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   ATTRIBUTE_ICON_DEFS,
@@ -30,27 +32,53 @@ import {
   TeamsIcon,
   WhoToBuildIcon,
 } from '@/icons';
+import { cloneValue } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
 import {
   ATTRIBUTES,
   SPECIALTIES,
+  type AgentInvestment,
   type Attribute,
+  type GeneralPullAdvisorResult,
+  type PullUpgradeOption,
+  type ResolvedAgentInvestment,
   type Specialty,
   type TierListParams,
   type TierListResult,
   type WhoToBuildResult,
 } from '@/types';
+import { AgentShortlistPicker } from './AgentShortlistPicker';
 import { EndgameWhoToBuildPanel } from './EndgameWhoToBuildPanel';
 import { WhatIfPullSimulator } from './WhatIfPullSimulator';
 import {
   buildBaselineRecommendationsFromTierList,
+  buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
+  filterAndSortGeneralPullOptions,
   filterWhoToBuildRecommendations,
+  formatAgentInvestmentShort,
+  formatPullUpgradeBadgeLabel,
+  getCharacterSigWEngineName,
   getUnbuiltCandidateIds,
-  pruneBuiltCandidateIds,
   toggleWhatIfCandidate,
+  type GeneralPullTab,
+  type RankedPullUpgradeItem,
   type RankedWhoToBuildItem,
 } from './whoToBuildHelpers';
+
+function formatSignedNumber(value: number, decimals = 2): string {
+  const rounded = decimals > 0 ? value.toFixed(decimals) : String(Math.round(value));
+  if (value > 0) return `+${rounded}`;
+  if (value < 0) return rounded;
+  return decimals > 0 ? `+${(0).toFixed(decimals)}` : '+0';
+}
+
+function formatSignedPercent(value: number, decimals = 1): string {
+  const rounded = value.toFixed(decimals);
+  if (value > 0) return `+${rounded}%`;
+  if (value < 0) return `${rounded}%`;
+  return `+${(0).toFixed(decimals)}%`;
+}
 
 function RecommendationCard({
   item,
@@ -75,7 +103,10 @@ function RecommendationCard({
   const topTeams = rec.strongestTeams.slice(0, 3);
 
   return (
-    <Card padding="md" className="transition-colors hover:border-[var(--border-strong)]">
+    <Card
+      padding="md"
+      className="transition-colors hover:border-[var(--border-strong)]"
+    >
       <div className="space-y-3">
         {/* Top Header Row */}
         <div className="flex flex-wrap items-start justify-between gap-2.5">
@@ -247,6 +278,430 @@ function RecommendationCard({
   );
 }
 
+export function PullUpgradeOptionCard({
+  item,
+  builtIdSet,
+  charactersById,
+  inSim,
+  expanded,
+  onToggleExpand,
+  onMarkBuilt,
+  onApplyUpgrade,
+  onToggleSim,
+  onOpenDetail,
+  onJumpToTeam,
+}: {
+  item: RankedPullUpgradeItem;
+  builtIdSet: ReadonlySet<string>;
+  charactersById: ReadonlyMap<string, { name: string }>;
+  inSim: boolean;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  onMarkBuilt: (characterId: string) => void;
+  onApplyUpgrade: (option: PullUpgradeOption) => void;
+  onToggleSim: (
+    characterId: string,
+    presetInvestment?: ResolvedAgentInvestment
+  ) => void;
+  onOpenDetail: (characterId: string) => void;
+  onJumpToTeam: (characterIds: string[]) => void;
+}) {
+  const { rank, option: opt, character } = item;
+  const isVertical = opt.category === 'vertical';
+  const badgeLabel = formatPullUpgradeBadgeLabel(opt, character);
+  const topTeams = opt.topImprovedTeams.slice(0, 3);
+
+  const deltaTierPct = opt.deltaTierScorePct ?? 0;
+  const deltaTierPctPerPull = opt.deltaTierScorePctPerPull ?? deltaTierPct;
+  const baselineTierScore = opt.baselineTierScore ?? 0;
+  const newTierScore = opt.newTierScore ?? opt.tierScore ?? 0;
+  const exceedsBaselineCeiling = Math.round(newTierScore * 1000) > 1000;
+  const hasTierShift = Boolean(
+    opt.baselineTier && opt.newTier && opt.baselineTier !== opt.newTier
+  );
+  const charMaxBefore = opt.charMaxTeamStrengthBefore ?? 0;
+  const charMaxAfter =
+    opt.charMaxTeamStrengthAfter ?? opt.characterMaxTeamStrength ?? 0;
+  const charMaxDelta = opt.charDeltaMaxTeamStrength ?? 0;
+  const charMetaBefore = opt.charMetaTeamsBefore ?? 0;
+  const charMetaAfter =
+    opt.charMetaTeamsAfter ?? opt.characterMetaTeamsCount ?? 0;
+  const charMetaDelta = opt.charDeltaMetaTeams ?? 0;
+
+  const deltaPctColor =
+    deltaTierPct > 0.05
+      ? 'text-[var(--status-success)]'
+      : deltaTierPct < -0.05
+        ? 'text-[var(--status-danger)]'
+        : 'text-[var(--text-secondary)]';
+
+  const charMaxDeltaColor =
+    charMaxDelta > 0.005
+      ? 'text-[var(--status-success)]'
+      : charMaxDelta < -0.005
+        ? 'text-[var(--status-danger)]'
+        : 'text-[var(--text-muted)]';
+
+  const charMetaDeltaColor =
+    charMetaDelta > 0
+      ? 'text-[var(--status-info)]'
+      : charMetaDelta < 0
+        ? 'text-[var(--status-danger)]'
+        : 'text-[var(--text-muted)]';
+
+  return (
+    <Card
+      padding="md"
+      className="transition-colors hover:border-[var(--border-strong)]"
+    >
+      <div className="space-y-3">
+        {/* Top Header Row */}
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
+                #{rank}
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenDetail(character.id)}
+                className="truncate text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+              >
+                {character.name}
+              </button>
+              <Badge variant={isVertical ? 'info' : 'accent'} size="sm">
+                {badgeLabel}
+              </Badge>
+              {isVertical ? (
+                <Badge
+                  variant={
+                    opt.pullCost === 0
+                      ? 'success'
+                      : opt.pullCost >= 2
+                        ? 'warning'
+                        : 'outline'
+                  }
+                  size="sm"
+                  mono
+                >
+                  {opt.costLabel}
+                </Badge>
+              ) : null}
+              {!character.released ? (
+                <Badge variant="secondary" size="sm">
+                  Upcoming
+                </Badge>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge
+                variant={character.rank === 'S' ? 'accent' : 'default'}
+                size="sm"
+                mono
+              >
+                {character.rank}
+              </Badge>
+              <AttributeBadge attribute={character.attribute} size="sm" />
+              <SpecialtyBadge specialty={character.specialty} size="sm" />
+              <span className="text-xs text-[var(--text-muted)]">
+                {character.faction}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {!isVertical && opt.tier ? (
+              <div className="flex flex-col items-end">
+                <TierStamp tier={opt.tier} size="md" showFullLabel />
+                <span className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+                  {opt.tier} for you
+                </span>
+              </div>
+            ) : isVertical ? (
+              <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-wrap items-baseline justify-end gap-1.5">
+                  <span
+                    className={`font-mono-num text-sm font-bold ${deltaPctColor}`}
+                  >
+                    {formatSignedPercent(deltaTierPct, 1)} Tier Score
+                  </span>
+                  {opt.pullCost > 1 ? (
+                    <span className="font-mono-num text-xs font-semibold text-[var(--text-secondary)]">
+                      ({formatSignedPercent(deltaTierPctPerPull, 1)} / pull)
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {hasTierShift ? (
+                    <Badge
+                      variant={deltaTierPct >= 0 ? 'success' : 'warning'}
+                      size="sm"
+                    >
+                      {opt.baselineTier} → {opt.newTier}
+                    </Badge>
+                  ) : null}
+                  {opt.fromInvestment ? (
+                    <Badge variant="outline" size="sm" mono>
+                      {formatAgentInvestmentShort(opt.fromInvestment, character)}{' '}
+                      →{' '}
+                      {formatAgentInvestmentShort(opt.toInvestment, character)}
+                    </Badge>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Primary KPIs Grid */}
+        {!isVertical ? (
+          <div className="grid grid-cols-3 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs">
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--accent-primary-text)]">
+                {(opt.tierScore ?? 0).toFixed(3)}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Meta Teams Unlocked
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                {opt.characterMetaTeamsCount ?? 0}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Strongest Team
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                {(opt.characterMaxTeamStrength ?? 0) > 0
+                  ? (opt.characterMaxTeamStrength ?? 0).toFixed(2)
+                  : '—'}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs sm:grid-cols-3">
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <span className="text-[var(--text-secondary)]">
+                  {baselineTierScore.toFixed(3)}
+                </span>
+                <span className="mx-1 text-[var(--text-muted)]">→</span>
+                <span className="text-[var(--accent-primary-text)]">
+                  {newTierScore.toFixed(3)}
+                </span>
+              </div>
+              {opt.baselineTier ? (
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  {hasTierShift
+                    ? `${opt.baselineTier} → ${opt.newTier}`
+                    : opt.baselineTier}
+                </div>
+              ) : null}
+              {exceedsBaselineCeiling ? (
+                <div
+                  data-testid="tier-score-ceiling-caption"
+                  title="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
+                  className="mt-0.5 inline-flex cursor-help items-center gap-1 text-[10px] font-medium text-[var(--status-info)]"
+                >
+                  <InfoIcon size={11} className="shrink-0" />
+                  <span>Exceeds 1.000 baseline ceiling</span>
+                </div>
+              ) : null}
+            </div>
+
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">Best Team</div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <span className="text-[var(--text-secondary)]">
+                  {charMaxBefore.toFixed(2)}
+                </span>
+                <span className="mx-1 text-[var(--text-muted)]">→</span>
+                <span>{charMaxAfter.toFixed(2)}</span>
+              </div>
+              <div className={`font-mono-num text-[11px] font-semibold ${charMaxDeltaColor}`}>
+                ({formatSignedNumber(charMaxDelta, 2)})
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">Meta Teams</div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <span className="text-[var(--text-secondary)]">
+                  {charMetaBefore}
+                </span>
+                <span className="mx-1 text-[var(--text-muted)]">→</span>
+                <span>{charMetaAfter}</span>
+              </div>
+              <div className={`font-mono-num text-[11px] font-semibold ${charMetaDeltaColor}`}>
+                ({formatSignedNumber(charMetaDelta, 0)})
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Actions Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isVertical ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onApplyUpgrade(opt)}
+                leftIcon={<CheckIcon size={14} />}
+                className="min-h-[40px] sm:min-h-[34px]"
+              >
+                Apply Upgrade
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onMarkBuilt(character.id)}
+                leftIcon={<PlusIcon size={14} />}
+                className="min-h-[40px] sm:min-h-[34px]"
+              >
+                Mark Built
+              </Button>
+            )}
+
+            <Button
+              variant={inSim ? 'secondary' : 'outline'}
+              size="sm"
+              leftIcon={inSim ? undefined : <PlusIcon size={12} />}
+              onClick={() =>
+                onToggleSim(
+                  character.id,
+                  isVertical ? opt.toInvestment : undefined
+                )
+              }
+            >
+              {inSim ? 'In Sim' : 'Sim'}
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenDetail(character.id)}
+            >
+              Inspect Kit
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={expanded}
+              disabled={topTeams.length === 0}
+              onClick={onToggleExpand}
+              rightIcon={
+                expanded ? (
+                  <ChevronUpIcon size={14} />
+                ) : (
+                  <ChevronDownIcon size={14} />
+                )
+              }
+            >
+              {isVertical
+                ? 'Top Improved Teams'
+                : `Top ${topTeams.length || 3} Teams`}
+            </Button>
+          </div>
+        </div>
+
+        {/* Expandable Top Teams / Top Improved Teams */}
+        {expanded && topTeams.length > 0 ? (
+          <div className="space-y-1.5 border-t border-[var(--border-default)] pt-2.5">
+            <div className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              {isVertical
+                ? `Top ${topTeams.length} Improved Teams`
+                : `Top ${topTeams.length} Strongest Teams With Your Roster`}
+            </div>
+            {topTeams.map((team, idx) => (
+              <button
+                key={team.teamId}
+                type="button"
+                onClick={() => onJumpToTeam([...team.characterIds])}
+                className="st-touch-adaptive flex w-full flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-left text-xs transition-colors hover:border-[var(--border-active)] hover:bg-[var(--bg-elevated)]"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono-num text-xs font-bold text-[var(--text-muted)]">
+                    #{idx + 1}
+                  </span>
+                  <TeamsIcon
+                    size={13}
+                    className="shrink-0 text-[var(--text-muted)]"
+                  />
+                  <span className="truncate text-[var(--text-primary)]">
+                    {team.characterIds.map((cid, pos) => {
+                      const isTarget = cid === character.id;
+                      const isOwned = builtIdSet.has(cid);
+                      const name = charactersById.get(cid)?.name ?? cid;
+                      return (
+                        <span key={cid}>
+                          {pos > 0 ? (
+                            <span className="mx-1 text-[var(--text-muted)]">
+                              /
+                            </span>
+                          ) : null}
+                          <span
+                            className={
+                              isTarget
+                                ? 'font-bold text-[var(--accent-primary-text)]'
+                                : isOwned
+                                  ? 'font-medium text-[var(--text-primary)]'
+                                  : 'text-[var(--text-secondary)]'
+                            }
+                          >
+                            {name}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </span>
+                </div>
+
+                <span className="font-mono-num shrink-0 rounded-sm bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-bold">
+                  {team.beforeStrength !== null ? (
+                    <>
+                      <span className="text-[var(--text-muted)]">
+                        {team.beforeStrength.toFixed(2)}
+                      </span>
+                      <span className="mx-1 text-[var(--text-muted)]">→</span>
+                      <span className="text-[var(--text-primary)]">
+                        {team.afterStrength.toFixed(2)}
+                      </span>
+                      <span
+                        className={`ml-1 ${
+                          team.deltaStrength > 0.005
+                            ? 'text-[var(--status-success)]'
+                            : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        ({formatSignedNumber(team.deltaStrength, 2)})
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[var(--accent-primary-text)]">
+                      {team.afterStrength.toFixed(2)}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
 export function WhoToBuildView(): JSX.Element {
   const {
     client,
@@ -258,44 +713,62 @@ export function WhoToBuildView(): JSX.Element {
     tierList,
     whoToBuildMode: wtbMode,
     setWhoToBuildMode: setWtbMode,
+    computeGeneralPullAdvisor,
   } = useOptimizer();
   const {
+    profile,
     builtIds,
     builtIdSet,
-    toggleBuilt,
+    setBuiltIds,
     tierListParams,
+    investments,
+    applyInvestments,
+    setAgentInvestment,
+    setApplyInvestments,
+    restoreProfileFields,
   } = useUserProfile();
+  const { confirmAction } = useActionFeedback();
   const { characters, charactersById } = useMergedCharacters();
   const { isPhone } = useFormFactor();
 
   const [onlyReleased, setOnlyReleased] = useState<boolean>(
     tierListParams.onlyIncludeReleased
   );
+  const [generalTab, setGeneralTab] = useState<GeneralPullTab>('horizontal');
+  const [includeTwoPullM2, setIncludeTwoPullM2] = useState<boolean>(false);
+
+  // Lifted investment-aware What-If state (shared across General Meta & Endgame Impact).
+  // Built agents are intentionally retained so users can simulate vertical Mindscape/W1 upgrades.
   const [rawWhatIfIds, setRawWhatIfIds] = useState<string[]>([]);
+  const [whatIfInvestments, setWhatIfInvestments] = useState<
+    Record<string, AgentInvestment>
+  >({});
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedAttributes, setSelectedAttributes] = useState<Attribute[]>([]);
   const [selectedSpecialties, setSelectedSpecialties] = useState<Specialty[]>(
     []
   );
+  const [selectedFilterAgentIds, setSelectedFilterAgentIds] = useState<
+    string[]
+  >([]);
   const [showFiltersMobile, setShowFiltersMobile] = useState<boolean>(false);
   const [previewBaseline, setPreviewBaseline] = useState<boolean>(false);
-  const [expandedCharIds, setExpandedCharIds] = useState<ReadonlySet<string>>(
+  const [expandedOptionIds, setExpandedOptionIds] = useState<ReadonlySet<string>>(
     () => new Set()
   );
 
+  const [advisorResult, setAdvisorResult] =
+    useState<GeneralPullAdvisorResult | null>(null);
   const [wtbResult, setWtbResult] = useState<WhoToBuildResult | null>(null);
   const [baselineTierList, setBaselineTierList] =
     useState<TierListResult | null>(null);
-  const [computing, setComputing] = useState<boolean>(false);
+  const [computingAdvisor, setComputingAdvisor] = useState<boolean>(false);
+  const [computingWhatIf, setComputingWhatIf] = useState<boolean>(false);
   const [wtbError, setWtbError] = useState<string | null>(null);
 
-  const requestSeqRef = useRef<number>(0);
-
-  // Prune any agents marked Built from the What-If selection automatically
-  const whatIfCandidateIds = useMemo(
-    () => pruneBuiltCandidateIds(rawWhatIfIds, builtIdSet),
-    [rawWhatIfIds, builtIdSet]
-  );
+  const advisorSeqRef = useRef<number>(0);
+  const wtbSeqRef = useRef<number>(0);
 
   const poolCandidateIds = useMemo(
     () => getUnbuiltCandidateIds(characters, builtIdSet, onlyReleased),
@@ -306,52 +779,335 @@ export function WhoToBuildView(): JSX.Element {
     () =>
       buildEffectiveWhoToBuildCandidates(
         poolCandidateIds,
-        whatIfCandidateIds,
+        rawWhatIfIds,
         builtIdSet
       ),
-    [poolCandidateIds, whatIfCandidateIds, builtIdSet]
+    [poolCandidateIds, rawWhatIfIds, builtIdSet]
   );
 
-  // Trigger computeWhoToBuild whenever builtIds, onlyReleased, whatIfCandidateIds, or engineRevision updates
-  useEffect(() => {
-    if (!ready) return;
+  const activeWhatIfInvestments = useMemo<
+    Record<string, AgentInvestment> | undefined
+  >(() => {
+    if (rawWhatIfIds.length === 0) return undefined;
+    const out: Record<string, AgentInvestment> = {};
+    for (const cid of rawWhatIfIds) {
+      const char = charactersById.get(cid);
+      if (!char) continue;
+      const override = whatIfInvestments[cid];
+      if (override) {
+        out[cid] = { ...override };
+      } else if (builtIdSet.has(cid)) {
+        out[cid] = buildDefaultWhatIfInvestment(
+          char,
+          builtIdSet,
+          investments,
+          applyInvestments
+        );
+      }
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+  }, [
+    rawWhatIfIds,
+    whatIfInvestments,
+    charactersById,
+    builtIdSet,
+    investments,
+    applyInvestments,
+  ]);
 
-    const seq = ++requestSeqRef.current;
+  const handleAddFilterAgent = useCallback((characterId: string) => {
+    setSelectedFilterAgentIds((prev) =>
+      prev.includes(characterId) ? prev : [...prev, characterId]
+    );
+  }, []);
+
+  const handleRemoveFilterAgent = useCallback((characterId: string) => {
+    setSelectedFilterAgentIds((prev) =>
+      prev.filter((id) => id !== characterId)
+    );
+  }, []);
+
+  const handleClearFilterAgents = useCallback(() => {
+    setSelectedFilterAgentIds([]);
+  }, []);
+
+  const handleToggleWhatIf = useCallback(
+    (characterId: string, presetInvestment?: ResolvedAgentInvestment) => {
+      const isCurrentlySelected = rawWhatIfIds.includes(characterId);
+      setRawWhatIfIds((prev) => toggleWhatIfCandidate(prev, characterId));
+
+      if (isCurrentlySelected) {
+        setWhatIfInvestments((prev) => {
+          if (!(characterId in prev)) return prev;
+          const next = { ...prev };
+          delete next[characterId];
+          return next;
+        });
+        return;
+      }
+
+      const char = charactersById.get(characterId);
+      if (!char) return;
+      const initialInv =
+        presetInvestment ??
+        buildDefaultWhatIfInvestment(
+          char,
+          builtIdSet,
+          investments,
+          applyInvestments
+        );
+      setWhatIfInvestments((prev) => ({
+        ...prev,
+        [characterId]: initialInv,
+      }));
+    },
+    [rawWhatIfIds, charactersById, builtIdSet, investments, applyInvestments]
+  );
+
+  const handleSetWhatIfCandidates = useCallback(
+    (ids: string[]) => {
+      const deduped = Array.from(new Set(ids)).slice(0, 8);
+      setRawWhatIfIds(deduped);
+      setWhatIfInvestments((prev) => {
+        const next: Record<string, AgentInvestment> = {};
+        for (const cid of deduped) {
+          if (prev[cid]) {
+            next[cid] = prev[cid]!;
+          } else {
+            const char = charactersById.get(cid);
+            if (char) {
+              next[cid] = buildDefaultWhatIfInvestment(
+                char,
+                builtIdSet,
+                investments,
+                applyInvestments
+              );
+            }
+          }
+        }
+        return next;
+      });
+    },
+    [charactersById, builtIdSet, investments, applyInvestments]
+  );
+
+  const handleUpdateWhatIfInvestment = useCallback(
+    (characterId: string, patch: Partial<AgentInvestment>) => {
+      const char = charactersById.get(characterId);
+      if (!char) return;
+      setWhatIfInvestments((prev) => {
+        const base =
+          prev[characterId] ??
+          buildDefaultWhatIfInvestment(
+            char,
+            builtIdSet,
+            investments,
+            applyInvestments
+          );
+        const merged: AgentInvestment = {
+          ...base,
+          ...patch,
+        };
+        if (patch.wEnginePhase !== undefined) {
+          merged.hasSigWEngine = patch.wEnginePhase >= 1;
+        } else if (patch.hasSigWEngine !== undefined) {
+          merged.wEnginePhase = patch.hasSigWEngine ? 1 : 0;
+        }
+        return {
+          ...prev,
+          [characterId]: merged,
+        };
+      });
+    },
+    [charactersById, builtIdSet, investments, applyInvestments]
+  );
+
+  const handleClearWhatIf = useCallback(() => {
+    setRawWhatIfIds([]);
+    setWhatIfInvestments({});
+  }, []);
+
+  const handleRequestMarkBuilt = useCallback(
+    (characterId: string) => {
+      const char = charactersById.get(characterId);
+      if (!char) return;
+      const prevBuiltIds = [...builtIds];
+      confirmAction({
+        title: `Mark ${char.name} as Built?`,
+        description: `Adds ${char.name} to your Built roster. Team filters, Tier List (Built), and Who To Build recommendations will recalculate immediately.`,
+        confirmLabel: 'Mark Built',
+        onConfirm: () => {
+          if (!prevBuiltIds.includes(char.id)) {
+            setBuiltIds([...prevBuiltIds, char.id]);
+          }
+        },
+        undoLabel: `Marked ${char.name} as Built`,
+        onUndo: () => {
+          restoreProfileFields({ builtIds: prevBuiltIds });
+        },
+      });
+    },
+    [charactersById, builtIds, confirmAction, setBuiltIds, restoreProfileFields]
+  );
+
+  const handleRequestApplyUpgrade = useCallback(
+    (opt: PullUpgradeOption) => {
+      const char = charactersById.get(opt.characterId);
+      if (!char) return;
+      const fromInv =
+        opt.fromInvestment ??
+        getEffectiveAgentInvestment(char, investments, applyInvestments);
+      const fromLabel = formatAgentInvestmentShort(fromInv, char);
+      const toLabel = formatAgentInvestmentShort(opt.toInvestment, char);
+      const sigName =
+        opt.upgradeKind === 'sigWEngine' ||
+        opt.toInvestment.wEnginePhase >= 1 ||
+        opt.toInvestment.hasSigWEngine
+          ? getCharacterSigWEngineName(char)
+          : undefined;
+      const prevInvestments = profile.investments
+        ? cloneValue(profile.investments)
+        : undefined;
+      const prevApply = profile.applyInvestments;
+
+      confirmAction({
+        title: `Apply ${char.name} Upgrade?`,
+        description: `Updates ${char.name} from ${fromLabel} to ${toLabel} in your saved investments and enables Invested scoring across Teams, Tier List, Endgame, and Who To Build.`,
+        details: [
+          `Current: ${fromLabel}`,
+          `New: ${toLabel}${sigName ? ` (${sigName})` : ''}`,
+          `Pull cost: ${opt.costLabel}`,
+        ],
+        confirmLabel: 'Apply Upgrade',
+        onConfirm: () => {
+          setAgentInvestment(opt.characterId, opt.toInvestment);
+          if (!applyInvestments) {
+            setApplyInvestments(true);
+          }
+        },
+        undoLabel: `Updated ${char.name} to ${toLabel}`,
+        onUndo: () => {
+          restoreProfileFields({
+            investments: prevInvestments,
+            applyInvestments: prevApply,
+          });
+        },
+      });
+    },
+    [
+      charactersById,
+      investments,
+      applyInvestments,
+      profile.investments,
+      profile.applyInvestments,
+      confirmAction,
+      setAgentInvestment,
+      setApplyInvestments,
+      restoreProfileFields,
+    ]
+  );
+
+  // 1. Holistic Horizontal + Vertical General Pull Advisor (when builtIds.length >= 3 & General Meta)
+  useEffect(() => {
+    if (!ready || builtIds.length < 3 || wtbMode !== 'general') {
+      if (builtIds.length < 3) {
+        setAdvisorResult(null);
+      }
+      return;
+    }
+
+    const seq = ++advisorSeqRef.current;
+    setComputingAdvisor(true);
+    setWtbError(null);
+
+    const run = async () => {
+      try {
+        const res = await computeGeneralPullAdvisor({
+          tierListParams: {
+            ...tierListParams,
+            onlyIncludeReleased: onlyReleased,
+          },
+          includeHorizontal: true,
+          includeVertical: true,
+          includeUnreleased: !onlyReleased,
+        });
+        if (seq !== advisorSeqRef.current) return;
+        setAdvisorResult(res);
+        setComputingAdvisor(false);
+      } catch (err) {
+        if (seq !== advisorSeqRef.current) return;
+        setWtbError(err instanceof Error ? err.message : String(err));
+        setComputingAdvisor(false);
+      }
+    };
+
+    void run();
+  }, [
+    ready,
+    builtIds.length,
+    wtbMode,
+    onlyReleased,
+    tierListParams,
+    engineRevision,
+    computeGeneralPullAdvisor,
+  ]);
+
+  // 2. What-If Simulation (and sparse-roster < 3 onboarding / baseline preview)
+  useEffect(() => {
+    if (!ready || wtbMode !== 'general') return;
+
+    const needsSparseCompute = builtIds.length < 3;
+    const needsWhatIfCompute = rawWhatIfIds.length > 0;
+
+    if (!needsSparseCompute && !needsWhatIfCompute) {
+      setWtbResult(null);
+      setBaselineTierList(null);
+      setComputingWhatIf(false);
+      return;
+    }
+
+    const seq = ++wtbSeqRef.current;
     const evalParams: TierListParams = {
       ...tierListParams,
       onlyIncludeReleased: onlyReleased,
     };
 
-    setComputing(true);
+    // For built >= 3, only evaluate solo baselines for unbuilt agents inside the active What-If bundle
+    const soloCandidates = needsSparseCompute
+      ? effectiveCandidateIds
+      : rawWhatIfIds.filter((id) => !builtIdSet.has(id));
+
+    setComputingWhatIf(true);
     setWtbError(null);
 
     const run = async () => {
       try {
         const res = await client.computeWhoToBuild(
           evalParams,
-          effectiveCandidateIds,
-          whatIfCandidateIds.length > 0 ? whatIfCandidateIds : undefined
+          soloCandidates,
+          rawWhatIfIds.length > 0 ? rawWhatIfIds : undefined,
+          activeWhatIfInvestments
         );
-        if (seq !== requestSeqRef.current) return;
+        if (seq !== wtbSeqRef.current) return;
         setWtbResult(res);
 
-        if (builtIds.length < 3 && previewBaseline) {
+        if (needsSparseCompute && previewBaseline) {
           const baseTier = await client.computeTierList({
             ...tierListParams,
             onlyIncludeBuilt: false,
             onlyIncludeReleased: onlyReleased,
           });
-          if (seq !== requestSeqRef.current) return;
+          if (seq !== wtbSeqRef.current) return;
           setBaselineTierList(baseTier);
         } else {
           setBaselineTierList(null);
         }
 
-        setComputing(false);
+        setComputingWhatIf(false);
       } catch (err) {
-        if (seq !== requestSeqRef.current) return;
+        if (seq !== wtbSeqRef.current) return;
         setWtbError(err instanceof Error ? err.message : String(err));
-        setComputing(false);
+        setComputingWhatIf(false);
       }
     };
 
@@ -359,9 +1115,12 @@ export function WhoToBuildView(): JSX.Element {
   }, [
     client,
     ready,
-    builtIds,
+    wtbMode,
+    builtIds.length,
+    builtIdSet,
     onlyReleased,
-    whatIfCandidateIds,
+    rawWhatIfIds,
+    activeWhatIfInvestments,
     effectiveCandidateIds,
     engineRevision,
     tierListParams,
@@ -398,6 +1157,35 @@ export function WhoToBuildView(): JSX.Element {
 
   const needsMoreBuilt = builtIds.length < 3;
   const showingBaseline = needsMoreBuilt && previewBaseline;
+  const computing = computingAdvisor || computingWhatIf;
+
+  const rankedPullOptions = useMemo(
+    () =>
+      filterAndSortGeneralPullOptions(
+        advisorResult?.options ?? [],
+        charactersById,
+        {
+          scope: generalTab,
+          includeTwoPullM2,
+          onlyReleased,
+          searchQuery,
+          attributes: selectedAttributes,
+          specialties: selectedSpecialties,
+          agentIds: selectedFilterAgentIds,
+        }
+      ),
+    [
+      advisorResult?.options,
+      charactersById,
+      generalTab,
+      includeTwoPullM2,
+      onlyReleased,
+      searchQuery,
+      selectedAttributes,
+      selectedSpecialties,
+      selectedFilterAgentIds,
+    ]
+  );
 
   const activeSourceRecommendations = useMemo(() => {
     if (showingBaseline) {
@@ -409,7 +1197,7 @@ export function WhoToBuildView(): JSX.Element {
     return wtbResult?.recommendations ?? [];
   }, [showingBaseline, baselineTierList, builtIdSet, wtbResult]);
 
-  const rankedItems = useMemo(
+  const sparseRankedItems = useMemo(
     () =>
       filterWhoToBuildRecommendations(
         activeSourceRecommendations,
@@ -420,6 +1208,7 @@ export function WhoToBuildView(): JSX.Element {
           searchQuery,
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
+          agentIds: selectedFilterAgentIds,
         },
         showingBaseline
       ),
@@ -431,8 +1220,23 @@ export function WhoToBuildView(): JSX.Element {
       searchQuery,
       selectedAttributes,
       selectedSpecialties,
+      selectedFilterAgentIds,
       showingBaseline,
     ]
+  );
+
+  const topUnbuiltFallbackIds = useMemo(
+    () =>
+      [...(advisorResult?.horizontalOptions ?? [])]
+        .sort(
+          (a, b) =>
+            (b.tierScore ?? 0) - (a.tierScore ?? 0) ||
+            (b.characterMaxTeamStrength ?? 0) -
+              (a.characterMaxTeamStrength ?? 0)
+        )
+        .slice(0, 2)
+        .map((o) => o.characterId),
+    [advisorResult?.horizontalOptions]
   );
 
   const toggleAttribute = (attr: Attribute) => {
@@ -447,13 +1251,13 @@ export function WhoToBuildView(): JSX.Element {
     );
   };
 
-  const toggleExpandTeams = (charId: string) => {
-    setExpandedCharIds((prev) => {
+  const toggleExpandOption = (optionId: string) => {
+    setExpandedOptionIds((prev) => {
       const next = new Set(prev);
-      if (next.has(charId)) {
-        next.delete(charId);
+      if (next.has(optionId)) {
+        next.delete(optionId);
       } else {
-        next.add(charId);
+        next.add(optionId);
       }
       return next;
     });
@@ -462,20 +1266,28 @@ export function WhoToBuildView(): JSX.Element {
   const hasFilters =
     searchQuery.trim().length > 0 ||
     selectedAttributes.length > 0 ||
-    selectedSpecialties.length > 0;
+    selectedSpecialties.length > 0 ||
+    selectedFilterAgentIds.length > 0;
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedAttributes([]);
     setSelectedSpecialties([]);
+    setSelectedFilterAgentIds([]);
   };
 
   const activeFilterCount =
-    selectedAttributes.length + selectedSpecialties.length;
+    selectedAttributes.length +
+    selectedSpecialties.length +
+    selectedFilterAgentIds.length;
 
-  const hasNonZeroSoloRecommendations = rankedItems.some(
+  const hasNonZeroSoloRecommendations = sparseRankedItems.some(
     (item) => item.recommendation.maxTeamStrength > 0
   );
+
+  const computeTimeMs = needsMoreBuilt
+    ? wtbResult?.computeTimeMs
+    : advisorResult?.computeTimeMs;
 
   return (
     <div className="space-y-4">
@@ -506,26 +1318,26 @@ export function WhoToBuildView(): JSX.Element {
               {wtbMode === 'general' ? (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                   <span>
-                    Simulates adding each unbuilt agent to your Built roster (
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                      {builtIds.length}
-                    </span>{' '}
-                    built), ranked by projected Tier Score and Meta Teams (≥{' '}
+                    Ranks unbuilt New Agents by Tier Score for your roster and
+                    Built agent Vertical Upgrades (+W1 / Mindscapes / Potential)
+                    by % Tier Score gain (Meta ≥{' '}
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {(
+                        advisorResult?.resolvedMetaThreshold ??
                         tierList?.resolvedMetaThreshold ??
                         tierListParams.metaStrengthThreshold
                       ).toFixed(2)}
                     </span>
-                    ) unlocked.
+                    ).
                   </span>
                   <MetaThresholdInfoButton />
                 </div>
               ) : (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Ranks unbuilt &amp; upcoming agents by exact marginal stage gain
-                  and first-clear unlock across any Shiyu Frontier or Deadly
-                  Assault rotation ({builtIds.length} currently Built).
+                  Compares new agents and Built vertical upgrades head-to-head by
+                  exact marginal score gain and first-clear unlock across active
+                  Shiyu F5 + Deadly Assault rotations ({builtIds.length}{' '}
+                  currently Built).
                 </p>
               )}
             </div>
@@ -541,15 +1353,21 @@ export function WhoToBuildView(): JSX.Element {
                   { value: 'endgame', label: 'Endgame Impact' },
                 ]}
               />
+              <InvestmentModeToggle
+                compact
+                applyInvestments={applyInvestments}
+                onToggle={setApplyInvestments}
+                investments={investments}
+              />
               <Badge variant="default" mono>
                 {builtIds.length} Built
               </Badge>
               <Badge variant="default" mono>
                 {poolCandidateIds.length} Unbuilt
               </Badge>
-              {wtbMode === 'general' && wtbResult ? (
+              {wtbMode === 'general' && computeTimeMs !== undefined ? (
                 <Badge variant="outline" mono>
-                  {wtbResult.computeTimeMs.toFixed(1)} ms
+                  {computeTimeMs.toFixed(1)} ms
                 </Badge>
               ) : null}
             </div>
@@ -557,14 +1375,47 @@ export function WhoToBuildView(): JSX.Element {
 
           {wtbMode === 'general' ? (
             <>
+              {/* 2-Option New Agents | Vertical Upgrades, 2-Pull M2 & Release Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
                 <div className="flex flex-wrap items-center gap-2">
+                  {!needsMoreBuilt ? (
+                    <>
+                      <SegmentedControl<GeneralPullTab>
+                        ariaLabel="General Meta recommendation view"
+                        size="sm"
+                        value={generalTab}
+                        onChange={setGeneralTab}
+                        options={[
+                          { value: 'horizontal', label: 'New Agents' },
+                          { value: 'vertical', label: 'Vertical Upgrades' },
+                        ]}
+                      />
+
+                      {generalTab === 'vertical' ? (
+                        <button
+                          type="button"
+                          aria-pressed={includeTwoPullM2}
+                          onClick={() => setIncludeTwoPullM2((v) => !v)}
+                          className={[
+                            'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                            includeTwoPullM2
+                              ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                              : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                          ].join(' ')}
+                        >
+                          <CheckIcon size={12} />
+                          <span>Include 2-Pull M2</span>
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+
                   <button
                     type="button"
                     aria-pressed={onlyReleased}
                     onClick={() => setOnlyReleased((v) => !v)}
                     className={[
-                      'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
+                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
                       onlyReleased
                         ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                         : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
@@ -581,7 +1432,8 @@ export function WhoToBuildView(): JSX.Element {
                       leftIcon={<FilterIcon size={14} />}
                       onClick={() => setShowFiltersMobile((v) => !v)}
                     >
-                      Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                      Filters
+                      {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                     </Button>
                   ) : null}
                 </div>
@@ -598,12 +1450,29 @@ export function WhoToBuildView(): JSX.Element {
                 </div>
               </div>
 
+              {!needsMoreBuilt ? (
+                <p
+                  data-testid="general-endgame-hint"
+                  className="text-xs text-[var(--text-muted)]"
+                >
+                  Want a head-to-head <strong>All Pulls</strong> comparison of
+                  New Agents vs Vertical Upgrades? Switch to{' '}
+                  <button
+                    type="button"
+                    onClick={() => setWtbMode('endgame')}
+                    className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+                  >
+                    Endgame Impact →
+                  </button>
+                </p>
+              ) : null}
+
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <SearchInput
                     value={searchQuery}
                     onChange={setSearchQuery}
-                    placeholder="Filter recommendations by agent, faction, or tag..."
+                    placeholder="Filter pulls & upgrades by agent, W-Engine, faction, or tag..."
                     containerClassName="min-w-[220px] flex-1"
                   />
                   {hasFilters ? (
@@ -617,6 +1486,16 @@ export function WhoToBuildView(): JSX.Element {
                     </Button>
                   ) : null}
                 </div>
+
+                <AgentShortlistPicker
+                  characters={characters}
+                  charactersById={charactersById}
+                  builtIdSet={builtIdSet}
+                  selectedAgentIds={selectedFilterAgentIds}
+                  onAddAgent={handleAddFilterAgent}
+                  onRemoveAgent={handleRemoveFilterAgent}
+                  onClearAgents={handleClearFilterAgents}
+                />
 
                 {!isPhone || showFiltersMobile ? (
                   <div className="space-y-2">
@@ -649,15 +1528,27 @@ export function WhoToBuildView(): JSX.Element {
               </div>
             </>
           ) : (
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-default)] pt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<RosterIcon size={14} />}
-                onClick={() => setActiveTab('roster')}
-              >
-                Edit Built Roster
-              </Button>
+            <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<RosterIcon size={14} />}
+                  onClick={() => setActiveTab('roster')}
+                >
+                  Edit Built Roster
+                </Button>
+              </div>
+
+              <AgentShortlistPicker
+                characters={characters}
+                charactersById={charactersById}
+                builtIdSet={builtIdSet}
+                selectedAgentIds={selectedFilterAgentIds}
+                onAddAgent={handleAddFilterAgent}
+                onRemoveAgent={handleRemoveFilterAgent}
+                onClearAgents={handleClearFilterAgents}
+              />
             </div>
           )}
         </CardContent>
@@ -665,217 +1556,290 @@ export function WhoToBuildView(): JSX.Element {
 
       {wtbMode === 'endgame' ? (
         <EndgameWhoToBuildPanel
-          selectedWhatIfIds={whatIfCandidateIds}
-          onToggleWhatIf={(cid) =>
-            setRawWhatIfIds((prev) =>
-              toggleWhatIfCandidate(prev, cid, builtIdSet)
-            )
-          }
-          onClearWhatIf={() => setRawWhatIfIds([])}
+          selectedWhatIfIds={rawWhatIfIds}
+          whatIfInvestments={whatIfInvestments}
+          onToggleWhatIf={handleToggleWhatIf}
+          onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
+          onClearWhatIf={handleClearWhatIf}
           includeUnreleased={!onlyReleased}
           onToggleIncludeUnreleased={(includeUnreleased) =>
             setOnlyReleased(!includeUnreleased)
           }
+          selectedFilterAgentIds={selectedFilterAgentIds}
+          onClearFilterAgents={handleClearFilterAgents}
         />
       ) : (
         <>
           {/* Onboarding Banner when builtIds.length < 3 */}
-      {needsMoreBuilt ? (
-        <div
-          role="region"
-          aria-label="Roster onboarding notice"
-          className="rounded-sm border border-[color-mix(in_srgb,var(--status-info)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] p-4"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2.5">
-              <InfoIcon
-                size={18}
-                className="mt-0.5 shrink-0 text-[var(--status-info)]"
-              />
-              <div className="space-y-1 text-xs">
-                <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                  Mark at least 3 Built agents for personalized Who To Build
-                  rankings ({builtIds.length}/3 Built)
-                </h3>
-                <p className="text-[var(--text-secondary)]">
-                  Who To Build simulates adding each unbuilt agent to your Built
-                  roster to form 3-agent teams. Mark your current Built agents in
-                  Roster (or right from Baseline Preview below), or use the
-                  What-If Pull Simulator to test 2–3 unbuilt agents together!
-                </p>
-              </div>
-            </div>
+          {needsMoreBuilt ? (
+            <div
+              role="region"
+              aria-label="Roster onboarding notice"
+              className="rounded-sm border border-[color-mix(in_srgb,var(--status-info)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] p-4"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <InfoIcon
+                    size={18}
+                    className="mt-0.5 shrink-0 text-[var(--status-info)]"
+                  />
+                  <div className="space-y-1 text-xs">
+                    <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                      Mark at least 3 Built agents for personalized Who To Build
+                      rankings ({builtIds.length}/3 Built)
+                    </h3>
+                    <p className="text-[var(--text-secondary)]">
+                      Who To Build simulates adding each unbuilt agent and
+                      upgrading Built agents (+W1 / Mindscapes) against your
+                      Built roster. Mark your current Built agents in Roster (or
+                      from Baseline Preview below), or use the What-If Pull
+                      Simulator to test 2–3 agents together!
+                    </p>
+                  </div>
+                </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<RosterIcon size={14} />}
-                onClick={() => setActiveTab('roster')}
-              >
-                Mark Built in Roster
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setPreviewBaseline((v) => !v)}
-              >
-                {previewBaseline
-                  ? 'Hide Baseline Preview'
-                  : 'Preview Baseline Rankings'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {wtbError ? (
-        <Card>
-          <CardContent className="text-xs text-[var(--status-danger)]">
-            Simulation error: {wtbError}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* Main Split Workspace: Ranked Single-Agent Recommendations + What-If Pull Simulator */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(390px,0.85fr)] xl:items-start">
-        {/* Left: Ranked Single-Agent Recommendations */}
-        <section
-          aria-label="Ranked single-agent recommendations"
-          className="min-w-0 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
-              {showingBaseline
-                ? 'Baseline Global Rankings (Unbuilt Agents)'
-                : 'Ranked Build Priorities'}
-            </h3>
-            <span className="font-mono-num text-xs text-[var(--text-secondary)]">
-              Showing {rankedItems.length} agents
-            </span>
-          </div>
-
-          {!ready && !wtbResult ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-[var(--text-secondary)]">
-                Initializing combat engine...
-              </CardContent>
-            </Card>
-          ) : poolCandidateIds.length === 0 ? (
-            <Card>
-              <CardContent className="space-y-3 py-8 text-center">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  All {onlyReleased ? 'released ' : ''}agents are already marked
-                  Built!
-                </p>
-                {onlyReleased ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setOnlyReleased(false)}
-                  >
-                    Include Upcoming Unreleased Agents
-                  </Button>
-                ) : null}
-              </CardContent>
-            </Card>
-          ) : needsMoreBuilt && !showingBaseline && !hasNonZeroSoloRecommendations ? (
-            <Card>
-              <CardContent className="space-y-3 py-8 text-center">
-                <p className="text-sm font-medium text-[var(--text-primary)]">
-                  {builtIds.length < 2
-                    ? `With ${builtIds.length} Built agent${builtIds.length === 1 ? '' : 's'}, adding 1 character cannot yet form a 3-agent team.`
-                    : 'No valid 3-agent teams formed with your current 2 Built agents.'}
-                </p>
-                <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)]">
-                  Mark your Built agents in Roster, preview baseline global
-                  rankings, or select 2–3 candidates in the What-If Pull
-                  Simulator.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Button
                     variant="primary"
                     size="sm"
+                    leftIcon={<RosterIcon size={14} />}
                     onClick={() => setActiveTab('roster')}
                   >
-                    Go to Roster
+                    Mark Built in Roster
                   </Button>
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setPreviewBaseline(true)}
+                    onClick={() => setPreviewBaseline((v) => !v)}
                   >
-                    Preview Baseline Rankings
+                    {previewBaseline
+                      ? 'Hide Baseline Preview'
+                      : 'Preview Baseline Rankings'}
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          ) : rankedItems.length === 0 ? (
-            <Card>
-              <CardContent className="space-y-3 py-8 text-center">
-                <p className="text-sm text-[var(--text-secondary)]">
-                  No recommendations match your active search or filters.
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<ResetIcon size={13} />}
-                  onClick={resetFilters}
-                >
-                  Reset Filters
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-2.5" data-testid="who-to-build-list">
-              {rankedItems.map((item) => (
-                <RecommendationCard
-                  key={item.character.id}
-                  item={item}
-                  builtIdSet={builtIdSet}
-                  charactersById={charactersById}
-                  expanded={expandedCharIds.has(item.character.id)}
-                  onToggleExpand={() => toggleExpandTeams(item.character.id)}
-                  onMarkBuilt={toggleBuilt}
-                  onOpenDetail={openCharacterDetail}
-                  onJumpToTeam={jumpToTeamsWithCharacters}
-                />
-              ))}
+              </div>
             </div>
-          )}
-        </section>
+          ) : null}
 
-        {/* Right: Multi-Character "What-If Pull" Simulator */}
-        <section
-          aria-label="Multi-character What-If Pull simulator"
-          className="min-w-0"
-        >
-          <WhatIfPullSimulator
-            characters={characters}
-            charactersById={charactersById}
-            builtIdSet={builtIdSet}
-            selectedIds={whatIfCandidateIds}
-            onToggleCandidate={(cid) =>
-              setRawWhatIfIds((prev) =>
-                toggleWhatIfCandidate(prev, cid, builtIdSet)
-              )
-            }
-            onSetCandidates={(ids) =>
-              setRawWhatIfIds(pruneBuiltCandidateIds(ids, builtIdSet))
-            }
-            onClearSelection={() => setRawWhatIfIds([])}
-            soloRecommendations={wtbResult?.recommendations ?? []}
-            simulation={wtbResult?.whatIfSimulation}
-            loading={computing}
-            metaStrengthThreshold={
-              tierList?.resolvedMetaThreshold ??
-              tierListParams.metaStrengthThreshold
-            }
-            onOpenCharacterDetail={openCharacterDetail}
-            onJumpToTeam={jumpToTeamsWithCharacters}
-          />
-        </section>
-      </div>
+          {wtbError ? (
+            <Card>
+              <CardContent className="text-xs text-[var(--status-danger)]">
+                Simulation error: {wtbError}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* Main Split Workspace: Ranked Pull Priorities + Investment-Aware What-If Pull Simulator */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(390px,0.85fr)] xl:items-start">
+            {/* Left: Ranked New Agents / Vertical Upgrades */}
+            <section
+              aria-label="Ranked pull and upgrade recommendations"
+              className="min-w-0 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
+                  {showingBaseline
+                    ? 'Baseline Global Rankings (Unbuilt Agents)'
+                    : generalTab === 'vertical'
+                      ? 'Ranked Vertical Upgrades'
+                      : 'Ranked Build Priorities'}
+                </h3>
+                <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+                  {needsMoreBuilt
+                    ? `Showing ${sparseRankedItems.length} agents`
+                    : generalTab === 'vertical'
+                      ? `Showing ${rankedPullOptions.length} upgrades`
+                      : `Showing ${rankedPullOptions.length} agents`}
+                </span>
+              </div>
+
+              {!ready && !advisorResult && !wtbResult ? (
+                <Card>
+                  <CardContent className="py-10 text-center text-sm text-[var(--text-secondary)]">
+                    Initializing combat engine...
+                  </CardContent>
+                </Card>
+              ) : needsMoreBuilt ? (
+                poolCandidateIds.length === 0 ? (
+                  <Card>
+                    <CardContent className="space-y-3 py-8 text-center">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
+                        All {onlyReleased ? 'released ' : ''}agents are already
+                        marked Built!
+                      </p>
+                      {onlyReleased ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setOnlyReleased(false)}
+                        >
+                          Include Upcoming Unreleased Agents
+                        </Button>
+                      ) : null}
+                    </CardContent>
+                  </Card>
+                ) : !showingBaseline && !hasNonZeroSoloRecommendations ? (
+                  <Card>
+                    <CardContent className="space-y-3 py-8 text-center">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
+                        {builtIds.length < 2
+                          ? `With ${builtIds.length} Built agent${builtIds.length === 1 ? '' : 's'}, adding 1 character cannot yet form a 3-agent team.`
+                          : 'No valid 3-agent teams formed with your current 2 Built agents.'}
+                      </p>
+                      <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)]">
+                        Mark your Built agents in Roster, preview baseline
+                        global rankings, or select 2–3 candidates in the What-If
+                        Pull Simulator.
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setActiveTab('roster')}
+                        >
+                          Go to Roster
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setPreviewBaseline(true)}
+                        >
+                          Preview Baseline Rankings
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : sparseRankedItems.length === 0 ? (
+                  <Card>
+                    <CardContent className="space-y-3 py-8 text-center">
+                      <p className="text-sm text-[var(--text-secondary)]">
+                        No recommendations match your active search or filters.
+                      </p>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<ResetIcon size={13} />}
+                        onClick={resetFilters}
+                      >
+                        Reset Filters
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-2.5" data-testid="who-to-build-list">
+                    {sparseRankedItems.map((item) => (
+                      <RecommendationCard
+                        key={item.character.id}
+                        item={item}
+                        builtIdSet={builtIdSet}
+                        charactersById={charactersById}
+                        expanded={expandedOptionIds.has(item.character.id)}
+                        onToggleExpand={() =>
+                          toggleExpandOption(item.character.id)
+                        }
+                        onMarkBuilt={handleRequestMarkBuilt}
+                        onOpenDetail={openCharacterDetail}
+                        onJumpToTeam={jumpToTeamsWithCharacters}
+                      />
+                    ))}
+                  </div>
+                )
+              ) : computingAdvisor && !advisorResult ? (
+                <Card>
+                  <CardContent className="py-10 text-center text-sm text-[var(--text-secondary)]">
+                    Evaluating horizontal pulls and vertical upgrades...
+                  </CardContent>
+                </Card>
+              ) : rankedPullOptions.length === 0 ? (
+                <Card>
+                  <CardContent className="space-y-3 py-8 text-center">
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      {generalTab === 'vertical'
+                        ? 'No Built agent vertical upgrades match your active filters.'
+                        : 'No unbuilt New Agent recommendations match your active filters.'}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {hasFilters ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<ResetIcon size={13} />}
+                          onClick={resetFilters}
+                        >
+                          Reset Filters
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setGeneralTab(
+                            generalTab === 'horizontal'
+                              ? 'vertical'
+                              : 'horizontal'
+                          )
+                        }
+                      >
+                        {generalTab === 'horizontal'
+                          ? 'View Vertical Upgrades'
+                          : 'View New Agents'}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2.5" data-testid="who-to-build-list">
+                  {rankedPullOptions.map((item) => (
+                    <PullUpgradeOptionCard
+                      key={item.option.id}
+                      item={item}
+                      builtIdSet={builtIdSet}
+                      charactersById={charactersById}
+                      inSim={rawWhatIfIds.includes(item.character.id)}
+                      expanded={expandedOptionIds.has(item.option.id)}
+                      onToggleExpand={() => toggleExpandOption(item.option.id)}
+                      onMarkBuilt={handleRequestMarkBuilt}
+                      onApplyUpgrade={handleRequestApplyUpgrade}
+                      onToggleSim={handleToggleWhatIf}
+                      onOpenDetail={openCharacterDetail}
+                      onJumpToTeam={jumpToTeamsWithCharacters}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Right: Investment-Aware Multi-Character "What-If Pull" Simulator */}
+            <section
+              aria-label="Multi-character What-If Pull simulator"
+              className="min-w-0"
+            >
+              <WhatIfPullSimulator
+                characters={characters}
+                charactersById={charactersById}
+                builtIdSet={builtIdSet}
+                selectedIds={rawWhatIfIds}
+                whatIfInvestments={whatIfInvestments}
+                currentInvestments={investments}
+                applyInvestments={applyInvestments}
+                onToggleCandidate={handleToggleWhatIf}
+                onSetCandidates={handleSetWhatIfCandidates}
+                onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
+                onClearSelection={handleClearWhatIf}
+                soloRecommendations={wtbResult?.recommendations ?? []}
+                topUnbuiltFallbackIds={topUnbuiltFallbackIds}
+                simulation={wtbResult?.whatIfSimulation}
+                loading={computingWhatIf}
+                metaStrengthThreshold={
+                  advisorResult?.resolvedMetaThreshold ??
+                  tierList?.resolvedMetaThreshold ??
+                  tierListParams.metaStrengthThreshold
+                }
+                onOpenCharacterDetail={openCharacterDetail}
+                onJumpToTeam={jumpToTeamsWithCharacters}
+              />
+            </section>
+          </div>
         </>
       )}
     </div>

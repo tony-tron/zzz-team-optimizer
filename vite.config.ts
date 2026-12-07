@@ -104,6 +104,36 @@ export default defineConfig({
       '@data': path.resolve(__dirname, './data'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/@firebase') || id.includes('node_modules/firebase')) {
+            return 'vendor-firebase';
+          }
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react')) {
+            return 'vendor-icons';
+          }
+          if (
+            id.includes('/data/characters.json') ||
+            id.includes('/data/sampleBuffs.json') ||
+            id.includes('/data/rotations.json') ||
+            id.includes('/data/changelog.json')
+          ) {
+            return 'canonical-data';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   worker: {
     format: 'es',
   },

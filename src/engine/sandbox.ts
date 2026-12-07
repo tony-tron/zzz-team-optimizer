@@ -227,6 +227,48 @@ export function runAbBalanceDiff(
 ): AbBalanceDiffResult {
   const t0 = performance.now();
 
+  const hasBaselineOverride =
+    request.baselineInvestments !== undefined ||
+    request.baselineApplyInvestments !== undefined;
+
+  let effectiveBaselineEngine: OptimizerEngine = baselineEngine;
+  if (hasBaselineOverride) {
+    const baseApply =
+      request.baselineApplyInvestments ??
+      (request.baselineInvestments !== undefined
+        ? true
+        : baselineEngine.getApplyInvestments());
+    const baseInvestments =
+      request.baselineInvestments ??
+      (baseApply ? baselineEngine.getInvestments() : {});
+
+    // Reuse baselineEngine directly when both disable investments; otherwise spin up an isolated baseline.
+    if (baseApply || baselineEngine.getApplyInvestments()) {
+      effectiveBaselineEngine = new OptimizerEngine();
+      effectiveBaselineEngine.init(
+        baselineEngine.getCharacters(),
+        baselineEngine.getBuiltIds(),
+        baselineEngine.getUniversalEffects(),
+        request.tierListParams.metaStrengthThreshold,
+        {
+          investments: baseInvestments,
+          applyInvestments: baseApply,
+          calibrationOverrides: baselineEngine.getCalibrationOverrides(),
+        }
+      );
+    }
+  }
+
+  const draftApply =
+    request.draftApplyInvestments ??
+    (request.draftInvestments !== undefined
+      ? true
+      : baselineEngine.getApplyInvestments());
+  const draftInvestments =
+    request.draftInvestments ?? baselineEngine.getInvestments();
+  const draftCalibrationOverrides =
+    request.draftCalibrationOverrides ?? baselineEngine.getCalibrationOverrides();
+
   const draftEngine = new OptimizerEngine();
   draftEngine.init(
     request.draftCharacters,
@@ -234,9 +276,9 @@ export function runAbBalanceDiff(
     baselineEngine.getUniversalEffects(),
     request.tierListParams.metaStrengthThreshold,
     {
-      investments: baselineEngine.getInvestments(),
-      applyInvestments: baselineEngine.getApplyInvestments(),
-      calibrationOverrides: request.draftCalibrationOverrides,
+      investments: draftInvestments,
+      applyInvestments: draftApply,
+      calibrationOverrides: draftCalibrationOverrides,
     }
   );
 
@@ -250,7 +292,7 @@ export function runAbBalanceDiff(
       : {}),
   };
 
-  const baseTier = computeTierList(baselineEngine, evalTierParams);
+  const baseTier = computeTierList(effectiveBaselineEngine, evalTierParams);
   const draftTier = computeTierList(draftEngine, evalTierParams);
 
   const baseById = new Map(baseTier.entries.map((e) => [e.characterId, e]));
@@ -302,7 +344,7 @@ export function runAbBalanceDiff(
     offset: 0,
     limit: 25,
   };
-  const baseTop = baselineEngine.queryTeams(teamQuery).teams;
+  const baseTop = effectiveBaselineEngine.queryTeams(teamQuery).teams;
   const draftTop = draftEngine.queryTeams(teamQuery).teams;
 
   const baseTopMap = new Map(
@@ -356,7 +398,7 @@ export function runAbBalanceDiff(
   if (request.endgameRequest) {
     const egReq = { ...request.endgameRequest.request, maxOptions: 1 };
     const baseCombo =
-      solveDistinctTeams(baselineEngine, egReq).combinations[0] ?? null;
+      solveDistinctTeams(effectiveBaselineEngine, egReq).combinations[0] ?? null;
     const draftCombo =
       solveDistinctTeams(draftEngine, egReq).combinations[0] ?? null;
 

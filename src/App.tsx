@@ -11,7 +11,11 @@ import {
   WhatsNewModal,
   countUnreadChangelogEntries,
 } from '@/components/ui';
-import { TabActiveProvider, useOptimizer } from '@/context';
+import {
+  ActionFeedbackProvider,
+  TabActiveProvider,
+  useOptimizer,
+} from '@/context';
 import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
 import { EndgameView } from '@/features/endgame';
 import { RosterView } from '@/features/roster';
@@ -108,7 +112,7 @@ export function App(): JSX.Element {
       : `Data v${LATEST_DATA_VERSION}`;
 
   return (
-    <>
+    <ActionFeedbackProvider>
       <AppShell
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -123,21 +127,8 @@ export function App(): JSX.Element {
         onOpenWhatsNew={() => setWhatsNewOpen(true)}
         headerActions={headerActions}
         footer={
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                ZZZ Team Composition Optimizer · Canonical Data v{LATEST_DATA_VERSION}
-                {stats
-                  ? ` · ${stats.validTeamsCount.toLocaleString()} / ${stats.totalCombinations.toLocaleString()} squads`
-                  : ''}
-              </span>
-              <span className="font-mono-num text-[var(--text-muted)]">
-                Client-side Web Worker · Zero eval
-              </span>
-            </div>
-            <div className="text-[11px] text-[var(--text-muted)]">
-              Unofficial fan tool · Zenless Zone Zero icons &amp; trademarks © COGNOSPHERE PTE. LTD.
-            </div>
+          <div className="text-xs text-[var(--text-muted)]">
+            Unofficial fan tool · Zenless Zone Zero icons &amp; trademarks © COGNOSPHERE PTE. LTD.
           </div>
         }
       >
@@ -235,6 +226,6 @@ export function App(): JSX.Element {
           openCharacterDetail(characterId);
         }}
       />
-    </>
+    </ActionFeedbackProvider>
   );
 }

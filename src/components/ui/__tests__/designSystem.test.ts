@@ -55,6 +55,10 @@ import {
   getFormFactorInfo,
 } from '@/components/layout';
 import {
+  ActionFeedbackProvider,
+  ActionUndoToast,
+} from '@/context';
+import {
   AttributeBadge,
   Badge,
   Button,
@@ -63,6 +67,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  ConfirmActionModal,
   FilterPillBar,
   MasterDetailLayout,
   Modal,
@@ -333,10 +338,11 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
     expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
 
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(0);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(1);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(2);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(4);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(1);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(3);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(5);
     expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
       CANONICAL_CHANGELOG.entries.length
     );
@@ -471,5 +477,119 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
       createElement(AnomalySubtypeIcon, { subtype: 'frost', size: 16, forceFallback: true })
     );
     expect(fallbackHtml).toContain('<svg');
+  });
+
+  it('renders ConfirmActionModal and ActionUndoToast with accessible markup, details, tones, and CSS tokens only', () => {
+    const closedHtml = renderToStaticMarkup(
+      createElement(ConfirmActionModal, {
+        isOpen: false,
+        title: 'Hidden Dialog',
+        description: 'Should not render when closed.',
+        onConfirm: () => {},
+        onCancel: () => {},
+      })
+    );
+    expect(closedHtml).toBe('');
+
+    const primaryHtml = renderToStaticMarkup(
+      createElement(ConfirmActionModal, {
+        isOpen: true,
+        title: 'Mark All Released Agents Built?',
+        description: 'This will set all 63 released agents as Built in your roster profile.',
+        details: [
+          'Built roster count will change from 4 to 63 released agents.',
+          'Built-filtered Teams and Endgame rankings will recalculate immediately.',
+        ],
+        confirmLabel: 'Mark 63 Built',
+        tone: 'primary',
+        onConfirm: () => {},
+        onCancel: () => {},
+      })
+    );
+    expect(primaryHtml).toContain('role="dialog"');
+    expect(primaryHtml).toContain('aria-modal="true"');
+    expect(primaryHtml).toContain('data-tone="primary"');
+    expect(primaryHtml).toContain('hazard-bar');
+    expect(primaryHtml).toContain('Mark All Released Agents Built?');
+    expect(primaryHtml).toContain(
+      'This will set all 63 released agents as Built in your roster profile.'
+    );
+    expect(primaryHtml).toContain('confirm-action-details');
+    expect(primaryHtml).toContain('Built roster count will change from 4 to 63 released agents.');
+    expect(primaryHtml).toContain('Cancel');
+    expect(primaryHtml).toContain('Mark 63 Built');
+
+    const dangerHtml = renderToStaticMarkup(
+      createElement(ConfirmActionModal, {
+        isOpen: true,
+        title: 'Clear All Built Flags?',
+        description: 'This will remove all 12 Built flags.',
+        confirmLabel: 'Clear All Built',
+        cancelLabel: 'Keep Built',
+        tone: 'danger',
+        onConfirm: () => {},
+        onCancel: () => {},
+      })
+    );
+    expect(dangerHtml).toContain('role="dialog"');
+    expect(dangerHtml).toContain('data-tone="danger"');
+    expect(dangerHtml).toContain('var(--status-danger)');
+    expect(dangerHtml).toContain('Clear All Built Flags?');
+    expect(dangerHtml).toContain('Keep Built');
+    expect(dangerHtml).toContain('Clear All Built');
+    expect(dangerHtml).not.toContain('confirm-action-details');
+
+    const toastHtml = renderToStaticMarkup(
+      createElement(ActionUndoToast, {
+        message: 'Updated Trigger to M0W1 (Spectral Gaze)',
+        status: 'active',
+        onUndo: () => {},
+        onDismiss: () => {},
+      })
+    );
+    expect(toastHtml).toContain('role="status"');
+    expect(toastHtml).toContain('bottom-20');
+    expect(toastHtml).toContain('md:bottom-5');
+    expect(toastHtml).toContain('right-4');
+    expect(toastHtml).toContain('z-50');
+    expect(toastHtml).toContain('Updated Trigger to M0W1 (Spectral Gaze)');
+    expect(toastHtml).toContain('Undo');
+    expect(toastHtml).toContain('Dismiss');
+
+    const undoneToastHtml = renderToStaticMarkup(
+      createElement(ActionUndoToast, {
+        message: 'Undone',
+        status: 'undone',
+        onDismiss: () => {},
+      })
+    );
+    expect(undoneToastHtml).toContain('data-toast-status="undone"');
+    expect(undoneToastHtml).toContain('Undone');
+    expect(undoneToastHtml).not.toContain('action-undo-toast-undo');
+
+    const providerHtml = renderToStaticMarkup(
+      createElement(
+        ActionFeedbackProvider,
+        null,
+        createElement('div', null, 'Action Guard Child')
+      )
+    );
+    expect(providerHtml).toContain('Action Guard Child');
+    expect(providerHtml).not.toContain('confirm-action-modal');
+    expect(providerHtml).not.toContain('action-undo-toast');
+
+    // Enforce CSS-token-only styling (zero hardcoded hex colors) and zero eval
+    const modalSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/ActionConfirmModal.tsx'),
+      'utf8'
+    );
+    const contextSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/context/ActionFeedbackContext.tsx'),
+      'utf8'
+    );
+    for (const src of [modalSource, contextSource]) {
+      expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src).not.toMatch(/\beval\s*\(/);
+    }
   });
 });

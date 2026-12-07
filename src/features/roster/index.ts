@@ -4,6 +4,10 @@ export {
   type CharacterDetailPanelProps,
 } from './CharacterDetailPanel';
 export {
+  CharacterInvestmentSection,
+  type CharacterInvestmentSectionProps,
+} from './CharacterInvestmentSection';
+export {
   CHARACTER_BENEFITS_FIELDS,
   CHARACTER_FOCUS_FIELDS,
   DAMAGE_BREAKDOWN_FIELDS,
@@ -18,6 +22,7 @@ export {
   formatAgentInvestmentBadge,
   formatAgentPredicate,
   formatScoreValue,
+  formatSignedInvestmentDelta,
   getCharacterTraitBadges,
   hasGroupCustomization,
   isFieldCustomized,

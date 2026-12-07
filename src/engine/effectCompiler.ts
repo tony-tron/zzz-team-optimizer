@@ -19,7 +19,10 @@ import {
   type CalibrationOverrides,
 } from './calibration';
 import { compileFormula, lintFormula } from './expression';
-import type { TeamRuntimeContext } from './expression/evaluator';
+import {
+  attributeListToBitmask,
+  type TeamRuntimeContext,
+} from './expression/evaluator';
 
 export interface CompileEffectOptions {
   selfCharacterName?: string;
@@ -400,11 +403,21 @@ export function compileEffectBlock(
       }
       const weakStr = block.weak.map((a) => a.toLowerCase()).join(', ');
       const resStr = block.resistant.map((a) => a.toLowerCase()).join(', ');
+      const weakMask = weakStr ? attributeListToBitmask(weakStr) : 0;
+      const resMask = resStr ? attributeListToBitmask(resStr) : 0;
       return {
         compiledFormula,
         evaluate: (team) =>
-          (weakStr ? team.Buff(weakStr) : 0) +
-          (resStr ? team.Nerf(resStr) : 0),
+          (weakMask !== 0
+            ? team.evalBuffMask
+              ? team.evalBuffMask(weakMask)
+              : team.Buff(weakStr)
+            : 0) +
+          (resMask !== 0
+            ? team.evalNerfMask
+              ? team.evalNerfMask(resMask)
+              : team.Nerf(resStr)
+            : 0),
       };
     }
     case 'statEffect': {

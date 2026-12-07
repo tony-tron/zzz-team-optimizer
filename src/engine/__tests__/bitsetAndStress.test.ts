@@ -102,7 +102,7 @@ describe('130-Agent Multi-Word Bitset Stress Test', () => {
     const stats = engine.init(roster, builtIds);
     expect(stats.totalCharacters).toBe(130);
     expect(stats.totalCombinations).toBe(357_760);
-    expect(stats.validTeamsCount).toBeGreaterThan(300_000);
+    expect(stats.validTeamsCount).toBe(357_760);
 
     // Filter requiring built-only + include agent-129 (in 5th Uint32 word!)
     const queryRes = engine.queryTeams({

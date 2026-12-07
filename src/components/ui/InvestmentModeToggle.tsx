@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { CHARACTERS_BY_ID } from '@/data';
-import { getEffectiveAgentInvestment } from '@/engine';
+import {
+  defaultInvestmentForCharacter,
+  getEffectiveAgentInvestment,
+} from '@/engine';
 import type { AgentInvestment } from '@/types';
 
 export interface InvestmentModeToggleProps {
@@ -24,11 +27,13 @@ export function InvestmentModeToggle({
     for (const [charId, inv] of Object.entries(investments)) {
       const char = CHARACTERS_BY_ID.get(charId);
       if (!char) continue;
+      const base = defaultInvestmentForCharacter(char);
       const eff = getEffectiveAgentInvestment(char, { [charId]: inv }, true);
       const isModified =
-        char.rank === 'A'
-          ? eff.mindscape !== 6 || eff.hasSigWEngine
-          : eff.mindscape > 0 || eff.hasSigWEngine;
+        eff.mindscape !== base.mindscape ||
+        eff.wEnginePhase !== base.wEnginePhase ||
+        eff.hasSigWEngine !== base.hasSigWEngine ||
+        eff.potential !== base.potential;
       if (isModified) count++;
     }
     return count;
@@ -73,6 +78,7 @@ export function InvestmentModeToggle({
       <button
         type="button"
         aria-pressed={!applyInvestments}
+        title="S-Rank M0W0 · A-Rank / Free M6W5 · Awakened Potential P6"
         onClick={() => onToggle(false)}
         className={[
           'st-touch-adaptive inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap',
@@ -81,7 +87,7 @@ export function InvestmentModeToggle({
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
         ].join(' ')}
       >
-        {compact ? 'M0 Baseline' : 'M0 / No Sig Baseline'}
+        {compact ? 'Baseline' : 'Baseline (M0 / M6W5)'}
       </button>
     </div>
   );

@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Card,
+  InvestmentModeToggle,
   SegmentedControl,
   Tabs,
   type TabItem,
@@ -49,6 +50,9 @@ export function EndgameView(): JSX.Element {
     customEndgamePresets,
     upsertCustomEndgamePreset,
     deleteCustomEndgamePreset,
+    investments,
+    applyInvestments,
+    setApplyInvestments,
   } = useUserProfile();
   const { ready } = useOptimizer();
 
@@ -547,8 +551,14 @@ export function EndgameView(): JSX.Element {
               </div>
             </div>
 
-            {/* Live Solver Compute-Time Readout */}
+            {/* Investment Mode Toggle + Live Solver Compute-Time Readout */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
+              <InvestmentModeToggle
+                applyInvestments={applyInvestments}
+                onToggle={setApplyInvestments}
+                investments={investments}
+                compact
+              />
               <Badge
                 variant={solveMeta.solving || !ready ? 'info' : 'default'}
                 mono

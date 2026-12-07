@@ -284,22 +284,83 @@ describe('Maintainer Canonical Update Helpers', () => {
     const withInvestments = {
       schemaVersion: 1,
       theme: 'light',
-      builtIds: ['miyabi', 'nicole'],
+      builtIds: ['miyabi', 'nicole', 'pyrois', 'ellen'],
       applyInvestments: false,
       investments: {
         miyabi: { mindscape: 2, hasSigWEngine: true },
-        nicole: { mindscape: 99, hasSigWEngine: true }, // out-of-range mindscape ignored; sig preserved
-        invalidAgent: { mindscape: 0, hasSigWEngine: false }, // completely empty -> dropped
+        nicole: { mindscape: 99, hasSigWEngine: true, potential: 7 }, // out-of-range mindscape & potential ignored; sig preserved
+        billy: { mindscape: 0 }, // A-rank M0 explicitly preserved
+        pyrois: { hasSigWEngine: false }, // M6W1 baseline missing W1 explicitly preserved
+        ellen: { potential: 0 }, // Awakened Potential P0 explicitly preserved
+        lycaon: { mindscape: 1, potential: 4 },
+        grace: { potential: -1 }, // invalid negative potential dropped
+        koleda: { potential: 2.5 }, // non-integer potential dropped
       },
       overrides: { characters: {} },
     };
 
-    const { profile: migratedInv } = migrateUserProfile(withInvestments);
+    const { profile: migratedInv, warnings: invWarnings } =
+      migrateUserProfile(withInvestments);
     expect(migratedInv.applyInvestments).toBe(false);
     expect(migratedInv.investments?.miyabi).toEqual({
       mindscape: 2,
       hasSigWEngine: true,
     });
     expect(migratedInv.investments?.nicole).toEqual({ hasSigWEngine: true });
+    expect(migratedInv.investments?.billy).toEqual({ mindscape: 0 });
+    expect(migratedInv.investments?.pyrois).toEqual({ hasSigWEngine: false });
+    expect(migratedInv.investments?.ellen).toEqual({ potential: 0 });
+    expect(migratedInv.investments?.lycaon).toEqual({
+      mindscape: 1,
+      potential: 4,
+    });
+    expect(migratedInv.investments?.grace).toBeUndefined();
+    expect(migratedInv.investments?.koleda).toBeUndefined();
+    expect(invWarnings.some((w) => w.includes('potential "7"'))).toBe(true);
+    expect(invWarnings.some((w) => w.includes('potential "-1"'))).toBe(true);
+    expect(invWarnings.some((w) => w.includes('potential "2.5"'))).toBe(true);
+  });
+
+  it('validates investmentModifiers.potentials (1..6) paths and rejects malformed potential tier keys', () => {
+    const ellen = CANONICAL_CHARACTERS.find((c) => c.id === 'ellen')!;
+    const validChar: Character = {
+      ...ellen,
+      investmentModifiers: {
+        ...ellen.investmentModifiers,
+        potentials: {
+          1: {
+            summary: 'P1 Awakened Skill',
+            baseStrengthDelta: 0.4,
+            effects: [
+              {
+                type: 'statEffect',
+                scope: 'self',
+                stat: 'critDmgPct',
+                amount: 24,
+              },
+            ],
+          },
+          6: {
+            summary: 'P6 Final Awakening',
+            baseStrengthDelta: 0.1,
+          },
+        },
+      },
+    };
+    expect(validateCharacterSchema(validChar)).toEqual([]);
+
+    const invalidKeyChar = {
+      ...ellen,
+      investmentModifiers: {
+        ...ellen.investmentModifiers,
+        potentials: {
+          0: { summary: 'Invalid P0 key', baseStrengthDelta: 0.1 },
+          7: { summary: 'Invalid P7 key', baseStrengthDelta: 0.1 },
+        },
+      },
+    } as unknown as Character;
+    const errs = validateCharacterSchema(invalidKeyChar);
+    expect(errs.some((e) => e.includes('potentials["0"]'))).toBe(true);
+    expect(errs.some((e) => e.includes('potentials["7"]'))).toBe(true);
   });
 });

@@ -35,13 +35,17 @@ import {
 import {
   KNOWN_TAGS,
   getDerivedDamageFocus,
+  type AgentInvestment,
   type Character,
+  type CharacterInvestmentBreakdownResult,
   type CharacterTierEntry,
   type CompactTeamSummary,
   type EffectBlock,
   type OverrideConflict,
+  type TierListParams,
 } from '@/types';
 import type { OptimizerClient } from '@/worker';
+import { CharacterInvestmentSection } from './CharacterInvestmentSection';
 import {
   CHARACTER_BENEFITS_FIELDS,
   CHARACTER_FOCUS_FIELDS,
@@ -68,6 +72,10 @@ export interface CharacterDetailPanelProps {
   conflicts: readonly OverrideConflict[];
   isBuilt: boolean;
   onToggleBuilt: (characterId: string) => void;
+  investment?: AgentInvestment;
+  applyInvestments?: boolean;
+  onSetInvestment?: (patch: Partial<AgentInvestment>) => void;
+  onResetInvestment?: () => void;
   onSetOverride: (characterId: string, fieldPath: string, value: unknown) => void;
   onResetField: (characterId: string, fieldPath: string) => void;
   onResetCharacter: (characterId: string) => void;
@@ -76,6 +84,10 @@ export interface CharacterDetailPanelProps {
   onJumpToTeams: (characterIds: string[]) => void;
   onOpenCharacterDetail?: (characterId: string) => void;
   allCharactersById: ReadonlyMap<string, Character>;
+  tierListParams?: TierListParams;
+  builtCharacterIds?: string[];
+  investments?: Record<string, AgentInvestment>;
+  investmentBreakdown?: CharacterInvestmentBreakdownResult | null;
   client?: OptimizerClient;
   engineReady?: boolean;
   engineRevision?: number;
@@ -300,6 +312,10 @@ export function CharacterDetailPanel({
   conflicts,
   isBuilt,
   onToggleBuilt,
+  investment,
+  applyInvestments = true,
+  onSetInvestment,
+  onResetInvestment,
   onSetOverride,
   onResetField,
   onResetCharacter,
@@ -308,6 +324,10 @@ export function CharacterDetailPanel({
   onJumpToTeams,
   onOpenCharacterDetail,
   allCharactersById,
+  tierListParams,
+  builtCharacterIds,
+  investments,
+  investmentBreakdown,
   client,
   engineReady = false,
   engineRevision = 0,
@@ -586,6 +606,8 @@ export function CharacterDetailPanel({
               size="sm"
               leftIcon={<ResetIcon size={14} />}
               onClick={() => onResetCharacter(character.id)}
+              title={`Reset all custom overrides for ${character.name} back to canonical data`}
+              data-testid="reset-character-btn"
             >
               Reset Agent to Canonical
             </Button>
@@ -697,7 +719,26 @@ export function CharacterDetailPanel({
         )}
       </section>
 
-      {/* 3b. Mindscapes & Signature W-Engine deferred to v4.2 */}
+      {/* 3b. Mindscapes & Signature W-Engine */}
+      <CharacterInvestmentSection
+        character={character}
+        canonicalCharacter={canonicalCharacter}
+        investment={investment}
+        applyInvestments={applyInvestments}
+        customizedFields={customizedFields}
+        onSetInvestment={onSetInvestment}
+        onResetInvestment={onResetInvestment}
+        onSetOverride={onSetOverride}
+        onResetField={onResetField}
+        onPreviewBlock={handlePreviewBlock}
+        tierListParams={tierListParams}
+        builtCharacterIds={builtCharacterIds}
+        investments={investments}
+        investmentBreakdown={investmentBreakdown}
+        client={client}
+        engineReady={engineReady}
+        engineRevision={engineRevision}
+      />
 
       {/* 4. Declarative Synergy Rules & Traits */}
       <section

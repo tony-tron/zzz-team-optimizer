@@ -13,6 +13,7 @@ import {
   type EndgameStageSlot,
   type MindscapeLevel,
   type OverrideEntry,
+  type PotentialLevel,
   type RosterSortKey,
   type RosterSortPreference,
   type SelectableBuffOption,
@@ -20,6 +21,7 @@ import {
   type TierListBreakpoint,
   type TierListParams,
   type UserProfile,
+  type WEnginePhase,
 } from '@/types';
 import {
   areCharacterFieldValuesEqual,
@@ -571,27 +573,57 @@ function sanitizeInvestments(
         rawEntry.mindscape >= 0 &&
         rawEntry.mindscape <= 6
       ) {
-        if (rawEntry.mindscape > 0) {
-          clean.mindscape = rawEntry.mindscape as MindscapeLevel;
-        }
+        clean.mindscape = rawEntry.mindscape as MindscapeLevel;
       } else {
         warnings.push(
           `Ignored invalid mindscape "${String(rawEntry.mindscape)}" for "${charId}".`
         );
       }
     }
-    if (rawEntry.hasSigWEngine !== undefined) {
+    if (rawEntry.wEnginePhase !== undefined) {
+      if (
+        typeof rawEntry.wEnginePhase === 'number' &&
+        Number.isInteger(rawEntry.wEnginePhase) &&
+        rawEntry.wEnginePhase >= 0 &&
+        rawEntry.wEnginePhase <= 5
+      ) {
+        clean.wEnginePhase = rawEntry.wEnginePhase as WEnginePhase;
+        clean.hasSigWEngine = clean.wEnginePhase >= 1;
+      } else {
+        warnings.push(
+          `Ignored invalid wEnginePhase "${String(rawEntry.wEnginePhase)}" for "${charId}".`
+        );
+      }
+    }
+    if (clean.wEnginePhase === undefined && rawEntry.hasSigWEngine !== undefined) {
       if (typeof rawEntry.hasSigWEngine === 'boolean') {
-        if (rawEntry.hasSigWEngine) {
-          clean.hasSigWEngine = true;
-        }
+        clean.hasSigWEngine = rawEntry.hasSigWEngine;
       } else {
         warnings.push(
           `Ignored invalid hasSigWEngine "${String(rawEntry.hasSigWEngine)}" for "${charId}".`
         );
       }
     }
-    if (clean.mindscape !== undefined || clean.hasSigWEngine === true) {
+    if (rawEntry.potential !== undefined) {
+      if (
+        typeof rawEntry.potential === 'number' &&
+        Number.isInteger(rawEntry.potential) &&
+        rawEntry.potential >= 0 &&
+        rawEntry.potential <= 6
+      ) {
+        clean.potential = rawEntry.potential as PotentialLevel;
+      } else {
+        warnings.push(
+          `Ignored invalid potential "${String(rawEntry.potential)}" for "${charId}".`
+        );
+      }
+    }
+    if (
+      clean.mindscape !== undefined ||
+      clean.wEnginePhase !== undefined ||
+      clean.hasSigWEngine !== undefined ||
+      clean.potential !== undefined
+    ) {
       result[charId] = clean;
     }
   }

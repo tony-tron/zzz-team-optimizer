@@ -44,9 +44,22 @@ export interface RosterSortPreference {
 
 export type MindscapeLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+export type WEnginePhase = 0 | 1 | 2 | 3 | 4 | 5;
+
+export type PotentialLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface AgentInvestment {
   mindscape?: MindscapeLevel;
+  wEnginePhase?: WEnginePhase;
   hasSigWEngine?: boolean;
+  potential?: PotentialLevel;
+}
+
+export interface ResolvedAgentInvestment {
+  mindscape: MindscapeLevel;
+  wEnginePhase: WEnginePhase;
+  hasSigWEngine: boolean;
+  potential?: PotentialLevel;
 }
 
 export interface UserProfile {

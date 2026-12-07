@@ -6,6 +6,7 @@ import type {
   EffectBlock,
   EngineComputeStats,
   Specialty,
+  TeamAgentInvestmentBreakdown,
   TeamFilterQuery,
   TeamQueryResult,
   TeamScoreBreakdown,
@@ -27,6 +28,7 @@ import {
   clearFormulaCacheContext,
   createFormulaCacheContext,
   evalAgentPredicate,
+  formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
   isAdditionalAbilityActive,
   orderTeamIndices,
@@ -73,15 +75,15 @@ export function computeSum5Penalties(
   fieldTimePenalty: number;
   sum5Penalties: number;
 } {
-  const damageFocusPenalty = Math.min(0, totalDamageFocus - 2);
+  const damageFocusPenalty = roundToCent(Math.min(0, totalDamageFocus - 2));
   const fieldTimePenalty =
     totalFieldTime <= 0
       ? -1
-      : roundHalfAwayToQuarter(Math.min(0, 3 - totalFieldTime * 1.25));
+      : roundToCent(Math.min(0, 3 - totalFieldTime * 1.25));
   return {
     damageFocusPenalty,
     fieldTimePenalty,
-    sum5Penalties: damageFocusPenalty + fieldTimePenalty,
+    sum5Penalties: roundToCent(damageFocusPenalty + fieldTimePenalty),
   };
 }
 
@@ -112,16 +114,17 @@ export function computeTeamScoreBreakdown(
   const c1 = trio[1].character;
   const c2 = trio[2].character;
 
-  // Sum 1: Base Strength
+  // Sum 1: Base Strength (roundToCent)
   const sum1ByAgent: [number, number, number] = [
     c0.baseStrength,
     c1.baseStrength,
     c2.baseStrength,
   ];
-  const sum1BaseStrength =
-    sum1ByAgent[0] + sum1ByAgent[1] + sum1ByAgent[2];
+  const sum1BaseStrength = roundToCent(
+    sum1ByAgent[0] + sum1ByAgent[1] + sum1ByAgent[2]
+  );
 
-  // Sum 2: Additional Ability Synergy (roundToQuarter)
+  // Sum 2: Additional Ability Synergy (roundToCent)
   const sum2Activated: [boolean, boolean, boolean] = [
     isAdditionalAbilityActive(c0, [c1, c2]),
     isAdditionalAbilityActive(c1, [c0, c2]),
@@ -132,7 +135,7 @@ export function computeTeamScoreBreakdown(
     sum2Activated[1] ? trio[1].evalSynergyBonus(team) : 0,
     sum2Activated[2] ? trio[2].evalSynergyBonus(team) : 0,
   ];
-  const sum2Synergy = roundToQuarter(
+  const sum2Synergy = roundToCent(
     sum2RawByAgent[0] + sum2RawByAgent[1] + sum2RawByAgent[2]
   );
 
@@ -145,29 +148,32 @@ export function computeTeamScoreBreakdown(
     evaluateExtraSynergy(ec1, [ec0, ec2]),
     evaluateExtraSynergy(ec2, [ec0, ec1]),
   ];
-  const sum3aCharacterExtraSynergy =
-    sum3aByAgent[0] + sum3aByAgent[1] + sum3aByAgent[2];
+  const sum3aCharacterExtraSynergy = roundToCent(
+    sum3aByAgent[0] + sum3aByAgent[1] + sum3aByAgent[2]
+  );
 
-  // Sum 3b: Team Synergy (roundToQuarter)
+  // Sum 3b: Team Synergy (roundToCent)
   const sum3bRawByAgent: [number, number, number] = [
     trio[0].evalTeamSynergy(team),
     trio[1].evalTeamSynergy(team),
     trio[2].evalTeamSynergy(team),
   ];
-  const sum3bTeamSynergy = roundToQuarter(
+  const sum3bTeamSynergy = roundToCent(
     sum3bRawByAgent[0] + sum3bRawByAgent[1] + sum3bRawByAgent[2]
   );
-  const sum3ExtraSynergy = sum3aCharacterExtraSynergy + sum3bTeamSynergy;
+  const sum3ExtraSynergy = roundToCent(
+    sum3aCharacterExtraSynergy + sum3bTeamSynergy
+  );
 
-  // Sum 4: Universal Buff (roundToQuarter)
+  // Sum 4: Universal Buff (roundToCent)
   const evalUniversal =
     options?.universalEvaluator ??
     compileEffectBlocks(universalEffects, {
       calibrationOverrides: options?.calibrationOverrides,
     });
-  const sum4UniversalBuff = roundToQuarter(evalUniversal(team));
+  const sum4UniversalBuff = roundToCent(evalUniversal(team));
 
-  // Sum 5: Actual TotalDamageFocus (derived) & FieldTime penalties
+  // Sum 5: Actual TotalDamageFocus (derived) & FieldTime penalties (roundToCent)
   const totalDamageFocus =
     trio[0].damageFocus + trio[1].damageFocus + trio[2].damageFocus;
   const totalFieldTime =
@@ -185,13 +191,60 @@ export function computeTeamScoreBreakdown(
     sumInvestmentByAgent[0] + sumInvestmentByAgent[1] + sumInvestmentByAgent[2]
   );
 
-  const totalStrength =
+  const buildAgentInvestmentDetail = (
+    param: CharRuntimeParams,
+    totalDelta: number
+  ): TeamAgentInvestmentBreakdown => {
+    const inv = param.resolvedInvestment;
+    const hasPotentials = inv.baseline.potential !== undefined;
+    const isModified =
+      inv.effective.mindscape !== inv.baseline.mindscape ||
+      inv.effective.wEnginePhase !== inv.baseline.wEnginePhase ||
+      inv.effective.hasSigWEngine !== inv.baseline.hasSigWEngine ||
+      inv.effective.potential !== inv.baseline.potential ||
+      inv.activeEntries.length > 0;
+    return {
+      characterId: param.character.id,
+      rank: inv.rank,
+      baselineMindscape: inv.baseline.mindscape,
+      baselineWEnginePhase: inv.baseline.wEnginePhase,
+      baselineHasSigWEngine: inv.baseline.hasSigWEngine,
+      ...(hasPotentials ? { baselinePotential: inv.baseline.potential } : {}),
+      mindscape: inv.effective.mindscape,
+      wEnginePhase: inv.effective.wEnginePhase,
+      hasSigWEngine: inv.effective.hasSigWEngine,
+      ...(hasPotentials
+        ? { potential: inv.effective.potential, hasPotentials: true }
+        : {}),
+      isModified,
+      summaryLabel: formatInvestmentSummaryLabel(
+        inv.rank,
+        inv.effective,
+        inv.baseline
+      ),
+      totalDelta,
+      entries: param.evalInvestmentEntries(team),
+    };
+  };
+
+  const investmentDetailsByAgent: [
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+  ] = [
+    buildAgentInvestmentDetail(trio[0], sumInvestmentByAgent[0]),
+    buildAgentInvestmentDetail(trio[1], sumInvestmentByAgent[1]),
+    buildAgentInvestmentDetail(trio[2], sumInvestmentByAgent[2]),
+  ];
+
+  const totalStrength = roundToCent(
     sum1BaseStrength +
-    sum2Synergy +
-    sum3ExtraSynergy +
-    sum4UniversalBuff +
-    sum5Penalties +
-    sumInvestment;
+      sum2Synergy +
+      sum3ExtraSynergy +
+      sum4UniversalBuff +
+      sum5Penalties +
+      sumInvestment
+  );
 
   let highlightedCount = 0;
   if (options?.highlightedIds) {
@@ -228,6 +281,7 @@ export function computeTeamScoreBreakdown(
 
     sumInvestment,
     sumInvestmentByAgent,
+    investmentDetailsByAgent,
 
     damageCrowdingFactor: team.DamageCrowdingFactor,
     highlightedCount,
@@ -264,6 +318,7 @@ export class OptimizerEngine {
   private calibrationOverrides?: CalibrationOverrides;
 
   private readonly cacheCtx: FormulaCacheContext = createFormulaCacheContext();
+  private mutationVersion = 0;
 
   private totalCombinations = 0;
   private teamCharIndices: Uint16Array = new Uint16Array(0);
@@ -283,6 +338,7 @@ export class OptimizerEngine {
     options?: OptimizerEngineInitOptions
   ): EngineComputeStats {
     const t0 = performance.now();
+    this.mutationVersion++;
     this.characters = characters.slice();
     const n = this.characters.length;
     this.wordCount = wordsForCount(n);
@@ -390,14 +446,27 @@ export class OptimizerEngine {
     p1: CharRuntimeParams,
     p2: CharRuntimeParams
   ): number {
-    const n = this.characters.length;
-    const team = new TeamInstance(p0, p1, p2, this.cacheCtx, n);
+    const team = new TeamInstance(
+      p0,
+      p1,
+      p2,
+      this.cacheCtx,
+      this.characters.length
+    );
+    return this.computeFastStrengthForTeam(team, p0, p1, p2);
+  }
 
+  private computeFastStrengthForTeam(
+    team: TeamInstance,
+    p0: CharRuntimeParams,
+    p1: CharRuntimeParams,
+    p2: CharRuntimeParams
+  ): number {
     const c0 = p0.character;
     const c1 = p1.character;
     const c2 = p2.character;
 
-    const sum1 = c0.baseStrength + c1.baseStrength + c2.baseStrength;
+    const sum1 = roundToCent(c0.baseStrength + c1.baseStrength + c2.baseStrength);
 
     let sum2Raw = 0;
     if (isAdditionalAbilityActive(c0, [c1, c2])) {
@@ -409,31 +478,34 @@ export class OptimizerEngine {
     if (isAdditionalAbilityActive(c2, [c0, c1])) {
       sum2Raw += p2.evalSynergyBonus(team);
     }
-    const sum2 = roundToQuarter(sum2Raw);
+    const sum2 = roundToCent(sum2Raw);
 
     const ec0 = p0.effectiveCharacter;
     const ec1 = p1.effectiveCharacter;
     const ec2 = p2.effectiveCharacter;
-    const sum3a =
+    const sum3a = roundToCent(
       evaluateExtraSynergy(ec0, [ec1, ec2]) +
-      evaluateExtraSynergy(ec1, [ec0, ec2]) +
-      evaluateExtraSynergy(ec2, [ec0, ec1]);
+        evaluateExtraSynergy(ec1, [ec0, ec2]) +
+        evaluateExtraSynergy(ec2, [ec0, ec1])
+    );
 
-    const sum3b = roundToQuarter(
+    const sum3b = roundToCent(
       p0.evalTeamSynergy(team) +
         p1.evalTeamSynergy(team) +
         p2.evalTeamSynergy(team)
     );
+    const sum3 = roundToCent(sum3a + sum3b);
 
-    const sum4 = roundToQuarter(this.universalEvaluator(team));
+    const sum4 = roundToCent(this.universalEvaluator(team));
 
     const totalDamageFocus = p0.damageFocus + p1.damageFocus + p2.damageFocus;
     const totalFieldTime = p0.fieldTime + p1.fieldTime + p2.fieldTime;
-    const dmgPenalty = Math.min(0, totalDamageFocus - 2);
+    const dmgPenalty = roundToCent(Math.min(0, totalDamageFocus - 2));
     const ftPenalty =
       totalFieldTime <= 0
         ? -1
-        : roundHalfAwayToQuarter(Math.min(0, 3 - totalFieldTime * 1.25));
+        : roundToCent(Math.min(0, 3 - totalFieldTime * 1.25));
+    const sum5 = roundToCent(dmgPenalty + ftPenalty);
 
     let sumInv = 0;
     if (
@@ -447,7 +519,7 @@ export class OptimizerEngine {
       sumInv = roundToCent(inv0 + inv1 + inv2);
     }
 
-    return sum1 + sum2 + sum3a + sum3b + sum4 + dmgPenalty + ftPenalty + sumInv;
+    return roundToCent(sum1 + sum2 + sum3 + sum4 + sum5 + sumInv);
   }
 
   private rebuildStaticMasks(): void {
@@ -481,20 +553,10 @@ export class OptimizerEngine {
   }
 
   private rebuildSortedValidTeamIds(): void {
-    const total = this.totalCombinations;
-    let validCount = 0;
-    for (let t = 0; t < total; t++) {
-      if (this.teamStrengths[t]! > 3) {
-        validCount++;
-      }
-    }
-
+    const validCount = this.totalCombinations;
     const validIds = new Int32Array(validCount);
-    let idx = 0;
-    for (let t = 0; t < total; t++) {
-      if (this.teamStrengths[t]! > 3) {
-        validIds[idx++] = t;
-      }
+    for (let t = 0; t < validCount; t++) {
+      validIds[t] = t;
     }
 
     const strengths = this.teamStrengths;
@@ -555,6 +617,7 @@ export class OptimizerEngine {
       );
     }
 
+    this.mutationVersion++;
     this.characters[idx] = updatedChar;
     this.charParams[idx] = buildCharRuntimeParams(updatedChar, idx, {
       investment: this.investments[updatedChar.id],
@@ -569,10 +632,13 @@ export class OptimizerEngine {
     for (let m = 0; m < affectedTeams.length; m++) {
       const teamId = affectedTeams[m]!;
       const baseOffset = teamId * 3;
-      const c0 = this.teamCharIndices[baseOffset]!;
-      const c1 = this.teamCharIndices[baseOffset + 1]!;
-      const c2 = this.teamCharIndices[baseOffset + 2]!;
-      this.scoreAndStoreTeam(teamId, c0, c1, c2);
+      let a = this.teamCharIndices[baseOffset]!;
+      let b = this.teamCharIndices[baseOffset + 1]!;
+      let c = this.teamCharIndices[baseOffset + 2]!;
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      if (b > c) { const tmp = b; b = c; c = tmp; }
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      this.scoreAndStoreTeam(teamId, a, b, c);
     }
 
     this.rebuildSortedValidTeamIds();
@@ -588,6 +654,7 @@ export class OptimizerEngine {
 
   setUniversalEffects(universalEffects: readonly EffectBlock[]): EngineComputeStats {
     const t0 = performance.now();
+    this.mutationVersion++;
     this.universalEffects = universalEffects.slice();
     this.universalEvaluator = compileEffectBlocks(this.universalEffects, {
       calibrationOverrides: this.calibrationOverrides,
@@ -627,7 +694,9 @@ export class OptimizerEngine {
       const after = getEffectiveAgentInvestment(char, investments, applyInvestments);
       if (
         before.mindscape !== after.mindscape ||
-        before.hasSigWEngine !== after.hasSigWEngine
+        before.wEnginePhase !== after.wEnginePhase ||
+        before.hasSigWEngine !== after.hasSigWEngine ||
+        before.potential !== after.potential
       ) {
         changedIndices.push(i);
       }
@@ -645,6 +714,7 @@ export class OptimizerEngine {
       };
     }
 
+    this.mutationVersion++;
     for (let k = 0; k < changedIndices.length; k++) {
       const idx = changedIndices[k]!;
       const char = this.characters[idx]!;
@@ -666,10 +736,13 @@ export class OptimizerEngine {
         if (visited[teamId]) continue;
         visited[teamId] = 1;
         const baseOffset = teamId * 3;
-        const c0 = this.teamCharIndices[baseOffset]!;
-        const c1 = this.teamCharIndices[baseOffset + 1]!;
-        const c2 = this.teamCharIndices[baseOffset + 2]!;
-        this.scoreAndStoreTeam(teamId, c0, c1, c2);
+        let a = this.teamCharIndices[baseOffset]!;
+        let b = this.teamCharIndices[baseOffset + 1]!;
+        let c = this.teamCharIndices[baseOffset + 2]!;
+        if (a > b) { const tmp = a; a = b; b = tmp; }
+        if (b > c) { const tmp = b; b = c; c = tmp; }
+        if (a > b) { const tmp = a; a = b; b = tmp; }
+        this.scoreAndStoreTeam(teamId, a, b, c);
       }
     }
 
@@ -1172,6 +1245,14 @@ export class OptimizerEngine {
     return this.characters.length;
   }
 
+  getMutationVersion(): number {
+    return this.mutationVersion;
+  }
+
+  getTotalCombinations(): number {
+    return this.totalCombinations;
+  }
+
   getWordCount(): number {
     return this.wordCount;
   }
@@ -1218,6 +1299,34 @@ export class OptimizerEngine {
 
   getSortedValidTeamIds(): Int32Array {
     return this.sortedValidTeamIds;
+  }
+
+  getCharTeamIds(charIdx: number): Int32Array {
+    return this.charTeamIds[charIdx] ?? new Int32Array(0);
+  }
+
+  computeTeamStrengthWithOverrideParam(
+    teamId: number,
+    overrideCharIdx: number,
+    overrideParam: CharRuntimeParams,
+    localCacheCtx: FormulaCacheContext
+  ): { strength: number; team: TeamInstance } {
+    const off = teamId * 3;
+    const i0 = this.teamCharIndices[off]!;
+    const i1 = this.teamCharIndices[off + 1]!;
+    const i2 = this.teamCharIndices[off + 2]!;
+    const p0 = i0 === overrideCharIdx ? overrideParam : this.charParams[i0]!;
+    const p1 = i1 === overrideCharIdx ? overrideParam : this.charParams[i1]!;
+    const p2 = i2 === overrideCharIdx ? overrideParam : this.charParams[i2]!;
+    const team = new TeamInstance(
+      p0,
+      p1,
+      p2,
+      localCacheCtx,
+      this.characters.length
+    );
+    const strength = this.computeFastStrengthForTeam(team, p0, p1, p2);
+    return { strength, team };
   }
 
   getFilteredValidTeamIds(options: {

@@ -237,6 +237,16 @@ export interface TeamRuntimeContext {
   MaxChar(calcExpression: string): number;
   Buff(attributes: string): number;
   Nerf(attributes: string): number;
+  evalPerCharCompiled?(
+    expr: string,
+    fn: CompiledFormula<PerCharRuntimeContext>
+  ): number;
+  evalMaxCharCompiled?(
+    expr: string,
+    fn: CompiledFormula<PerCharRuntimeContext>
+  ): number;
+  evalBuffMask?(attrMask: number): number;
+  evalNerfMask?(attrMask: number): number;
 }
 
 export type EvalContext = TeamRuntimeContext | PerCharRuntimeContext;
@@ -244,6 +254,40 @@ type NodeEvaluator<C extends EvalContext> = (ctx: C) => unknown;
 export type CompiledFormula<C extends EvalContext = TeamRuntimeContext> = (
   ctx: C
 ) => number;
+
+export function attributeStringToBit(attrLower: string): number {
+  switch (attrLower) {
+    case 'physical':
+      return 1;
+    case 'ether':
+      return 2;
+    case 'fire':
+      return 4;
+    case 'ice':
+      return 8;
+    case 'electric':
+      return 16;
+    case 'wind':
+      return 32;
+    case 'lumiflux':
+      return 64;
+    default:
+      return 0;
+  }
+}
+
+export function attributeListToBitmask(attributes: string): number {
+  const lower = String(attributes).toLowerCase();
+  let mask = 0;
+  if (lower.includes('physical')) mask |= 1;
+  if (lower.includes('ether')) mask |= 2;
+  if (lower.includes('fire')) mask |= 4;
+  if (lower.includes('ice')) mask |= 8;
+  if (lower.includes('electric')) mask |= 16;
+  if (lower.includes('wind')) mask |= 32;
+  if (lower.includes('lumiflux')) mask |= 64;
+  return mask;
+}
 
 export function toJsNumber(value: unknown): number {
   if (typeof value === 'number') return value;
@@ -486,6 +530,75 @@ function compileNode<C extends EvalContext>(node: AstNode): NodeEvaluator<C> {
         const mathFn = compileMathCall<C>(fnName, argFns);
         if (mathFn) return mathFn;
 
+        if (node.args.length === 1) {
+          const arg0 = node.args[0]!;
+          if (arg0.kind === 'StringLiteral') {
+            const lit = arg0.value;
+            if (fnName === 'PerChar') {
+              if (!lit) return () => 0;
+              let compiledPerChar: CompiledFormula<PerCharRuntimeContext> | null =
+                null;
+              return (ctx) => {
+                const team = ctx as unknown as TeamRuntimeContext;
+                if (typeof team.evalPerCharCompiled === 'function') {
+                  if (!compiledPerChar) {
+                    compiledPerChar = compileFormula(lit, 'perChar');
+                  }
+                  return team.evalPerCharCompiled(lit, compiledPerChar);
+                }
+                return typeof team.PerChar === 'function'
+                  ? team.PerChar(lit)
+                  : 0;
+              };
+            }
+            if (fnName === 'MaxChar') {
+              if (!lit) return () => 0;
+              let compiledPerChar: CompiledFormula<PerCharRuntimeContext> | null =
+                null;
+              return (ctx) => {
+                const team = ctx as unknown as TeamRuntimeContext;
+                if (typeof team.evalMaxCharCompiled === 'function') {
+                  if (!compiledPerChar) {
+                    compiledPerChar = compileFormula(lit, 'perChar');
+                  }
+                  return team.evalMaxCharCompiled(lit, compiledPerChar);
+                }
+                return typeof team.MaxChar === 'function'
+                  ? team.MaxChar(lit)
+                  : 0;
+              };
+            }
+            if (fnName === 'Buff') {
+              if (!lit) return () => 0;
+              const mask = attributeListToBitmask(lit);
+              return (ctx) => {
+                const team = ctx as unknown as TeamRuntimeContext;
+                if (typeof team.evalBuffMask === 'function') {
+                  return team.evalBuffMask(mask);
+                }
+                return typeof team.Buff === 'function' ? team.Buff(lit) : 0;
+              };
+            }
+            if (fnName === 'Nerf') {
+              if (!lit) return () => 0;
+              const mask = attributeListToBitmask(lit);
+              return (ctx) => {
+                const team = ctx as unknown as TeamRuntimeContext;
+                if (typeof team.evalNerfMask === 'function') {
+                  return team.evalNerfMask(mask);
+                }
+                return typeof team.Nerf === 'function' ? team.Nerf(lit) : 0;
+              };
+            }
+          }
+          const arg0Fn = argFns[0]!;
+          return (ctx) => {
+            const fn = (ctx as unknown as Record<string, unknown>)[fnName];
+            if (typeof fn !== 'function') return 0;
+            return (fn as (a: unknown) => unknown).call(ctx, arg0Fn(ctx));
+          };
+        }
+
         return (ctx) => {
           const fn = (ctx as unknown as Record<string, unknown>)[fnName];
           if (typeof fn !== 'function') return 0;
@@ -513,6 +626,22 @@ function compileNode<C extends EvalContext>(node: AstNode): NodeEvaluator<C> {
         const prop = node.callee.property;
 
         if (prop === 'includes') {
+          if (
+            node.args.length === 1 &&
+            node.args[0]!.kind === 'StringLiteral'
+          ) {
+            const needleStr = node.args[0]!.value;
+            return (ctx) => {
+              const target = objFn(ctx);
+              if (typeof target === 'string') {
+                return target.includes(needleStr);
+              }
+              if (Array.isArray(target)) {
+                return target.includes(needleStr);
+              }
+              return false;
+            };
+          }
           return (ctx) => {
             const target = objFn(ctx);
             const needle = argFns.length > 0 ? argFns[0]!(ctx) : undefined;

@@ -3,10 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import type { AppNavTabId } from '@/components/layout';
-import { OptimizerProvider } from '@/context';
-import { CANONICAL_CHARACTERS, LATEST_DATA_VERSION } from '@/data';
+import { ActionFeedbackProvider, OptimizerProvider } from '@/context';
+import {
+  CANONICAL_CHARACTERS,
+  DEFAULT_TIER_LIST_PARAMS,
+  LATEST_DATA_VERSION,
+} from '@/data';
 import { createDefaultUserProfile, diffCanonicalCharacters, formatChangelogSnippet } from '@/schema';
-import { UserProfileProvider } from '@/state';
+import { UserProfileProvider, applyProfileFieldsRestorePatch } from '@/state';
 import type { UserProfile } from '@/types';
 import {
   AuthModal,
@@ -105,7 +109,9 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
         initialProfile: profileWithConflict,
         children: createElement(OptimizerProvider, {
           forceInThread: true,
-          children: createElement(SettingsView),
+          children: createElement(ActionFeedbackProvider, {
+            children: createElement(SettingsView),
+          }),
         }),
       })
     );
@@ -121,7 +127,10 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Keep Mine');
     expect(html).toContain('Accept New Base');
     expect(html).toContain('Mark All Released Built');
-    expect(html).not.toContain('Reset Investments');
+    expect(html).toContain('Clear Built');
+    expect(html).toContain('Reset Investments');
+    expect(html).toContain('Reset All Customizations');
+    expect(html).not.toContain('Confirm Reset All Customizations');
     expect(html).toContain('Export Profile JSON');
     expect(html).toContain('Import Profile JSON');
     expect(html).toContain('Open What&#x27;s New');
@@ -136,27 +145,45 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).not.toContain('lab-panel');
   });
 
-  it('collapses upstream conflicts when 0 conflicts and supports General and Maintainer sub-tabs without Lab tab', () => {
+  it('collapses upstream conflicts when 0 conflicts and supports General, Lab, and Maintainer sub-tabs', () => {
     const generalZeroConflictHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
         children: createElement(OptimizerProvider, {
           forceInThread: true,
-          children: createElement(SettingsView, { initialSection: 'general' }),
+          children: createElement(ActionFeedbackProvider, {
+            children: createElement(SettingsView, { initialSection: 'general' }),
+          }),
         }),
       })
     );
     expect(generalZeroConflictHtml).toContain('All overrides up to date');
     expect(generalZeroConflictHtml).toContain('0 Conflicts');
     expect(generalZeroConflictHtml).not.toContain('Upstream Conflict Resolution Center');
-    expect(generalZeroConflictHtml).not.toContain('>Lab<');
+    expect(generalZeroConflictHtml).toContain('>Lab<');
+
+    const labHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          forceInThread: true,
+          children: createElement(ActionFeedbackProvider, {
+            children: createElement(SettingsView, { initialSection: 'lab' }),
+          }),
+        }),
+      })
+    );
+    expect(labHtml).toContain('lab-panel');
+    expect(labHtml).not.toContain('maintainer-tools-panel');
 
     const maintainerHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
         children: createElement(OptimizerProvider, {
           forceInThread: true,
-          children: createElement(SettingsView, { initialSection: 'maintainer' }),
+          children: createElement(ActionFeedbackProvider, {
+            children: createElement(SettingsView, { initialSection: 'maintainer' }),
+          }),
         }),
       })
     );
@@ -166,6 +193,88 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(maintainerHtml).toContain('Schema: 64/64 Valid');
     expect(maintainerHtml).not.toContain('`');
     expect(maintainerHtml).not.toContain('lab-panel');
+  });
+
+  it('restores exact previous builtIds, investments, overrides, and tierListParams atomically for Undo', () => {
+    const original: UserProfile = {
+      ...createDefaultUserProfile('2026-12-05T00:00:00.000Z'),
+      theme: 'light',
+      builtIds: ['miyabi', 'nicole'],
+      investments: {
+        miyabi: { mindscape: 2, hasSigWEngine: true },
+      },
+      overrides: {
+        characters: {
+          miyabi: {
+            baseStrength: {
+              value: 4.5,
+              baseAtEdit: 4.0,
+              editedAt: '2026-12-01T00:00:00.000Z',
+            },
+          },
+        },
+        tierListParams: {
+          value: {
+            ...DEFAULT_TIER_LIST_PARAMS,
+            metaStrengthThreshold: 12.5,
+          },
+          baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
+          editedAt: '2026-12-02T00:00:00.000Z',
+        },
+      },
+    };
+
+    // Simulate destructive clears + theme change after the action
+    const mutated: UserProfile = {
+      ...original,
+      theme: 'dark',
+      builtIds: [],
+      investments: undefined,
+      overrides: { characters: {} },
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    };
+    delete mutated.investments;
+
+    // Atomic restore of builtIds + investments preserves unrelated fields (theme)
+    const restoredBuiltAndInv = applyProfileFieldsRestorePatch(
+      mutated,
+      {
+        builtIds: ['miyabi', 'nicole', 'miyabi'],
+        investments: original.investments,
+      },
+      '2026-12-06T01:00:00.000Z'
+    );
+    expect(restoredBuiltAndInv.builtIds).toEqual(['miyabi', 'nicole']);
+    expect(restoredBuiltAndInv.investments).toEqual({
+      miyabi: { mindscape: 2, hasSigWEngine: true },
+    });
+    expect(restoredBuiltAndInv.theme).toBe('dark');
+    expect(restoredBuiltAndInv.updatedAt).toBe('2026-12-06T01:00:00.000Z');
+
+    // Clearing investments back to undefined removes the optional property cleanly
+    const restoredNoInv = applyProfileFieldsRestorePatch(
+      restoredBuiltAndInv,
+      { investments: undefined },
+      '2026-12-06T01:01:00.000Z'
+    );
+    expect('investments' in restoredNoInv).toBe(false);
+
+    // Atomic restore of overrides restores both character overrides and tierListParams metadata
+    const restoredOverrides = applyProfileFieldsRestorePatch(
+      mutated,
+      { overrides: original.overrides },
+      '2026-12-06T01:02:00.000Z'
+    );
+    expect(restoredOverrides.overrides).toEqual(original.overrides);
+
+    // Restoring raw TierListParams or undefined updates overrides.tierListParams cleanly
+    const clearedTierParams = applyProfileFieldsRestorePatch(
+      restoredOverrides,
+      { tierListParams: undefined },
+      '2026-12-06T01:03:00.000Z'
+    );
+    expect(clearedTierParams.overrides.tierListParams).toBeUndefined();
+    expect(clearedTierParams.overrides.characters).toEqual(original.overrides.characters);
   });
 
   it('renders MaintainerToolsPanel standalone cleanly without raw backticks', () => {
@@ -206,6 +315,12 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
       expect(html).toContain('ZZZ Team Optimizer');
       expect(html).toContain('Sign In');
       expect(html).toContain(`v${LATEST_DATA_VERSION}`);
+      expect(html).toContain(
+        'Unofficial fan tool · Zenless Zone Zero icons &amp; trademarks © COGNOSPHERE PTE. LTD.'
+      );
+      expect(html).not.toContain('ZZZ Team Composition Optimizer');
+      expect(html).not.toContain('Client-side Web Worker');
+      expect(html).not.toContain('Zero eval');
     }
   });
 });

@@ -1,4 +1,11 @@
-import { useMemo, useState, type CSSProperties, type JSX } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX,
+} from 'react';
 import { useFormFactor } from '@/components/layout';
 import {
   AttributeBadge,
@@ -7,6 +14,7 @@ import {
   Card,
   CardContent,
   FilterPillBar,
+  InvestmentModeToggle,
   SearchInput,
   SegmentedControl,
   SpecialtyBadge,
@@ -15,12 +23,14 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
+import { CANONICAL_ROTATIONS } from '@/data';
 import { resolveEffectiveMetaMode } from '@/engine';
 import {
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
   CheckIcon,
   FilterIcon,
+  InfoIcon,
   ResetIcon,
   SettingsIcon,
   SpecialtyIcon,
@@ -28,25 +38,117 @@ import {
   TierListIcon,
 } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
+import { formatAgentInvestmentBadge } from '../roster/rosterHelpers';
 import {
   ATTRIBUTES,
   SPECIALTIES,
   type Attribute,
   type Character,
   type CompactTeamSummary,
+  type EndgameTierListResult,
+  type EndgameTierSlotDetail,
   type Specialty,
 } from '@/types';
 import { TierParamsDrawer } from './TierParamsDrawer';
 import {
+  buildEndgameTierListPresetInputs,
   buildTierListDisplayEntries,
+  formatEndgamePresetShortTag,
   formatTopXPercentLabel,
+  getActiveEndgameThreeTeamRotations,
   groupEntriesByTier,
   sortTierListDisplayEntries,
   type SortDirection,
   type TierListDisplayEntry,
   type TierListDisplayMode,
+  type TierListLens,
   type TierTableSortField,
 } from './tierListHelpers';
+
+function EndgameBestStagesReadout({
+  details,
+  compact = false,
+}: {
+  details: readonly EndgameTierSlotDetail[];
+  compact?: boolean;
+}) {
+  if (details.length === 0) return null;
+
+  const tooltipText = details
+    .map(
+      (d) =>
+        `${formatEndgamePresetShortTag(d.presetId, d.presetName)}: ${d.bestSlotName}${
+          d.bestEffectiveStrength > 0
+            ? ` (${d.bestEffectiveStrength.toFixed(2)})`
+            : ''
+        }`
+    )
+    .join(' · ');
+
+  if (compact) {
+    return (
+      <div
+        title={tooltipText}
+        data-testid="endgame-best-stages"
+        className="space-y-0.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 text-[11px]"
+      >
+        {details.map((d) => {
+          const tag = formatEndgamePresetShortTag(d.presetId, d.presetName);
+          return (
+            <div
+              key={d.presetId}
+              className="flex min-w-0 items-center justify-between gap-1.5"
+            >
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="font-mono-num shrink-0 font-bold text-[var(--accent-primary-text)]">
+                  {tag}:
+                </span>
+                <span className="truncate text-[var(--text-secondary)]">
+                  {d.bestSlotName}
+                </span>
+              </span>
+              {d.bestEffectiveStrength > 0 ? (
+                <span className="font-mono-num shrink-0 font-semibold text-[var(--text-muted)]">
+                  {d.bestEffectiveStrength.toFixed(2)}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      title={tooltipText}
+      data-testid="endgame-best-stages"
+      className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-secondary)]"
+    >
+      {details.map((d, idx) => {
+        const tag = formatEndgamePresetShortTag(d.presetId, d.presetName);
+        return (
+          <span key={d.presetId} className="inline-flex items-center gap-1">
+            {idx > 0 ? (
+              <span aria-hidden="true" className="text-[var(--text-muted)]">
+                ·
+              </span>
+            ) : null}
+            <span className="font-mono-num font-bold text-[var(--accent-primary-text)]">
+              {tag}:
+            </span>
+            <span>{d.bestSlotName}</span>
+            {d.bestEffectiveStrength > 0 ? (
+              <span className="font-mono-num text-[var(--text-muted)]">
+                ({d.bestEffectiveStrength.toFixed(2)})
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 function TeamChip({
   team,
@@ -101,11 +203,15 @@ function TeamChip({
 function TierBoardTile({
   item,
   charactersById,
+  investmentBadge,
+  endgameSlotDetails,
   onOpenDetail,
   onJumpTeam,
 }: {
   item: TierListDisplayEntry;
   charactersById: ReadonlyMap<string, Character>;
+  investmentBadge?: string | null;
+  endgameSlotDetails?: readonly EndgameTierSlotDetail[];
   onOpenDetail: (id: string) => void;
   onJumpTeam: (ids: string[]) => void;
 }) {
@@ -167,6 +273,11 @@ function TierBoardTile({
         <div className="flex flex-wrap items-center gap-1">
           <AttributeBadge attribute={character.attribute} size="sm" shortLabel />
           <SpecialtyBadge specialty={character.specialty} size="sm" shortLabel />
+          {investmentBadge ? (
+            <Badge variant="info" size="sm" mono>
+              {investmentBadge}
+            </Badge>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-3 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs">
@@ -189,6 +300,10 @@ function TierBoardTile({
             </div>
           </div>
         </div>
+
+        {endgameSlotDetails && endgameSlotDetails.length > 0 ? (
+          <EndgameBestStagesReadout details={endgameSlotDetails} compact />
+        ) : null}
       </button>
 
       {topTeam ? (
@@ -218,7 +333,9 @@ export function TierListView(): JSX.Element {
   const {
     ready,
     computing,
+    engineRevision,
     tierList,
+    computeEndgameTierList,
     openCharacterDetail,
     jumpToTeamsWithCharacters,
     setActiveTab,
@@ -230,10 +347,14 @@ export function TierListView(): JSX.Element {
     isTierListParamsCustomized,
     setTierListParams,
     resetTierListParams,
+    investments,
+    applyInvestments,
+    setApplyInvestments,
   } = useUserProfile();
   const { charactersById, customizedFieldsByChar } = useMergedCharacters();
   const { isPhone, isFoldable } = useFormFactor();
 
+  const [tierLens, setTierLens] = useState<TierListLens>('general');
   const [displayMode, setDisplayMode] = useState<TierListDisplayMode>('board');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedAttributes, setSelectedAttributes] = useState<Attribute[]>([]);
@@ -242,6 +363,65 @@ export function TierListView(): JSX.Element {
   const [paramsDrawerOpen, setParamsDrawerOpen] = useState<boolean>(false);
   const [sortField, setSortField] = useState<TierTableSortField>('rank');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+
+  const [endgameTierList, setEndgameTierList] =
+    useState<EndgameTierListResult | null>(null);
+  const [computingEndgame, setComputingEndgame] = useState<boolean>(false);
+  const [endgameError, setEndgameError] = useState<string | null>(null);
+  const endgameSeqRef = useRef<number>(0);
+
+  const endgameRotationsMeta = useMemo(
+    () => getActiveEndgameThreeTeamRotations(CANONICAL_ROTATIONS.rotations),
+    []
+  );
+
+  useEffect(() => {
+    if (tierLens !== 'endgame' || !ready) {
+      setComputingEndgame(false);
+      return;
+    }
+
+    const presets = buildEndgameTierListPresetInputs(
+      endgameRotationsMeta.presets,
+      tierListParams
+    );
+    if (presets.length === 0) {
+      setEndgameTierList(null);
+      setComputingEndgame(false);
+      return;
+    }
+
+    const seq = ++endgameSeqRef.current;
+    setComputingEndgame(true);
+    setEndgameError(null);
+
+    computeEndgameTierList({
+      tierListParams,
+      presets,
+    })
+      .then((res) => {
+        if (seq !== endgameSeqRef.current) return;
+        setEndgameTierList(res);
+        setComputingEndgame(false);
+      })
+      .catch((err) => {
+        if (seq !== endgameSeqRef.current) return;
+        setEndgameError(err instanceof Error ? err.message : String(err));
+        setComputingEndgame(false);
+      });
+  }, [
+    tierLens,
+    ready,
+    engineRevision,
+    tierListParams,
+    endgameRotationsMeta.presets,
+    computeEndgameTierList,
+  ]);
+
+  const activeTierList = tierLens === 'endgame' ? endgameTierList : tierList;
+  const isUpdating = tierLens === 'endgame' ? computingEndgame : computing;
+  const endgameSlotDetailsByCharId =
+    tierLens === 'endgame' ? endgameTierList?.slotDetailsByCharId : undefined;
 
   const attributeOptions = useMemo<FilterPillOption<Attribute>[]>(
     () =>
@@ -274,7 +454,7 @@ export function TierListView(): JSX.Element {
   const displayEntries = useMemo(
     () =>
       buildTierListDisplayEntries(
-        tierList,
+        activeTierList,
         charactersById,
         builtIdSet,
         customizedFieldsByChar,
@@ -285,7 +465,7 @@ export function TierListView(): JSX.Element {
         }
       ),
     [
-      tierList,
+      activeTierList,
       charactersById,
       builtIdSet,
       customizedFieldsByChar,
@@ -365,18 +545,20 @@ export function TierListView(): JSX.Element {
                     Customized Weights
                   </Badge>
                 ) : null}
-                {computing ? (
+                {isUpdating ? (
                   <Badge variant="info" dot>
                     Updating
                   </Badge>
                 ) : null}
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                Dynamic rankings combining Meta Teams (≥{' '}
+                {tierLens === 'endgame'
+                  ? 'Endgame rankings averaged across active Shiyu F5 + Deadly Assault stages (Meta ≥ '
+                  : 'Dynamic rankings combining Meta Teams (≥ '}
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                   {resolveEffectiveMetaMode(tierListParams) === 'auto'
-                    ? tierList?.resolvedMetaThreshold !== undefined
-                      ? tierList.resolvedMetaThreshold.toFixed(2)
+                    ? activeTierList?.resolvedMetaThreshold !== undefined
+                      ? activeTierList.resolvedMetaThreshold.toFixed(2)
                       : 'Auto'
                     : tierListParams.metaStrengthThreshold.toFixed(2)}
                 </span>
@@ -390,12 +572,36 @@ export function TierListView(): JSX.Element {
                     %
                   </span>
                 ) : null}
-                ) and {topXHeaderLabel} team strength. Click any agent to inspect
-                or any team chip to jump to Teams Explorer.
+                ) and {topXHeaderLabel}{' '}
+                {tierLens === 'endgame'
+                  ? 'best-stage strength'
+                  : 'team strength'}
+                . Click any agent to inspect or any team chip to jump to Teams
+                Explorer.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <SegmentedControl<TierListLens>
+                ariaLabel="Tier list ranking lens"
+                value={tierLens}
+                onChange={setTierLens}
+                options={[
+                  { value: 'general', label: 'General Meta' },
+                  {
+                    value: 'endgame',
+                    label: isPhone
+                      ? 'Endgame (SD5+DA)'
+                      : 'Current Endgame (SD5 + DA)',
+                  },
+                ]}
+              />
+              <InvestmentModeToggle
+                applyInvestments={applyInvestments}
+                onToggle={setApplyInvestments}
+                investments={investments}
+                compact
+              />
               <SegmentedControl<TierListDisplayMode>
                 ariaLabel="Tier list display mode"
                 value={displayMode}
@@ -408,25 +614,55 @@ export function TierListView(): JSX.Element {
             </div>
           </div>
 
+          {tierLens === 'endgame' ? (
+            <div
+              data-testid="endgame-rotation-banner"
+              className="flex flex-wrap items-center gap-2 rounded-sm border border-[color-mix(in_srgb,var(--status-info)_40%,var(--border-default))] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+            >
+              <InfoIcon
+                size={14}
+                className="shrink-0 text-[var(--status-info)]"
+              />
+              <span>
+                <strong className="text-[var(--text-primary)]">
+                  Active Shiyu F5 + Deadly Assault rotation
+                </strong>{' '}
+                · Updated{' '}
+                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {endgameRotationsMeta.latestUpdatedAt}
+                </span>{' '}
+                · reflects current boss weaknesses &amp; stage buffs
+              </span>
+            </div>
+          ) : null}
+
+          {tierLens === 'endgame' && endgameError ? (
+            <div className="rounded-sm border border-[var(--status-danger)] bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] px-3 py-2 text-xs text-[var(--status-danger)]">
+              Endgame tier list error: {endgameError}
+            </div>
+          ) : null}
+
           {/* Summary KPI Strip */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="default" mono>
-              {displayEntries.length} / {tierList?.entries.length ?? 0} Agents
+              {displayEntries.length} / {activeTierList?.entries.length ?? 0}{' '}
+              Agents
             </Badge>
             <Badge variant="default" mono>
-              Max Meta Teams: {tierList?.maxNumMetaTeams ?? 0}
+              Max Meta Teams: {activeTierList?.maxNumMetaTeams ?? 0}
             </Badge>
             <Badge variant="default" mono>
-              Peak Team: {tierList ? tierList.maxTeamStrength.toFixed(2) : '—'}
+              {tierLens === 'endgame' ? 'Peak Stage Avg' : 'Peak Team'}:{' '}
+              {activeTierList ? activeTierList.maxTeamStrength.toFixed(2) : '—'}
             </Badge>
             <Badge variant="default" mono>
               Weight:{' '}
               {Math.round(tierListParams.tierScoreStrongerWeight * 100)}/
               {Math.round((1 - tierListParams.tierScoreStrongerWeight) * 100)}
             </Badge>
-            {tierList ? (
+            {activeTierList ? (
               <Badge variant="outline" mono>
-                {tierList.computeTimeMs.toFixed(1)} ms
+                {activeTierList.computeTimeMs.toFixed(1)} ms
               </Badge>
             ) : null}
           </div>
@@ -564,13 +800,16 @@ export function TierListView(): JSX.Element {
       </Card>
 
       {/* Main Content */}
-      {!ready && !tierList ? (
+      {(!ready && !activeTierList) ||
+      (tierLens === 'endgame' && !endgameTierList && !endgameError) ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-[var(--text-secondary)]">
-            Initializing combat engine and computing Tier List...
+            {tierLens === 'endgame'
+              ? 'Computing Current Endgame (SD5 + DA) Tier List...'
+              : 'Initializing combat engine and computing Tier List...'}
           </CardContent>
         </Card>
-      ) : tierList && tierList.entries.length === 0 ? (
+      ) : activeTierList && activeTierList.entries.length === 0 ? (
         <Card>
           <CardContent className="space-y-3 py-10 text-center">
             <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
@@ -674,6 +913,17 @@ export function TierListView(): JSX.Element {
                             key={item.character.id}
                             item={item}
                             charactersById={charactersById}
+                            investmentBadge={
+                              applyInvestments
+                                ? formatAgentInvestmentBadge(
+                                    item.character,
+                                    investments[item.character.id]
+                                  )
+                                : null
+                            }
+                            endgameSlotDetails={
+                              endgameSlotDetailsByCharId?.[item.character.id]
+                            }
                             onOpenDetail={openCharacterDetail}
                             onJumpTeam={jumpToTeamsWithCharacters}
                           />
@@ -724,6 +974,7 @@ export function TierListView(): JSX.Element {
 
           {sortedTableEntries.map((item) => {
             const { entry, character, rank, isBuilt, topXStrength } = item;
+            const slotDetails = endgameSlotDetailsByCharId?.[character.id];
             return (
               <Card key={character.id} padding="sm">
                 <div className="space-y-2.5">
@@ -792,6 +1043,10 @@ export function TierListView(): JSX.Element {
                       </div>
                     </div>
                   </div>
+
+                  {slotDetails && slotDetails.length > 0 ? (
+                    <EndgameBestStagesReadout details={slotDetails} compact />
+                  ) : null}
 
                   {entry.strongestTeams.length > 0 ? (
                     <div className="space-y-1">
@@ -909,6 +1164,7 @@ export function TierListView(): JSX.Element {
                     isCustomized,
                     topXStrength,
                   } = item;
+                  const slotDetails = endgameSlotDetailsByCharId?.[character.id];
 
                   return (
                     <tr
@@ -960,6 +1216,9 @@ export function TierListView(): JSX.Element {
                               shortLabel
                             />
                           </div>
+                          {slotDetails && slotDetails.length > 0 ? (
+                            <EndgameBestStagesReadout details={slotDetails} />
+                          ) : null}
                         </div>
                       </td>
                       <td className="font-mono-num px-3 py-3 text-right">
@@ -1020,8 +1279,8 @@ export function TierListView(): JSX.Element {
         isOpen={paramsDrawerOpen}
         onClose={() => setParamsDrawerOpen(false)}
         params={tierListParams}
-        resolvedMetaThreshold={tierList?.resolvedMetaThreshold}
-        autoThresholdsByPercent={tierList?.autoThresholdsByPercent}
+        resolvedMetaThreshold={activeTierList?.resolvedMetaThreshold}
+        autoThresholdsByPercent={activeTierList?.autoThresholdsByPercent}
         isCustomized={isTierListParamsCustomized}
         onApply={setTierListParams}
         onReset={resetTierListParams}

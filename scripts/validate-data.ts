@@ -218,6 +218,24 @@ export function validateRepositoryData(
                 char.name
               );
             }
+            if (char.investmentModifiers.wEnginePhases) {
+              for (const [tierKey, tierVal] of Object.entries(
+                char.investmentModifiers.wEnginePhases
+              )) {
+                const tierBlocks = extractInvestmentBlocks(
+                  tierVal as InvestmentTierModifier | EffectBlock[] | undefined
+                );
+                if (tierBlocks) {
+                  validateEffectListStrict(
+                    tierBlocks,
+                    `characters.json[${charLabel}].investmentModifiers.wEnginePhases.${tierKey}`,
+                    errors,
+                    warnings,
+                    char.name
+                  );
+                }
+              }
+            }
             if (char.investmentModifiers.mindscapes) {
               for (const [tierKey, tierVal] of Object.entries(
                 char.investmentModifiers.mindscapes
@@ -229,6 +247,24 @@ export function validateRepositoryData(
                   validateEffectListStrict(
                     tierBlocks,
                     `characters.json[${charLabel}].investmentModifiers.mindscapes.${tierKey}`,
+                    errors,
+                    warnings,
+                    char.name
+                  );
+                }
+              }
+            }
+            if (char.investmentModifiers.potentials) {
+              for (const [tierKey, tierVal] of Object.entries(
+                char.investmentModifiers.potentials
+              )) {
+                const tierBlocks = extractInvestmentBlocks(
+                  tierVal as InvestmentTierModifier | EffectBlock[] | undefined
+                );
+                if (tierBlocks) {
+                  validateEffectListStrict(
+                    tierBlocks,
+                    `characters.json[${charLabel}].investmentModifiers.potentials.${tierKey}`,
                     errors,
                     warnings,
                     char.name
