@@ -193,6 +193,13 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     expect(aRanks).toHaveLength(13);
     expect(sRanks).toHaveLength(CANONICAL_CHARACTERS.length - 13);
     expect(CANONICAL_CHARACTERS.every((c) => Boolean(c.investmentModifiers))).toBe(true);
+    for (const char of CANONICAL_CHARACTERS) {
+      expect(
+        typeof char.investmentModifiers?.sigWEngineName === 'string' &&
+          char.investmentModifiers.sigWEngineName.trim().length > 0,
+        `${char.id} missing investmentModifiers.sigWEngineName`
+      ).toBe(true);
+    }
 
     const trigger = CHARACTERS_BY_ID.get('trigger');
     expect(trigger?.baseStrength).toBe(1);

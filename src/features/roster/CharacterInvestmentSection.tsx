@@ -348,7 +348,7 @@ export function CharacterInvestmentSection({
 
         {/* Interactive M0..M6 + Sig W-Engine selectors */}
         <div className="space-y-2">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="flex flex-col gap-2.5">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
@@ -410,7 +410,7 @@ export function CharacterInvestmentSection({
                   onSetInvestment?.({ hasSigWEngine: !effective.hasSigWEngine })
                 }
                 className={[
-                  'st-touch-adaptive flex min-h-[38px] w-full items-center justify-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 sm:w-auto',
+                  'st-touch-adaptive flex min-h-[38px] w-full items-center justify-start gap-2 rounded-sm border px-3 py-1.5 text-left text-xs font-semibold transition-colors disabled:opacity-60',
                   effective.hasSigWEngine
                     ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_15%,transparent)] text-[var(--status-info)]'
                     : baseline.hasSigWEngine
@@ -420,13 +420,13 @@ export function CharacterInvestmentSection({
               >
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     effective.hasSigWEngine || baseline.hasSigWEngine
                       ? 'bg-current'
                       : 'bg-[var(--border-strong)]'
                   }`}
                 />
-                <span className="truncate max-w-[180px]">
+                <span className="truncate">
                   {effective.hasSigWEngine
                     ? sigName
                       ? `W1 · ${sigName}`

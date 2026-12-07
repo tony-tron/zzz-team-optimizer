@@ -81,8 +81,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "The Vault",
       "sigWEngine": {
-        "wEngineName": "The Vault",
         "summary": "EX Special, Chain, or Ultimate Ether DMG increases all units' DMG against the target by 15% and grants 0.5/s Energy Regen for 2s (refreshed by lingering Energy Field ticks); 50% ER mainstat.",
         "effects": [
           {
@@ -260,8 +260,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Demara Battery Mark II",
       "sigWEngine": {
-        "wEngineName": "Demara Battery Mark II",
         "summary": "15% Impact mainstat; +15% Electric DMG; Dodge Counter or Assist Attack grants +18% Energy Generation Rate for 8s.",
         "baseStrengthDelta": 0.1,
         "effects": [
@@ -444,8 +444,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Starlight Engine Replica",
       "sigWEngine": {
-        "wEngineName": "Starlight Engine Replica",
         "summary": "25% ATK mainstat; hitting an enemy >=6m away with Basic or Dash Attack increases Physical DMG by 36% for 8s (marginal net uplift over W0 Starlight Engine S5).",
         "effects": [
           {
@@ -641,8 +641,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Steel Cushion",
       "sigWEngine": {
-        "wEngineName": "Steel Cushion",
         "summary": "24% CRIT Rate mainstat; +20% Physical DMG; +25% additional DMG when attacking enemies from behind.",
         "effects": [
           {
@@ -853,8 +853,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "The Restrained",
       "sigWEngine": {
-        "wEngineName": "The Restrained",
         "summary": "18% Impact mainstat; attack hits increase Basic Attack DMG and Daze by 6% x 5 (+30%) for 8s (modest marginal gain on quickswap Lycaon over Steam Oven / Fossilized Core).",
         "effects": [
           {
@@ -1025,8 +1025,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Weeping Cradle",
       "sigWEngine": {
-        "wEngineName": "Weeping Cradle",
         "summary": "24% PEN Ratio mainstat (scales Core Passive team PEN Ratio buff); +0.6/s off-field ER; attacks boost squad DMG by 10%-20.2% over 3s (modest net gain over Kaboom the Cannon S5).",
         "effects": [
           {
@@ -1226,8 +1226,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Housekeeper",
       "sigWEngine": {
-        "wEngineName": "Housekeeper",
         "summary": "25% ATK mainstat; +0.45/s off-field Energy Regen; EX Special hits grant +3% Physical DMG up to 15 stacks (+45% for 1s).",
         "effects": [
           {
@@ -1439,8 +1439,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Hellfire Gears",
       "sigWEngine": {
-        "wEngineName": "Hellfire Gears",
         "summary": "18% Impact mainstat; +0.6/s off-field Energy Regen; EX Special grants +10% Impact x 2 (+20% Impact) for 10s (modest net uplift over Steam Oven S5 / Fossilized Core S5).",
         "effects": [
           {
@@ -1626,8 +1626,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Drill Rig - Red Axis",
       "sigWEngine": {
-        "wEngineName": "Drill Rig - Red Axis",
         "summary": "50% Energy Regen mainstat; EX Special or Chain Attack boosts Basic and Dash Attack Electric DMG by 50% for 10s (15s CD); trades raw ATK for Burst Mode ER comfort.",
         "effects": [
           {
@@ -1833,8 +1833,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Fusion Compiler",
       "sigWEngine": {
-        "wEngineName": "Fusion Compiler",
         "summary": "24% PEN Ratio mainstat; +12% ATK; Special/EX grants +25 Anomaly Proficiency x 3 (+75 AP) for 8s (marginal PEN/AP edge over W0 Weeping Gemini S5).",
         "effects": [
           {
@@ -2024,8 +2024,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Big Cylinder",
       "sigWEngine": {
-        "wEngineName": "Big Cylinder",
         "summary": "40% DEF mainstat; -7.5% DMG taken; after being hit, next attack triggers a guaranteed CRIT dealing +600% of Ben's DEF as additional DMG (7.5s CD).",
         "baseStrengthDelta": 0.2
       },
@@ -2155,8 +2155,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "The Brimstone",
       "sigWEngine": {
-        "wEngineName": "The Brimstone",
         "summary": "30% ATK mainstat; Basic, Dash, or Dodge Counter hits grant +3.5% Combat ATK up to 8 stacks (+28% Combat ATK for 8s; modest net uplift over Starlight Engine S5).",
         "effects": [
           {
@@ -2352,8 +2352,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Bashful Demon",
       "sigWEngine": {
-        "wEngineName": "Bashful Demon",
         "summary": "25% ATK mainstat (helps cap Fly the Flag's 1,000 Flat ATK transfer); +15% Ice DMG; EX Special boosts squad ATK by 2% x 4 (+8% ATK for 12s).",
         "baseStrengthDelta": 0.1,
         "effects": [
@@ -2518,8 +2518,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Kaboom the Cannon",
       "sigWEngine": {
-        "wEngineName": "Kaboom the Cannon",
         "summary": "50% Energy Regen mainstat; friendly unit hits grant +2.5% squad ATK x 4 (+10% teamwide ATK for 8s, easily maintained at 4 stacks by Lucy's Guard Boars).",
         "effects": [
           {
@@ -2694,8 +2694,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Roaring Ride",
       "sigWEngine": {
-        "wEngineName": "Roaring Ride",
         "summary": "25% ATK mainstat; EX Special hits randomly grant 5s stackable buffs of +8% ATK, +40 AP, or +25% Anomaly Buildup Rate (modest marginal gain over W0 Weeping Gemini S5).",
         "effects": [
           {
@@ -2874,8 +2874,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Deep Sea Visitor",
       "sigWEngine": {
-        "wEngineName": "Deep Sea Visitor",
         "summary": "24% CRIT Rate mainstat; +25% Ice DMG; +10% CRIT Rate on Basic hit (8s) + +10% CRIT Rate on Ice Dash Attack (15s) for +44% total CRIT Rate (calibrated net over Steel Cushion W1).",
         "effects": [
           {
@@ -3105,8 +3105,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Riot Suppressor Mark VI",
       "sigWEngine": {
-        "wEngineName": "Riot Suppressor Mark VI",
         "summary": "48% CRIT DMG mainstat; +15% CRIT Rate; EX Special grants 8 Charge stacks boosting Ether Basic Attack DMG by 35% (modest/luxury uplift; The Brimstone W1 matches or beats it in burst rotations).",
         "effects": [
           {
@@ -3314,8 +3314,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Ice-Jade Teapot",
       "sigWEngine": {
-        "wEngineName": "Ice-Jade Teapot",
         "summary": "18% Impact mainstat; Basic hits stack up to +21% Combat Impact; at >=15 stacks all squad members gain +20% DMG for 10s (modest net uplift over The Restrained W1 / Steam Oven S5).",
         "effects": [
           {
@@ -3532,8 +3532,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Sharpened Stinger",
       "sigWEngine": {
-        "wEngineName": "Sharpened Stinger",
         "summary": "90 AP mainstat; Dash Attack / entry / Perfect Dodge grants +36% Physical DMG (10s); at 3 stacks +40% Anomaly Buildup Rate (calibrated net over Fusion Compiler W1 / Weeping Gemini S5).",
         "effects": [
           {
@@ -3765,8 +3765,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Peacekeeper - Specialized",
       "sigWEngine": {
-        "wEngineName": "Peacekeeper - Specialized",
         "summary": "25% ATK mainstat (scales Shield); +0.4/s Energy Regen while Shielded; EX Special and Assist Follow-Up Anomaly Buildup increases by 36%.",
         "effects": [
           {
@@ -3934,8 +3934,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Tusks of Fury",
       "sigWEngine": {
-        "wEngineName": "Tusks of Fury",
         "summary": "Only Defense W-Engine with 18% Impact mainstat; +30% Shield value; squad Interrupt or Perfect Dodge grants all squad members +18% DMG and +12% Daze for 20s.",
         "baseStrengthDelta": 0.05,
         "effects": [
@@ -4114,8 +4114,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Flamemaker Shaker",
       "sigWEngine": {
-        "wEngineName": "Flamemaker Shaker",
         "summary": "30% ATK mainstat; +0.6/s off-field Energy Regen; EX/Assist hits stack +35% DMG and +50 AP (modest net gain over Weeping Gemini S5).",
         "effects": [
           {
@@ -4300,8 +4300,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Timeweaver",
       "sigWEngine": {
-        "wEngineName": "Timeweaver",
         "summary": "30% ATK mainstat; +30% Electric Anomaly Buildup; +75 AP; +25% personal Disorder DMG (modest net gain; Weeping Gemini S5 stays within ~1% full-team).",
         "effects": [
           {
@@ -4508,8 +4508,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Blazing Laurel",
       "sigWEngine": {
-        "wEngineName": "Blazing Laurel",
         "summary": "18% Impact mainstat + 25% Combat Impact on Quick/Perfect Assist (eases 270 Impact Elation cap); Basic hits stack Wilt x20 for +30% teamwide Ice & Fire CRIT DMG (calibrated net over Hellfire Gears W1).",
         "effects": [
           {
@@ -4749,8 +4749,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Zanshin Herb Case",
       "sigWEngine": {
-        "wEngineName": "Zanshin Herb Case",
         "summary": "48% CRIT DMG mainstat; +10% CRIT Rate (+10% more on Anomaly/Stun); Dash Attack Electric DMG +40% (modest uplift over Standard S-Rank The Brimstone W1).",
         "effects": [
           {
@@ -4963,8 +4963,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Hailstorm Shrine",
       "sigWEngine": {
-        "wEngineName": "Hailstorm Shrine",
         "summary": "743 Base ATK, irreplaceable 24% CRIT Rate mainstat (vital for 80% Core cap with zero W0 CRIT Anomaly engines); +50% CRIT DMG; EX Special or squad Anomaly grants up to +40% Ice DMG.",
         "effects": [
           {
@@ -5231,8 +5231,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Elegant Vanity",
       "sigWEngine": {
-        "wEngineName": "Elegant Vanity",
         "summary": "30% ATK mainstat; squad Assist/Chain restores 5 Energy (5s CD); spending >=25 Energy grants all squad +20% DMG (luxury marginal gain over W5 Bashful Demon / Kaboom).",
         "effects": [
           {
@@ -5404,8 +5404,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Heartstring Nocturne",
       "sigWEngine": {
-        "wEngineName": "Heartstring Nocturne",
         "summary": "24% CRIT Rate mainstat; +50% CRIT DMG; entry/Chain/Ult grants up to 2 Heartstring stacks causing Chain Attack and Ultimate to ignore 25% Fire RES (calibrated net over Starlight S5 / Brimstone W1).",
         "effects": [
           {
@@ -5625,8 +5625,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Severed Innocence",
       "sigWEngine": {
-        "wEngineName": "Severed Innocence",
         "summary": "48% CRIT DMG mainstat; +30% CRIT DMG + +10% CRIT DMG x 3 (+108% total CRIT DMG, scaling Core Aftershock CD share); at 3 stacks +20% Electric DMG (calibrated net over Marcato S5 / Brimstone W1).",
         "effects": [
           {
@@ -5812,8 +5812,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Box Cutter",
       "sigWEngine": {
-        "wEngineName": "Box Cutter",
         "summary": "15% Impact mainstat; launching an Aftershock increases Physical DMG by 15% and Daze inflicted by 10% for 10s (100% uptime).",
         "effects": [
           {
@@ -6032,8 +6032,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Spectral Gaze",
       "sigWEngine": {
-        "wEngineName": "Spectral Gaze",
         "summary": "24% CRIT Rate mainstat (irreplaceable for 90% CR Additional Ability Daze cap); Electric Aftershock shreds target DEF by 25% for 5s (teamwide) and stacks up to +20% Combat Impact.",
         "effects": [
           {
@@ -6246,8 +6246,8 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "sigWEngineName": "Flight of Fancy",
       "sigWEngine": {
-        "wEngineName": "Flight of Fancy",
         "summary": "90 AP mainstat; +40% Anomaly Buildup Rate; Ether DMG stacks +120 AP (210 total AP; modest net gain over Weeping Gemini S5).",
         "effects": [
           {

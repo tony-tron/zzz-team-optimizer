@@ -470,7 +470,7 @@ export function TeamsExplorerView(): JSX.Element {
     id: StrengthPreset;
     label: string;
   }> = [
-    { id: 'all', label: 'All >3' },
+    { id: 'all', label: 'All' },
     { id: 'meta', label: `Meta >=${metaThreshold.toFixed(2)}` },
     { id: 'custom', label: 'Custom' },
   ];
@@ -687,7 +687,8 @@ export function TeamsExplorerView(): JSX.Element {
                   <input
                     type="number"
                     step={0.25}
-                    min={3}
+                    min={-10}
+                    placeholder="0"
                     aria-label="Custom minimum strength"
                     value={filterState.customMinStrength}
                     onChange={(e) =>
