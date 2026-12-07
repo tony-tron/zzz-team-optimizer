@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { OptimizerProvider } from '@/context';
 import { CANONICAL_CHARACTERS, CHARACTERS_BY_ID } from '@/data';
+import { previewEffectBlock } from '@/engine';
 import { UserProfileProvider } from '@/state';
 import {
   KNOWN_TAGS,
@@ -12,13 +13,16 @@ import {
 } from '@/types';
 import {
   CharacterDetailPanel,
+  CharacterInvestmentSection,
   RosterView,
   clampFieldTime,
   clampNonNegativeNumber,
   computeRosterSummaryCounts,
   filterRosterCharacters,
   filterTagSuggestions,
+  formatAgentInvestmentBadge,
   formatAgentPredicate,
+  formatSignedInvestmentDelta,
   getCharacterTraitBadges,
   matchesRosterSearch,
   snapToQuarterStep,
@@ -428,5 +432,159 @@ describe('RosterView & CharacterDetailPanel SSR Smoke Render', () => {
     expect(html).toContain('Stat Benefits (11)');
     expect(html).toContain('/icons/attributes/physical.png');
     expect(html).not.toMatch(/<img[^>]+src="https?:/);
+  });
+});
+
+describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
+  it('formats investment badges cleanly for both S-rank (M0 baseline) and A-rank (M6 baseline)', () => {
+    const sChar = { rank: 'S' as const };
+    const aChar = { rank: 'A' as const };
+
+    // S-rank: baseline is M0 W0 -> null; M>0 or W1 produces compact badge
+    expect(formatAgentInvestmentBadge(sChar, undefined)).toBeNull();
+    expect(formatAgentInvestmentBadge(sChar, {})).toBeNull();
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 0, hasSigWEngine: false })).toBeNull();
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 1, hasSigWEngine: false })).toBe('M1');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 2, hasSigWEngine: false })).toBe('M2');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 0, hasSigWEngine: true })).toBe('M0W1');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 2, hasSigWEngine: true })).toBe('M2W1');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 6, hasSigWEngine: true })).toBe('M6W1');
+
+    // A-rank: baseline is M6 W0 -> null; M<6 or W1 produces compact badge
+    expect(formatAgentInvestmentBadge(aChar, undefined)).toBeNull();
+    expect(formatAgentInvestmentBadge(aChar, {})).toBeNull();
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, hasSigWEngine: false })).toBeNull();
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 5, hasSigWEngine: false })).toBe('M5');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 2, hasSigWEngine: false })).toBe('M2');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, hasSigWEngine: false })).toBe('M0');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, hasSigWEngine: true })).toBe('M6W1');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 4, hasSigWEngine: true })).toBe('M4W1');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, hasSigWEngine: true })).toBe('M0W1');
+
+    // Signed delta formatting normalizes -0 and tiny negative rounding
+    expect(formatSignedInvestmentDelta(0)).toBe('0.00');
+    expect(formatSignedInvestmentDelta(-0)).toBe('0.00');
+    expect(formatSignedInvestmentDelta(-0.0001)).toBe('0.00');
+    expect(formatSignedInvestmentDelta(0.5)).toBe('+0.50');
+    expect(formatSignedInvestmentDelta(-0.5)).toBe('-0.50');
+  });
+
+  it('renders A-rank M6 baseline, missing M5-M6 penalty preview, M4W1 mixed state, and S-rank additive state cleanly', () => {
+    const aRankChar = cloneChar('billy', {
+      investmentModifiers: {
+        sigWEngineName: 'Starlight Engine Replica',
+        sigWEngine: {
+          summary: '+0.35 W1 Sig bonus',
+          baseStrengthDelta: 0.35,
+        },
+        mindscapes: {
+          1: { summary: 'M1 Energy gain', baseStrengthDelta: 0.1 },
+          2: { summary: 'M2 Dodge Counter', baseStrengthDelta: 0.1 },
+          3: { summary: 'M3 Skill +2', baseStrengthDelta: 0.08 },
+          4: { summary: 'M4 EX CRIT Rate', baseStrengthDelta: 0.12 },
+          5: { summary: 'M5 Skill +2', baseStrengthDelta: 0.1 },
+          6: {
+            summary: 'M6 Self DMG +30%',
+            baseStrengthDelta: 0.3,
+          },
+        },
+      },
+    });
+
+    const baseProps = {
+      character: aRankChar,
+      canonicalCharacter: aRankChar,
+      applyInvestments: true,
+      customizedFields: [] as readonly string[],
+      onSetInvestment: () => {},
+      onResetInvestment: () => {},
+      onSetOverride: () => {},
+      onResetField: () => {},
+      onPreviewBlock: previewEffectBlock,
+    };
+
+    // A-rank at M6 W0: baseline 0.00, no missing tiers
+    const m6Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        investment: { mindscape: 6, hasSigWEngine: false },
+      })
+    );
+    expect(m6Html).toContain('M6 Baseline');
+    expect(m6Html).toContain('A-Rank baseline: M6 = 0.00');
+    expect(m6Html).toContain('0.00');
+    expect(m6Html).toContain('In M6 Baseline');
+    expect(m6Html).not.toContain('Missing M5');
+    expect(m6Html).not.toContain('Missing M6');
+
+    // A-rank at M4 W0: clearly shows Missing M5-M6 and negative -0.40 delta preview
+    const m4Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        investment: { mindscape: 4, hasSigWEngine: false },
+      })
+    );
+    expect(m4Html).toContain('M4');
+    expect(m4Html).toContain('Missing M5–M6');
+    expect(m4Html).toContain('-0.40 est.');
+    expect(m4Html).toContain('Missing M5');
+    expect(m4Html).toContain('Missing M6');
+    expect(m4Html).toContain('In M6 Baseline');
+
+    // A-rank at M4 W1: shows M4W1 badge, Missing M5-M6 + W1, and net -0.05 est. (+0.35 - 0.40)
+    const m4W1Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        investment: { mindscape: 4, hasSigWEngine: true },
+      })
+    );
+    expect(m4W1Html).toContain('M4W1');
+    expect(m4W1Html).toContain('Missing M5–M6 + W1');
+    expect(m4W1Html).toContain('-0.05 est.');
+    expect(m4W1Html).toContain('+0.35');
+
+    // A-rank at M6 W1: shows M6W1 badge and positive +0.35 est. W1 bonus
+    const m6W1Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        investment: { mindscape: 6, hasSigWEngine: true },
+      })
+    );
+    expect(m6W1Html).toContain('M6W1');
+    expect(m6W1Html).toContain('+0.35 est.');
+
+    // S-rank at M2 W1: shows M2W1 badge, S-Rank baseline M0 = 0.00, and positive additive delta
+    const sRankChar = cloneChar('miyabi', {
+      investmentModifiers: {
+        sigWEngineName: 'Hailstorm Shrine',
+        sigWEngine: {
+          summary: 'CDMG +50%',
+          effects: [
+            {
+              type: 'statEffect',
+              scope: 'self',
+              stat: 'critDmgPct',
+              amount: 50,
+            },
+          ],
+        },
+        mindscapes: {
+          1: { summary: 'M1 DEF Shred', baseStrengthDelta: 0.25 },
+          2: { summary: 'M2 CRIT Rate', baseStrengthDelta: 0.5 },
+        },
+      },
+    });
+    const sM2W1Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: sRankChar,
+        canonicalCharacter: sRankChar,
+        investment: { mindscape: 2, hasSigWEngine: true },
+      })
+    );
+    expect(sM2W1Html).toContain('M2W1');
+    expect(sM2W1Html).toContain('S-Rank baseline: M0 = 0.00');
+    expect(sM2W1Html).toContain('M1–M2 + W1');
+    expect(sM2W1Html).toContain('+1.25 est.');
   });
 });

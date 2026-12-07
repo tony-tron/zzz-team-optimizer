@@ -3,8 +3,10 @@ import { EffectBlockListEditor } from '@/components/effects';
 import { Badge, Button, Card, CardContent } from '@/components/ui';
 import {
   defaultInvestmentForRank,
+  formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
   normalizeInvestmentTierModifier,
+  previewInvestmentSoloImpact,
   resolveActiveInvestmentModifiers,
 } from '@/engine';
 import { ChevronDownIcon, ChevronUpIcon, ResetIcon } from '@/icons';
@@ -18,7 +20,10 @@ import type {
   MindscapeLevel,
   MindscapeTierKey,
 } from '@/types';
-import { formatAgentInvestmentBadge } from './rosterHelpers';
+import {
+  formatAgentInvestmentBadge,
+  formatSignedInvestmentDelta,
+} from './rosterHelpers';
 
 export interface CharacterInvestmentSectionProps {
   character: Character;
@@ -35,6 +40,12 @@ export interface CharacterInvestmentSectionProps {
 
 const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
 type TierTarget = 'sigWEngine' | MindscapeTierKey;
+type TierDisplayStatus =
+  | 'bonus-active'
+  | 'missing-penalty'
+  | 'included-baseline'
+  | 'inactive';
+
 const TIER_TARGETS: ReadonlyArray<{ key: TierTarget; label: string }> = [
   { key: 'sigWEngine', label: 'Sig W-Engine' },
   { key: 1, label: 'M1' },
@@ -78,6 +89,7 @@ export function CharacterInvestmentSection({
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<TierTarget>('sigWEngine');
 
+  const isARank = character.rank === 'A';
   const baseline = defaultInvestmentForRank(character.rank);
   const effective = getEffectiveAgentInvestment(
     character,
@@ -88,8 +100,30 @@ export function CharacterInvestmentSection({
     () => resolveActiveInvestmentModifiers(character, effective, applyInvestments),
     [character, effective, applyInvestments]
   );
+  const soloPreview = useMemo(
+    () => previewInvestmentSoloImpact(character, resolvedActive),
+    [character, resolvedActive]
+  );
+  const teamScaledKeySet = useMemo(
+    () => new Set<TierTarget>(soloPreview.teamScaledEntryKeys),
+    [soloPreview.teamScaledEntryKeys]
+  );
 
   const badgeText = formatAgentInvestmentBadge(character, effective);
+  const summaryLabel = formatInvestmentSummaryLabel(
+    character.rank,
+    resolvedActive.effective
+  );
+  const isAtBaseline =
+    resolvedActive.effective.mindscape === baseline.mindscape &&
+    !resolvedActive.effective.hasSigWEngine;
+  const hasMissingPenaltyEntries = resolvedActive.activeEntries.some(
+    (entry) => entry.mode === 'missing-penalty'
+  );
+  const hasBonusEntries = resolvedActive.activeEntries.some(
+    (entry) => entry.mode === 'bonus'
+  );
+
   const sigName = character.investmentModifiers?.sigWEngineName;
   const hasPresetData = Boolean(
     character.investmentModifiers &&
@@ -105,7 +139,7 @@ export function CharacterInvestmentSection({
     const entries: Array<{
       key: TierTarget;
       label: string;
-      active: boolean;
+      status: TierDisplayStatus;
       modifier: InvestmentTierModifier;
     }> = [];
     const mods = character.investmentModifiers;
@@ -113,8 +147,13 @@ export function CharacterInvestmentSection({
     if (mods.sigWEngine) {
       entries.push({
         key: 'sigWEngine',
-        label: mods.sigWEngineName ? `W1 · ${mods.sigWEngineName}` : 'W1 · Signature W-Engine',
-        active: applyInvestments && effective.hasSigWEngine,
+        label: mods.sigWEngineName
+          ? `W1 · ${mods.sigWEngineName}`
+          : 'W1 · Signature W-Engine',
+        status:
+          applyInvestments && effective.hasSigWEngine
+            ? 'bonus-active'
+            : 'inactive',
         modifier: normalizeInvestmentTierModifier(mods.sigWEngine),
       });
     }
@@ -122,16 +161,31 @@ export function CharacterInvestmentSection({
       for (const m of [1, 2, 3, 4, 5, 6] as MindscapeTierKey[]) {
         const entry = mods.mindscapes[m];
         if (!entry) continue;
+        let status: TierDisplayStatus;
+        if (isARank) {
+          if (!applyInvestments) {
+            status = 'included-baseline';
+          } else if (m > effective.mindscape) {
+            status = 'missing-penalty';
+          } else {
+            status = 'included-baseline';
+          }
+        } else {
+          status =
+            applyInvestments && effective.mindscape >= m
+              ? 'bonus-active'
+              : 'inactive';
+        }
         entries.push({
           key: m,
-          label: `M${m}`,
-          active: applyInvestments && effective.mindscape >= m,
+          label: status === 'missing-penalty' ? `Missing M${m}` : `M${m}`,
+          status,
           modifier: normalizeInvestmentTierModifier(entry),
         });
       }
     }
     return entries;
-  }, [character.investmentModifiers, applyInvestments, effective]);
+  }, [character.investmentModifiers, applyInvestments, effective, isARank]);
 
   const currentTierMod = getTierModifier(character.investmentModifiers, editTarget);
   const currentTierPath = getTierFieldPath(editTarget);
@@ -184,6 +238,51 @@ export function CharacterInvestmentSection({
     onSetOverride(character.id, path, cleaned);
   };
 
+  const headerBadgeVariant = !applyInvestments
+    ? 'default'
+    : isARank && effective.mindscape < 6 && !effective.hasSigWEngine
+      ? 'warning'
+      : 'info';
+
+  const summaryPreviewBadge = useMemo((): {
+    variant: 'default' | 'success' | 'danger' | 'accent' | 'info';
+    text: string;
+  } => {
+    if (isAtBaseline) {
+      return { variant: 'default', text: '0.00' };
+    }
+    if (resolvedActive.activeEntries.length === 0) {
+      return { variant: 'default', text: '0.00' };
+    }
+    const delta = soloPreview.soloDelta;
+    if (delta !== 0) {
+      const formatted = formatSignedInvestmentDelta(delta);
+      return {
+        variant: delta < 0 ? 'danger' : 'success',
+        text: soloPreview.hasTeamScaledEffects
+          ? `${formatted} + team-scaled`
+          : `${formatted} est.`,
+      };
+    }
+    if (soloPreview.hasTeamScaledEffects) {
+      if (hasMissingPenaltyEntries && !hasBonusEntries) {
+        return { variant: 'danger', text: 'Team-scaled (−)' };
+      }
+      if (hasBonusEntries && !hasMissingPenaltyEntries) {
+        return { variant: 'success', text: 'Team-scaled (+)' };
+      }
+      return { variant: 'info', text: 'Team-scaled (±)' };
+    }
+    return { variant: 'default', text: '0.00' };
+  }, [
+    isAtBaseline,
+    resolvedActive.activeEntries.length,
+    soloPreview.soloDelta,
+    soloPreview.hasTeamScaledEffects,
+    hasMissingPenaltyEntries,
+    hasBonusEntries,
+  ]);
+
   return (
     <Card
       variant="elevated"
@@ -197,7 +296,7 @@ export function CharacterInvestmentSection({
               Mindscapes &amp; Signature W-Engine
             </h4>
             {badgeText ? (
-              <Badge variant={applyInvestments ? 'info' : 'default'} size="sm" mono>
+              <Badge variant={headerBadgeVariant} size="sm" mono>
                 {badgeText}
               </Badge>
             ) : (
@@ -226,82 +325,126 @@ export function CharacterInvestmentSection({
 
         {!applyInvestments ? (
           <div className="rounded-sm border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] px-2.5 py-1.5 text-xs text-[var(--status-warning)]">
-            Global baseline mode (M0 / No Sig) is currently active in views — saved Mindscape toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
+            Global baseline mode (S-Rank M0 / A-Rank M6, No Sig) is currently active in views — saved Mindscape toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
           </div>
         ) : null}
 
         {/* Interactive M0..M6 + Sig W-Engine selectors */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] sm:items-end">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Mindscape Cinema ({character.rank}-Rank baseline: M{baseline.mindscape})
-              </span>
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Mindscape Cinema ({character.rank}-Rank baseline: M{baseline.mindscape} = 0.00)
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label={`Mindscape level for ${character.name}`}
+                className="grid grid-cols-7 gap-1"
+              >
+                {MINDSCAPE_LEVELS.map((lvl) => {
+                  const selected = effective.mindscape === lvl;
+                  const isBaselineBtn = lvl === baseline.mindscape;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={!onSetInvestment}
+                      title={
+                        isBaselineBtn
+                          ? `M${lvl} (${character.rank}-Rank baseline: 0.00)`
+                          : isARank && lvl < 6
+                            ? `M${lvl} (missing M${lvl + 1}${lvl + 1 < 6 ? '–M6' : ''} vs M6 baseline)`
+                            : `M${lvl}`
+                      }
+                      onClick={() => onSetInvestment?.({ mindscape: lvl })}
+                      className={[
+                        'st-touch-adaptive font-mono-num min-h-[38px] rounded-sm border text-xs font-bold transition-colors disabled:opacity-60',
+                        selected
+                          ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                          : isBaselineBtn
+                            ? 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-active)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                      ].join(' ')}
+                    >
+                      M{lvl}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div
-              role="group"
-              aria-label={`Mindscape level for ${character.name}`}
-              className="grid grid-cols-7 gap-1"
-            >
-              {MINDSCAPE_LEVELS.map((lvl) => {
-                const selected = effective.mindscape === lvl;
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={!onSetInvestment}
-                    onClick={() => onSetInvestment?.({ mindscape: lvl })}
-                    className={[
-                      'st-touch-adaptive font-mono-num min-h-[38px] rounded-sm border text-xs font-bold transition-colors disabled:opacity-60',
-                      selected
-                        ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                    ].join(' ')}
-                  >
-                    M{lvl}
-                  </button>
-                );
-              })}
+
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                Signature W-Engine
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={effective.hasSigWEngine}
+                disabled={!onSetInvestment}
+                onClick={() =>
+                  onSetInvestment?.({ hasSigWEngine: !effective.hasSigWEngine })
+                }
+                className={[
+                  'st-touch-adaptive flex min-h-[38px] w-full items-center justify-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 sm:w-auto',
+                  effective.hasSigWEngine
+                    ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_15%,transparent)] text-[var(--status-info)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    effective.hasSigWEngine
+                      ? 'bg-current'
+                      : 'bg-[var(--border-strong)]'
+                  }`}
+                />
+                <span className="truncate max-w-[180px]">
+                  {effective.hasSigWEngine
+                    ? sigName
+                      ? `W1 · ${sigName}`
+                      : 'W1 · Equipped'
+                    : sigName
+                      ? `No Sig (${sigName})`
+                      : 'No Sig W-Engine'}
+                </span>
+              </button>
             </div>
           </div>
 
-          <div className="space-y-1">
-            <span className="block text-xs font-medium text-[var(--text-secondary)]">
-              Signature W-Engine
+          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            {isARank
+              ? 'A-Rank base ratings assume M6 W0 (0.00 delta). Selecting M0–M5 subtracts the missing Mindscapes below M6; equipping W1 adds the Signature W-Engine bonus.'
+              : 'S-Rank base ratings assume M0 W0 (0.00 delta). Selecting M1–M6 stacks Mindscape bonuses additively; equipping W1 adds the Signature W-Engine bonus.'}
+          </p>
+        </div>
+
+        {/* Active Investment Delta Summary Bar */}
+        <div
+          data-testid="investment-delta-summary"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-[var(--text-secondary)]">
+              {applyInvestments ? 'Investment Delta:' : 'Global Baseline Active:'}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={effective.hasSigWEngine}
-              disabled={!onSetInvestment}
-              onClick={() =>
-                onSetInvestment?.({ hasSigWEngine: !effective.hasSigWEngine })
-              }
-              className={[
-                'st-touch-adaptive flex min-h-[38px] w-full items-center justify-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 sm:w-auto',
-                effective.hasSigWEngine
-                  ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_15%,transparent)] text-[var(--status-info)]'
-                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-              ].join(' ')}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  effective.hasSigWEngine ? 'bg-current' : 'bg-[var(--border-strong)]'
-                }`}
-              />
-              <span className="truncate max-w-[180px]">
-                {effective.hasSigWEngine
-                  ? sigName
-                    ? `W1 · ${sigName}`
-                    : 'W1 · Equipped'
-                  : sigName
-                    ? `No Sig (${sigName})`
-                    : 'No Sig W-Engine'}
-              </span>
-            </button>
+            <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+              {summaryLabel}
+            </span>
+            {resolvedActive.tagsToAdd.map((tag) => (
+              <Badge key={tag} variant="info" size="sm">
+                +{tag}
+              </Badge>
+            ))}
           </div>
+
+          <Badge variant={summaryPreviewBadge.variant} size="sm" mono>
+            {summaryPreviewBadge.text}
+          </Badge>
         </div>
 
         {/* Preset / Active Breakdown */}
@@ -311,98 +454,143 @@ export function CharacterInvestmentSection({
           </div>
         ) : (
           <div className="space-y-1.5">
-            {resolvedActive.hasActiveEffects ? (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <span>Active investment effects:</span>
-                <span className="font-mono-num font-semibold text-[var(--accent-primary-text)]">
-                  {resolvedActive.activeEntries.length} tier(s)
-                </span>
-                {resolvedActive.baseStrengthDelta !== 0 ? (
-                  <Badge variant="accent" size="sm" mono>
-                    +{resolvedActive.baseStrengthDelta.toFixed(2)} base delta
-                  </Badge>
-                ) : null}
-                {resolvedActive.tagsToAdd.map((tag) => (
-                  <Badge key={tag} variant="info" size="sm">
-                    +{tag}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
+            {populatedEntries.map((entry) => {
+              const entryKey = String(entry.key);
+              const expanded = mathExpandedKey === entryKey;
+              const effects = entry.modifier.effects ?? [];
+              const entrySoloDelta = soloPreview.deltaByEntryKey[entry.key];
+              const isTeamScaled = teamScaledKeySet.has(entry.key);
 
-            <div className="space-y-1.5">
-              {populatedEntries.map((entry) => {
-                const entryKey = String(entry.key);
-                const expanded = mathExpandedKey === entryKey;
-                const effects = entry.modifier.effects ?? [];
-                return (
-                  <div
-                    key={entryKey}
-                    className={[
-                      'rounded-sm border px-2.5 py-2 text-xs transition-colors',
-                      entry.active
-                        ? 'border-[color-mix(in_srgb,var(--border-active)_55%,var(--border-default))] bg-[var(--bg-surface)]'
-                        : 'border-[var(--border-default)] bg-[var(--bg-subtle)] opacity-70',
-                    ].join(' ')}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <Badge
-                          variant={entry.active ? 'accent' : 'default'}
-                          size="sm"
-                          mono
-                        >
-                          {entry.label}
-                        </Badge>
-                        {entry.modifier.baseStrengthDelta ? (
-                          <Badge variant="info" size="sm" mono>
-                            +{entry.modifier.baseStrengthDelta.toFixed(2)} base
+              const containerClass =
+                entry.status === 'bonus-active'
+                  ? 'border-[color-mix(in_srgb,var(--border-active)_55%,var(--border-default))] bg-[var(--bg-surface)]'
+                  : entry.status === 'missing-penalty'
+                    ? 'border-[color-mix(in_srgb,var(--status-danger)_50%,var(--border-default))] bg-[color-mix(in_srgb,var(--status-danger)_6%,var(--bg-surface))]'
+                    : entry.status === 'included-baseline'
+                      ? 'border-[var(--border-default)] bg-[var(--bg-subtle)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-subtle)] opacity-70';
+
+              const tierBadgeVariant =
+                entry.status === 'bonus-active'
+                  ? 'accent'
+                  : entry.status === 'missing-penalty'
+                    ? 'danger'
+                    : 'default';
+
+              return (
+                <div
+                  key={entryKey}
+                  data-tier-status={entry.status}
+                  className={`rounded-sm border px-2.5 py-2 text-xs transition-colors ${containerClass}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <Badge variant={tierBadgeVariant} size="sm" mono>
+                        {entry.label}
+                      </Badge>
+
+                      {entry.status === 'bonus-active' ? (
+                        entrySoloDelta !== undefined && entrySoloDelta !== 0 ? (
+                          <Badge variant="success" size="sm" mono>
+                            {formatSignedInvestmentDelta(entrySoloDelta)}
+                            {isTeamScaled ? ' + team' : ''}
                           </Badge>
-                        ) : null}
-                        <span className="text-[var(--text-primary)]">
-                          {entry.modifier.summary || `${effects.length} effect(s)`}
-                        </span>
-                      </div>
-
-                      {effects.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMathExpandedKey((prev) =>
-                              prev === entryKey ? null : entryKey
-                            )
-                          }
-                          className="shrink-0 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
-                        >
-                          {expanded ? 'Hide Math' : `Math (${effects.length})`}
-                        </button>
+                        ) : isTeamScaled ? (
+                          <Badge variant="info" size="sm">
+                            Active (+) · team-scaled
+                          </Badge>
+                        ) : (
+                          <Badge variant="success" size="sm">
+                            Active (+)
+                          </Badge>
+                        )
+                      ) : entry.status === 'missing-penalty' ? (
+                        entrySoloDelta !== undefined && entrySoloDelta !== 0 ? (
+                          <Badge variant="danger" size="sm" mono>
+                            {formatSignedInvestmentDelta(entrySoloDelta)}
+                            {isTeamScaled ? ' + team' : ''}
+                          </Badge>
+                        ) : isTeamScaled ? (
+                          <Badge variant="danger" size="sm">
+                            Missing (−) · team-scaled
+                          </Badge>
+                        ) : (
+                          <Badge variant="danger" size="sm">
+                            Missing (−)
+                          </Badge>
+                        )
+                      ) : entry.status === 'included-baseline' ? (
+                        <Badge variant="default" size="sm">
+                          In M6 Baseline
+                        </Badge>
+                      ) : entry.modifier.baseStrengthDelta ? (
+                        <Badge variant="default" size="sm" mono>
+                          {formatSignedInvestmentDelta(entry.modifier.baseStrengthDelta)} base
+                        </Badge>
                       ) : null}
+
+                      <span className="text-[var(--text-primary)]">
+                        {entry.modifier.summary || `${effects.length} effect(s)`}
+                      </span>
                     </div>
 
-                    {expanded && effects.length > 0 ? (
-                      <div className="mt-2 space-y-1.5 border-t border-[var(--border-default)] pt-2">
-                        {effects.map((eff, idx) => {
-                          const preview = onPreviewBlock(eff);
-                          return (
-                            <div
-                              key={idx}
-                              className="rounded-sm bg-[var(--bg-subtle)] px-2 py-1 font-mono-num text-[11px]"
-                            >
-                              <div className="text-[var(--text-secondary)]">
-                                {preview.summary}
-                              </div>
-                              <code className="block break-all text-[var(--accent-primary-text)]">
-                                {preview.compiledFormula}
-                              </code>
-                            </div>
-                          );
-                        })}
-                      </div>
+                    {effects.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMathExpandedKey((prev) =>
+                            prev === entryKey ? null : entryKey
+                          )
+                        }
+                        className="shrink-0 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+                      >
+                        {expanded ? 'Hide Math' : `Math (${effects.length})`}
+                      </button>
                     ) : null}
                   </div>
-                );
-              })}
-            </div>
+
+                  {expanded && effects.length > 0 ? (
+                    <div className="mt-2 space-y-1.5 border-t border-[var(--border-default)] pt-2">
+                      {entry.status === 'missing-penalty' ? (
+                        <p className="text-[11px] text-[var(--status-danger)]">
+                          Subtracted from A-Rank M6 baseline while unowned.
+                        </p>
+                      ) : entry.status === 'included-baseline' ? (
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Already included in A-Rank M6 baseline (0.00 delta while owned).
+                        </p>
+                      ) : null}
+                      {effects.map((eff, idx) => {
+                        const preview = onPreviewBlock(eff);
+                        const formulaText =
+                          entry.status === 'missing-penalty'
+                            ? `-(${preview.compiledFormula})`
+                            : preview.compiledFormula;
+                        return (
+                          <div
+                            key={idx}
+                            className="rounded-sm bg-[var(--bg-subtle)] px-2 py-1 font-mono-num text-[11px]"
+                          >
+                            <div className="text-[var(--text-secondary)]">
+                              {preview.summary}
+                            </div>
+                            <code
+                              className={`block break-all ${
+                                entry.status === 'missing-penalty'
+                                  ? 'text-[var(--status-danger)]'
+                                  : 'text-[var(--accent-primary-text)]'
+                              }`}
+                            >
+                              {formulaText}
+                            </code>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -455,8 +643,14 @@ export function CharacterInvestmentSection({
                   placeholder="e.g. Cloudcleave Radiance"
                   onChange={(e) => {
                     const nextVal = e.target.value;
-                    if (!nextVal.trim() && !canonicalCharacter?.investmentModifiers?.sigWEngineName) {
-                      onResetField(character.id, 'investmentModifiers.sigWEngineName');
+                    if (
+                      !nextVal.trim() &&
+                      !canonicalCharacter?.investmentModifiers?.sigWEngineName
+                    ) {
+                      onResetField(
+                        character.id,
+                        'investmentModifiers.sigWEngineName'
+                      );
                     } else {
                       onSetOverride(
                         character.id,
@@ -496,6 +690,12 @@ export function CharacterInvestmentSection({
                   );
                 })}
               </div>
+
+              {isARank && editTarget !== 'sigWEngine' ? (
+                <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
+                  Author M{editTarget} as a positive in-game bonus — the engine automatically subtracts it whenever this A-Rank agent is set below M{editTarget}.
+                </p>
+              ) : null}
 
               {/* Summary & Base Strength Delta */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px]">
