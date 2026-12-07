@@ -28,6 +28,7 @@ import {
 import {
   acceptUpstreamBase,
   applyCharacterOverrides,
+  cloneValue,
   computeValueDiff,
   createDefaultUserProfile,
   deepEqualValues,
@@ -69,6 +70,7 @@ import type {
   Character,
   EndgamePreset,
   OverrideConflict,
+  OverrideEntry,
   RosterSortPreference,
   ThemePreference,
   TierListParams,
@@ -81,6 +83,88 @@ export const DEFAULT_ROSTER_SORT: RosterSortPreference = {
   by: 'releaseDate',
   direction: 'desc',
 };
+
+export interface ProfileFieldsRestorePatch {
+  builtIds?: readonly string[];
+  investments?: Record<string, AgentInvestment> | undefined;
+  overrides?: UserProfile['overrides'];
+  tierListParams?: OverrideEntry<TierListParams> | TierListParams | undefined;
+  applyInvestments?: boolean | undefined;
+}
+
+function isTierListParamsOverrideEntry(
+  value: OverrideEntry<TierListParams> | TierListParams
+): value is OverrideEntry<TierListParams> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'value' in value &&
+    'baseAtEdit' in value &&
+    'editedAt' in value
+  );
+}
+
+export function applyProfileFieldsRestorePatch(
+  prev: UserProfile,
+  patch: ProfileFieldsRestorePatch,
+  now: string = new Date().toISOString()
+): UserProfile {
+  const next: UserProfile = {
+    ...prev,
+    updatedAt: now,
+  };
+
+  if ('builtIds' in patch && patch.builtIds !== undefined) {
+    next.builtIds = Array.from(new Set(patch.builtIds));
+  }
+
+  if ('investments' in patch) {
+    const clonedInv = patch.investments ? cloneValue(patch.investments) : undefined;
+    if (!clonedInv || Object.keys(clonedInv).length === 0) {
+      delete next.investments;
+    } else {
+      next.investments = clonedInv;
+    }
+  }
+
+  if ('overrides' in patch && patch.overrides !== undefined) {
+    next.overrides = cloneValue(patch.overrides);
+  }
+
+  if ('tierListParams' in patch) {
+    const nextOverrides: UserProfile['overrides'] = {
+      characters: cloneValue(next.overrides.characters),
+      ...(next.overrides.tierListParams
+        ? { tierListParams: cloneValue(next.overrides.tierListParams) }
+        : {}),
+    };
+    const raw = patch.tierListParams;
+    if (raw === undefined) {
+      delete nextOverrides.tierListParams;
+    } else if (isTierListParamsOverrideEntry(raw)) {
+      nextOverrides.tierListParams = cloneValue(raw);
+    } else if (deepEqualValues(raw, DEFAULT_TIER_LIST_PARAMS)) {
+      delete nextOverrides.tierListParams;
+    } else {
+      nextOverrides.tierListParams = {
+        value: cloneValue(raw),
+        baseAtEdit: cloneValue(DEFAULT_TIER_LIST_PARAMS),
+        editedAt: now,
+      };
+    }
+    next.overrides = nextOverrides;
+  }
+
+  if ('applyInvestments' in patch) {
+    if (patch.applyInvestments === undefined || patch.applyInvestments === true) {
+      delete next.applyInvestments;
+    } else {
+      next.applyInvestments = false;
+    }
+  }
+
+  return next;
+}
 
 export interface UserProfileContextValue {
   profile: UserProfile;
@@ -116,6 +200,7 @@ export interface UserProfileContextValue {
   deleteCustomEndgamePreset: (presetId: string) => void;
   markChangelogSeen: (version?: string) => void;
   hasUnreadChangelog: boolean;
+  restoreProfileFields: (patch: ProfileFieldsRestorePatch) => void;
   replaceProfile: (next: UserProfile) => void;
   importProfileFromJson: (jsonText: string) => { warnings: string[]; error?: string };
   exportProfileAsJson: () => string;
@@ -737,6 +822,13 @@ export function UserProfileProvider({
 
   const hasUnreadChangelog = profile.lastSeenChangelogVersion !== LATEST_DATA_VERSION;
 
+  const restoreProfileFields = useCallback(
+    (patch: ProfileFieldsRestorePatch) => {
+      updateLocalProfile((prev) => applyProfileFieldsRestorePatch(prev, patch));
+    },
+    [updateLocalProfile]
+  );
+
   const replaceProfile = useCallback(
     (next: UserProfile) => {
       const migrated = migrateUserProfile(next);
@@ -806,6 +898,7 @@ export function UserProfileProvider({
       deleteCustomEndgamePreset,
       markChangelogSeen,
       hasUnreadChangelog,
+      restoreProfileFields,
       replaceProfile,
       importProfileFromJson,
       exportProfileAsJson,
@@ -842,6 +935,7 @@ export function UserProfileProvider({
       deleteCustomEndgamePreset,
       markChangelogSeen,
       hasUnreadChangelog,
+      restoreProfileFields,
       replaceProfile,
       importProfileFromJson,
       exportProfileAsJson,

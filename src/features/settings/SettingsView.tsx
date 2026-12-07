@@ -12,7 +12,7 @@ import {
   WhatsNewModal,
   countUnreadChangelogEntries,
 } from '@/components/ui';
-import { useOptimizer } from '@/context';
+import { useActionFeedback, useOptimizer } from '@/context';
 import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
 import {
   CheckIcon,
@@ -25,6 +25,7 @@ import {
   SyncIcon,
   WarningIcon,
 } from '@/icons';
+import { cloneValue } from '@/schema';
 import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
 import { AuthModal } from './AuthModal';
 import { LabPanel } from './LabPanel';
@@ -95,9 +96,11 @@ export function SettingsView({
     investments,
     resetAllInvestments,
     resetAllCharacterOverrides,
+    isTierListParamsCustomized,
     resetTierListParams,
     keepOverrideConflict,
     acceptUpstreamConflict,
+    restoreProfileFields,
     importProfileFromJson,
     exportProfileAsJson,
     markChangelogSeen,
@@ -113,6 +116,7 @@ export function SettingsView({
     settingsSection: contextSection,
     setSettingsSection: setContextSection,
   } = useOptimizer();
+  const { confirmAction } = useActionFeedback();
   const pwaInstall = usePwaInstallStatus();
 
   const [localSection, setLocalSection] = useState<ConfigSectionId>(
@@ -131,7 +135,6 @@ export function SettingsView({
     warnings: string[];
   } | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
-  const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -158,6 +161,12 @@ export function SettingsView({
   );
 
   const customizedAgentCount = Object.keys(customizedFieldsByChar).length;
+  const totalOverrideFieldCount = Object.values(customizedFieldsByChar).reduce(
+    (sum, fields) => sum + fields.length,
+    0
+  );
+  const hasAnyCustomizations =
+    customizedAgentCount > 0 || isTierListParamsCustomized;
   const releasedAgentIds = characters.filter((c) => c.released).map((c) => c.id);
 
   const byteRatio = Math.min(
@@ -235,31 +244,138 @@ export function SettingsView({
   };
 
   const handleMarkAllReleasedBuilt = () => {
-    setBuiltIds(releasedAgentIds);
-    setActionFeedback(`Marked all ${releasedAgentIds.length} released agents as Built.`);
+    const prevBuiltIds = [...builtIds];
+    const prevBuiltSet = new Set(prevBuiltIds);
+    const releasedSet = new Set(releasedAgentIds);
+    const newlyBuiltCount = releasedAgentIds.filter((id) => !prevBuiltSet.has(id)).length;
+    const unmarkedUnreleasedCount = prevBuiltIds.filter((id) => !releasedSet.has(id)).length;
+
+    const details: string[] = [
+      `Built roster count will change from ${prevBuiltIds.length} to ${releasedAgentIds.length} released agent${releasedAgentIds.length === 1 ? '' : 's'}.`,
+    ];
+    if (newlyBuiltCount > 0) {
+      details.push(
+        `${newlyBuiltCount} currently unbuilt released agent${newlyBuiltCount === 1 ? '' : 's'} will be marked Built.`
+      );
+    }
+    if (unmarkedUnreleasedCount > 0) {
+      details.push(
+        `${unmarkedUnreleasedCount} unreleased agent${unmarkedUnreleasedCount === 1 ? '' : 's'} currently marked Built will be unmarked.`
+      );
+    }
+    details.push(
+      'Built-filtered Teams, Endgame, and Who To Build rankings will recalculate immediately.'
+    );
+
+    confirmAction({
+      title: `Mark All ${releasedAgentIds.length} Released Agents Built?`,
+      description: `This will set all ${releasedAgentIds.length} released agents as Built in your roster profile.`,
+      details,
+      confirmLabel: `Mark ${releasedAgentIds.length} Built`,
+      tone: 'primary',
+      onConfirm: () => {
+        setBuiltIds(releasedAgentIds);
+      },
+      undoLabel: `Marked all ${releasedAgentIds.length} released agents as Built.`,
+      onUndo: () => {
+        restoreProfileFields({ builtIds: prevBuiltIds });
+      },
+    });
   };
 
   const handleClearBuilt = () => {
-    setBuiltIds([]);
-    setActionFeedback('Cleared all Built flags.');
+    const prevBuiltIds = [...builtIds];
+    const clearedCount = prevBuiltIds.length;
+    if (clearedCount === 0) return;
+
+    confirmAction({
+      title: 'Clear All Built Flags?',
+      description: `This will remove the Built status from all ${clearedCount} built agent${clearedCount === 1 ? '' : 's'} in your roster.`,
+      details: [
+        `Clears all ${clearedCount} Built flag${clearedCount === 1 ? '' : 's'} (Built count becomes 0/${characters.length}).`,
+        'Built-only views (Endgame, Who To Build, and Built-filtered Teams) will have no built agents until you mark agents again.',
+        'Does not remove Mindscape/W-Engine investments or custom stat overrides.',
+      ],
+      confirmLabel: 'Clear All Built',
+      tone: 'danger',
+      onConfirm: () => {
+        setBuiltIds([]);
+      },
+      undoLabel: `Cleared ${clearedCount} Built flag${clearedCount === 1 ? '' : 's'}.`,
+      onUndo: () => {
+        restoreProfileFields({ builtIds: prevBuiltIds });
+      },
+    });
   };
 
   const customInvestmentCount = Object.keys(investments ?? {}).length;
 
   const handleResetAllCustomizations = () => {
-    if (!confirmResetAll) {
-      setConfirmResetAll(true);
-      return;
+    if (!hasAnyCustomizations) return;
+    const prevOverrides = cloneValue(profile.overrides);
+
+    const details: string[] = [];
+    if (customizedAgentCount > 0) {
+      details.push(
+        `Removes ${totalOverrideFieldCount} custom field override${totalOverrideFieldCount === 1 ? '' : 's'} across ${customizedAgentCount} agent${customizedAgentCount === 1 ? '' : 's'}.`
+      );
     }
-    resetAllCharacterOverrides();
-    resetTierListParams();
-    setConfirmResetAll(false);
-    setActionFeedback('Reset all character overrides and Tier List parameter edits.');
+    if (isTierListParamsCustomized) {
+      details.push(
+        'Resets custom Tier List weights, Meta threshold, and tier breakpoints back to defaults.'
+      );
+    }
+    details.push(
+      'Does not clear your Built flags or Mindscape/W-Engine investments.'
+    );
+
+    confirmAction({
+      title: 'Reset All Customizations?',
+      description:
+        'This will discard all local character stat/synergy overrides and reset any custom Tier List parameters back to canonical defaults.',
+      details,
+      confirmLabel: 'Reset All Customizations',
+      tone: 'danger',
+      onConfirm: () => {
+        resetAllCharacterOverrides();
+        resetTierListParams();
+      },
+      undoLabel: 'Reset all character overrides and Tier List parameters.',
+      onUndo: () => {
+        restoreProfileFields({ overrides: prevOverrides });
+      },
+    });
   };
 
   const handleResetAllInvestments = () => {
-    resetAllInvestments();
-    setActionFeedback('Reset all Mindscape & Signature W-Engine investments to baseline defaults.');
+    if (customInvestmentCount === 0) return;
+    const prevInvestments = cloneValue(profile.investments);
+    const affectedNames = Object.keys(investments ?? {}).map(
+      (id) => characters.find((c) => c.id === id)?.name ?? id
+    );
+    const previewList =
+      affectedNames.length <= 5
+        ? affectedNames.join(', ')
+        : `${affectedNames.slice(0, 5).join(', ')}, and ${affectedNames.length - 5} more`;
+
+    confirmAction({
+      title: 'Reset All Mindscape & W-Engine Investments?',
+      description: `This will reset custom Mindscape and Signature W-Engine investments for ${customInvestmentCount} agent${customInvestmentCount === 1 ? '' : 's'} back to their canonical baseline defaults (S-Rank M0 W0, A-Rank M6 W0, Free M6W1).`,
+      details: [
+        `Affected agents (${customInvestmentCount}): ${previewList}.`,
+        'All team scores, Tier List ratings, and Pull Advisor recommendations will recalculate immediately.',
+        'Does not change your Built flags or custom character overrides.',
+      ],
+      confirmLabel: 'Reset Investments',
+      tone: 'danger',
+      onConfirm: () => {
+        resetAllInvestments();
+      },
+      undoLabel: `Reset investments for ${customInvestmentCount} agent${customInvestmentCount === 1 ? '' : 's'} to baseline.`,
+      onUndo: () => {
+        restoreProfileFields({ investments: prevInvestments });
+      },
+    });
   };
 
   const handleInstallPwa = async () => {
@@ -625,7 +741,12 @@ export function SettingsView({
                 >
                   Mark All Released Built ({releasedAgentIds.length})
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleClearBuilt}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearBuilt}
+                  disabled={builtIds.length === 0}
+                >
                   Clear Built
                 </Button>
                 <Button
@@ -638,24 +759,14 @@ export function SettingsView({
                   Reset Investments ({customInvestmentCount})
                 </Button>
                 <Button
-                  variant={confirmResetAll ? 'danger' : 'outline'}
+                  variant="outline"
                   size="sm"
                   leftIcon={<ResetIcon size={14} />}
                   onClick={handleResetAllCustomizations}
+                  disabled={!hasAnyCustomizations}
                 >
-                  {confirmResetAll
-                    ? 'Confirm Reset All Customizations'
-                    : 'Reset All Customizations'}
+                  Reset All Customizations
                 </Button>
-                {confirmResetAll ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmResetAll(false)}
-                  >
-                    Cancel
-                  </Button>
-                ) : null}
               </div>
             </div>
 

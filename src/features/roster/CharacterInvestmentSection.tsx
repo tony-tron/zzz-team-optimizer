@@ -334,6 +334,9 @@ export function CharacterInvestmentSection({
               size="sm"
               leftIcon={<ResetIcon size={12} />}
               onClick={onResetInvestment}
+              aria-label={`Reset ${character.name} investment to M${baseline.mindscape} / ${baseline.hasSigWEngine ? 'W1' : 'No Sig'}`}
+              title={`Reset ${character.name}'s Mindscape & Signature W-Engine back to baseline`}
+              data-testid="reset-investment-btn"
             >
               Reset M{baseline.mindscape} / {baseline.hasSigWEngine ? 'W1' : 'No Sig'}
             </Button>

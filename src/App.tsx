@@ -11,7 +11,11 @@ import {
   WhatsNewModal,
   countUnreadChangelogEntries,
 } from '@/components/ui';
-import { TabActiveProvider, useOptimizer } from '@/context';
+import {
+  ActionFeedbackProvider,
+  TabActiveProvider,
+  useOptimizer,
+} from '@/context';
 import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
 import { EndgameView } from '@/features/endgame';
 import { RosterView } from '@/features/roster';
@@ -108,7 +112,7 @@ export function App(): JSX.Element {
       : `Data v${LATEST_DATA_VERSION}`;
 
   return (
-    <>
+    <ActionFeedbackProvider>
       <AppShell
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -222,6 +226,6 @@ export function App(): JSX.Element {
           openCharacterDetail(characterId);
         }}
       />
-    </>
+    </ActionFeedbackProvider>
   );
 }
