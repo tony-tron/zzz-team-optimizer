@@ -14,17 +14,30 @@ import { UserProfileProvider } from '@/state';
 import type { EffectBlock } from '@/types';
 import {
   DEFAULT_TEAM_FILTER_STATE,
+  TEAMS_SCROLLBAR_MIN_THUMB_PX,
   TeamScoreBreakdownPanel,
   TeamsExplorerView,
+  TeamsScrollbar,
   UNIVERSAL_ELEMENT_MOD_ID,
   UniversalBuffBar,
   applySampleBuffToUniversalEffects,
   buildTeamFilterQuery,
+  clampScrollRatio,
+  computeFloatingPillTop,
+  computeKeyboardNextIndex,
+  computeRatioFromPointerPosition,
+  computeScrollRatioFromElement,
+  computeScrollbarMetrics,
+  computeScrollbarPageStep,
+  computeTargetScrollTop,
   countActiveTeamFilters,
   createInitialTeamFilterState,
   extractUniversalElementMod,
   filterTeamStatsEntries,
+  formatScrollbarReadout,
+  indexToScrollRatio,
   resolveMinStrength,
+  scrollRatioToIndex,
   syncElementModInEffects,
   syncPinnedCharactersIntoFilter,
   toggleExcludeCharacter,
@@ -335,3 +348,218 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(breakdownHtml).toContain('DamageCrowdingFactor');
   });
 });
+
+describe('TeamsScrollbar Math, Clamping, Keyboard Navigation & SSR Render', () => {
+  it('clamps scroll ratios and maps accurately between ratio and rank index across 40,114 teams', () => {
+    expect(clampScrollRatio(-0.5)).toBe(0);
+    expect(clampScrollRatio(0)).toBe(0);
+    expect(clampScrollRatio(0.42)).toBe(0.42);
+    expect(clampScrollRatio(1.75)).toBe(1);
+    expect(clampScrollRatio(Number.NaN)).toBe(0);
+    expect(clampScrollRatio(Number.POSITIVE_INFINITY)).toBe(1);
+    expect(clampScrollRatio(Number.NEGATIVE_INFINITY)).toBe(0);
+
+    expect(scrollRatioToIndex(0, 40_114)).toBe(0);
+    expect(scrollRatioToIndex(0.5, 40_114)).toBe(20_057);
+    expect(scrollRatioToIndex(1, 40_114)).toBe(40_113);
+    expect(scrollRatioToIndex(1.5, 40_114)).toBe(40_113);
+    expect(scrollRatioToIndex(0.5, 0)).toBe(0);
+    expect(scrollRatioToIndex(0.5, 1)).toBe(0);
+
+    expect(indexToScrollRatio(0, 40_114)).toBe(0);
+    expect(indexToScrollRatio(40_113, 40_114)).toBe(1);
+    expect(indexToScrollRatio(99_999, 40_114)).toBe(1);
+    expect(indexToScrollRatio(-5, 40_114)).toBe(0);
+    expect(indexToScrollRatio(0, 1)).toBe(0);
+  });
+
+  it('computes scrollbar metrics, enforces minimum thumb size on 40k+ lists, and hides when not overflowing', () => {
+    // 40,114 teams -> proportional thumb would shrink to <1px, clamped to minThumbPx (40px)
+    const bottomMetrics = computeScrollbarMetrics({
+      ratio: 1,
+      trackHeight: 664,
+      viewportHeight: 680,
+      contentHeight: 40_114 * 72,
+      totalCount: 40_114,
+      loadedCount: 40_114,
+    });
+    expect(bottomMetrics.overflows).toBe(true);
+    expect(bottomMetrics.thumbHeight).toBe(TEAMS_SCROLLBAR_MIN_THUMB_PX);
+    expect(bottomMetrics.maxThumbOffset).toBe(624);
+    expect(bottomMetrics.thumbOffset).toBe(624);
+    expect(bottomMetrics.currentIndex).toBe(40_113);
+    expect(bottomMetrics.currentRank).toBe(40_114);
+
+    // Moderately overflowing list uses proportional thumb height
+    const mediumMetrics = computeScrollbarMetrics({
+      ratio: 0.5,
+      trackHeight: 664,
+      viewportHeight: 680,
+      contentHeight: 1080,
+      totalCount: 15,
+      loadedCount: 15,
+    });
+    expect(mediumMetrics.overflows).toBe(true);
+    expect(mediumMetrics.thumbHeight).toBe(Math.round(664 * (680 / 1080)));
+    expect(mediumMetrics.thumbOffset).toBe(mediumMetrics.maxThumbOffset * 0.5);
+    expect(mediumMetrics.currentRank).toBe(8);
+
+    // Tiny non-overflowing list disables scrollbar cleanly
+    const shortMetrics = computeScrollbarMetrics({
+      ratio: 0.5,
+      trackHeight: 664,
+      viewportHeight: 680,
+      contentHeight: 3 * 72,
+      totalCount: 3,
+      loadedCount: 3,
+    });
+    expect(shortMetrics.overflows).toBe(false);
+    expect(shortMetrics.ratio).toBe(0);
+  });
+
+  it('scales scroll ratio & target scrollTop cleanly when totalMatchingTeams exceeds initial loaded batch', () => {
+    // E.g. custom 80-agent roster with 80,000 teams where first 50,000 are loaded
+    const scrollHeight = 50_000 * 72;
+    const clientHeight = 680;
+    const maxScrollTop = scrollHeight - clientHeight;
+
+    // At the bottom of the first 50k loaded items, overall ratio reflects 49,999 / 79,999 (~0.625)
+    const ratioAtLoadedEnd = computeScrollRatioFromElement(
+      maxScrollTop,
+      scrollHeight,
+      clientHeight,
+      50_000,
+      80_000
+    );
+    expect(ratioAtLoadedEnd).toBeCloseTo(49_999 / 79_999, 6);
+
+    // Target scrollTop for ratio=0.5 (rank #40,000, within loaded 50k) maps proportionally
+    const targetTopMid = computeTargetScrollTop(
+      0.5,
+      scrollHeight,
+      clientHeight,
+      50_000,
+      80_000
+    );
+    expect(targetTopMid).toBeCloseTo((0.5 / (49_999 / 79_999)) * maxScrollTop, 2);
+
+    // Target scrollTop beyond loaded batch clamps cleanly to maxScrollTop while worker loads more
+    expect(
+      computeTargetScrollTop(1, scrollHeight, clientHeight, 50_000, 80_000)
+    ).toBe(maxScrollTop);
+
+    // Metrics still reach final rank #80,000 when scrubbed to ratio=1
+    const partialMetrics = computeScrollbarMetrics({
+      ratio: 1,
+      trackHeight: 640,
+      viewportHeight: clientHeight,
+      contentHeight: scrollHeight,
+      totalCount: 80_000,
+      loadedCount: 50_000,
+    });
+    expect(partialMetrics.overflows).toBe(true);
+    expect(partialMetrics.currentRank).toBe(80_000);
+  });
+
+  it('maps pointer drag & track-click coordinates and clamps floating readout pill inside track bounds', () => {
+    // Track [100 .. 700] (height 600), thumb 40px -> maxThumbOffset 560
+    expect(computeRatioFromPointerPosition(120, 100, 600, 40, 20)).toBe(0);
+    expect(computeRatioFromPointerPosition(400, 100, 600, 40, 20)).toBe(0.5);
+    expect(computeRatioFromPointerPosition(680, 100, 600, 40, 20)).toBe(1);
+    // Overshooting above/below track clamps cleanly to [0, 1]
+    expect(computeRatioFromPointerPosition(20, 100, 600, 40, 20)).toBe(0);
+    expect(computeRatioFromPointerPosition(900, 100, 600, 40, 20)).toBe(1);
+
+    // Floating pill never clips past top or bottom padding
+    expect(computeFloatingPillTop(0, 40, 600, 30, 6)).toBe(6);
+    expect(computeFloatingPillTop(280, 40, 600, 30, 6)).toBe(285);
+    expect(computeFloatingPillTop(560, 40, 600, 30, 6)).toBe(564);
+  });
+
+  it('computes keyboard scrollbar navigation steps and formats rank/strength readout pills', () => {
+    expect(computeScrollbarPageStep(100, 10)).toBe(10);
+    expect(computeScrollbarPageStep(40_114, 10)).toBe(Math.round(40_114 * 0.05));
+
+    expect(computeKeyboardNextIndex('Home', 15_000, 40_114, 2_000)).toBe(0);
+    expect(computeKeyboardNextIndex('End', 0, 40_114, 2_000)).toBe(40_113);
+    expect(computeKeyboardNextIndex('ArrowUp', 0, 40_114, 2_000)).toBe(0);
+    expect(computeKeyboardNextIndex('ArrowDown', 40_113, 40_114, 2_000)).toBe(
+      40_113
+    );
+    expect(computeKeyboardNextIndex('PageDown', 100, 40_114, 2_000)).toBe(2_100);
+    expect(computeKeyboardNextIndex('PageUp', 500, 40_114, 2_000)).toBe(0);
+    expect(computeKeyboardNextIndex('Tab', 500, 40_114, 2_000)).toBeNull();
+
+    expect(formatScrollbarReadout(24_100, 40_114, 7.5)).toBe(
+      '#24,100 / 40,114 · 7.50'
+    );
+    expect(formatScrollbarReadout(40_114, 40_114, null)).toBe(
+      '#40,114 / 40,114'
+    );
+  });
+
+  it('renders TeamsScrollbar cleanly in SSR with ARIA scrollbar semantics, floating readout pill, and non-overflow hide', () => {
+    const html = renderToStaticMarkup(
+      createElement(TeamsScrollbar, {
+        scrollElement: null,
+        controlsId: 'teams-virtualized-list',
+        totalCount: 40_114,
+        loadedCount: 40_114,
+        totalSize: 40_114 * 72,
+        estimatedRowHeight: 72,
+        getStrengthAtIndex: () => 7.5,
+        onScrubRatio: () => {},
+        initialRatio: 0.6,
+        forceShowReadout: true,
+      })
+    );
+    expect(html).toContain('data-testid="teams-scrollbar"');
+    expect(html).toContain('role="scrollbar"');
+    expect(html).toContain('aria-orientation="vertical"');
+    expect(html).toContain('aria-controls="teams-virtualized-list"');
+    expect(html).toContain('aria-valuemin="1"');
+    expect(html).toContain('aria-valuemax="40114"');
+    expect(html).toContain('aria-valuenow="24069"');
+    expect(html).toContain('data-testid="teams-scrollbar-thumb"');
+    expect(html).toContain('data-testid="teams-scrollbar-readout"');
+    expect(html).toContain('#24,069');
+    expect(html).toContain('40,114');
+    expect(html).toContain('7.50');
+
+    // Deep-scrub loading state renders Loading... readout when strength is not yet fetched
+    const loadingHtml = renderToStaticMarkup(
+      createElement(TeamsScrollbar, {
+        scrollElement: null,
+        controlsId: 'teams-virtualized-list',
+        totalCount: 80_000,
+        loadedCount: 50_000,
+        totalSize: 50_000 * 72,
+        estimatedRowHeight: 72,
+        getStrengthAtIndex: () => null,
+        onScrubRatio: () => {},
+        isLoadingMore: true,
+        initialRatio: 1,
+        forceShowReadout: true,
+      })
+    );
+    expect(loadingHtml).toContain('#80,000');
+    expect(loadingHtml).toContain('Loading...');
+
+    // Non-overflowing list hides scrollbar completely
+    const hiddenHtml = renderToStaticMarkup(
+      createElement(TeamsScrollbar, {
+        scrollElement: null,
+        controlsId: 'teams-virtualized-list',
+        totalCount: 3,
+        loadedCount: 3,
+        totalSize: 3 * 72,
+        estimatedRowHeight: 72,
+        getStrengthAtIndex: () => 12.5,
+        onScrubRatio: () => {},
+        fallbackViewportHeight: 560,
+      })
+    );
+    expect(hiddenHtml).toBe('');
+  });
+});
+
