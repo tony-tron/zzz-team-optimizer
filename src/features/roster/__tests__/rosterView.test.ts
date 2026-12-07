@@ -586,5 +586,81 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(sM2W1Html).toContain('S-Rank baseline: M0 = 0.00');
     expect(sM2W1Html).toContain('M1–M2 + W1');
     expect(sM2W1Html).toContain('+1.25 est.');
+
+    // Free M6W1 baseline character (e.g. Pyrois): M6W1 = 0.00 baseline, M6W0 / M2W0 show diff badges & negative deltas
+    const freeBaselineChar = cloneChar('miyabi', {
+      id: 'pyrois-sim',
+      name: 'Pyrois Sim',
+      rank: 'S',
+      investmentModifiers: {
+        sigWEngineName: 'Solaris Edge',
+        baselineInvestment: { mindscape: 6, hasSigWEngine: true },
+        isFreeInvestment: true,
+        sigWEngine: {
+          summary: 'Free W1 Sig',
+          baseStrengthDelta: 0.5,
+        },
+        mindscapes: {
+          1: { summary: 'M1', baseStrengthDelta: 0.2 },
+          2: { summary: 'M2', baseStrengthDelta: 0.2 },
+          3: { summary: 'M3', baseStrengthDelta: 0.1 },
+          4: { summary: 'M4', baseStrengthDelta: 0.1 },
+          5: { summary: 'M5', baseStrengthDelta: 0.1 },
+          6: { summary: 'M6', baseStrengthDelta: 0.4 },
+        },
+      },
+    });
+
+    expect(formatAgentInvestmentBadge(freeBaselineChar, undefined)).toBeNull();
+    expect(formatAgentInvestmentBadge(freeBaselineChar, {})).toBeNull();
+    expect(
+      formatAgentInvestmentBadge(freeBaselineChar, {
+        mindscape: 6,
+        hasSigWEngine: true,
+      })
+    ).toBeNull();
+    expect(
+      formatAgentInvestmentBadge(freeBaselineChar, {
+        mindscape: 6,
+        hasSigWEngine: false,
+      })
+    ).toBe('M6W0');
+    expect(
+      formatAgentInvestmentBadge(freeBaselineChar, {
+        mindscape: 2,
+        hasSigWEngine: false,
+      })
+    ).toBe('M2W0');
+    expect(
+      formatAgentInvestmentBadge(freeBaselineChar, {
+        mindscape: 2,
+        hasSigWEngine: true,
+      })
+    ).toBe('M2W1');
+
+    const freeBaseHtml = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: freeBaselineChar,
+        canonicalCharacter: freeBaselineChar,
+        investment: { mindscape: 6, hasSigWEngine: true },
+      })
+    );
+    expect(freeBaseHtml).toContain('M6W1 Baseline (Free)');
+    expect(freeBaseHtml).toContain('In W1 Baseline');
+    expect(freeBaseHtml).toContain('In M6 Baseline');
+    expect(freeBaseHtml).toContain('0.00');
+
+    const freeMissingW1Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: freeBaselineChar,
+        canonicalCharacter: freeBaselineChar,
+        investment: { mindscape: 6, hasSigWEngine: false },
+      })
+    );
+    expect(freeMissingW1Html).toContain('M6W0');
+    expect(freeMissingW1Html).toContain('Missing W1');
+    expect(freeMissingW1Html).toContain('-0.50 est.');
   });
 });

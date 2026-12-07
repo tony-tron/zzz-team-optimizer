@@ -204,6 +204,8 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'benefits.damageBonus',
   'investmentModifiers',
   'investmentModifiers.sigWEngineName',
+  'investmentModifiers.baselineInvestment',
+  'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
@@ -247,6 +249,8 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   ...CHARACTER_BENEFITS_KEYS.map((k) => `benefits.${k}`),
   'investmentModifiers',
   'investmentModifiers.sigWEngineName',
+  'investmentModifiers.baselineInvestment',
+  'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
@@ -682,6 +686,29 @@ export function validateInvestmentTierEntry(
   return errors;
 }
 
+function validateBaselineInvestment(
+  value: unknown,
+  pathLabel: string
+): string[] {
+  if (!isPlainObject(value)) {
+    return [`${pathLabel} must be an object.`];
+  }
+  const errors: string[] = [];
+  if (value.mindscape !== undefined) {
+    const m = value.mindscape;
+    if (typeof m !== 'number' || !Number.isInteger(m) || m < 0 || m > 6) {
+      errors.push(`${pathLabel}.mindscape must be an integer 0..6.`);
+    }
+  }
+  if (
+    value.hasSigWEngine !== undefined &&
+    typeof value.hasSigWEngine !== 'boolean'
+  ) {
+    errors.push(`${pathLabel}.hasSigWEngine must be a boolean.`);
+  }
+  return errors;
+}
+
 export function validateInvestmentModifiers(
   value: unknown,
   pathLabel = 'investmentModifiers'
@@ -694,6 +721,20 @@ export function validateInvestmentModifiers(
   const mods = value as Partial<InvestmentModifiers>;
   if (mods.sigWEngineName !== undefined && typeof mods.sigWEngineName !== 'string') {
     errors.push(`${pathLabel}.sigWEngineName must be a string.`);
+  }
+  if (mods.baselineInvestment !== undefined) {
+    errors.push(
+      ...validateBaselineInvestment(
+        mods.baselineInvestment,
+        `${pathLabel}.baselineInvestment`
+      )
+    );
+  }
+  if (
+    mods.isFreeInvestment !== undefined &&
+    typeof mods.isFreeInvestment !== 'boolean'
+  ) {
+    errors.push(`${pathLabel}.isFreeInvestment must be a boolean.`);
   }
   if (mods.sigWEngine !== undefined) {
     errors.push(...validateInvestmentTierEntry(mods.sigWEngine, `${pathLabel}.sigWEngine`));
@@ -821,6 +862,15 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
       return typeof value === 'string'
         ? []
         : ['investmentModifiers.sigWEngineName must be a string.'];
+    case 'investmentModifiers.baselineInvestment':
+      return value === undefined || value === null
+        ? []
+        : validateBaselineInvestment(value, fieldPath);
+    case 'investmentModifiers.isFreeInvestment':
+      if (value === undefined || value === null) return [];
+      return typeof value === 'boolean'
+        ? []
+        : ['investmentModifiers.isFreeInvestment must be a boolean.'];
     case 'investmentModifiers.sigWEngine':
       return value === undefined || value === null
         ? []

@@ -336,7 +336,7 @@ export function TeamScoreBreakdownPanel({
                   Sum 2 — Additional Ability Synergy
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Rounded to nearest 0.25 across active Additional Abilities
+                  Rounded to nearest 0.01 across active Additional Abilities
                 </p>
               </div>
               <span className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
@@ -380,7 +380,7 @@ export function TeamScoreBreakdownPanel({
                   Sum 3 — Extra &amp; Team Synergy
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Sum 3a (Character Extra) + Sum 3b (Team Synergy, rounded 0.25)
+                  Sum 3a (Character Extra) + Sum 3b (Team Synergy, rounded 0.01)
                 </p>
               </div>
               <span className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
@@ -419,7 +419,7 @@ export function TeamScoreBreakdownPanel({
             <div className="space-y-1.5 border-t border-[var(--border-default)] pt-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
-                  Sum 3b — Team Synergy (rounded ¼)
+                  Sum 3b — Team Synergy (rounded 0.01)
                 </span>
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                   {formatSignedScore(breakdown.sum3bTeamSynergy)}
@@ -452,7 +452,7 @@ export function TeamScoreBreakdownPanel({
                 Sum 4 — Universal Buff
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Rounded to nearest 0.25 from active element &amp; stage buffs
+                Rounded to nearest 0.01 from active element &amp; stage buffs
               </p>
             </div>
             <span
@@ -604,7 +604,8 @@ export function TeamScoreBreakdownPanel({
                             className="flex items-center justify-between gap-1 text-[11px]"
                           >
                             <span className="truncate text-[var(--text-muted)]">
-                              {entry.mode === 'missing-penalty'
+                              {entry.mode === 'missing-penalty' &&
+                              !entry.label.startsWith('Missing ')
                                 ? `Missing ${entry.label}`
                                 : entry.label}
                             </span>

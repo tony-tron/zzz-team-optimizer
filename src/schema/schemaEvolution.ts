@@ -571,9 +571,7 @@ function sanitizeInvestments(
         rawEntry.mindscape >= 0 &&
         rawEntry.mindscape <= 6
       ) {
-        if (rawEntry.mindscape > 0) {
-          clean.mindscape = rawEntry.mindscape as MindscapeLevel;
-        }
+        clean.mindscape = rawEntry.mindscape as MindscapeLevel;
       } else {
         warnings.push(
           `Ignored invalid mindscape "${String(rawEntry.mindscape)}" for "${charId}".`
@@ -582,16 +580,14 @@ function sanitizeInvestments(
     }
     if (rawEntry.hasSigWEngine !== undefined) {
       if (typeof rawEntry.hasSigWEngine === 'boolean') {
-        if (rawEntry.hasSigWEngine) {
-          clean.hasSigWEngine = true;
-        }
+        clean.hasSigWEngine = rawEntry.hasSigWEngine;
       } else {
         warnings.push(
           `Ignored invalid hasSigWEngine "${String(rawEntry.hasSigWEngine)}" for "${charId}".`
         );
       }
     }
-    if (clean.mindscape !== undefined || clean.hasSigWEngine === true) {
+    if (clean.mindscape !== undefined || clean.hasSigWEngine !== undefined) {
       result[charId] = clean;
     }
   }

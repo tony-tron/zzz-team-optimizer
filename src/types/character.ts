@@ -7,6 +7,7 @@ import type {
   DynamicAttributeMode,
   Specialty,
 } from './enums';
+import type { AgentInvestment } from './user';
 
 export type AdditionalAbilityField =
   | 'attribute'
@@ -149,6 +150,8 @@ export interface InvestmentTierModifier {
 
 export interface InvestmentModifiers {
   sigWEngineName?: string;
+  baselineInvestment?: AgentInvestment;
+  isFreeInvestment?: boolean;
   mindscapes?: Partial<Record<MindscapeTierKey, InvestmentTierModifier | EffectBlock[]>>;
   sigWEngine?: InvestmentTierModifier | EffectBlock[];
 }

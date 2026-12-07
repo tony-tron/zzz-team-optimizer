@@ -12,6 +12,8 @@ import type {
   EndgameWhoToBuildRequest,
   EndgameWhoToBuildResult,
   EngineComputeStats,
+  GeneralPullAdvisorRequest,
+  GeneralPullAdvisorResult,
   SandboxTeamRequest,
   SandboxTeamResult,
   TeamFilterQuery,
@@ -70,6 +72,11 @@ export type WorkerRequestPayload =
       params: TierListParamsInput;
       candidateIds: string[];
       whatIfCandidateIds?: string[];
+      whatIfInvestments?: Record<string, AgentInvestment>;
+    }
+  | {
+      type: 'COMPUTE_GENERAL_PULL_ADVISOR';
+      request: GeneralPullAdvisorRequest;
     }
   | {
       type: 'COMPUTE_ENDGAME_WHO_TO_BUILD';
@@ -107,6 +114,7 @@ export type WorkerResponseMap = {
   GET_TEAM_BREAKDOWN: TeamScoreBreakdown | null;
   COMPUTE_TIER_LIST: TierListResult;
   COMPUTE_WHO_TO_BUILD: WhoToBuildResult;
+  COMPUTE_GENERAL_PULL_ADVISOR: GeneralPullAdvisorResult;
   COMPUTE_ENDGAME_WHO_TO_BUILD: EndgameWhoToBuildResult;
   EVALUATE_SANDBOX_TEAM: SandboxTeamResult;
   RUN_AB_BALANCE_DIFF: AbBalanceDiffResult;

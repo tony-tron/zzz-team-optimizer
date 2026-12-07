@@ -22,6 +22,10 @@ import {
   LATEST_DATA_VERSION,
 } from '@/data';
 import {
+  defaultInvestmentForCharacter,
+  defaultInvestmentForRank,
+} from '@/engine';
+import {
   acceptUpstreamBase,
   applyCharacterOverrides,
   computeValueDiff,
@@ -419,24 +423,31 @@ export function UserProfileProvider({
     (characterId: string, patch: Partial<AgentInvestment>) => {
       updateLocalProfile((prev) => {
         const canonical = CHARACTERS_BY_ID.get(characterId);
-        const baselineMindscape: MindscapeLevel = canonical?.rank === 'A' ? 6 : 0;
+        const baseline = canonical
+          ? defaultInvestmentForCharacter(canonical)
+          : defaultInvestmentForRank('S');
         const currentMap = prev.investments ?? {};
         const current = currentMap[characterId] ?? {};
         const nextMindscape = (patch.mindscape ??
           current.mindscape ??
-          baselineMindscape) as MindscapeLevel;
+          baseline.mindscape) as MindscapeLevel;
         const nextSig =
-          patch.hasSigWEngine ?? current.hasSigWEngine ?? false;
+          patch.hasSigWEngine ?? current.hasSigWEngine ?? baseline.hasSigWEngine;
 
         const nextMap = { ...currentMap };
-        if (nextMindscape === baselineMindscape && !nextSig) {
+        if (
+          nextMindscape === baseline.mindscape &&
+          nextSig === baseline.hasSigWEngine
+        ) {
           delete nextMap[characterId];
         } else {
           nextMap[characterId] = {
-            ...(nextMindscape !== baselineMindscape
+            ...(nextMindscape !== baseline.mindscape
               ? { mindscape: nextMindscape }
               : {}),
-            ...(nextSig ? { hasSigWEngine: true } : {}),
+            ...(nextSig !== baseline.hasSigWEngine
+              ? { hasSigWEngine: nextSig }
+              : {}),
           };
         }
 

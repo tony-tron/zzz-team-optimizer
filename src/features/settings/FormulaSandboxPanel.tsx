@@ -16,7 +16,13 @@ import {
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
 import { CANONICAL_SAMPLE_BUFFS } from '@/data';
-import { FORMULA_SYMBOL_DOCS, lintFormula, previewEffectBlock } from '@/engine';
+import {
+  defaultInvestmentForCharacter,
+  defaultInvestmentForRank,
+  FORMULA_SYMBOL_DOCS,
+  lintFormula,
+  previewEffectBlock,
+} from '@/engine';
 import { TeamScoreBreakdownPanel } from '@/features/teams/TeamScoreBreakdownPanel';
 import { PlusIcon, ResetIcon } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
@@ -252,16 +258,13 @@ export function FormulaSandboxPanel(): JSX.Element {
             {([0, 1, 2] as const).map((slotIdx) => {
               const cid = slotIds[slotIdx];
               const char = charactersById.get(cid);
-              const defaultMindscape: MindscapeLevel =
-                char?.rank === 'A' ? 6 : 0;
+              const baseline = char
+                ? defaultInvestmentForCharacter(char)
+                : defaultInvestmentForRank('S');
               const profileInv = applyInvestments ? investments[cid] : undefined;
-              const inv = slotInvestments[cid] ??
-                profileInv ?? {
-                  mindscape: defaultMindscape,
-                  hasSigWEngine: false,
-                };
-              const mindscape = inv.mindscape ?? defaultMindscape;
-              const hasSig = Boolean(inv.hasSigWEngine);
+              const inv = slotInvestments[cid] ?? profileInv ?? baseline;
+              const mindscape = inv.mindscape ?? baseline.mindscape;
+              const hasSig = inv.hasSigWEngine ?? baseline.hasSigWEngine;
               const isOverridden = Object.hasOwn(slotInvestments, cid);
 
               return (

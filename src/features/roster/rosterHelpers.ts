@@ -1,4 +1,5 @@
 import { CANONICAL_CHARACTERS } from '@/data';
+import { defaultInvestmentForCharacter } from '@/engine';
 import {
   type AdditionalAbilityCondition,
   type AgentNumericField,
@@ -515,27 +516,31 @@ export function filterTagSuggestions(
 }
 
 /**
- * Formats a compact investment pill label when an agent differs from their rank baseline:
+ * Formats a compact investment pill label when an agent differs from their character/rank baseline:
  * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`, or `M1W1`..`M6W1`; `null` at M0 W0.
  * - A-Rank (M6 W0 baseline): returns `M0`..`M5`, `M6W1`, or `M0W1`..`M5W1`; `null` at M6 W0.
+ * - Free M6W1 baseline (e.g. Pyrois): returns `M6W0`, `M2W0`, `M2W1`, etc.; `null` at M6 W1.
  */
 export function formatAgentInvestmentBadge(
-  character: Pick<Character, 'rank'>,
+  character: Pick<Character, 'rank' | 'investmentModifiers'>,
   investment?: { mindscape?: number; hasSigWEngine?: boolean }
 ): string | null {
   if (!investment) return null;
-  const baselineMindscape = character.rank === 'A' ? 6 : 0;
-  const rawMindscape = investment.mindscape ?? baselineMindscape;
+  const baseline = defaultInvestmentForCharacter(character);
+  const rawMindscape = investment.mindscape ?? baseline.mindscape;
   const mindscape = Number.isFinite(rawMindscape)
     ? Math.max(0, Math.min(6, Math.round(rawMindscape)))
-    : baselineMindscape;
-  const hasSig = Boolean(investment.hasSigWEngine);
+    : baseline.mindscape;
+  const hasSig = investment.hasSigWEngine ?? baseline.hasSigWEngine;
 
-  if (mindscape === baselineMindscape && !hasSig) {
+  if (mindscape === baseline.mindscape && hasSig === baseline.hasSigWEngine) {
     return null;
   }
   if (hasSig) {
     return `M${mindscape}W1`;
+  }
+  if (baseline.hasSigWEngine) {
+    return `M${mindscape}W0`;
   }
   return `M${mindscape}`;
 }

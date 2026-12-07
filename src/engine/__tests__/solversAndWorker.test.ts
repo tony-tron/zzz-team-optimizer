@@ -23,7 +23,7 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
 
     expect(stats.totalCharacters).toBe(64);
     expect(stats.totalCombinations).toBe(41_664);
-    expect(stats.validTeamsCount).toBeGreaterThan(30_000);
+    expect(stats.validTeamsCount).toBe(41_664);
 
     // Warm V8 JIT, then measure bitset filtering latency
     const warmQuery = {
@@ -235,10 +235,52 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     const wtb = await client.computeWhoToBuild(
       DEFAULT_TIER_LIST_PARAMS,
       [subset[10]!.id, subset[11]!.id],
-      [subset[10]!.id, subset[11]!.id]
+      [subset[10]!.id, subset[0]!.id],
+      {
+        [subset[10]!.id]: { mindscape: 2, hasSigWEngine: true },
+        [subset[0]!.id]: { mindscape: 1, hasSigWEngine: true },
+      }
     );
     expect(wtb.recommendations).toHaveLength(2);
     expect(wtb.whatIfSimulation).toBeDefined();
+    expect(wtb.whatIfSimulation?.whatIfInvestments?.[subset[10]!.id]).toEqual({
+      mindscape: 2,
+      hasSigWEngine: true,
+    });
+
+    const pullAdvisor = await client.computeGeneralPullAdvisor({
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+    });
+    expect(pullAdvisor.baselineSlotCount).toBe(3); // 10 built -> floor(10/3) = 3
+    expect(pullAdvisor.horizontalOptions.length).toBeGreaterThan(0);
+    expect(pullAdvisor.verticalOptions.length).toBeGreaterThan(0);
+    expect(pullAdvisor.options.length).toBe(
+      pullAdvisor.horizontalOptions.length + pullAdvisor.verticalOptions.length
+    );
+
+    const endgameWtb = await client.computeEndgameWhoToBuild({
+      presetId: 'worker-test-preset',
+      presetName: 'Worker Test Preset',
+      request: {
+        slots: [
+          { id: 's1', name: 'Slot 1', weak: ['Ice'], resistant: [], effects: [] },
+          { id: 's2', name: 'Slot 2', weak: ['Fire'], resistant: [], effects: [] },
+        ],
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      includeVerticalUpgrades: true,
+      whatIfCandidateIds: [subset[10]!.id, subset[0]!.id],
+      whatIfInvestments: {
+        [subset[10]!.id]: { mindscape: 1, hasSigWEngine: true },
+        [subset[0]!.id]: { mindscape: 1, hasSigWEngine: true },
+      },
+    });
+    expect(endgameWtb.verticalRecommendations?.length).toBeGreaterThan(0);
+    expect(endgameWtb.whatIfResult?.combination).not.toBeNull();
 
     const distinct = await client.solveDistinctTeams({
       slots: [

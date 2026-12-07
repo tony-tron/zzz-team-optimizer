@@ -2,9 +2,10 @@ import { useMemo, useState, type JSX } from 'react';
 import { EffectBlockListEditor } from '@/components/effects';
 import { Badge, Button, Card, CardContent } from '@/components/ui';
 import {
-  defaultInvestmentForRank,
+  defaultInvestmentForCharacter,
   formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
+  isFreeInvestmentCharacter,
   normalizeInvestmentTierModifier,
   previewInvestmentSoloImpact,
   resolveActiveInvestmentModifiers,
@@ -90,7 +91,8 @@ export function CharacterInvestmentSection({
   const [editTarget, setEditTarget] = useState<TierTarget>('sigWEngine');
 
   const isARank = character.rank === 'A';
-  const baseline = defaultInvestmentForRank(character.rank);
+  const baseline = defaultInvestmentForCharacter(character);
+  const isFreeBaseline = isFreeInvestmentCharacter(character);
   const effective = getEffectiveAgentInvestment(
     character,
     investment ? { [character.id]: investment } : undefined,
@@ -112,11 +114,12 @@ export function CharacterInvestmentSection({
   const badgeText = formatAgentInvestmentBadge(character, effective);
   const summaryLabel = formatInvestmentSummaryLabel(
     character.rank,
-    resolvedActive.effective
+    resolvedActive.effective,
+    resolvedActive.baseline
   );
   const isAtBaseline =
     resolvedActive.effective.mindscape === baseline.mindscape &&
-    !resolvedActive.effective.hasSigWEngine;
+    resolvedActive.effective.hasSigWEngine === baseline.hasSigWEngine;
   const hasMissingPenaltyEntries = resolvedActive.activeEntries.some(
     (entry) => entry.mode === 'missing-penalty'
   );
@@ -145,15 +148,25 @@ export function CharacterInvestmentSection({
     const mods = character.investmentModifiers;
     if (!mods) return entries;
     if (mods.sigWEngine) {
-      entries.push({
-        key: 'sigWEngine',
-        label: mods.sigWEngineName
-          ? `W1 · ${mods.sigWEngineName}`
-          : 'W1 · Signature W-Engine',
-        status:
+      let status: TierDisplayStatus;
+      if (baseline.hasSigWEngine) {
+        status =
+          !applyInvestments || effective.hasSigWEngine
+            ? 'included-baseline'
+            : 'missing-penalty';
+      } else {
+        status =
           applyInvestments && effective.hasSigWEngine
             ? 'bonus-active'
-            : 'inactive',
+            : 'inactive';
+      }
+      const sigBaseLabel = mods.sigWEngineName
+        ? `W1 · ${mods.sigWEngineName}`
+        : 'W1 · Signature W-Engine';
+      entries.push({
+        key: 'sigWEngine',
+        label: status === 'missing-penalty' ? `Missing ${sigBaseLabel}` : sigBaseLabel,
+        status,
         modifier: normalizeInvestmentTierModifier(mods.sigWEngine),
       });
     }
@@ -162,13 +175,11 @@ export function CharacterInvestmentSection({
         const entry = mods.mindscapes[m];
         if (!entry) continue;
         let status: TierDisplayStatus;
-        if (isARank) {
-          if (!applyInvestments) {
+        if (m <= baseline.mindscape) {
+          if (!applyInvestments || m <= effective.mindscape) {
             status = 'included-baseline';
-          } else if (m > effective.mindscape) {
-            status = 'missing-penalty';
           } else {
-            status = 'included-baseline';
+            status = 'missing-penalty';
           }
         } else {
           status =
@@ -185,7 +196,7 @@ export function CharacterInvestmentSection({
       }
     }
     return entries;
-  }, [character.investmentModifiers, applyInvestments, effective, isARank]);
+  }, [character.investmentModifiers, applyInvestments, effective, baseline]);
 
   const currentTierMod = getTierModifier(character.investmentModifiers, editTarget);
   const currentTierPath = getTierFieldPath(editTarget);
@@ -240,9 +251,15 @@ export function CharacterInvestmentSection({
 
   const headerBadgeVariant = !applyInvestments
     ? 'default'
-    : isARank && effective.mindscape < 6 && !effective.hasSigWEngine
+    : hasMissingPenaltyEntries && !hasBonusEntries
       ? 'warning'
       : 'info';
+
+  const baselineDisplayLabel = isFreeBaseline
+    ? `M${baseline.mindscape}W1 Baseline (Free)`
+    : baseline.hasSigWEngine
+      ? `M${baseline.mindscape}W1 Baseline`
+      : `M${baseline.mindscape} Baseline`;
 
   const summaryPreviewBadge = useMemo((): {
     variant: 'default' | 'success' | 'danger' | 'accent' | 'info';
@@ -301,7 +318,7 @@ export function CharacterInvestmentSection({
               </Badge>
             ) : (
               <Badge variant="default" size="sm" mono>
-                M{baseline.mindscape} Baseline
+                {baselineDisplayLabel}
               </Badge>
             )}
             {hasAnyInvestmentOverride ? (
@@ -318,14 +335,14 @@ export function CharacterInvestmentSection({
               leftIcon={<ResetIcon size={12} />}
               onClick={onResetInvestment}
             >
-              Reset M{baseline.mindscape} / No Sig
+              Reset M{baseline.mindscape} / {baseline.hasSigWEngine ? 'W1' : 'No Sig'}
             </Button>
           ) : null}
         </div>
 
         {!applyInvestments ? (
           <div className="rounded-sm border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] px-2.5 py-1.5 text-xs text-[var(--status-warning)]">
-            Global baseline mode (S-Rank M0 / A-Rank M6, No Sig) is currently active in views — saved Mindscape toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
+            Global baseline mode (S-Rank M0 / A-Rank M6 / Free M6W1) is currently active in views — saved Mindscape toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
           </div>
         ) : null}
 
@@ -335,7 +352,9 @@ export function CharacterInvestmentSection({
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  Mindscape Cinema ({character.rank}-Rank baseline: M{baseline.mindscape} = 0.00)
+                  {isFreeBaseline
+                    ? `Mindscape Cinema (Free baseline: M${baseline.mindscape}W1 = 0.00)`
+                    : `Mindscape Cinema (${character.rank}-Rank baseline: M${baseline.mindscape} = 0.00)`}
                 </span>
               </div>
               <div
@@ -354,9 +373,11 @@ export function CharacterInvestmentSection({
                       disabled={!onSetInvestment}
                       title={
                         isBaselineBtn
-                          ? `M${lvl} (${character.rank}-Rank baseline: 0.00)`
-                          : isARank && lvl < 6
-                            ? `M${lvl} (missing M${lvl + 1}${lvl + 1 < 6 ? '–M6' : ''} vs M6 baseline)`
+                          ? isFreeBaseline
+                            ? `M${lvl} (Free M${baseline.mindscape}W1 baseline: 0.00)`
+                            : `M${lvl} (${character.rank}-Rank baseline: 0.00)`
+                          : lvl < baseline.mindscape
+                            ? `M${lvl} (missing M${lvl + 1}${lvl + 1 < baseline.mindscape ? `–M${baseline.mindscape}` : ''} vs M${baseline.mindscape} baseline)`
                             : `M${lvl}`
                       }
                       onClick={() => onSetInvestment?.({ mindscape: lvl })}
@@ -378,7 +399,7 @@ export function CharacterInvestmentSection({
 
             <div className="space-y-1">
               <span className="block text-xs font-medium text-[var(--text-secondary)]">
-                Signature W-Engine
+                Signature W-Engine{baseline.hasSigWEngine ? ' (Free W1 Baseline)' : ''}
               </span>
               <button
                 type="button"
@@ -392,13 +413,15 @@ export function CharacterInvestmentSection({
                   'st-touch-adaptive flex min-h-[38px] w-full items-center justify-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 sm:w-auto',
                   effective.hasSigWEngine
                     ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_15%,transparent)] text-[var(--status-info)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                    : baseline.hasSigWEngine
+                      ? 'border-[var(--status-danger)] bg-[color-mix(in_srgb,var(--status-danger)_10%,transparent)] text-[var(--status-danger)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 rounded-full ${
-                    effective.hasSigWEngine
+                    effective.hasSigWEngine || baseline.hasSigWEngine
                       ? 'bg-current'
                       : 'bg-[var(--border-strong)]'
                   }`}
@@ -408,18 +431,24 @@ export function CharacterInvestmentSection({
                     ? sigName
                       ? `W1 · ${sigName}`
                       : 'W1 · Equipped'
-                    : sigName
-                      ? `No Sig (${sigName})`
-                      : 'No Sig W-Engine'}
+                    : baseline.hasSigWEngine
+                      ? sigName
+                        ? `Missing W1 (${sigName})`
+                        : 'Missing W1'
+                      : sigName
+                        ? `No Sig (${sigName})`
+                        : 'No Sig W-Engine'}
                 </span>
               </button>
             </div>
           </div>
 
           <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-            {isARank
-              ? 'A-Rank base ratings assume M6 W0 (0.00 delta). Selecting M0–M5 subtracts the missing Mindscapes below M6; equipping W1 adds the Signature W-Engine bonus.'
-              : 'S-Rank base ratings assume M0 W0 (0.00 delta). Selecting M1–M6 stacks Mindscape bonuses additively; equipping W1 adds the Signature W-Engine bonus.'}
+            {isFreeBaseline || baseline.hasSigWEngine
+              ? `Free M${baseline.mindscape}W1 baseline (0.00 delta). Selecting M0–M${Math.max(0, baseline.mindscape - 1)} or unequipping W1 subtracts the missing Mindscape / Signature W-Engine bonuses below baseline.`
+              : isARank
+                ? 'A-Rank base ratings assume M6 W0 (0.00 delta). Selecting M0–M5 subtracts the missing Mindscapes below M6; equipping W1 adds the Signature W-Engine bonus.'
+                : 'S-Rank base ratings assume M0 W0 (0.00 delta). Selecting M1–M6 stacks Mindscape bonuses additively; equipping W1 adds the Signature W-Engine bonus.'}
           </p>
         </div>
 
@@ -521,7 +550,9 @@ export function CharacterInvestmentSection({
                         )
                       ) : entry.status === 'included-baseline' ? (
                         <Badge variant="default" size="sm">
-                          In M6 Baseline
+                          {entry.key === 'sigWEngine'
+                            ? 'In W1 Baseline'
+                            : `In M${baseline.mindscape} Baseline`}
                         </Badge>
                       ) : entry.modifier.baseStrengthDelta ? (
                         <Badge variant="default" size="sm" mono>
@@ -553,11 +584,11 @@ export function CharacterInvestmentSection({
                     <div className="mt-2 space-y-1.5 border-t border-[var(--border-default)] pt-2">
                       {entry.status === 'missing-penalty' ? (
                         <p className="text-[11px] text-[var(--status-danger)]">
-                          Subtracted from A-Rank M6 baseline while unowned.
+                          Subtracted from {baselineDisplayLabel} while unowned.
                         </p>
                       ) : entry.status === 'included-baseline' ? (
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          Already included in A-Rank M6 baseline (0.00 delta while owned).
+                          Already included in {baselineDisplayLabel} (0.00 delta while owned).
                         </p>
                       ) : null}
                       {effects.map((eff, idx) => {
@@ -691,9 +722,10 @@ export function CharacterInvestmentSection({
                 })}
               </div>
 
-              {isARank && editTarget !== 'sigWEngine' ? (
+              {(editTarget === 'sigWEngine' && baseline.hasSigWEngine) ||
+              (editTarget !== 'sigWEngine' && editTarget <= baseline.mindscape) ? (
                 <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
-                  Author M{editTarget} as a positive in-game bonus — the engine automatically subtracts it whenever this A-Rank agent is set below M{editTarget}.
+                  Author {editTarget === 'sigWEngine' ? 'W1' : `M${editTarget}`} as a positive in-game bonus — the engine automatically subtracts it whenever this agent is set below {baselineDisplayLabel}.
                 </p>
               ) : null}
 

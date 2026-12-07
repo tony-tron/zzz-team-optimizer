@@ -284,12 +284,13 @@ describe('Maintainer Canonical Update Helpers', () => {
     const withInvestments = {
       schemaVersion: 1,
       theme: 'light',
-      builtIds: ['miyabi', 'nicole'],
+      builtIds: ['miyabi', 'nicole', 'pyrois'],
       applyInvestments: false,
       investments: {
         miyabi: { mindscape: 2, hasSigWEngine: true },
         nicole: { mindscape: 99, hasSigWEngine: true }, // out-of-range mindscape ignored; sig preserved
-        invalidAgent: { mindscape: 0, hasSigWEngine: false }, // completely empty -> dropped
+        billy: { mindscape: 0 }, // A-rank M0 explicitly preserved
+        pyrois: { hasSigWEngine: false }, // M6W1 baseline missing W1 explicitly preserved
       },
       overrides: { characters: {} },
     };
@@ -301,5 +302,7 @@ describe('Maintainer Canonical Update Helpers', () => {
       hasSigWEngine: true,
     });
     expect(migratedInv.investments?.nicole).toEqual({ hasSigWEngine: true });
+    expect(migratedInv.investments?.billy).toEqual({ mindscape: 0 });
+    expect(migratedInv.investments?.pyrois).toEqual({ hasSigWEngine: false });
   });
 });

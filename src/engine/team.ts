@@ -48,12 +48,39 @@ export function defaultInvestmentForRank(
     : { mindscape: 0, hasSigWEngine: false };
 }
 
+export function defaultInvestmentForCharacter(
+  character: Pick<Character, 'rank' | 'investmentModifiers'>
+): Required<AgentInvestment> {
+  const rankDefault = defaultInvestmentForRank(character.rank);
+  const customBaseline = character.investmentModifiers?.baselineInvestment;
+  if (!customBaseline) {
+    return rankDefault;
+  }
+  return {
+    mindscape: clampMindscapeLevel(
+      customBaseline.mindscape,
+      rankDefault.mindscape
+    ),
+    hasSigWEngine: customBaseline.hasSigWEngine ?? rankDefault.hasSigWEngine,
+  };
+}
+
+export function isFreeInvestmentCharacter(
+  character: Pick<Character, 'rank' | 'investmentModifiers'>
+): boolean {
+  const mods = character.investmentModifiers;
+  if (!mods) return false;
+  if (mods.isFreeInvestment === true) return true;
+  const baseline = defaultInvestmentForCharacter(character);
+  return baseline.mindscape === 6 && baseline.hasSigWEngine === true;
+}
+
 export function getEffectiveAgentInvestment(
-  character: Pick<Character, 'id' | 'rank'>,
+  character: Pick<Character, 'id' | 'rank' | 'investmentModifiers'>,
   investments?: Readonly<Record<string, AgentInvestment>>,
   applyInvestments = true
 ): Required<AgentInvestment> {
-  const baseline = defaultInvestmentForRank(character.rank);
+  const baseline = defaultInvestmentForCharacter(character);
   if (!applyInvestments) {
     return baseline;
   }
@@ -65,30 +92,45 @@ export function getEffectiveAgentInvestment(
 }
 
 /**
- * Formats a concise human-readable investment summary relative to rank baseline:
- * - S-Rank (M0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "M1–M2 + W1"
- * - A-Rank (M6 baseline): "M6 Baseline", "Missing M6", "Missing M5–M6", "W1", "Missing M5–M6 + W1"
+ * Formats a concise human-readable investment summary relative to character/rank baseline:
+ * - S-Rank (M0 W0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "M1–M2 + W1"
+ * - A-Rank (M6 W0 baseline): "M6 Baseline", "Missing M6", "Missing M5–M6", "W1", "Missing M5–M6 + W1"
+ * - Free M6W1 baseline (e.g. Pyrois): "M6W1 Baseline", "Missing W1", "Missing M6", "Missing M5–M6 + Missing W1"
  */
 export function formatInvestmentSummaryLabel(
   rank: AgentRank,
-  effective: Required<AgentInvestment>
+  effective: Required<AgentInvestment>,
+  baseline?: Required<AgentInvestment>
 ): string {
+  const base = baseline ?? defaultInvestmentForRank(rank);
   const parts: string[] = [];
-  if (rank === 'A') {
-    if (effective.mindscape < 6) {
-      const start = effective.mindscape + 1;
-      parts.push(start === 6 ? 'Missing M6' : `Missing M${start}–M6`);
-    }
-  } else if (effective.mindscape > 0) {
-    parts.push(effective.mindscape === 1 ? 'M1' : `M1–M${effective.mindscape}`);
+
+  if (effective.mindscape < base.mindscape) {
+    const start = effective.mindscape + 1;
+    parts.push(
+      start === base.mindscape
+        ? `Missing M${base.mindscape}`
+        : `Missing M${start}–M${base.mindscape}`
+    );
+  } else if (effective.mindscape > base.mindscape) {
+    const start = base.mindscape + 1;
+    parts.push(
+      start === effective.mindscape
+        ? `M${effective.mindscape}`
+        : `M${start}–M${effective.mindscape}`
+    );
   }
 
-  if (effective.hasSigWEngine) {
+  if (effective.hasSigWEngine && !base.hasSigWEngine) {
     parts.push('W1');
+  } else if (!effective.hasSigWEngine && base.hasSigWEngine) {
+    parts.push('Missing W1');
   }
 
   if (parts.length === 0) {
-    return rank === 'A' ? 'M6 Baseline' : 'M0 Baseline';
+    return base.hasSigWEngine
+      ? `M${base.mindscape}W1 Baseline`
+      : `M${base.mindscape} Baseline`;
   }
   return parts.join(' + ');
 }
@@ -107,17 +149,17 @@ export interface ResolvedActiveInvestment {
   rank: AgentRank;
   baseline: Required<AgentInvestment>;
   effective: Required<AgentInvestment>;
-  /** Net signed baseStrengthDelta (positive bonuses minus missing A-rank Mindscape tiers). */
+  /** Net signed baseStrengthDelta (positive bonuses minus missing baseline tiers). */
   baseStrengthDelta: number;
-  /** Sum of baseStrengthDelta from positive-sign tiers (S-rank Mindscapes + any Sig W-Engine). */
+  /** Sum of baseStrengthDelta from positive-sign tiers (above baseline). */
   positiveBaseStrengthDelta: number;
-  /** Positive magnitude of baseStrengthDelta from missing A-rank Mindscapes (subtracted from baseline). */
+  /** Positive magnitude of baseStrengthDelta from missing baseline tiers (subtracted from baseline). */
   missingBaseStrengthDelta: number;
-  /** Tags added ONLY by positive-sign active tiers (never by missing A-rank Mindscapes). */
+  /** Tags added ONLY by positive-sign active tiers (never by missing baseline tiers). */
   tagsToAdd: string[];
-  /** Positive-sign EffectBlocks (S-rank M1..m and any rank W1 Sig W-Engine). */
+  /** Positive-sign EffectBlocks (above character baseline). */
   effects: EffectBlock[];
-  /** EffectBlocks from missing A-rank Mindscapes (m = effective.mindscape + 1 .. 6) evaluated with sign -1. */
+  /** EffectBlocks from missing baseline tiers (evaluated with sign -1). */
   missingEffects: EffectBlock[];
   activeEntries: ActiveInvestmentEntry[];
   hasActiveEffects: boolean;
@@ -128,7 +170,7 @@ export function resolveActiveInvestmentModifiers(
   investment?: AgentInvestment,
   applyInvestments = true
 ): ResolvedActiveInvestment {
-  const baseline = defaultInvestmentForRank(character.rank);
+  const baseline = defaultInvestmentForCharacter(character);
   const effective: Required<AgentInvestment> = applyInvestments
     ? {
         mindscape: clampMindscapeLevel(investment?.mindscape, baseline.mindscape),
@@ -161,34 +203,9 @@ export function resolveActiveInvestmentModifiers(
   const missingEffects: EffectBlock[] = [];
 
   if (mods.mindscapes) {
-    if (character.rank === 'A') {
-      // A-Rank baseline is M6 W0: when mindscape < 6, missing tiers (m+1..6) are subtracted.
-      // Never inject tagsToAdd from missing tiers.
-      for (let m = effective.mindscape + 1; m <= 6; m++) {
-        const tierKey = m as MindscapeTierKey;
-        const rawEntry = mods.mindscapes[tierKey];
-        if (!rawEntry) continue;
-        const norm = normalizeInvestmentTierModifier(rawEntry);
-        activeEntries.push({
-          key: tierKey,
-          label: `Missing M${m}`,
-          sign: -1,
-          mode: 'missing-penalty',
-          modifier: norm,
-        });
-        if (
-          typeof norm.baseStrengthDelta === 'number' &&
-          Number.isFinite(norm.baseStrengthDelta)
-        ) {
-          missingBaseStrengthDelta += norm.baseStrengthDelta;
-        }
-        if (norm.effects) {
-          missingEffects.push(...norm.effects);
-        }
-      }
-    } else {
-      // S-Rank baseline is M0 W0: unlocked tiers (1..m) stack positively.
-      for (let m = 1; m <= effective.mindscape; m++) {
+    if (effective.mindscape > baseline.mindscape) {
+      // Unlocked Mindscapes above baseline stack positively (+1).
+      for (let m = baseline.mindscape + 1; m <= effective.mindscape; m++) {
         const tierKey = m as MindscapeTierKey;
         const rawEntry = mods.mindscapes[tierKey];
         if (!rawEntry) continue;
@@ -215,32 +232,79 @@ export function resolveActiveInvestmentModifiers(
           effects.push(...norm.effects);
         }
       }
+    } else if (effective.mindscape < baseline.mindscape) {
+      // Missing Mindscapes below baseline are subtracted (-1); never inject tagsToAdd.
+      for (let m = effective.mindscape + 1; m <= baseline.mindscape; m++) {
+        const tierKey = m as MindscapeTierKey;
+        const rawEntry = mods.mindscapes[tierKey];
+        if (!rawEntry) continue;
+        const norm = normalizeInvestmentTierModifier(rawEntry);
+        activeEntries.push({
+          key: tierKey,
+          label: `Missing M${m}`,
+          sign: -1,
+          mode: 'missing-penalty',
+          modifier: norm,
+        });
+        if (
+          typeof norm.baseStrengthDelta === 'number' &&
+          Number.isFinite(norm.baseStrengthDelta)
+        ) {
+          missingBaseStrengthDelta += norm.baseStrengthDelta;
+        }
+        if (norm.effects) {
+          missingEffects.push(...norm.effects);
+        }
+      }
     }
   }
 
-  // Signature W-Engine is always a positive bonus (+1) above W0 baseline for both S-Rank and A-Rank.
-  if (effective.hasSigWEngine && mods.sigWEngine) {
-    const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
-    activeEntries.push({
-      key: 'sigWEngine',
-      label: mods.sigWEngineName ? `W1 (${mods.sigWEngineName})` : 'W1 Sig W-Engine',
-      sign: 1,
-      mode: 'bonus',
-      modifier: norm,
-    });
-    if (
-      typeof norm.baseStrengthDelta === 'number' &&
-      Number.isFinite(norm.baseStrengthDelta)
-    ) {
-      positiveBaseStrengthDelta += norm.baseStrengthDelta;
-    }
-    if (norm.tagsToAdd) {
-      for (const t of norm.tagsToAdd) {
-        if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+  // Signature W-Engine compares effective.hasSigWEngine against baseline.hasSigWEngine.
+  if (mods.sigWEngine) {
+    if (effective.hasSigWEngine && !baseline.hasSigWEngine) {
+      const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
+      activeEntries.push({
+        key: 'sigWEngine',
+        label: mods.sigWEngineName ? `W1 (${mods.sigWEngineName})` : 'W1 Sig W-Engine',
+        sign: 1,
+        mode: 'bonus',
+        modifier: norm,
+      });
+      if (
+        typeof norm.baseStrengthDelta === 'number' &&
+        Number.isFinite(norm.baseStrengthDelta)
+      ) {
+        positiveBaseStrengthDelta += norm.baseStrengthDelta;
       }
-    }
-    if (norm.effects) {
-      effects.push(...norm.effects);
+      if (norm.tagsToAdd) {
+        for (const t of norm.tagsToAdd) {
+          if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+        }
+      }
+      if (norm.effects) {
+        effects.push(...norm.effects);
+      }
+    } else if (!effective.hasSigWEngine && baseline.hasSigWEngine) {
+      // Missing baseline Signature W-Engine (e.g. Pyrois at W0): subtract without injecting tagsToAdd.
+      const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
+      activeEntries.push({
+        key: 'sigWEngine',
+        label: mods.sigWEngineName
+          ? `Missing W1 (${mods.sigWEngineName})`
+          : 'Missing W1 Sig W-Engine',
+        sign: -1,
+        mode: 'missing-penalty',
+        modifier: norm,
+      });
+      if (
+        typeof norm.baseStrengthDelta === 'number' &&
+        Number.isFinite(norm.baseStrengthDelta)
+      ) {
+        missingBaseStrengthDelta += norm.baseStrengthDelta;
+      }
+      if (norm.effects) {
+        missingEffects.push(...norm.effects);
+      }
     }
   }
 

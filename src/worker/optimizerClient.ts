@@ -10,6 +10,8 @@ import type {
   EndgameWhoToBuildResult,
   EngineComputeStats,
   FormulaScope,
+  GeneralPullAdvisorRequest,
+  GeneralPullAdvisorResult,
   LintDiagnostic,
   SandboxTeamRequest,
   SandboxTeamResult,
@@ -218,13 +220,24 @@ export class OptimizerClient {
   computeWhoToBuild(
     params: TierListParamsInput,
     candidateIds: string[],
-    whatIfCandidateIds?: string[]
+    whatIfCandidateIds?: string[],
+    whatIfInvestments?: Record<string, AgentInvestment>
   ): Promise<WhoToBuildResult> {
     return this.request({
       type: 'COMPUTE_WHO_TO_BUILD',
       params,
       candidateIds,
       whatIfCandidateIds,
+      ...(whatIfInvestments ? { whatIfInvestments } : {}),
+    });
+  }
+
+  computeGeneralPullAdvisor(
+    request: GeneralPullAdvisorRequest
+  ): Promise<GeneralPullAdvisorResult> {
+    return this.request({
+      type: 'COMPUTE_GENERAL_PULL_ADVISOR',
+      request,
     });
   }
 

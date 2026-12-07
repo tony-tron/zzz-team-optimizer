@@ -1,4 +1,4 @@
-import { STAT_CALIBRATIONS } from '@/engine';
+import { defaultInvestmentForCharacter, STAT_CALIBRATIONS } from '@/engine';
 import {
   areCharacterFieldValuesEqual,
   cloneValue,
@@ -13,6 +13,7 @@ import type {
   CalibrationOverrides,
   Character,
   EffectBlock,
+  MindscapeLevel,
   StatEffectKey,
 } from '@/types';
 
@@ -136,7 +137,7 @@ export function buildAbDiffScenarioInvestments(
     case 's-rank-m1w1':
     case 's-rank-m2w1':
     case 's-rank-m6w1': {
-      const mindscape =
+      const mindscape: MindscapeLevel =
         scenarioId === 's-rank-m0w1'
           ? 0
           : scenarioId === 's-rank-m1w1'
@@ -147,7 +148,11 @@ export function buildAbDiffScenarioInvestments(
       const draftInvestments: Record<string, AgentInvestment> = {};
       for (const char of characters) {
         if (char.rank === 'S') {
-          draftInvestments[char.id] = { mindscape, hasSigWEngine: true };
+          const base = defaultInvestmentForCharacter(char);
+          draftInvestments[char.id] = {
+            mindscape: Math.max(base.mindscape, mindscape) as MindscapeLevel,
+            hasSigWEngine: base.hasSigWEngine || true,
+          };
         }
       }
       return {
@@ -162,7 +167,11 @@ export function buildAbDiffScenarioInvestments(
       const draftInvestments: Record<string, AgentInvestment> = {};
       for (const char of characters) {
         if (char.rank === 'A') {
-          draftInvestments[char.id] = { mindscape: 0, hasSigWEngine: false };
+          const base = defaultInvestmentForCharacter(char);
+          draftInvestments[char.id] = {
+            mindscape: Math.min(base.mindscape, 0) as MindscapeLevel,
+            hasSigWEngine: false,
+          };
         }
       }
       return {
@@ -579,6 +588,30 @@ function flattenCharacterPatchObject(
         if (errs.length === 0) {
           out[p] =
             val.sigWEngineName === null ? null : cloneValue(val.sigWEngineName);
+        } else {
+          warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
+        }
+      }
+      if (Object.hasOwn(val, 'baselineInvestment')) {
+        const p = 'investmentModifiers.baselineInvestment';
+        const errs = validateCharacterOverrideValue(p, val.baselineInvestment);
+        if (errs.length === 0) {
+          out[p] =
+            val.baselineInvestment === null
+              ? null
+              : cloneValue(val.baselineInvestment);
+        } else {
+          warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
+        }
+      }
+      if (Object.hasOwn(val, 'isFreeInvestment')) {
+        const p = 'investmentModifiers.isFreeInvestment';
+        const errs = validateCharacterOverrideValue(p, val.isFreeInvestment);
+        if (errs.length === 0) {
+          out[p] =
+            val.isFreeInvestment === null
+              ? null
+              : cloneValue(val.isFreeInvestment);
         } else {
           warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
         }

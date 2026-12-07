@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { CANONICAL_CHARACTERS, DEFAULT_TIER_LIST_PARAMS } from '@/data';
 import {
+  CANONICAL_CHARACTERS,
+  CANONICAL_ROTATIONS,
+  DEFAULT_TIER_LIST_PARAMS,
+} from '@/data';
+import {
+  computeEndgameWhoToBuild,
+  computeGeneralPullAdvisor,
   computeTierList,
+  computeWhoToBuild,
   createOptimizerEngine,
+  defaultInvestmentForCharacter,
   evaluateSandboxTeam,
   formatInvestmentSummaryLabel,
+  isFreeInvestmentCharacter,
   previewInvestmentSoloImpact,
   resolveActiveInvestmentModifiers,
   roundToCent,
   runAbBalanceDiff,
+  solveDistinctTeams,
 } from '@/engine';
 import type {
   AgentInvestment,
@@ -667,5 +677,538 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(postTier.entries.map((e) => e.tierScore)).toEqual(
       preTier.entries.map((e) => e.tierScore)
     );
+  });
+
+  it('supports per-character M6W1 free baseline (Pyrois style: M6W1 = 0, M6W0 < 0, M0W0 < M6W0, zero tag leakage, cold/incremental parity)', () => {
+    const miyabiBase = CANONICAL_CHARACTERS.find((c) => c.id === 'miyabi')!;
+    const astraBase = CANONICAL_CHARACTERS.find((c) => c.id === 'astra-yao')!;
+    const pyroisBase = CANONICAL_CHARACTERS.find((c) => c.id === 'pyrois')!;
+
+    const pyroisM6W1: Character = {
+      ...pyroisBase,
+      investmentModifiers: {
+        sigWEngineName: 'Solaris Edge (Synthetic)',
+        baselineInvestment: { mindscape: 6, hasSigWEngine: true },
+        isFreeInvestment: true,
+        sigWEngine: {
+          summary: 'Free W1 Sig',
+          baseStrengthDelta: 0.3,
+          tagsToAdd: ['FreeSigTagNeverLeak'],
+          effects: [
+            {
+              type: 'statEffect',
+              scope: 'self',
+              stat: 'critDmgPct',
+              amount: 30,
+            },
+          ],
+        },
+        mindscapes: {
+          1: { baseStrengthDelta: 0.15, tagsToAdd: ['FreeM1TagNeverLeak'] },
+          2: { baseStrengthDelta: 0.2 },
+          3: { baseStrengthDelta: 0.08 },
+          4: { baseStrengthDelta: 0.12 },
+          5: { baseStrengthDelta: 0.08 },
+          6: {
+            baseStrengthDelta: 0.35,
+            effects: [
+              {
+                type: 'statEffect',
+                scope: 'team',
+                stat: 'dmgBonusPct',
+                amount: 15,
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const tagDetectorAstra: Character = {
+      ...astraBase,
+      teamSynergy: [
+        ...astraBase.teamSynergy,
+        {
+          type: 'formula',
+          label: 'Detects leaked missing baseline tags',
+          expression:
+            "(Tags.includes('FreeSigTagNeverLeak') + Tags.includes('FreeM1TagNeverLeak')) * 10",
+        },
+      ],
+    };
+
+    expect(defaultInvestmentForCharacter(pyroisM6W1)).toEqual({
+      mindscape: 6,
+      hasSigWEngine: true,
+    });
+    expect(isFreeInvestmentCharacter(pyroisM6W1)).toBe(true);
+    expect(
+      formatInvestmentSummaryLabel(
+        'S',
+        { mindscape: 6, hasSigWEngine: true },
+        { mindscape: 6, hasSigWEngine: true }
+      )
+    ).toBe('M6W1 Baseline');
+    expect(
+      formatInvestmentSummaryLabel(
+        'S',
+        { mindscape: 6, hasSigWEngine: false },
+        { mindscape: 6, hasSigWEngine: true }
+      )
+    ).toBe('Missing W1');
+    expect(
+      formatInvestmentSummaryLabel(
+        'S',
+        { mindscape: 0, hasSigWEngine: false },
+        { mindscape: 6, hasSigWEngine: true }
+      )
+    ).toBe('Missing M1–M6 + Missing W1');
+
+    // Reference engine without investmentModifiers on Pyrois
+    const refEngine = createOptimizerEngine();
+    refEngine.init([miyabiBase, tagDetectorAstra, { ...pyroisBase, investmentModifiers: undefined }], [
+      'miyabi',
+      'astra-yao',
+      'pyrois',
+    ]);
+    const refBreakdown = refEngine.getTeamBreakdown(0)!;
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      [miyabiBase, tagDetectorAstra, pyroisM6W1],
+      ['miyabi', 'astra-yao', 'pyrois'],
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: {}, applyInvestments: true }
+    );
+
+    // 1. Default M6W1 produces exact 0.00 delta & exact baseline strength
+    const bdDefault = engine.getTeamBreakdown(0)!;
+    const pSlot = bdDefault.characterIds.indexOf('pyrois');
+    expect(bdDefault.sumInvestment).toBe(0);
+    expect(bdDefault.totalStrength).toBe(refBreakdown.totalStrength);
+    expect(bdDefault.investmentDetailsByAgent?.[pSlot]).toMatchObject({
+      baselineMindscape: 6,
+      baselineHasSigWEngine: true,
+      mindscape: 6,
+      hasSigWEngine: true,
+      isModified: false,
+      summaryLabel: 'M6W1 Baseline',
+      totalDelta: 0,
+      entries: [],
+    });
+
+    // 2. M6W0 subtracts W1 penalty cleanly without leaking tags
+    engine.setInvestments({ pyrois: { mindscape: 6, hasSigWEngine: false } }, true);
+    const bdM6W0 = engine.getTeamBreakdown(0)!;
+    expect(bdM6W0.sumInvestment).toBeLessThan(0);
+    expect(bdM6W0.sum3bTeamSynergy).toBe(refBreakdown.sum3bTeamSynergy);
+    expect(bdM6W0.investmentDetailsByAgent?.[pSlot]?.summaryLabel).toBe('Missing W1');
+    expect(bdM6W0.investmentDetailsByAgent?.[pSlot]?.entries).toHaveLength(1);
+    expect(bdM6W0.investmentDetailsByAgent?.[pSlot]?.entries[0]).toMatchObject({
+      key: 'sigWEngine',
+      sign: -1,
+      mode: 'missing-penalty',
+    });
+
+    // 3. M0W1 subtracts M1..M6 cleanly without leaking tags
+    engine.setInvestments({ pyrois: { mindscape: 0, hasSigWEngine: true } }, true);
+    const bdM0W1 = engine.getTeamBreakdown(0)!;
+    expect(bdM0W1.sumInvestment).toBeLessThan(0);
+    expect(bdM0W1.sum3bTeamSynergy).toBe(refBreakdown.sum3bTeamSynergy);
+    expect(bdM0W1.investmentDetailsByAgent?.[pSlot]?.summaryLabel).toBe('Missing M1–M6');
+
+    // 4. M0W0 < M6W0 and M0W0 < M0W1 (subtracts both M1..M6 and W1)
+    engine.setInvestments({ pyrois: { mindscape: 0, hasSigWEngine: false } }, true);
+    const bdM0W0 = engine.getTeamBreakdown(0)!;
+    expect(bdM0W0.sumInvestment).toBeLessThan(bdM6W0.sumInvestment);
+    expect(bdM0W0.sumInvestment).toBeLessThan(bdM0W1.sumInvestment);
+    expect(bdM0W0.sum3bTeamSynergy).toBe(refBreakdown.sum3bTeamSynergy);
+    expect(bdM0W0.investmentDetailsByAgent?.[pSlot]?.summaryLabel).toBe(
+      'Missing M1–M6 + Missing W1'
+    );
+
+    // 5. Cold init matches incremental setInvestments bit-for-bit
+    const coldEngine = createOptimizerEngine();
+    coldEngine.init(
+      [miyabiBase, tagDetectorAstra, pyroisM6W1],
+      ['miyabi', 'astra-yao', 'pyrois'],
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: { pyrois: { mindscape: 0, hasSigWEngine: false } },
+        applyInvestments: true,
+      }
+    );
+    expect(coldEngine.getTeamBreakdown(0)!.totalStrength).toBe(bdM0W0.totalStrength);
+    expect(coldEngine.getTeamBreakdown(0)!.sumInvestment).toBe(bdM0W0.sumInvestment);
+  });
+
+  it('computes holistic Horizontal + Vertical General Pull Advisor accurately, fast, and without mutating engine state', () => {
+    // Use canonical 64 characters with 18 built agents (including a synthetic M6W1 free Pyrois)
+    const roster: Character[] = CANONICAL_CHARACTERS.map((c) =>
+      c.id === 'pyrois'
+        ? {
+            ...c,
+            investmentModifiers: {
+              ...c.investmentModifiers,
+              baselineInvestment: { mindscape: 6, hasSigWEngine: true },
+              isFreeInvestment: true,
+            },
+          }
+        : c
+    );
+    const builtIds = [
+      'miyabi',
+      'yanagi',
+      'astra-yao',
+      'yuzuha',
+      'nicole',
+      'soukaku',
+      'trigger',
+      'evelyn',
+      'lighter',
+      'lycaon',
+      'caesar',
+      'burnice',
+      'vivian',
+      'yixuan',
+      'lucy',
+      'piper',
+      'pyrois',
+      'anby',
+    ];
+    const initialInvestments: Record<string, AgentInvestment> = {
+      nicole: { mindscape: 4, hasSigWEngine: false },
+      miyabi: { mindscape: 0, hasSigWEngine: false },
+    };
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      roster,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: initialInvestments, applyInvestments: true }
+    );
+
+    // Snapshot engine state before advisor run
+    const preStrengths = new Float64Array(engine.getTeamStrengths());
+    const preInvestments = { ...engine.getInvestments() };
+    const preApply = engine.getApplyInvestments();
+    const preBuilt = engine.getBuiltIds();
+
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+    });
+
+    expect(advisor.baselineSlotCount).toBe(3);
+    expect(advisor.baselineTop3Strength).toBeGreaterThan(30);
+    expect(advisor.baselinePeakStrength).toBeGreaterThan(10);
+    expect(advisor.baselineTop3Lineup?.assignments).toHaveLength(3);
+    expect(advisor.horizontalOptions.length).toBe(roster.length - builtIds.length);
+    expect(advisor.verticalOptions.length).toBeGreaterThan(0);
+    expect(advisor.options.length).toBe(
+      advisor.horizontalOptions.length + advisor.verticalOptions.length
+    );
+
+    // Performance budget: fast full-roster computation (< 150ms, allow generous 400ms CI margin while checking sanity)
+    expect(advisor.computeTimeMs).toBeLessThan(400);
+
+    // Free M6W1 Pyrois must NOT have vertical upgrade options
+    expect(
+      advisor.verticalOptions.some((o) => o.characterId === 'pyrois')
+    ).toBe(false);
+
+    // Built S-rank Miyabi at M0W0 should have +W1 (1 pull), M0->M1 (1 pull), and M0->M2 (2 pulls)
+    const miyabiVert = advisor.verticalOptions.filter(
+      (o) => o.characterId === 'miyabi'
+    );
+    expect(miyabiVert.map((o) => o.upgradeKind).sort()).toEqual([
+      'mindscape',
+      'mindscapeJump',
+      'sigWEngine',
+    ]);
+    const miyabiW1 = miyabiVert.find((o) => o.upgradeKind === 'sigWEngine')!;
+    expect(miyabiW1.pullCost).toBe(1);
+    expect(miyabiW1.deltaTop3PerPull).toBe(miyabiW1.deltaTop3Strength);
+    expect(miyabiW1.topImprovedTeams.length).toBeGreaterThan(0);
+
+    // Built A-rank Nicole at M4W0 should have +W1 (1 pull) and M4->M6 (2 pulls)
+    const nicoleVert = advisor.verticalOptions.filter(
+      (o) => o.characterId === 'nicole'
+    );
+    const nicoleM6 = nicoleVert.find((o) => o.upgradeKind === 'mindscapeJump')!;
+    expect(nicoleM6.pullCost).toBe(2);
+    expect(nicoleM6.toInvestment).toEqual({ mindscape: 6, hasSigWEngine: false });
+
+    // Exact mathematical parity check against brute-force coldEngine for Miyabi +W1
+    const coldEngine = createOptimizerEngine();
+    coldEngine.init(
+      roster,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: {
+          ...initialInvestments,
+          miyabi: { mindscape: 0, hasSigWEngine: true },
+        },
+        applyInvestments: true,
+      }
+    );
+    const coldTop3 = solveDistinctTeams(coldEngine, {
+      slots: [
+        { id: 'n1', name: 'S1', weak: [], resistant: [], effects: [] },
+        { id: 'n2', name: 'S2', weak: [], resistant: [], effects: [] },
+        { id: 'n3', name: 'S3', weak: [], resistant: [], effects: [] },
+      ],
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+      maxOptions: 1,
+    }).combinations[0]!;
+    expect(miyabiW1.newTop3Strength).toBe(roundToCent(coldTop3.totalStrength));
+
+    // Verify sorting order on unified options (deltaTop3PerPull descending)
+    for (let i = 1; i < advisor.options.length; i++) {
+      expect(
+        advisor.options[i - 1]!.deltaTop3PerPull >=
+          advisor.options[i]!.deltaTop3PerPull
+      ).toBe(true);
+    }
+
+    // Engine state MUST remain bit-for-bit unmutated!
+    expect(engine.getInvestments()).toEqual(preInvestments);
+    expect(engine.getApplyInvestments()).toBe(preApply);
+    expect(engine.getBuiltIds()).toEqual(preBuilt);
+    const postStrengths = engine.getTeamStrengths();
+    for (let t = 0; t < preStrengths.length; t++) {
+      expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
+
+    // Small built roster (8 built agents -> 2 baseline squads; horizontal candidate unlocks 3rd squad!)
+    const smallEngine = createOptimizerEngine();
+    smallEngine.init(roster.slice(0, 14), roster.slice(0, 8).map((c) => c.id));
+    const smallAdvisor = computeGeneralPullAdvisor(smallEngine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+    });
+    expect(smallAdvisor.baselineSlotCount).toBe(2);
+    expect(
+      smallAdvisor.horizontalOptions.every(
+        (o) => o.evaluatedSlotCount === 3 && o.unlockedNewSquadSlot
+      )
+    ).toBe(true);
+    expect(
+      smallAdvisor.verticalOptions.every(
+        (o) => o.evaluatedSlotCount === 2 && !o.unlockedNewSquadSlot
+      )
+    ).toBe(true);
+  });
+
+  it('evaluates Endgame vertical upgrades (including tagsToAdd) and investment-aware What-If without mutating engine state', () => {
+    const subset = CANONICAL_CHARACTERS.slice(0, 16).map((c) =>
+      c.id === 'nicole'
+        ? {
+            ...c,
+            investmentModifiers: {
+              ...c.investmentModifiers,
+              sigWEngineName: 'Vault Tag Test',
+              sigWEngine: {
+                summary: '+0.25 + VaultEndgameTag',
+                baseStrengthDelta: 0.25,
+                tagsToAdd: ['VaultEndgameTag'],
+              },
+            },
+          }
+        : c
+    );
+    const builtIds = subset.slice(0, 12).map((c) => c.id);
+    const unbuiltId = subset[12]!.id;
+    const builtTargetId = subset.find((c) => c.rank === 'S' && builtIds.includes(c.id))!.id;
+    const nicoleIncluded = builtIds.includes('nicole');
+
+    const initInv: Record<string, AgentInvestment> = {
+      [builtTargetId]: { mindscape: 0, hasSigWEngine: false },
+    };
+    const engine = createOptimizerEngine();
+    engine.init(
+      subset,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: initInv, applyInvestments: true }
+    );
+
+    const preStrengths = new Float64Array(engine.getTeamStrengths());
+    const preInv = { ...engine.getInvestments() };
+    const preApply = engine.getApplyInvestments();
+
+    const rotation = CANONICAL_ROTATIONS.rotations[0]!;
+    const endgameReq = {
+      slots: [
+        {
+          ...rotation.slots[0]!,
+          effects: [
+            ...rotation.slots[0]!.effects,
+            {
+              type: 'formula' as const,
+              label: 'VaultEndgameTag check',
+              expression: "Tags.includes('VaultEndgameTag') * 1.2",
+            },
+          ],
+        },
+        rotation.slots[1]!,
+      ],
+      buffOptions: rotation.buffOptions,
+      allowDuplicateBuffOptions: rotation.allowDuplicateBuffOptions,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+      maxOptions: 1,
+    };
+
+    const res = computeEndgameWhoToBuild(engine, {
+      presetId: 'test-endgame-v42',
+      presetName: 'Test Endgame v4.2',
+      request: endgameReq,
+      includeVerticalUpgrades: true,
+      whatIfCandidateIds: [unbuiltId, builtTargetId],
+      whatIfInvestments: {
+        [unbuiltId]: { mindscape: 2, hasSigWEngine: true },
+        [builtTargetId]: { mindscape: 2, hasSigWEngine: true },
+      },
+    });
+
+    expect(res.verticalRecommendations).toBeDefined();
+    expect(res.verticalRecommendations!.length).toBeGreaterThan(0);
+
+    // Exact parity check on builtTargetId +W1 vs brute-force cold engine
+    const targetW1 = res.verticalRecommendations!.find(
+      (v) => v.characterId === builtTargetId && v.upgradeKind === 'sigWEngine'
+    )!;
+    expect(targetW1).toBeDefined();
+    const coldTarget = createOptimizerEngine();
+    coldTarget.init(
+      subset,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: {
+          ...initInv,
+          [builtTargetId]: { mindscape: 0, hasSigWEngine: true },
+        },
+        applyInvestments: true,
+      }
+    );
+    const coldTargetCombo = solveDistinctTeams(coldTarget, endgameReq).combinations[0]!;
+    expect(targetW1.newTotalStrength).toBe(coldTargetCombo.totalStrength);
+    expect(targetW1.newSortScore).toBeCloseTo(coldTargetCombo.sortScore, 6);
+
+    // Exact parity check on tagsToAdd-mutating vertical upgrade (Nicole +W1)
+    if (nicoleIncluded) {
+      const nicoleW1 = res.verticalRecommendations!.find(
+        (v) => v.characterId === 'nicole' && v.upgradeKind === 'sigWEngine'
+      )!;
+      expect(nicoleW1).toBeDefined();
+      const coldNicole = createOptimizerEngine();
+      coldNicole.init(
+        subset,
+        builtIds,
+        [],
+        DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+        {
+          investments: {
+            ...initInv,
+            nicole: { mindscape: 6, hasSigWEngine: true },
+          },
+          applyInvestments: true,
+        }
+      );
+      const coldNicoleCombo = solveDistinctTeams(coldNicole, endgameReq).combinations[0]!;
+      expect(nicoleW1.newTotalStrength).toBe(coldNicoleCombo.totalStrength);
+      expect(nicoleW1.newSortScore).toBeCloseTo(coldNicoleCombo.sortScore, 6);
+    }
+
+    // What-If with custom investments (unbuilt + built) outperforms M0W0 What-If
+    const m0WhatIf = computeEndgameWhoToBuild(engine, {
+      presetId: 'test-endgame-v42',
+      presetName: 'Test Endgame v4.2',
+      request: endgameReq,
+      whatIfCandidateIds: [unbuiltId],
+    });
+    expect(res.whatIfResult?.combination).not.toBeNull();
+    expect(res.whatIfResult!.deltaTotalStrength).toBeGreaterThanOrEqual(
+      m0WhatIf.whatIfResult!.deltaTotalStrength
+    );
+
+    // Engine state MUST be bit-for-bit identical after completion
+    expect(engine.getInvestments()).toEqual(preInv);
+    expect(engine.getApplyInvestments()).toBe(preApply);
+    const postStrengths = engine.getTeamStrengths();
+    for (let t = 0; t < preStrengths.length; t++) {
+      expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
+  });
+
+  it('supports investment-aware computeWhoToBuild What-If simulator for unbuilt + built agents and restores engine state cleanly', () => {
+    const subset = CANONICAL_CHARACTERS.slice(0, 14);
+    const builtIds = subset.slice(0, 10).map((c) => c.id);
+    const unbuiltS = subset.find((c) => c.rank === 'S' && !builtIds.includes(c.id))!;
+    const builtS = subset.find((c) => c.rank === 'S' && builtIds.includes(c.id))!;
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      subset,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: {}, applyInvestments: false }
+    );
+    const preStrengths = new Float64Array(engine.getTeamStrengths());
+
+    const m0Wtb = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      [unbuiltS.id],
+      [unbuiltS.id, builtS.id]
+    );
+    const investedWtb = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      [unbuiltS.id],
+      [unbuiltS.id, builtS.id],
+      {
+        [unbuiltS.id]: { mindscape: 2, hasSigWEngine: true },
+        [builtS.id]: { mindscape: 2, hasSigWEngine: true },
+      }
+    );
+
+    expect(investedWtb.whatIfSimulation).toBeDefined();
+    expect(investedWtb.whatIfSimulation!.candidateIds).toEqual([
+      unbuiltS.id,
+      builtS.id,
+    ]);
+    expect(investedWtb.whatIfSimulation!.combinedBestTeams!.length).toBeGreaterThan(0);
+    expect(investedWtb.whatIfSimulation!.pairedBestTeams!.length).toBeGreaterThan(0);
+    // Every paired team contains BOTH simulated agents (unbuilt + built-upgraded)
+    for (const team of investedWtb.whatIfSimulation!.pairedBestTeams!) {
+      expect(team.characterIds).toContain(unbuiltS.id);
+      expect(team.characterIds).toContain(builtS.id);
+    }
+    expect(
+      investedWtb.whatIfSimulation!.combinedBestTeams![0]!.totalStrength
+    ).toBeGreaterThan(
+      m0Wtb.whatIfSimulation!.combinedBestTeams![0]!.totalStrength
+    );
+
+    // Engine state restored cleanly (including applyInvestments === false)
+    expect(engine.getApplyInvestments()).toBe(false);
+    expect(engine.getInvestments()).toEqual({});
+    const postStrengths = engine.getTeamStrengths();
+    for (let t = 0; t < preStrengths.length; t++) {
+      expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
   });
 });

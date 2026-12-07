@@ -235,6 +235,30 @@ describe('Teams Filter State & TeamFilterQuery Builder', () => {
         { strengthPreset: 'custom', customMinStrength: '2' },
         12
       )
+    ).toBe(2);
+    expect(
+      resolveMinStrength(
+        { strengthPreset: 'custom', customMinStrength: '0' },
+        12
+      )
+    ).toBe(0);
+    expect(
+      resolveMinStrength(
+        { strengthPreset: 'custom', customMinStrength: '-2.5' },
+        12
+      )
+    ).toBe(-2.5);
+    expect(
+      resolveMinStrength(
+        { strengthPreset: 'custom', customMinStrength: '   ' },
+        12
+      )
+    ).toBeUndefined();
+    expect(
+      resolveMinStrength(
+        { strengthPreset: 'custom', customMinStrength: 'not-a-number' },
+        12
+      )
     ).toBeUndefined();
   });
 });

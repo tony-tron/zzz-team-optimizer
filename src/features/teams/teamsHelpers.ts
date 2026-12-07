@@ -223,7 +223,7 @@ export function resolveMinStrength(
       const trimmed = state.customMinStrength.trim();
       if (!trimmed) return undefined;
       const parsed = Number(trimmed);
-      if (!Number.isFinite(parsed) || parsed <= 3) return undefined;
+      if (!Number.isFinite(parsed)) return undefined;
       return parsed;
     }
   }

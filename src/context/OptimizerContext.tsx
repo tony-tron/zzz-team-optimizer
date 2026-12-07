@@ -22,6 +22,8 @@ import type {
   EndgameWhoToBuildRequest,
   EndgameWhoToBuildResult,
   EngineComputeStats,
+  GeneralPullAdvisorRequest,
+  GeneralPullAdvisorResult,
   SandboxTeamRequest,
   SandboxTeamResult,
   TierListParams,
@@ -60,6 +62,9 @@ export interface OptimizerContextValue {
   setWhoToBuildMode: (mode: WhoToBuildNavMode) => void;
   pinnedTeamFilterCharIds: string[];
   jumpToTeamsWithCharacters: (characterIds: string[]) => void;
+  computeGeneralPullAdvisor: (
+    request: GeneralPullAdvisorRequest
+  ) => Promise<GeneralPullAdvisorResult>;
   computeEndgameWhoToBuild: (
     request: EndgameWhoToBuildRequest
   ) => Promise<EndgameWhoToBuildResult>;
@@ -523,6 +528,12 @@ export function OptimizerProvider({
     [commitNavigation]
   );
 
+  const computeGeneralPullAdvisor = useCallback(
+    (request: GeneralPullAdvisorRequest) =>
+      client.computeGeneralPullAdvisor(request),
+    [client]
+  );
+
   const computeEndgameWhoToBuild = useCallback(
     (request: EndgameWhoToBuildRequest) =>
       client.computeEndgameWhoToBuild(request),
@@ -567,6 +578,7 @@ export function OptimizerProvider({
       setWhoToBuildMode,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
+      computeGeneralPullAdvisor,
       computeEndgameWhoToBuild,
       evaluateSandboxTeam,
       runAbBalanceDiff,
@@ -593,6 +605,7 @@ export function OptimizerProvider({
       setWhoToBuildMode,
       pinnedTeamFilterCharIds,
       jumpToTeamsWithCharacters,
+      computeGeneralPullAdvisor,
       computeEndgameWhoToBuild,
       evaluateSandboxTeam,
       runAbBalanceDiff,

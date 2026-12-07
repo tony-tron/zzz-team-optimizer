@@ -1,24 +1,69 @@
 import type {
+  AgentInvestment,
+  CalibrationOverrides,
+  Character,
   CompactTeamSummary,
   DistinctTeamsCombination,
   DistinctTeamsRequest,
+  EffectBlock,
+  EndgameStageSlot,
+  EndgameVerticalUpgradeEntry,
   EndgameWhoToBuildEntry,
   EndgameWhoToBuildRequest,
   EndgameWhoToBuildResult,
+  GeneralPullAdvisorRequest,
+  GeneralPullAdvisorResult,
+  InvestmentTierModifier,
+  MindscapeTierKey,
+  PullAdvisorImprovedTeam,
+  PullUpgradeKind,
+  PullUpgradeOption,
+  TierListBreakpoint,
   TierListParams,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
   WhoToBuildResult,
 } from '@/types';
-import { cloneMask, hasBit, setBit } from './bitset';
-import { precomputeEndgameSlotCache, solveDistinctTeams } from './distinctTeams';
+import { cloneMask, hasBit, popCount, setBit } from './bitset';
+import {
+  buildNeutralSlotCacheFromIds,
+  precomputeEndgameSlotCache,
+  slicePrecomputedSlotCache,
+  solveDistinctTeams,
+  type PrecomputedEndgameSlotCache,
+} from './distinctTeams';
+import { compileEffectBlocks } from './effectCompiler';
 import { roundToCent, type OptimizerEngine } from './scoring';
+import {
+  buildCharRuntimeParams,
+  createFormulaCacheContext,
+  defaultInvestmentForCharacter,
+  getEffectiveAgentInvestment,
+  isFreeInvestmentCharacter,
+  normalizeInvestmentTierModifier,
+  resolveActiveInvestmentModifiers,
+  type ResolvedActiveInvestment,
+  type TeamInstance,
+} from './team';
 import { computeTierList, resolveEffectiveMetaThreshold } from './tierList';
 
 function lowestTierName(params: TierListParams): string {
   if (params.breakpoints.length === 0) return 'Tier 4';
   const sorted = [...params.breakpoints].sort((a, b) => a.minScore - b.minScore);
   return sorted[0]?.tier ?? 'Tier 4';
+}
+
+function resolveTierFromSortedBreakpoints(
+  tierScore: number,
+  sortedBreakpoints: readonly TierListBreakpoint[]
+): string {
+  for (let i = 0; i < sortedBreakpoints.length; i++) {
+    const bp = sortedBreakpoints[i]!;
+    if (bp.minScore <= tierScore) {
+      return bp.tier;
+    }
+  }
+  return sortedBreakpoints[sortedBreakpoints.length - 1]?.tier ?? 'Tier 4';
 }
 
 function emptyRecommendation(
@@ -35,11 +80,283 @@ function emptyRecommendation(
   };
 }
 
+function areStringListsEqual(
+  a: readonly string[],
+  b: readonly string[]
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function hasModifierContent(
+  rawEntry?: InvestmentTierModifier | readonly EffectBlock[]
+): boolean {
+  if (!rawEntry) return false;
+  const norm = normalizeInvestmentTierModifier(rawEntry);
+  if (
+    typeof norm.baseStrengthDelta === 'number' &&
+    Number.isFinite(norm.baseStrengthDelta) &&
+    norm.baseStrengthDelta !== 0
+  ) {
+    return true;
+  }
+  if (norm.tagsToAdd && norm.tagsToAdd.length > 0) {
+    return true;
+  }
+  if (norm.effects && norm.effects.some((e) => e.enabled !== false)) {
+    return true;
+  }
+  return false;
+}
+
+function compileTargetInvestmentEvaluator(
+  character: Character,
+  targetInvestment: AgentInvestment,
+  calibrationOverrides?: CalibrationOverrides
+): {
+  resolved: ResolvedActiveInvestment;
+  effectiveTags: readonly string[];
+  evalDelta: (team: TeamInstance) => number;
+} {
+  const resolved = resolveActiveInvestmentModifiers(
+    character,
+    targetInvestment,
+    true
+  );
+  const effectiveTags =
+    resolved.tagsToAdd.length > 0
+      ? Array.from(new Set([...character.tags, ...resolved.tagsToAdd]))
+      : character.tags;
+  const compileOpts = {
+    selfCharacterName: character.name,
+    calibrationOverrides,
+  };
+  const evalPos =
+    resolved.effects.length > 0
+      ? compileEffectBlocks(resolved.effects, compileOpts)
+      : null;
+  const evalMiss =
+    resolved.missingEffects.length > 0
+      ? compileEffectBlocks(resolved.missingEffects, compileOpts)
+      : null;
+  const baseDelta = resolved.baseStrengthDelta;
+  const hasAny = baseDelta !== 0 || evalPos !== null || evalMiss !== null;
+  const evalDelta = hasAny
+    ? (team: TeamInstance): number =>
+        roundToCent(
+          baseDelta +
+            (evalPos ? evalPos(team) : 0) -
+            (evalMiss ? evalMiss(team) : 0)
+        )
+    : (): number => 0;
+  return { resolved, effectiveTags, evalDelta };
+}
+
+interface VerticalUpgradeSpec {
+  id: string;
+  characterId: string;
+  upgradeKind: Exclude<PullUpgradeKind, 'newAgent'>;
+  label: string;
+  pullCost: number;
+  costLabel: string;
+  fromInvestment: Required<AgentInvestment>;
+  toInvestment: Required<AgentInvestment>;
+}
+
+function enumerateVerticalUpgradeSpecs(
+  character: Character,
+  currentInv: Required<AgentInvestment>
+): VerticalUpgradeSpec[] {
+  const mods = character.investmentModifiers;
+  if (!mods || isFreeInvestmentCharacter(character)) {
+    return [];
+  }
+
+  const specs: VerticalUpgradeSpec[] = [];
+
+  if (character.rank === 'S') {
+    // +W1 Signature W-Engine (1 pull)
+    if (!currentInv.hasSigWEngine && hasModifierContent(mods.sigWEngine)) {
+      specs.push({
+        id: `ver:${character.id}:sigWEngine`,
+        characterId: character.id,
+        upgradeKind: 'sigWEngine',
+        label: '+W1',
+        pullCost: 1,
+        costLabel: '1 Pull',
+        fromInvestment: { ...currentInv },
+        toInvestment: { ...currentInv, hasSigWEngine: true },
+      });
+    }
+
+    // Next Mindscape M(k) -> M(k+1) (1 pull)
+    if (currentInv.mindscape < 6) {
+      const nextM = (currentInv.mindscape + 1) as MindscapeTierKey;
+      if (hasModifierContent(mods.mindscapes?.[nextM])) {
+        specs.push({
+          id: `ver:${character.id}:M${currentInv.mindscape}->M${nextM}`,
+          characterId: character.id,
+          upgradeKind: 'mindscape',
+          label: `M${currentInv.mindscape}→M${nextM}`,
+          pullCost: 1,
+          costLabel: '1 Pull',
+          fromInvestment: { ...currentInv },
+          toInvestment: { ...currentInv, mindscape: nextM },
+        });
+      }
+    }
+
+    // Optional 2-pull stopping point M0 -> M2
+    if (
+      currentInv.mindscape === 0 &&
+      hasModifierContent(mods.mindscapes?.[2])
+    ) {
+      specs.push({
+        id: `ver:${character.id}:M0->M2`,
+        characterId: character.id,
+        upgradeKind: 'mindscapeJump',
+        label: 'M0→M2',
+        pullCost: 2,
+        costLabel: '2 Pulls',
+        fromInvestment: { ...currentInv },
+        toInvestment: { ...currentInv, mindscape: 2 },
+      });
+    }
+  } else {
+    // A-Rank +W1 Signature W-Engine (1 A-Rank W1)
+    if (!currentInv.hasSigWEngine && hasModifierContent(mods.sigWEngine)) {
+      specs.push({
+        id: `ver:${character.id}:sigWEngine`,
+        characterId: character.id,
+        upgradeKind: 'sigWEngine',
+        label: '+W1',
+        pullCost: 1,
+        costLabel: '1 A-Rank W1',
+        fromInvestment: { ...currentInv },
+        toInvestment: { ...currentInv, hasSigWEngine: true },
+      });
+    }
+
+    // A-Rank ->M6 stopping point
+    if (currentInv.mindscape < 6) {
+      let hasAnyMissingContent = false;
+      for (let m = currentInv.mindscape + 1; m <= 6; m++) {
+        if (hasModifierContent(mods.mindscapes?.[m as MindscapeTierKey])) {
+          hasAnyMissingContent = true;
+          break;
+        }
+      }
+      if (hasAnyMissingContent) {
+        const missingCopies = 6 - currentInv.mindscape;
+        specs.push({
+          id: `ver:${character.id}:M${currentInv.mindscape}->M6`,
+          characterId: character.id,
+          upgradeKind: 'mindscapeJump',
+          label: `M${currentInv.mindscape}→M6`,
+          pullCost: missingCopies,
+          costLabel:
+            missingCopies === 1
+              ? '1 A-Rank Copy'
+              : `${missingCopies} A-Rank Copies`,
+          fromInvestment: { ...currentInv },
+          toInvestment: { ...currentInv, mindscape: 6 },
+        });
+      }
+    }
+  }
+
+  return specs;
+}
+
+function mergeUniqueIds(
+  primary?: readonly string[],
+  extra?: readonly string[]
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  if (primary) {
+    for (const id of primary) {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  if (extra) {
+    for (const id of extra) {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Runs `fn` with temporary investment overrides applied on `engine`, always
+ * restoring `engine`'s exact prior investments and `applyInvestments` flag
+ * in a `try/finally` block.
+ */
+function withTemporaryInvestments<T>(
+  engine: OptimizerEngine,
+  overrides: Readonly<Record<string, AgentInvestment>> | undefined,
+  fn: (didChangeInvestments: boolean) => T
+): T {
+  if (!overrides) {
+    return fn(false);
+  }
+  const overrideEntries = Object.entries(overrides);
+  if (overrideEntries.length === 0) {
+    return fn(false);
+  }
+
+  const origInvestments = engine.getInvestments();
+  const origApply = engine.getApplyInvestments();
+  const characters = engine.getCharacters();
+
+  const merged: Record<string, AgentInvestment> = origApply
+    ? { ...origInvestments }
+    : {};
+  let hasEffectiveDiff = false;
+
+  for (const [cid, inv] of overrideEntries) {
+    const idx = engine.getCharIndex(cid);
+    if (idx < 0) continue;
+    const char = characters[idx]!;
+    const before = getEffectiveAgentInvestment(char, origInvestments, origApply);
+    merged[cid] = { ...inv };
+    const after = getEffectiveAgentInvestment(char, merged, true);
+    if (
+      before.mindscape !== after.mindscape ||
+      before.hasSigWEngine !== after.hasSigWEngine
+    ) {
+      hasEffectiveDiff = true;
+    }
+  }
+
+  if (!hasEffectiveDiff) {
+    return fn(false);
+  }
+
+  engine.setInvestments(merged, true);
+  try {
+    return fn(true);
+  } finally {
+    engine.setInvestments(origInvestments, origApply);
+  }
+}
+
 export function computeWhoToBuild(
   engine: OptimizerEngine,
   params: TierListParams,
   candidateIds: readonly string[],
-  whatIfCandidateIds?: readonly string[]
+  whatIfCandidateIds?: readonly string[],
+  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>
 ): WhoToBuildResult {
   const t0 = performance.now();
   const baseBuiltMask = engine.getBuiltMask();
@@ -88,132 +405,817 @@ export function computeWhoToBuild(
       a.characterId.localeCompare(b.characterId)
   );
 
+  const effectiveWhatIfIds = mergeUniqueIds(
+    whatIfCandidateIds,
+    whatIfInvestments ? Object.keys(whatIfInvestments) : undefined
+  );
+
   let whatIfSimulation: WhatIfSimulationResult | undefined;
-  if (whatIfCandidateIds && whatIfCandidateIds.length > 0) {
+  if (effectiveWhatIfIds.length > 0) {
     const wt0 = performance.now();
-    const combinedMask = cloneMask(baseBuiltMask);
-    for (const cid of whatIfCandidateIds) {
-      const idx = engine.getCharIndex(cid);
-      if (idx >= 0) setBit(combinedMask, idx);
-    }
 
-    const combinedTierResult = computeTierList(engine, evalParams, {
-      overrideBuiltMask: combinedMask,
-    });
-    const byId = new Map(
-      combinedTierResult.entries.map((e) => [e.characterId, e])
-    );
-
-    const simRecs: WhoToBuildRecommendation[] = whatIfCandidateIds.map((cid) => {
-      const entry = byId.get(cid);
-      if (!entry) return emptyRecommendation(cid, params);
-      return {
-        characterId: entry.characterId,
-        numMetaTeams: entry.numMetaTeams,
-        maxTeamStrength: entry.maxTeamStrength,
-        tierScore: entry.tierScore,
-        tier: entry.tier,
-        strongestTeams: entry.strongestTeams,
-      };
-    });
-
-    simRecs.sort(
-      (a, b) =>
-        b.tierScore - a.tierScore ||
-        b.maxTeamStrength - a.maxTeamStrength ||
-        a.characterId.localeCompare(b.characterId)
-    );
-
-    const combinedTeamIds = engine.getFilteredValidTeamIds({
-      onlyIncludeBuilt: true,
-      onlyIncludeReleased: false,
-      overrideBuiltMask: combinedMask,
-    });
-
-    const candidateIndexSet = new Set<number>();
-    for (const cid of whatIfCandidateIds) {
-      const idx = engine.getCharIndex(cid);
-      if (idx >= 0) candidateIndexSet.add(idx);
-    }
-
-    const strengths = engine.getTeamStrengths();
-    const teamChars = engine.getTeamCharIndices();
-    const characters = engine.getCharacters();
-    const threshold = resolveEffectiveMetaThreshold(
+    whatIfSimulation = withTemporaryInvestments(
       engine,
-      { ...params, onlyIncludeBuilt: true, onlyIncludeReleased: false },
-      combinedMask
-    );
+      whatIfInvestments,
+      () => {
+        const combinedMask = cloneMask(baseBuiltMask);
+        const candidateIndexSet = new Set<number>();
+        for (const cid of effectiveWhatIfIds) {
+          const idx = engine.getCharIndex(cid);
+          if (idx >= 0) {
+            setBit(combinedMask, idx);
+            candidateIndexSet.add(idx);
+          }
+        }
 
-    let combinedMetaTeamsCount = 0;
-    const combinedBestTeams: CompactTeamSummary[] = [];
-    let pairedMetaTeamsCount = 0;
-    const pairedBestTeams: CompactTeamSummary[] = [];
-
-    for (let pos = 0; pos < combinedTeamIds.length; pos++) {
-      const tid = combinedTeamIds[pos]!;
-      const cOff = tid * 3;
-      const i0 = teamChars[cOff]!;
-      const i1 = teamChars[cOff + 1]!;
-      const i2 = teamChars[cOff + 2]!;
-
-      let matchedCount = 0;
-      if (candidateIndexSet.has(i0)) matchedCount++;
-      if (candidateIndexSet.has(i1)) matchedCount++;
-      if (candidateIndexSet.has(i2)) matchedCount++;
-
-      // Exclude pre-existing built-only teams that contain zero pulled candidates
-      if (matchedCount === 0) continue;
-
-      const strength = strengths[tid]!;
-      if (strength >= threshold) {
-        combinedMetaTeamsCount++;
-      }
-      if (combinedBestTeams.length < 10) {
-        combinedBestTeams.push({
-          teamId: tid,
-          characterIds: [
-            characters[i0]!.id,
-            characters[i1]!.id,
-            characters[i2]!.id,
-          ],
-          totalStrength: strength,
+        const combinedTierResult = computeTierList(engine, evalParams, {
+          overrideBuiltMask: combinedMask,
         });
-      }
+        const byId = new Map(
+          combinedTierResult.entries.map((e) => [e.characterId, e])
+        );
 
-      if (candidateIndexSet.size >= 2 && matchedCount >= 2) {
-        if (strength >= threshold) {
-          pairedMetaTeamsCount++;
-        }
-        if (pairedBestTeams.length < 10) {
-          pairedBestTeams.push({
-            teamId: tid,
-            characterIds: [
-              characters[i0]!.id,
-              characters[i1]!.id,
-              characters[i2]!.id,
-            ],
-            totalStrength: strength,
-          });
-        }
-      }
-    }
+        const simRecs: WhoToBuildRecommendation[] = effectiveWhatIfIds.map(
+          (cid) => {
+            const entry = byId.get(cid);
+            if (!entry) return emptyRecommendation(cid, params);
+            return {
+              characterId: entry.characterId,
+              numMetaTeams: entry.numMetaTeams,
+              maxTeamStrength: entry.maxTeamStrength,
+              tierScore: entry.tierScore,
+              tier: entry.tier,
+              strongestTeams: entry.strongestTeams,
+            };
+          }
+        );
 
-    whatIfSimulation = {
-      candidateIds: whatIfCandidateIds.slice(),
-      recommendations: simRecs,
-      combinedMetaTeamsCount,
-      combinedBestTeams,
-      ...(candidateIndexSet.size >= 2
-        ? { pairedMetaTeamsCount, pairedBestTeams }
-        : {}),
-      computeTimeMs: performance.now() - wt0,
-    };
+        simRecs.sort(
+          (a, b) =>
+            b.tierScore - a.tierScore ||
+            b.maxTeamStrength - a.maxTeamStrength ||
+            a.characterId.localeCompare(b.characterId)
+        );
+
+        const combinedTeamIds = engine.getFilteredValidTeamIds({
+          onlyIncludeBuilt: true,
+          onlyIncludeReleased: false,
+          overrideBuiltMask: combinedMask,
+        });
+
+        const strengths = engine.getTeamStrengths();
+        const teamChars = engine.getTeamCharIndices();
+        const characters = engine.getCharacters();
+        const threshold = resolveEffectiveMetaThreshold(
+          engine,
+          { ...params, onlyIncludeBuilt: true, onlyIncludeReleased: false },
+          combinedMask
+        );
+
+        let combinedMetaTeamsCount = 0;
+        const combinedBestTeams: CompactTeamSummary[] = [];
+        let pairedMetaTeamsCount = 0;
+        const pairedBestTeams: CompactTeamSummary[] = [];
+
+        for (let pos = 0; pos < combinedTeamIds.length; pos++) {
+          const tid = combinedTeamIds[pos]!;
+          const cOff = tid * 3;
+          const i0 = teamChars[cOff]!;
+          const i1 = teamChars[cOff + 1]!;
+          const i2 = teamChars[cOff + 2]!;
+
+          let matchedCount = 0;
+          if (candidateIndexSet.has(i0)) matchedCount++;
+          if (candidateIndexSet.has(i1)) matchedCount++;
+          if (candidateIndexSet.has(i2)) matchedCount++;
+
+          // Include teams containing at least 1 simulated agent (new pull or built upgrade)
+          if (matchedCount === 0) continue;
+
+          const strength = strengths[tid]!;
+          if (strength >= threshold) {
+            combinedMetaTeamsCount++;
+          }
+          if (combinedBestTeams.length < 10) {
+            combinedBestTeams.push({
+              teamId: tid,
+              characterIds: [
+                characters[i0]!.id,
+                characters[i1]!.id,
+                characters[i2]!.id,
+              ],
+              totalStrength: strength,
+            });
+          }
+
+          if (candidateIndexSet.size >= 2 && matchedCount >= 2) {
+            if (strength >= threshold) {
+              pairedMetaTeamsCount++;
+            }
+            if (pairedBestTeams.length < 10) {
+              pairedBestTeams.push({
+                teamId: tid,
+                characterIds: [
+                  characters[i0]!.id,
+                  characters[i1]!.id,
+                  characters[i2]!.id,
+                ],
+                totalStrength: strength,
+              });
+            }
+          }
+        }
+
+        return {
+          candidateIds: effectiveWhatIfIds.slice(),
+          ...(whatIfInvestments && Object.keys(whatIfInvestments).length > 0
+            ? { whatIfInvestments: { ...whatIfInvestments } }
+            : {}),
+          recommendations: simRecs,
+          combinedMetaTeamsCount,
+          combinedBestTeams,
+          ...(candidateIndexSet.size >= 2
+            ? { pairedMetaTeamsCount, pairedBestTeams }
+            : {}),
+          computeTimeMs: performance.now() - wt0,
+        };
+      }
+    );
   }
 
   return {
     recommendations,
     ...(whatIfSimulation ? { whatIfSimulation } : {}),
+    computeTimeMs: performance.now() - t0,
+  };
+}
+
+function makeNeutralSlots(count: number): EndgameStageSlot[] {
+  return Array.from({ length: count }, (_, idx) => ({
+    id: `neutral-${idx + 1}`,
+    name: `Squad ${idx + 1}`,
+    weak: [],
+    resistant: [],
+    effects: [],
+  }));
+}
+
+function sortPullUpgradeOptions(options: PullUpgradeOption[]): void {
+  options.sort(
+    (a, b) =>
+      b.deltaTop3PerPull - a.deltaTop3PerPull ||
+      b.deltaTop3Strength - a.deltaTop3Strength ||
+      b.deltaPeakStrength - a.deltaPeakStrength ||
+      b.deltaMetaTeamsCount - a.deltaMetaTeamsCount ||
+      a.id.localeCompare(b.id)
+  );
+}
+
+/**
+ * Evaluates BOTH Horizontal (New Unbuilt Agent) and Vertical (Built Agent
+ * Mindscape / Signature W-Engine) upgrades on an apples-to-apples account scale
+ * using Top-K (up to 3) Distinct Neutral Built Teams, Peak Team Strength, and
+ * Meta Teams Count — without ever mutating `engine` state.
+ */
+export function computeGeneralPullAdvisor(
+  engine: OptimizerEngine,
+  req: GeneralPullAdvisorRequest
+): GeneralPullAdvisorResult {
+  const t0 = performance.now();
+  const characters = engine.getCharacters();
+  const charParams = engine.getCharParams();
+  const n = characters.length;
+  const baseBuiltMask = engine.getBuiltMask();
+  const strengths = engine.getTeamStrengths();
+  const teamChars = engine.getTeamCharIndices();
+  const investments = engine.getInvestments();
+  const applyInvestments = engine.getApplyInvestments();
+  const calibrationOverrides = engine.getCalibrationOverrides();
+
+  const includeHorizontal = req.includeHorizontal ?? true;
+  const includeVertical = req.includeVertical ?? true;
+  const includeUnreleased =
+    req.includeUnreleased ?? !req.tierListParams.onlyIncludeReleased;
+  const maxNeutralSlots = Math.max(
+    1,
+    Math.min(5, Math.floor(req.maxNeutralSlots ?? 3))
+  );
+
+  const resolvedMetaThreshold = resolveEffectiveMetaThreshold(engine, {
+    ...req.tierListParams,
+    onlyIncludeBuilt: false,
+    onlyIncludeReleased: !includeUnreleased,
+  });
+
+  const builtCount = popCount(baseBuiltMask);
+  const baselineSlotCount =
+    builtCount >= 3 ? Math.min(maxNeutralSlots, Math.floor(builtCount / 3)) : 0;
+
+  const builtTeamIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: true,
+    onlyIncludeReleased: false,
+  });
+  const builtPoolCount = builtTeamIds.length;
+
+  const baselinePeakStrength =
+    builtPoolCount > 0 ? roundToCent(strengths[builtTeamIds[0]!]!) : 0;
+
+  // One-pass baseline built stats: meta teams count, per-char meta counts, and per-char pool indices
+  let baselineMetaTeamsCount = 0;
+  const baseBuiltCharMetaCounts = new Int32Array(n);
+  const builtPoolIndicesByChar: number[][] = Array.from({ length: n }, () => []);
+
+  for (let p = 0; p < builtPoolCount; p++) {
+    const tid = builtTeamIds[p]!;
+    const str = strengths[tid]!;
+    const isMeta = str >= resolvedMetaThreshold;
+    if (isMeta) baselineMetaTeamsCount++;
+
+    const cOff = tid * 3;
+    const i0 = teamChars[cOff]!;
+    const i1 = teamChars[cOff + 1]!;
+    const i2 = teamChars[cOff + 2]!;
+    builtPoolIndicesByChar[i0]!.push(p);
+    builtPoolIndicesByChar[i1]!.push(p);
+    builtPoolIndicesByChar[i2]!.push(p);
+    if (isMeta) {
+      baseBuiltCharMetaCounts[i0]!++;
+      baseBuiltCharMetaCounts[i1]!++;
+      baseBuiltCharMetaCounts[i2]!++;
+    }
+  }
+
+  let baseMaxBuiltMetaCount = 0;
+  for (let i = 0; i < n; i++) {
+    if (baseBuiltCharMetaCounts[i]! > baseMaxBuiltMetaCount) {
+      baseMaxBuiltMetaCount = baseBuiltCharMetaCounts[i]!;
+    }
+  }
+
+  const builtNeutralCache =
+    baselineSlotCount >= 1
+      ? buildNeutralSlotCacheFromIds(engine, baselineSlotCount, builtTeamIds)
+      : null;
+
+  const baselineNeutralReq: DistinctTeamsRequest | null =
+    baselineSlotCount >= 1
+      ? {
+          slots: makeNeutralSlots(baselineSlotCount),
+          onlyIncludeBuilt: true,
+          onlyIncludeReleased: false,
+          maxOptions: 1,
+        }
+      : null;
+
+  const baselineTop3Lineup: DistinctTeamsCombination | null =
+    baselineNeutralReq && builtNeutralCache
+      ? solveDistinctTeams(engine, baselineNeutralReq, {
+          precomputedSlotCache: builtNeutralCache,
+          skipSlice: true,
+        }).combinations[0] ?? null
+      : null;
+
+  const baselineTop3Strength = baselineTop3Lineup
+    ? roundToCent(baselineTop3Lineup.totalStrength)
+    : 0;
+
+  const sortedBreakpoints = [...req.tierListParams.breakpoints].sort(
+    (a, b) => b.minScore - a.minScore
+  );
+  const tierWeight = req.tierListParams.tierScoreStrongerWeight;
+  const topX = req.tierListParams.topXPercentStrongestTeam;
+
+  const horizontalOptions: PullUpgradeOption[] = [];
+  const verticalOptions: PullUpgradeOption[] = [];
+
+  // 1. Horizontal (New Unbuilt Agent) Options
+  if (includeHorizontal) {
+    const horizontalIds: string[] = [];
+    if (req.candidateIds && req.candidateIds.length > 0) {
+      for (const cid of req.candidateIds) {
+        const idx = engine.getCharIndex(cid);
+        if (idx >= 0) horizontalIds.push(cid);
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const char = characters[i]!;
+        if (hasBit(baseBuiltMask, i)) continue;
+        if (!includeUnreleased && !char.released) continue;
+        horizontalIds.push(char.id);
+      }
+    }
+
+    const neutralSlotsByK = new Map<number, EndgameStageSlot[]>();
+    const getNeutralSlots = (k: number): EndgameStageSlot[] => {
+      let slots = neutralSlotsByK.get(k);
+      if (!slots) {
+        slots = makeNeutralSlots(k);
+        neutralSlotsByK.set(k, slots);
+      }
+      return slots;
+    };
+
+    const tempCharMetaBonus = new Int32Array(n);
+
+    for (const cid of horizontalIds) {
+      const candIdx = engine.getCharIndex(cid);
+      if (candIdx < 0) continue;
+      const char = characters[candIdx]!;
+      const alreadyBuilt = hasBit(baseBuiltMask, candIdx);
+      const baselineInv = defaultInvestmentForCharacter(char);
+      const curInv = getEffectiveAgentInvestment(
+        char,
+        investments,
+        applyInvestments
+      );
+      const needsBaselineOverride =
+        curInv.mindscape !== baselineInv.mindscape ||
+        curInv.hasSigWEngine !== baselineInv.hasSigWEngine;
+      const baselineParam = needsBaselineOverride
+        ? buildCharRuntimeParams(char, candIdx, {
+            investment: baselineInv,
+            applyInvestments: true,
+            calibrationOverrides,
+          })
+        : null;
+      const localCacheCtx = baselineParam ? createFormulaCacheContext() : null;
+
+      // Scan ONLY C(N-1, 2) teams containing candIdx and filter to built teammates
+      const charAllTeams = engine.getCharTeamIds(candIdx);
+      const candTeams: Array<{ tid: number; strength: number }> = [];
+      let candMetaCount = 0;
+      const touchedBuiltChars: number[] = [];
+
+      for (let m = 0; m < charAllTeams.length; m++) {
+        const tid = charAllTeams[m]!;
+        const cOff = tid * 3;
+        const i0 = teamChars[cOff]!;
+        const i1 = teamChars[cOff + 1]!;
+        const i2 = teamChars[cOff + 2]!;
+
+        if (i0 !== candIdx && !hasBit(baseBuiltMask, i0)) continue;
+        if (i1 !== candIdx && !hasBit(baseBuiltMask, i1)) continue;
+        if (i2 !== candIdx && !hasBit(baseBuiltMask, i2)) continue;
+
+        const str = baselineParam
+          ? engine.computeTeamStrengthWithOverrideParam(
+              tid,
+              candIdx,
+              baselineParam,
+              localCacheCtx!
+            ).strength
+          : strengths[tid]!;
+        candTeams.push({ tid, strength: str });
+
+        if (!alreadyBuilt && str >= resolvedMetaThreshold) {
+          candMetaCount++;
+          if (i0 !== candIdx) {
+            if (tempCharMetaBonus[i0] === 0) touchedBuiltChars.push(i0);
+            tempCharMetaBonus[i0]!++;
+          }
+          if (i1 !== candIdx) {
+            if (tempCharMetaBonus[i1] === 0) touchedBuiltChars.push(i1);
+            tempCharMetaBonus[i1]!++;
+          }
+          if (i2 !== candIdx) {
+            if (tempCharMetaBonus[i2] === 0) touchedBuiltChars.push(i2);
+            tempCharMetaBonus[i2]!++;
+          }
+        }
+      }
+
+      candTeams.sort((a, b) => b.strength - a.strength || a.tid - b.tid);
+
+      const newBuiltCount = alreadyBuilt ? builtCount : builtCount + 1;
+      const evaluatedSlotCount =
+        newBuiltCount >= 3
+          ? Math.min(maxNeutralSlots, Math.floor(newBuiltCount / 3))
+          : 0;
+      const unlockedNewSquadSlot = evaluatedSlotCount > baselineSlotCount;
+
+      let newTop3Lineup: DistinctTeamsCombination | null = null;
+      if (evaluatedSlotCount >= 1) {
+        if (alreadyBuilt && !needsBaselineOverride) {
+          newTop3Lineup = baselineTop3Lineup;
+        } else {
+          const totalPoolLen = alreadyBuilt
+            ? builtPoolCount
+            : builtPoolCount + candTeams.length;
+          const poolTeamIds = new Int32Array(totalPoolLen);
+          const poolStrengths = new Float64Array(totalPoolLen);
+
+          if (alreadyBuilt) {
+            const overrideByTid = new Map<number, number>();
+            for (const ct of candTeams) overrideByTid.set(ct.tid, ct.strength);
+            for (let p = 0; p < builtPoolCount; p++) {
+              const tid = builtTeamIds[p]!;
+              poolTeamIds[p] = tid;
+              poolStrengths[p] = overrideByTid.get(tid) ?? strengths[tid]!;
+            }
+          } else {
+            for (let p = 0; p < builtPoolCount; p++) {
+              const tid = builtTeamIds[p]!;
+              poolTeamIds[p] = tid;
+              poolStrengths[p] = strengths[tid]!;
+            }
+            for (let j = 0; j < candTeams.length; j++) {
+              const ct = candTeams[j]!;
+              poolTeamIds[builtPoolCount + j] = ct.tid;
+              poolStrengths[builtPoolCount + j] = ct.strength;
+            }
+          }
+
+          const candCache = buildNeutralSlotCacheFromIds(
+            engine,
+            evaluatedSlotCount,
+            poolTeamIds,
+            poolStrengths
+          );
+          newTop3Lineup =
+            solveDistinctTeams(
+              engine,
+              {
+                slots: getNeutralSlots(evaluatedSlotCount),
+                onlyIncludeBuilt: true,
+                onlyIncludeReleased: false,
+                maxOptions: 1,
+              },
+              {
+                precomputedSlotCache: candCache,
+                skipSlice: true,
+              }
+            ).combinations[0] ?? null;
+        }
+      }
+
+      const newTop3Strength = newTop3Lineup
+        ? roundToCent(newTop3Lineup.totalStrength)
+        : 0;
+      const deltaTop3Strength = roundToCent(
+        newTop3Strength - baselineTop3Strength
+      );
+
+      const charMaxTeamStrength =
+        candTeams.length > 0 ? roundToCent(candTeams[0]!.strength) : 0;
+      const newPeakStrength = roundToCent(
+        Math.max(baselinePeakStrength, charMaxTeamStrength)
+      );
+      const deltaPeakStrength = roundToCent(
+        newPeakStrength - baselinePeakStrength
+      );
+
+      const newMetaTeamsCount = alreadyBuilt
+        ? baselineMetaTeamsCount
+        : baselineMetaTeamsCount + candMetaCount;
+      const deltaMetaTeamsCount = newMetaTeamsCount - baselineMetaTeamsCount;
+
+      // Compute horizontal Tier List score/tier cleanly from built + candTeams
+      let maxMetaInTemp = Math.max(
+        baseMaxBuiltMetaCount,
+        alreadyBuilt ? baseBuiltCharMetaCounts[candIdx]! : candMetaCount
+      );
+      for (let t = 0; t < touchedBuiltChars.length; t++) {
+        const bi = touchedBuiltChars[t]!;
+        const totalForBi =
+          baseBuiltCharMetaCounts[bi]! + tempCharMetaBonus[bi]!;
+        if (totalForBi > maxMetaInTemp) maxMetaInTemp = totalForBi;
+        tempCharMetaBonus[bi] = 0;
+      }
+
+      let tierScore = 0;
+      let tier = lowestTierName(req.tierListParams);
+      if (candTeams.length > 0) {
+        const effMetaCount = alreadyBuilt
+          ? baseBuiltCharMetaCounts[candIdx]!
+          : candMetaCount;
+        const numMetaScore =
+          maxMetaInTemp > 0 ? effMetaCount / maxMetaInTemp : 0;
+        const repIdx = Math.min(
+          candTeams.length - 1,
+          Math.max(0, Math.round(candTeams.length * topX))
+        );
+        const repStrength = candTeams[repIdx]!.strength;
+        const maxStrScore =
+          newPeakStrength > 0 ? repStrength / newPeakStrength : 0;
+        const hi = Math.max(numMetaScore, maxStrScore);
+        const lo = Math.min(numMetaScore, maxStrScore);
+        tierScore = hi * tierWeight + lo * (1 - tierWeight);
+        tier = resolveTierFromSortedBreakpoints(tierScore, sortedBreakpoints);
+      }
+
+      const topImprovedTeams: PullAdvisorImprovedTeam[] = candTeams
+        .slice(0, 3)
+        .map((ct) => {
+          const cOff = ct.tid * 3;
+          return {
+            teamId: ct.tid,
+            characterIds: [
+              characters[teamChars[cOff]!]!.id,
+              characters[teamChars[cOff + 1]!]!.id,
+              characters[teamChars[cOff + 2]!]!.id,
+            ],
+            beforeStrength: null,
+            afterStrength: roundToCent(ct.strength),
+            deltaStrength: roundToCent(ct.strength),
+          };
+        });
+
+      const isFreeWelfare = isFreeInvestmentCharacter(char);
+      const pullCost = isFreeWelfare ? 0 : char.rank === 'A' ? 0 : 1;
+      const costLabel = isFreeWelfare
+        ? 'Free (M6W1)'
+        : char.rank === 'A'
+          ? 'A-Rank (M6W0)'
+          : '1 Pull';
+      const label = isFreeWelfare
+        ? 'New Agent (M6W1 Free)'
+        : char.rank === 'A'
+          ? 'New Agent (A-Rank)'
+          : 'New Agent (M0W0)';
+
+      const deltaTop3PerPull = roundToCent(
+        deltaTop3Strength / Math.max(1, pullCost)
+      );
+
+      horizontalOptions.push({
+        id: `new:${char.id}`,
+        category: 'horizontal',
+        upgradeKind: 'newAgent',
+        characterId: char.id,
+        label,
+        pullCost,
+        costLabel,
+        fromInvestment: null,
+        toInvestment: baselineInv,
+        baselineTop3Strength,
+        newTop3Strength,
+        deltaTop3Strength,
+        deltaTop3PerPull,
+        baselineSlotCount,
+        evaluatedSlotCount,
+        unlockedNewSquadSlot,
+        baselinePeakStrength,
+        newPeakStrength,
+        deltaPeakStrength,
+        baselineMetaTeamsCount,
+        newMetaTeamsCount,
+        deltaMetaTeamsCount,
+        newTop3Lineup,
+        topImprovedTeams,
+        tier,
+        tierScore,
+        characterMetaTeamsCount: alreadyBuilt
+          ? baseBuiltCharMetaCounts[candIdx]!
+          : candMetaCount,
+        characterMaxTeamStrength: charMaxTeamStrength,
+      });
+    }
+  }
+
+  // 2. Vertical (Built Agent Upgrade) Options
+  if (includeVertical && builtPoolCount > 0) {
+    const verticalIndices: number[] = [];
+    if (req.verticalCharacterIds && req.verticalCharacterIds.length > 0) {
+      const seen = new Set<number>();
+      for (const cid of req.verticalCharacterIds) {
+        const idx = engine.getCharIndex(cid);
+        if (idx >= 0 && hasBit(baseBuiltMask, idx) && !seen.has(idx)) {
+          seen.add(idx);
+          verticalIndices.push(idx);
+        }
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (hasBit(baseBuiltMask, i)) {
+          verticalIndices.push(i);
+        }
+      }
+    }
+
+    const basePoolStrengths = builtNeutralCache
+      ? builtNeutralCache.poolStrengths
+      : new Float64Array(0);
+    const baseSlotBaseEff = builtNeutralCache
+      ? builtNeutralCache.slotBaseEff[0]!
+      : new Float64Array(0);
+    const baseSlotEff = builtNeutralCache
+      ? builtNeutralCache.slotEff[0]!
+      : new Float64Array(0);
+
+    const builtTeamCache: Array<TeamInstance | undefined> = new Array(
+      builtPoolCount
+    );
+    const getBuiltTeam = (p: number): TeamInstance => {
+      let team = builtTeamCache[p];
+      if (!team) {
+        team = engine.buildTeamInstance(builtTeamIds[p]!);
+        builtTeamCache[p] = team;
+      }
+      return team;
+    };
+
+    for (const charIdx of verticalIndices) {
+      const char = characters[charIdx]!;
+      const curParam = charParams[charIdx]!;
+      const currentInv = getEffectiveAgentInvestment(
+        char,
+        investments,
+        applyInvestments
+      );
+      const specs = enumerateVerticalUpgradeSpecs(char, currentInv);
+      if (specs.length === 0) continue;
+
+      const affectedPoolIndices = builtPoolIndicesByChar[charIdx]!;
+      if (affectedPoolIndices.length === 0) continue;
+      const savedStrengths = new Float64Array(affectedPoolIndices.length);
+
+      for (const spec of specs) {
+        const compiled = compileTargetInvestmentEvaluator(
+          char,
+          spec.toInvestment,
+          calibrationOverrides
+        );
+        const tagsChanged = !areStringListsEqual(
+          curParam.effectiveTags,
+          compiled.effectiveTags
+        );
+        const overrideParam = tagsChanged
+          ? buildCharRuntimeParams(char, charIdx, {
+              investment: spec.toInvestment,
+              applyInvestments: true,
+              calibrationOverrides,
+            })
+          : null;
+        const localCacheCtx = tagsChanged ? createFormulaCacheContext() : null;
+
+        let metaDelta = 0;
+        const teamDeltas: Array<{
+          tid: number;
+          before: number;
+          after: number;
+          delta: number;
+        }> = [];
+
+        try {
+          for (let j = 0; j < affectedPoolIndices.length; j++) {
+            const p = affectedPoolIndices[j]!;
+            const tid = builtTeamIds[p]!;
+            const oldStr = strengths[tid]!;
+            savedStrengths[j] = oldStr;
+
+            let newStr: number;
+            if (tagsChanged) {
+              newStr = engine.computeTeamStrengthWithOverrideParam(
+                tid,
+                charIdx,
+                overrideParam!,
+                localCacheCtx!
+              ).strength;
+            } else {
+              const team = getBuiltTeam(p);
+              const oldInvSelf = curParam.hasActiveInvestment
+                ? roundToCent(curParam.evalInvestment(team))
+                : 0;
+              const newInvSelf = compiled.evalDelta(team);
+              newStr = roundToCent(oldStr - oldInvSelf + newInvSelf);
+            }
+
+            if (builtNeutralCache) {
+              basePoolStrengths[p] = newStr;
+              baseSlotBaseEff[p] = newStr;
+              baseSlotEff[p] = newStr;
+            }
+
+            const wasMeta = oldStr >= resolvedMetaThreshold;
+            const isMeta = newStr >= resolvedMetaThreshold;
+            if (!wasMeta && isMeta) metaDelta++;
+            else if (wasMeta && !isMeta) metaDelta--;
+
+            teamDeltas.push({
+              tid,
+              before: oldStr,
+              after: newStr,
+              delta: roundToCent(newStr - oldStr),
+            });
+          }
+
+          let newPeak = 0;
+          if (builtNeutralCache) {
+            for (let p = 0; p < builtPoolCount; p++) {
+              const v = basePoolStrengths[p]!;
+              if (v > newPeak) newPeak = v;
+            }
+          }
+          const newPeakStrength = roundToCent(newPeak);
+          const deltaPeakStrength = roundToCent(
+            newPeakStrength - baselinePeakStrength
+          );
+
+          const newMetaTeamsCount = baselineMetaTeamsCount + metaDelta;
+          const deltaMetaTeamsCount = metaDelta;
+
+          const newTop3Lineup =
+            baselineNeutralReq && builtNeutralCache
+              ? solveDistinctTeams(engine, baselineNeutralReq, {
+                  precomputedSlotCache: builtNeutralCache,
+                  skipSlice: true,
+                }).combinations[0] ?? null
+              : null;
+
+          const newTop3Strength = newTop3Lineup
+            ? roundToCent(newTop3Lineup.totalStrength)
+            : 0;
+          const deltaTop3Strength = roundToCent(
+            newTop3Strength - baselineTop3Strength
+          );
+          const deltaTop3PerPull = roundToCent(
+            deltaTop3Strength / Math.max(1, spec.pullCost)
+          );
+
+          // Top 3 strongest upgraded squads containing this agent
+          const improvedOnly = teamDeltas.filter((td) => td.delta !== 0);
+          const sourceList = improvedOnly.length > 0 ? improvedOnly : teamDeltas;
+          sourceList.sort(
+            (a, b) =>
+              b.after - a.after || b.delta - a.delta || a.tid - b.tid
+          );
+          const topImprovedTeams: PullAdvisorImprovedTeam[] = sourceList
+            .slice(0, 3)
+            .map((td) => {
+              const cOff = td.tid * 3;
+              return {
+                teamId: td.tid,
+                characterIds: [
+                  characters[teamChars[cOff]!]!.id,
+                  characters[teamChars[cOff + 1]!]!.id,
+                  characters[teamChars[cOff + 2]!]!.id,
+                ],
+                beforeStrength: roundToCent(td.before),
+                afterStrength: roundToCent(td.after),
+                deltaStrength: td.delta,
+              };
+            });
+
+          verticalOptions.push({
+            id: spec.id,
+            category: 'vertical',
+            upgradeKind: spec.upgradeKind,
+            characterId: char.id,
+            label: spec.label,
+            pullCost: spec.pullCost,
+            costLabel: spec.costLabel,
+            fromInvestment: spec.fromInvestment,
+            toInvestment: spec.toInvestment,
+            baselineTop3Strength,
+            newTop3Strength,
+            deltaTop3Strength,
+            deltaTop3PerPull,
+            baselineSlotCount,
+            evaluatedSlotCount: baselineSlotCount,
+            unlockedNewSquadSlot: false,
+            baselinePeakStrength,
+            newPeakStrength,
+            deltaPeakStrength,
+            baselineMetaTeamsCount,
+            newMetaTeamsCount,
+            deltaMetaTeamsCount,
+            newTop3Lineup,
+            topImprovedTeams,
+          });
+        } finally {
+          if (builtNeutralCache) {
+            for (let j = 0; j < affectedPoolIndices.length; j++) {
+              const p = affectedPoolIndices[j]!;
+              const orig = savedStrengths[j]!;
+              basePoolStrengths[p] = orig;
+              baseSlotBaseEff[p] = orig;
+              baseSlotEff[p] = orig;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  sortPullUpgradeOptions(horizontalOptions);
+  sortPullUpgradeOptions(verticalOptions);
+
+  const options: PullUpgradeOption[] = [
+    ...horizontalOptions,
+    ...verticalOptions,
+  ];
+  sortPullUpgradeOptions(options);
+
+  return {
+    baselineTop3Strength,
+    baselinePeakStrength,
+    baselineMetaTeamsCount,
+    baselineSlotCount,
+    resolvedMetaThreshold,
+    baselineTop3Lineup,
+    options,
+    horizontalOptions,
+    verticalOptions,
     computeTimeMs: performance.now() - t0,
   };
 }
@@ -243,6 +1245,378 @@ function getImprovedSlotNames(
   return improved;
 }
 
+function evaluateEndgameVerticalRecommendations(
+  engine: OptimizerEngine,
+  req: EndgameWhoToBuildRequest,
+  baseDistinctReq: DistinctTeamsRequest,
+  baseBuiltMask: Uint32Array,
+  baselineCombination: DistinctTeamsCombination | null,
+  baselineSortScore: number,
+  baselineTotalStrength: number,
+  baselineMinStrength: number,
+  precomputedUnionCache: PrecomputedEndgameSlotCache
+): EndgameVerticalUpgradeEntry[] {
+  const characters = engine.getCharacters();
+  const charParams = engine.getCharParams();
+  const teamChars = engine.getTeamCharIndices();
+  const investments = engine.getInvestments();
+  const applyInvestments = engine.getApplyInvestments();
+  const calibrationOverrides = engine.getCalibrationOverrides();
+  const n = characters.length;
+
+  // Build an unfiltered built-only cache if minTeamStrength was set (so upgrades crossing minTeamStrength upward are included),
+  // otherwise simply slice precomputedUnionCache directly to baseBuiltMask.
+  const builtCache: PrecomputedEndgameSlotCache =
+    baseDistinctReq.minTeamStrength !== undefined
+      ? precomputeEndgameSlotCache(
+          engine,
+          { ...baseDistinctReq, minTeamStrength: undefined },
+          {
+            allowedMask: baseBuiltMask,
+            onlyIncludeReleased: false,
+            minTeamStrength: undefined,
+          }
+        )
+      : slicePrecomputedSlotCache(
+          engine,
+          baseDistinctReq,
+          precomputedUnionCache,
+          baseBuiltMask
+        );
+
+  const builtPoolCount = builtCache.poolSize;
+  const k = baseDistinctReq.slots.length;
+  if (builtPoolCount < k) {
+    return [];
+  }
+
+  const builtPoolIndicesByChar: number[][] = Array.from({ length: n }, () => []);
+  for (let p = 0; p < builtPoolCount; p++) {
+    const tid = builtCache.poolTeamIds[p]!;
+    const cOff = tid * 3;
+    builtPoolIndicesByChar[teamChars[cOff]!]!.push(p);
+    builtPoolIndicesByChar[teamChars[cOff + 1]!]!.push(p);
+    builtPoolIndicesByChar[teamChars[cOff + 2]!]!.push(p);
+  }
+
+  // Identify unique slot indices so shared duplicate-sig TypedArrays are patched/restored once
+  const uniqueSlotIndices: number[] = [];
+  const seenSigs = new Set<string>();
+  for (let s = 0; s < k; s++) {
+    const sig = builtCache.slotSigs[s]!;
+    if (!seenSigs.has(sig)) {
+      seenSigs.add(sig);
+      uniqueSlotIndices.push(s);
+    }
+  }
+
+  // Lazy-compiled evaluators used ONLY when a vertical upgrade modifies tagsToAdd
+  const buffOptions = baseDistinctReq.buffOptions ?? [];
+  let compiledOptEvaluators: Array<(team: TeamInstance) => number> | null =
+    null;
+  let compiledSlotEvaluators: Array<((team: TeamInstance) => number) | null> | null =
+    null;
+
+  const ensureTagAwareEvaluators = () => {
+    if (!compiledOptEvaluators) {
+      compiledOptEvaluators = buffOptions.map((opt) =>
+        compileEffectBlocks(opt.effects, { calibrationOverrides })
+      );
+    }
+    if (!compiledSlotEvaluators) {
+      compiledSlotEvaluators = uniqueSlotIndices.map((s) => {
+        const slot = baseDistinctReq.slots[s]!;
+        const combined: EffectBlock[] = [];
+        if (slot.weak.length > 0 || slot.resistant.length > 0) {
+          combined.push({
+            type: 'elementMod',
+            weak: slot.weak,
+            resistant: slot.resistant,
+          });
+        }
+        combined.push(...slot.effects);
+        const hasActive = combined.some((e) => e.enabled !== false);
+        return hasActive
+          ? compileEffectBlocks(combined, { calibrationOverrides })
+          : null;
+      });
+    }
+  };
+
+  const verticalIndices: number[] = [];
+  if (req.verticalCharacterIds && req.verticalCharacterIds.length > 0) {
+    const seen = new Set<number>();
+    for (const cid of req.verticalCharacterIds) {
+      const idx = engine.getCharIndex(cid);
+      if (idx >= 0 && hasBit(baseBuiltMask, idx) && !seen.has(idx)) {
+        seen.add(idx);
+        verticalIndices.push(idx);
+      }
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      if (hasBit(baseBuiltMask, i)) {
+        verticalIndices.push(i);
+      }
+    }
+  }
+
+  const results: EndgameVerticalUpgradeEntry[] = [];
+  const numOpts = builtCache.numOpts;
+  const allowDupOpts = builtCache.allowDupOpts;
+  const skipSlice = baseDistinctReq.minTeamStrength === undefined;
+
+  const builtTeamCache: Array<TeamInstance | undefined> = new Array(
+    builtPoolCount
+  );
+  const getBuiltTeam = (p: number): TeamInstance => {
+    let team = builtTeamCache[p];
+    if (!team) {
+      team = engine.buildTeamInstance(builtCache.poolTeamIds[p]!);
+      builtTeamCache[p] = team;
+    }
+    return team;
+  };
+
+  for (const charIdx of verticalIndices) {
+    const char = characters[charIdx]!;
+    const curParam = charParams[charIdx]!;
+    const currentInv = getEffectiveAgentInvestment(
+      char,
+      investments,
+      applyInvestments
+    );
+    const specs = enumerateVerticalUpgradeSpecs(char, currentInv);
+    if (specs.length === 0) continue;
+
+    const affectedPoolIndices = builtPoolIndicesByChar[charIdx]!;
+    if (affectedPoolIndices.length === 0) continue;
+
+    const curTags = curParam.effectiveTags;
+    const mLen = affectedPoolIndices.length;
+
+    for (const spec of specs) {
+      const compiled = compileTargetInvestmentEvaluator(
+        char,
+        spec.toInvestment,
+        calibrationOverrides
+      );
+      const tagsChanged = !areStringListsEqual(curTags, compiled.effectiveTags);
+      if (tagsChanged) {
+        ensureTagAwareEvaluators();
+      }
+      const overrideParam = tagsChanged
+        ? buildCharRuntimeParams(char, charIdx, {
+            investment: spec.toInvestment,
+            applyInvestments: true,
+            calibrationOverrides,
+          })
+        : null;
+      const localCacheCtx = tagsChanged ? createFormulaCacheContext() : null;
+
+      // Backup buffers for exact restoration in finally
+      const savedPoolStrengths = new Float64Array(mLen);
+      const savedSlotBaseEffs = uniqueSlotIndices.map(
+        () => new Float64Array(mLen)
+      );
+      const savedSlotEffs = uniqueSlotIndices.map(() => new Float64Array(mLen));
+      const savedSlotBonuses = tagsChanged
+        ? uniqueSlotIndices.map(() => new Float64Array(mLen))
+        : null;
+      const savedMaxChosen = tagsChanged ? new Float64Array(mLen) : null;
+      const savedBestOptIdx = tagsChanged ? new Int32Array(mLen) : null;
+      const savedOptBonuses =
+        tagsChanged && numOpts > 0 ? new Float64Array(mLen * numOpts) : null;
+      const savedTopOpts: number[][] | null =
+        tagsChanged && numOpts > 0 && !allowDupOpts ? new Array(mLen) : null;
+
+      try {
+        for (let j = 0; j < mLen; j++) {
+          const p = affectedPoolIndices[j]!;
+          const tid = builtCache.poolTeamIds[p]!;
+          const oldStr = builtCache.poolStrengths[p]!;
+          savedPoolStrengths[j] = oldStr;
+
+          let newStr: number;
+          let teamForTags: TeamInstance | null = null;
+          if (tagsChanged) {
+            const evalRes = engine.computeTeamStrengthWithOverrideParam(
+              tid,
+              charIdx,
+              overrideParam!,
+              localCacheCtx!
+            );
+            newStr = evalRes.strength;
+            teamForTags = evalRes.team;
+          } else {
+            const team = getBuiltTeam(p);
+            const oldInvSelf = curParam.hasActiveInvestment
+              ? roundToCent(curParam.evalInvestment(team))
+              : 0;
+            const newInvSelf = compiled.evalDelta(team);
+            newStr = roundToCent(oldStr - oldInvSelf + newInvSelf);
+          }
+          builtCache.poolStrengths[p] = newStr;
+
+          let maxChosen = builtCache.maxChosenBonus[p]!;
+          if (tagsChanged) {
+            savedMaxChosen![j] = maxChosen;
+            savedBestOptIdx![j] = builtCache.bestOptIdx[p]!;
+
+            if (numOpts > 0) {
+              const rowOff = p * numOpts;
+              const saveOff = j * numOpts;
+              let bestVal = 0;
+              let bestB = -1;
+              const positiveOpts: Array<{ b: number; val: number }> = [];
+
+              for (let b = 0; b < numOpts; b++) {
+                savedOptBonuses![saveOff + b] =
+                  builtCache.optBonusesFlat[rowOff + b]!;
+                const raw = compiledOptEvaluators![b]!(teamForTags!);
+                const rounded = Math.round(raw * 1000) / 1000;
+                const clamped = rounded > 0 ? rounded : 0;
+                builtCache.optBonusesFlat[rowOff + b] = clamped;
+                if (clamped > 0) positiveOpts.push({ b, val: clamped });
+                if (clamped > bestVal) {
+                  bestVal = clamped;
+                  bestB = b;
+                }
+              }
+
+              maxChosen = bestVal;
+              builtCache.maxChosenBonus[p] = bestVal;
+              builtCache.bestOptIdx[p] = bestB;
+
+              if (!allowDupOpts) {
+                savedTopOpts![j] = builtCache.topOptIndicesByTeam[p]!;
+                positiveOpts.sort((a, b) => b.val - a.val || a.b - b.b);
+                builtCache.topOptIndicesByTeam[p] = positiveOpts
+                  .slice(0, k)
+                  .map((o) => o.b);
+              }
+            }
+          }
+
+          for (let ui = 0; ui < uniqueSlotIndices.length; ui++) {
+            const s = uniqueSlotIndices[ui]!;
+            savedSlotBaseEffs[ui]![j] = builtCache.slotBaseEff[s]![p]!;
+            savedSlotEffs[ui]![j] = builtCache.slotEff[s]![p]!;
+            if (tagsChanged) {
+              savedSlotBonuses![ui]![j] = builtCache.slotBonus[s]![p]!;
+            }
+            if (builtCache.slotEligible[s]![p] !== 1) continue;
+
+            let bonus = builtCache.slotBonus[s]![p]!;
+            if (tagsChanged) {
+              const evalSlot = compiledSlotEvaluators![ui];
+              bonus = evalSlot
+                ? Math.round(evalSlot(teamForTags!) * 1000) / 1000
+                : 0;
+              builtCache.slotBonus[s]![p] = bonus;
+            }
+            const baseEff = Math.round((newStr + bonus) * 1000) / 1000;
+            builtCache.slotBaseEff[s]![p] = baseEff;
+            builtCache.slotEff[s]![p] =
+              Math.round((baseEff + maxChosen) * 1000) / 1000;
+          }
+        }
+
+        const solveRes = solveDistinctTeams(engine, baseDistinctReq, {
+          overrideBuiltMask: baseBuiltMask,
+          precomputedSlotCache: builtCache,
+          skipSlice,
+          precomputedCacheUnsorted: true,
+        });
+        const bestLineup = solveRes.combinations[0] ?? null;
+        const unlockedFirstClear =
+          baselineCombination === null && bestLineup !== null;
+        const newSortScore = bestLineup?.sortScore ?? baselineSortScore;
+        const newTotalStrength =
+          bestLineup?.totalStrength ?? baselineTotalStrength;
+        const newMinStrength = bestLineup?.minStrength ?? baselineMinStrength;
+
+        const deltaSortScore = roundToCent(newSortScore - baselineSortScore);
+        const deltaTotalStrength = roundToCent(
+          newTotalStrength - baselineTotalStrength
+        );
+        const deltaMinStrength = roundToCent(
+          newMinStrength - baselineMinStrength
+        );
+        const costDiv = Math.max(1, spec.pullCost);
+
+        results.push({
+          id: spec.id,
+          characterId: char.id,
+          upgradeKind: spec.upgradeKind,
+          label: spec.label,
+          fromInvestment: spec.fromInvestment,
+          toInvestment: spec.toInvestment,
+          pullCost: spec.pullCost,
+          costLabel: spec.costLabel,
+          baselineSortScore,
+          newSortScore,
+          deltaSortScore,
+          deltaSortScorePerPull: roundToCent(deltaSortScore / costDiv),
+          baselineTotalStrength,
+          newTotalStrength,
+          deltaTotalStrength,
+          deltaTotalStrengthPerPull: roundToCent(deltaTotalStrength / costDiv),
+          baselineMinStrength,
+          newMinStrength,
+          deltaMinStrength,
+          unlockedFirstClear,
+          improvedSlotNames: getImprovedSlotNames(
+            baselineCombination,
+            bestLineup
+          ),
+          bestLineup,
+        });
+      } finally {
+        for (let j = 0; j < mLen; j++) {
+          const p = affectedPoolIndices[j]!;
+          builtCache.poolStrengths[p] = savedPoolStrengths[j]!;
+          for (let ui = 0; ui < uniqueSlotIndices.length; ui++) {
+            const s = uniqueSlotIndices[ui]!;
+            builtCache.slotBaseEff[s]![p] = savedSlotBaseEffs[ui]![j]!;
+            builtCache.slotEff[s]![p] = savedSlotEffs[ui]![j]!;
+            if (tagsChanged) {
+              builtCache.slotBonus[s]![p] = savedSlotBonuses![ui]![j]!;
+            }
+          }
+          if (tagsChanged) {
+            builtCache.maxChosenBonus[p] = savedMaxChosen![j]!;
+            builtCache.bestOptIdx[p] = savedBestOptIdx![j]!;
+            if (numOpts > 0) {
+              const rowOff = p * numOpts;
+              const saveOff = j * numOpts;
+              for (let b = 0; b < numOpts; b++) {
+                builtCache.optBonusesFlat[rowOff + b] =
+                  savedOptBonuses![saveOff + b]!;
+              }
+              if (!allowDupOpts) {
+                builtCache.topOptIndicesByTeam[p] = savedTopOpts![j]!;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  results.sort(
+    (a, b) =>
+      Number(b.unlockedFirstClear) - Number(a.unlockedFirstClear) ||
+      b.deltaSortScorePerPull - a.deltaSortScorePerPull ||
+      b.deltaSortScore - a.deltaSortScore ||
+      b.deltaMinStrength - a.deltaMinStrength ||
+      b.deltaTotalStrength - a.deltaTotalStrength ||
+      a.id.localeCompare(b.id)
+  );
+
+  return results;
+}
+
 export function computeEndgameWhoToBuild(
   engine: OptimizerEngine,
   req: EndgameWhoToBuildRequest
@@ -267,16 +1641,19 @@ export function computeEndgameWhoToBuild(
     }
   }
 
+  const effectiveWhatIfIds = mergeUniqueIds(
+    req.whatIfCandidateIds,
+    req.whatIfInvestments ? Object.keys(req.whatIfInvestments) : undefined
+  );
+
   const unionMask = cloneMask(baseBuiltMask);
   for (const cid of candidateIds) {
     const idx = engine.getCharIndex(cid);
     if (idx >= 0) setBit(unionMask, idx);
   }
-  if (req.whatIfCandidateIds) {
-    for (const cid of req.whatIfCandidateIds) {
-      const idx = engine.getCharIndex(cid);
-      if (idx >= 0) setBit(unionMask, idx);
-    }
+  for (const cid of effectiveWhatIfIds) {
+    const idx = engine.getCharIndex(cid);
+    if (idx >= 0) setBit(unionMask, idx);
   }
 
   const baseDistinctReq: DistinctTeamsRequest = {
@@ -363,30 +1740,56 @@ export function computeEndgameWhoToBuild(
       a.characterId.localeCompare(b.characterId)
   );
 
-  let whatIfResult: EndgameWhoToBuildResult['whatIfResult'];
-  if (req.whatIfCandidateIds && req.whatIfCandidateIds.length > 0) {
-    const combinedMask = cloneMask(baseBuiltMask);
-    for (const cid of req.whatIfCandidateIds) {
-      const idx = engine.getCharIndex(cid);
-      if (idx >= 0) setBit(combinedMask, idx);
-    }
-    const whatIfSolve = solveDistinctTeams(engine, baseDistinctReq, {
-      overrideBuiltMask: combinedMask,
-      precomputedSlotCache,
-    });
-    const combo = whatIfSolve.combinations[0] ?? null;
-    const nextSortScore = combo?.sortScore ?? baselineSortScore;
-    const nextTotalStrength = combo?.totalStrength ?? baselineTotalStrength;
-    const nextMinStrength = combo?.minStrength ?? baselineMinStrength;
+  const verticalRecommendations = req.includeVerticalUpgrades
+    ? evaluateEndgameVerticalRecommendations(
+        engine,
+        req,
+        baseDistinctReq,
+        baseBuiltMask,
+        baselineCombination,
+        baselineSortScore,
+        baselineTotalStrength,
+        baselineMinStrength,
+        precomputedSlotCache
+      )
+    : undefined;
 
-    whatIfResult = {
-      candidateIds: req.whatIfCandidateIds.slice(),
-      combination: combo,
-      deltaSortScore: roundToCent(nextSortScore - baselineSortScore),
-      deltaTotalStrength: roundToCent(nextTotalStrength - baselineTotalStrength),
-      deltaMinStrength: roundToCent(nextMinStrength - baselineMinStrength),
-      unlockedFirstClear: baselineCombination === null && combo !== null,
-    };
+  let whatIfResult: EndgameWhoToBuildResult['whatIfResult'];
+  if (effectiveWhatIfIds.length > 0) {
+    whatIfResult = withTemporaryInvestments(
+      engine,
+      req.whatIfInvestments,
+      (didChangeInvestments) => {
+        const combinedMask = cloneMask(baseBuiltMask);
+        for (const cid of effectiveWhatIfIds) {
+          const idx = engine.getCharIndex(cid);
+          if (idx >= 0) setBit(combinedMask, idx);
+        }
+        const whatIfSolve = solveDistinctTeams(engine, baseDistinctReq, {
+          overrideBuiltMask: combinedMask,
+          ...(didChangeInvestments ? {} : { precomputedSlotCache }),
+        });
+        const combo = whatIfSolve.combinations[0] ?? null;
+        const nextSortScore = combo?.sortScore ?? baselineSortScore;
+        const nextTotalStrength = combo?.totalStrength ?? baselineTotalStrength;
+        const nextMinStrength = combo?.minStrength ?? baselineMinStrength;
+
+        return {
+          candidateIds: effectiveWhatIfIds.slice(),
+          ...(req.whatIfInvestments &&
+          Object.keys(req.whatIfInvestments).length > 0
+            ? { whatIfInvestments: { ...req.whatIfInvestments } }
+            : {}),
+          combination: combo,
+          deltaSortScore: roundToCent(nextSortScore - baselineSortScore),
+          deltaTotalStrength: roundToCent(
+            nextTotalStrength - baselineTotalStrength
+          ),
+          deltaMinStrength: roundToCent(nextMinStrength - baselineMinStrength),
+          unlockedFirstClear: baselineCombination === null && combo !== null,
+        };
+      }
+    );
   }
 
   return {
@@ -394,6 +1797,9 @@ export function computeEndgameWhoToBuild(
     presetName: req.presetName,
     baselineCombination,
     recommendations,
+    ...(verticalRecommendations !== undefined
+      ? { verticalRecommendations }
+      : {}),
     ...(whatIfResult ? { whatIfResult } : {}),
     computeTimeMs: performance.now() - t0,
   };

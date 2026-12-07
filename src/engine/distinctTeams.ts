@@ -64,6 +64,10 @@ export interface PrecomputeEndgameSlotCacheOptions {
 export interface SolveDistinctTeamsOptions {
   overrideBuiltMask?: Uint32Array;
   precomputedSlotCache?: PrecomputedEndgameSlotCache;
+  /** Skip mask slicing when precomputedSlotCache is already filtered to the exact active pool and minTeamStrength is unset. */
+  skipSlice?: boolean;
+  /** Set true when poolStrengths inside precomputedSlotCache are not guaranteed to be sorted descending. */
+  precomputedCacheUnsorted?: boolean;
 }
 
 function buildPrecomputedSlotCacheFromIds(
@@ -309,11 +313,77 @@ export function precomputeEndgameSlotCache(
   return buildPrecomputedSlotCacheFromIds(engine, request, candidateTeamIds);
 }
 
-function slicePrecomputedSlotCache(
+export function buildNeutralSlotCacheFromIds(
+  engine: OptimizerEngine,
+  slotCount: number,
+  poolTeamIds: Int32Array,
+  overrideStrengths?: Float64Array
+): PrecomputedEndgameSlotCache {
+  const n = poolTeamIds.length;
+  const wordCount = engine.getWordCount();
+  const masksFlat = engine.getTeamMasksFlat();
+  const teamStrengths = engine.getTeamStrengths();
+
+  const poolMasksFlat = new Uint32Array(n * wordCount);
+  const poolStrengths = overrideStrengths
+    ? new Float64Array(overrideStrengths)
+    : new Float64Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const tid = poolTeamIds[i]!;
+    if (!overrideStrengths) {
+      poolStrengths[i] = teamStrengths[tid]!;
+    }
+    const srcOff = tid * wordCount;
+    const dstOff = i * wordCount;
+    for (let w = 0; w < wordCount; w++) {
+      poolMasksFlat[dstOff + w] = masksFlat[srcOff + w]!;
+    }
+  }
+
+  const maxChosenBonus = new Float64Array(n);
+  const bestOptIdx = new Int32Array(n).fill(-1);
+  const optBonusesFlat = new Float64Array(0);
+  const topOptIndicesByTeam: number[][] = [];
+
+  const neutralSig = '{"weak":[],"resistant":[],"effects":[],"pinned":[],"banned":[]}';
+  const eligible = new Uint8Array(n).fill(1);
+  const bonuses = new Float64Array(n);
+  const baseEffs = new Float64Array(poolStrengths);
+  const effs = new Float64Array(poolStrengths);
+
+  const slotSigs = Array.from({ length: slotCount }, () => neutralSig);
+  const slotEligible = Array.from({ length: slotCount }, () => eligible);
+  const slotBonus = Array.from({ length: slotCount }, () => bonuses);
+  const slotBaseEff = Array.from({ length: slotCount }, () => baseEffs);
+  const slotEff = Array.from({ length: slotCount }, () => effs);
+
+  return {
+    wordCount,
+    poolTeamIds,
+    poolSize: n,
+    poolMasksFlat,
+    poolStrengths,
+    numOpts: 0,
+    allowDupOpts: true,
+    maxChosenBonus,
+    bestOptIdx,
+    optBonusesFlat,
+    topOptIndicesByTeam,
+    slotSigs,
+    slotEligible,
+    slotBonus,
+    slotBaseEff,
+    slotEff,
+  };
+}
+
+export function slicePrecomputedSlotCache(
   engine: OptimizerEngine,
   request: DistinctTeamsRequest,
   cache: PrecomputedEndgameSlotCache,
-  overrideBuiltMask?: Uint32Array
+  overrideBuiltMask?: Uint32Array,
+  unsorted = false
 ): PrecomputedEndgameSlotCache {
   const k = request.slots.length;
   const wordCount = cache.wordCount;
@@ -335,6 +405,9 @@ function slicePrecomputedSlotCache(
   const activePoolIndices: number[] = [];
   for (let p = 0; p < cache.poolSize; p++) {
     if (minStr !== undefined && cache.poolStrengths[p]! < minStr) {
+      if (unsorted) {
+        continue;
+      }
       break;
     }
     const mOff = p * wordCount;
@@ -469,12 +542,17 @@ export function solveDistinctTeams(
 
   let precomputed: PrecomputedEndgameSlotCache;
   if (options?.precomputedSlotCache) {
-    precomputed = slicePrecomputedSlotCache(
-      engine,
-      request,
-      options.precomputedSlotCache,
-      options.overrideBuiltMask
-    );
+    if (options.skipSlice && request.minTeamStrength === undefined) {
+      precomputed = options.precomputedSlotCache;
+    } else {
+      precomputed = slicePrecomputedSlotCache(
+        engine,
+        request,
+        options.precomputedSlotCache,
+        options.overrideBuiltMask,
+        options.precomputedCacheUnsorted ?? false
+      );
+    }
   } else {
     const candidateTeamIds = engine.getFilteredValidTeamIds({
       onlyIncludeBuilt: request.onlyIncludeBuilt,
