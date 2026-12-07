@@ -1,9 +1,19 @@
 import type { Character } from './character';
-import type { FormulaScope, LintDiagnostic } from './effects';
 import type {
+  CalibrationOverrides,
+  FormulaScope,
+  LintDiagnostic,
+} from './effects';
+import type {
+  AbBalanceDiffRequest,
+  AbBalanceDiffResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameWhoToBuildRequest,
+  EndgameWhoToBuildResult,
   EngineComputeStats,
+  SandboxTeamRequest,
+  SandboxTeamResult,
   TeamFilterQuery,
   TeamQueryResult,
   TeamScoreBreakdown,
@@ -12,6 +22,7 @@ import type {
   UniversalEffectsInput,
   WhoToBuildResult,
 } from './optimizer';
+import type { AgentInvestment } from './user';
 
 export type WorkerRequestPayload =
   | {
@@ -20,6 +31,9 @@ export type WorkerRequestPayload =
       builtIds: string[];
       universalEffects?: UniversalEffectsInput;
       metaStrengthThreshold?: number;
+      investments?: Record<string, AgentInvestment>;
+      applyInvestments?: boolean;
+      calibrationOverrides?: CalibrationOverrides;
     }
   | {
       type: 'UPDATE_CHARACTER';
@@ -28,6 +42,11 @@ export type WorkerRequestPayload =
   | {
       type: 'SET_UNIVERSAL_EFFECTS';
       universalEffects: UniversalEffectsInput;
+    }
+  | {
+      type: 'SET_INVESTMENTS';
+      investments: Record<string, AgentInvestment>;
+      applyInvestments?: boolean;
     }
   | {
       type: 'SET_ROSTER_MASKS';
@@ -53,6 +72,18 @@ export type WorkerRequestPayload =
       whatIfCandidateIds?: string[];
     }
   | {
+      type: 'COMPUTE_ENDGAME_WHO_TO_BUILD';
+      request: EndgameWhoToBuildRequest;
+    }
+  | {
+      type: 'EVALUATE_SANDBOX_TEAM';
+      request: SandboxTeamRequest;
+    }
+  | {
+      type: 'RUN_AB_BALANCE_DIFF';
+      request: AbBalanceDiffRequest;
+    }
+  | {
       type: 'SOLVE_DISTINCT_TEAMS';
       request: DistinctTeamsRequest;
     }
@@ -70,11 +101,15 @@ export type WorkerResponseMap = {
   INIT_ENGINE: EngineComputeStats;
   UPDATE_CHARACTER: EngineComputeStats;
   SET_UNIVERSAL_EFFECTS: EngineComputeStats;
+  SET_INVESTMENTS: EngineComputeStats;
   SET_ROSTER_MASKS: { builtCount: number; computeTimeMs: number };
   QUERY_TEAMS: TeamQueryResult;
   GET_TEAM_BREAKDOWN: TeamScoreBreakdown | null;
   COMPUTE_TIER_LIST: TierListResult;
   COMPUTE_WHO_TO_BUILD: WhoToBuildResult;
+  COMPUTE_ENDGAME_WHO_TO_BUILD: EndgameWhoToBuildResult;
+  EVALUATE_SANDBOX_TEAM: SandboxTeamResult;
+  RUN_AB_BALANCE_DIFF: AbBalanceDiffResult;
   SOLVE_DISTINCT_TEAMS: DistinctTeamsResult;
   LINT_FORMULA: { diagnostics: LintDiagnostic[] };
 };

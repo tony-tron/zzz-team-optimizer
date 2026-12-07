@@ -19,6 +19,8 @@ export {
   validateCharacterOverrideValue,
   validateEffectBlock,
   validateEffectBlockArray,
+  validateInvestmentModifiers,
+  validateInvestmentTierEntry,
 } from './characterPaths';
 
 export {

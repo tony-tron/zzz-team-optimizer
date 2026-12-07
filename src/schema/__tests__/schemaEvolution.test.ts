@@ -265,4 +265,41 @@ describe('Maintainer Canonical Update Helpers', () => {
     expect(snippet.date).toBe('2026-12-06');
     expect(snippet.affectedCharacterIds).toEqual(['test-agent', 'nicole', 'billy']);
   });
+
+  it('preserves UserProfile backward compatibility and sanitizes investments & applyInvestments cleanly', () => {
+    // 1. Legacy profile without investments / applyInvestments migrates cleanly with defaults
+    const prePhase2 = {
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: ['miyabi', 'nicole'],
+      overrides: { characters: {} },
+    };
+    const { profile: migratedLegacy, warnings: legacyWarnings } =
+      migrateUserProfile(prePhase2);
+    expect(migratedLegacy.builtIds).toEqual(['miyabi', 'nicole']);
+    expect(migratedLegacy.investments).toBeUndefined();
+    expect(legacyWarnings).toEqual([]);
+
+    // 2. Profile with valid + malformed investment entries preserves valid entries & drops invalid fields
+    const withInvestments = {
+      schemaVersion: 1,
+      theme: 'light',
+      builtIds: ['miyabi', 'nicole'],
+      applyInvestments: false,
+      investments: {
+        miyabi: { mindscape: 2, hasSigWEngine: true },
+        nicole: { mindscape: 99, hasSigWEngine: true }, // out-of-range mindscape ignored; sig preserved
+        invalidAgent: { mindscape: 0, hasSigWEngine: false }, // completely empty -> dropped
+      },
+      overrides: { characters: {} },
+    };
+
+    const { profile: migratedInv } = migrateUserProfile(withInvestments);
+    expect(migratedInv.applyInvestments).toBe(false);
+    expect(migratedInv.investments?.miyabi).toEqual({
+      mindscape: 2,
+      hasSigWEngine: true,
+    });
+    expect(migratedInv.investments?.nicole).toEqual({ hasSigWEngine: true });
+  });
 });

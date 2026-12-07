@@ -21,6 +21,7 @@ import type { Character, EffectBlock } from '@/types';
 function makeChar(overrides: Partial<Character> & { id: string; name: string }): Character {
   return {
     released: true,
+    rank: 'S',
     specialty: 'Attack',
     attribute: 'Physical',
     coreStat: 'CRIT Rate',

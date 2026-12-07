@@ -1,7 +1,22 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.0",
+  "latestVersion": "4.1",
   "entries": [
+    {
+      "version": "4.1",
+      "date": "2026-12-06",
+      "categories": [
+        "ui",
+        "engine"
+      ],
+      "summary": "Added installable PWA & offline caching, official Attribute/Specialty/Anomaly Subtype icons, Endgame-Aware Who-To-Build, filtered What-If Pull Simulator, persistent tabs & Back navigation, and CI data validation.",
+      "details": [
+        "Official ZZZ Icons & Installable PWA: Added self-hosted icons for all 7 Attributes, 7 Specialties, and 4 Anomaly Subtypes alongside offline precaching and Config -> General PWA install support.",
+        "Endgame-Aware Who-To-Build & What-If Filter: Simulated every unbuilt agent against active Shiyu Defense & Deadly Assault slots, and filtered What-If Combined Best Teams to squads containing your pulled agents (with Any Pull vs 2+ Pulls Together toggle).",
+        "Persistent Tabs & Browser Back Stack: Visited tabs preserve filters/scroll/selections across tab switches and support browser Back/Forward navigation across tabs, drawers, and Config sections.",
+        "Decluttered Config & Automated CI Validation: Split Config into General and Maintainer tabs, added S/A rank badges across Roster, and enforced strict schema/AST formula validation on PRs."
+      ]
+    },
     {
       "version": "4.0",
       "date": "2026-12-05",

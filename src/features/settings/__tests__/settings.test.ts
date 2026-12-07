@@ -81,7 +81,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Send SMS OTP');
   });
 
-  it('renders SettingsView with Cloud Sync, ThemeToggle, Form-Factor badge, Backup, Maintainer Tools, and Conflicts', () => {
+  it('renders SettingsView General tab with Cloud Sync, ThemeToggle, PWA Install helper, Backup, and Conflicts without debug clutter or v4.2 investment controls', () => {
     const firstChar = CANONICAL_CHARACTERS[0]!;
     const profileWithConflict: UserProfile = {
       ...createDefaultUserProfile('2026-12-05T00:00:00.000Z'),
@@ -113,23 +113,62 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('settings-view');
     expect(html).toContain('Cloud Account &amp; Sync');
     expect(html).toContain('200,000 bytes');
-    expect(html).toContain('Appearance &amp; Form-Factor');
+    expect(html).toContain('Appearance &amp; App');
+    expect(html).toContain('App Installation &amp; Offline Support');
     expect(html).toContain('Theme preference');
     expect(html).toContain('Upstream Conflict Resolution Center');
     expect(html).toContain('conflict-diff-card');
     expect(html).toContain('Keep Mine');
     expect(html).toContain('Accept New Base');
     expect(html).toContain('Mark All Released Built');
+    expect(html).not.toContain('Reset Investments');
     expect(html).toContain('Export Profile JSON');
     expect(html).toContain('Import Profile JSON');
-    expect(html).toContain('maintainer-tools-panel');
-    expect(html).toContain('Export Overrides Patch JSON');
-    expect(html).toContain('Export Merged characters.json');
-    expect(html).toContain('Schema: 64/64 Valid');
+    expect(html).toContain('Open What&#x27;s New');
     expect(html).toContain(`v${LATEST_DATA_VERSION}`);
+
+    // Viewport debug telemetry box & inline changelog dump & Maintainer tab removed from General
+    expect(html).not.toContain('Form Factor');
+    expect(html).not.toContain('Drawer Mode');
+    expect(html).not.toContain('Touch Ergonomics');
+    expect(html).not.toContain('Canonical Data Changelog');
+    expect(html).not.toContain('maintainer-tools-panel');
+    expect(html).not.toContain('lab-panel');
   });
 
-  it('renders MaintainerToolsPanel standalone cleanly', () => {
+  it('collapses upstream conflicts when 0 conflicts and supports General and Maintainer sub-tabs without Lab tab', () => {
+    const generalZeroConflictHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          forceInThread: true,
+          children: createElement(SettingsView, { initialSection: 'general' }),
+        }),
+      })
+    );
+    expect(generalZeroConflictHtml).toContain('All overrides up to date');
+    expect(generalZeroConflictHtml).toContain('0 Conflicts');
+    expect(generalZeroConflictHtml).not.toContain('Upstream Conflict Resolution Center');
+    expect(generalZeroConflictHtml).not.toContain('>Lab<');
+
+    const maintainerHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          forceInThread: true,
+          children: createElement(SettingsView, { initialSection: 'maintainer' }),
+        }),
+      })
+    );
+    expect(maintainerHtml).toContain('maintainer-tools-panel');
+    expect(maintainerHtml).toContain('Export Overrides Patch JSON');
+    expect(maintainerHtml).toContain('Export Merged Characters JSON');
+    expect(maintainerHtml).toContain('Schema: 64/64 Valid');
+    expect(maintainerHtml).not.toContain('`');
+    expect(maintainerHtml).not.toContain('lab-panel');
+  });
+
+  it('renders MaintainerToolsPanel standalone cleanly without raw backticks', () => {
     const html = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
@@ -137,7 +176,10 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
       })
     );
     expect(html).toContain('Maintainer Tools');
-    expect(html).toContain('Auto-Generated `data/changelog.json` Entry');
+    expect(html).toContain('Roster Schema Check');
+    expect(html).toContain('Canonical Data Diff');
+    expect(html).toContain('Changelog Entry Generator');
+    expect(html).not.toContain('`');
   });
 
   it('renders the full wired App shell across all 6 navigation tabs without errors', () => {

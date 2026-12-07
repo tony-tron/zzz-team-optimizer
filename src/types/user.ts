@@ -42,6 +42,13 @@ export interface RosterSortPreference {
   direction: 'asc' | 'desc';
 }
 
+export type MindscapeLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface AgentInvestment {
+  mindscape?: MindscapeLevel;
+  hasSigWEngine?: boolean;
+}
+
 export interface UserProfile {
   schemaVersion: 1;
   lastSeenChangelogVersion?: string;
@@ -52,6 +59,8 @@ export interface UserProfile {
     characters: Record<string, Record<string, OverrideEntry>>;
     tierListParams?: OverrideEntry<TierListParams>;
   };
+  investments?: Record<string, AgentInvestment>;
+  applyInvestments?: boolean;
   customEndgamePresets?: EndgamePreset[];
   updatedAt: string;
 }

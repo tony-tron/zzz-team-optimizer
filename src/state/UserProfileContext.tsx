@@ -60,6 +60,8 @@ import {
   type SyncStatus,
 } from '@/services/firestoreSync';
 import type {
+  AgentInvestment,
+  MindscapeLevel,
   Character,
   EndgamePreset,
   OverrideConflict,
@@ -84,6 +86,12 @@ export interface UserProfileContextValue {
   setTheme: (theme: ThemePreference) => void;
   rosterSort: RosterSortPreference;
   setRosterSort: (sort: RosterSortPreference) => void;
+  investments: Record<string, AgentInvestment>;
+  applyInvestments: boolean;
+  setAgentInvestment: (characterId: string, patch: Partial<AgentInvestment>) => void;
+  resetAgentInvestment: (characterId: string) => void;
+  resetAllInvestments: () => void;
+  setApplyInvestments: (enabled: boolean) => void;
   builtIds: string[];
   builtIdSet: ReadonlySet<string>;
   isBuilt: (characterId: string) => boolean;
@@ -407,6 +415,98 @@ export function UserProfileProvider({
     [profile.rosterSort]
   );
 
+  const setAgentInvestment = useCallback(
+    (characterId: string, patch: Partial<AgentInvestment>) => {
+      updateLocalProfile((prev) => {
+        const canonical = CHARACTERS_BY_ID.get(characterId);
+        const baselineMindscape: MindscapeLevel = canonical?.rank === 'A' ? 6 : 0;
+        const currentMap = prev.investments ?? {};
+        const current = currentMap[characterId] ?? {};
+        const nextMindscape = (patch.mindscape ??
+          current.mindscape ??
+          baselineMindscape) as MindscapeLevel;
+        const nextSig =
+          patch.hasSigWEngine ?? current.hasSigWEngine ?? false;
+
+        const nextMap = { ...currentMap };
+        if (nextMindscape === baselineMindscape && !nextSig) {
+          delete nextMap[characterId];
+        } else {
+          nextMap[characterId] = {
+            ...(nextMindscape !== baselineMindscape
+              ? { mindscape: nextMindscape }
+              : {}),
+            ...(nextSig ? { hasSigWEngine: true } : {}),
+          };
+        }
+
+        const nextProfile: UserProfile = {
+          ...prev,
+          updatedAt: new Date().toISOString(),
+        };
+        if (Object.keys(nextMap).length === 0) {
+          delete nextProfile.investments;
+        } else {
+          nextProfile.investments = nextMap;
+        }
+        return nextProfile;
+      });
+    },
+    [updateLocalProfile]
+  );
+
+  const resetAgentInvestment = useCallback(
+    (characterId: string) => {
+      updateLocalProfile((prev) => {
+        if (!prev.investments || !(characterId in prev.investments)) return prev;
+        const nextMap = { ...prev.investments };
+        delete nextMap[characterId];
+        const nextProfile: UserProfile = {
+          ...prev,
+          updatedAt: new Date().toISOString(),
+        };
+        if (Object.keys(nextMap).length === 0) {
+          delete nextProfile.investments;
+        } else {
+          nextProfile.investments = nextMap;
+        }
+        return nextProfile;
+      });
+    },
+    [updateLocalProfile]
+  );
+
+  const resetAllInvestments = useCallback(() => {
+    updateLocalProfile((prev) => {
+      if (!prev.investments) return prev;
+      const nextProfile: UserProfile = {
+        ...prev,
+        updatedAt: new Date().toISOString(),
+      };
+      delete nextProfile.investments;
+      return nextProfile;
+    });
+  }, [updateLocalProfile]);
+
+  const setApplyInvestments = useCallback(
+    (enabled: boolean) => {
+      updateLocalProfile((prev) => {
+        if ((prev.applyInvestments ?? true) === enabled) return prev;
+        const nextProfile: UserProfile = {
+          ...prev,
+          updatedAt: new Date().toISOString(),
+        };
+        if (enabled) {
+          delete nextProfile.applyInvestments;
+        } else {
+          nextProfile.applyInvestments = false;
+        }
+        return nextProfile;
+      });
+    },
+    [updateLocalProfile]
+  );
+
   const setRosterSort = useCallback(
     (nextSort: RosterSortPreference) => {
       updateLocalProfile((prev) => {
@@ -669,6 +769,12 @@ export function UserProfileProvider({
       setTheme,
       rosterSort,
       setRosterSort,
+      investments: profile.investments ?? {},
+      applyInvestments: profile.applyInvestments ?? true,
+      setAgentInvestment,
+      resetAgentInvestment,
+      resetAllInvestments,
+      setApplyInvestments,
       builtIds: profile.builtIds,
       builtIdSet,
       isBuilt,
@@ -702,6 +808,10 @@ export function UserProfileProvider({
       setTheme,
       rosterSort,
       setRosterSort,
+      setAgentInvestment,
+      resetAgentInvestment,
+      resetAllInvestments,
+      setApplyInvestments,
       builtIdSet,
       isBuilt,
       toggleBuilt,

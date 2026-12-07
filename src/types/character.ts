@@ -1,5 +1,6 @@
 import type { EffectBlock } from './effects';
 import type {
+  AgentRank,
   AnomalySubtype,
   AssistType,
   Attribute,
@@ -137,15 +138,26 @@ export interface CharacterBenefits {
   sharpnessRegen: number;
 }
 
+export type MindscapeTierKey = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface InvestmentTierModifier {
+  summary?: string;
+  baseStrengthDelta?: number;
+  tagsToAdd?: string[];
+  effects?: EffectBlock[];
+}
+
 export interface InvestmentModifiers {
-  mindscapes?: Record<number, EffectBlock[]>;
-  sigWEngine?: EffectBlock[];
+  sigWEngineName?: string;
+  mindscapes?: Partial<Record<MindscapeTierKey, InvestmentTierModifier | EffectBlock[]>>;
+  sigWEngine?: InvestmentTierModifier | EffectBlock[];
 }
 
 export interface Character {
   id: string;
   name: string;
   released: boolean;
+  rank: AgentRank;
   specialty: Specialty;
   attribute: Attribute;
   coreStat: string;

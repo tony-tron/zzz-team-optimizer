@@ -102,8 +102,8 @@ export function TeamBreakdownDrawer({
       size="lg"
       title={
         assignment
-          ? `6-Sum Team Breakdown — ${assignment.slotName}`
-          : '6-Sum Team Breakdown'
+          ? `5-Sum Team Breakdown — ${assignment.slotName}`
+          : '5-Sum Team Breakdown'
       }
       subtitle={
         assignment ? (
@@ -250,7 +250,7 @@ export function TeamBreakdownDrawer({
             </div>
           </div>
 
-          {/* 6-Sum Base Strength Breakdown */}
+          {/* 5-Sum Base Strength Breakdown */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">

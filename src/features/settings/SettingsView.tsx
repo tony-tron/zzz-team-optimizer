@@ -1,6 +1,5 @@
 import { useRef, useState, type ChangeEvent, type JSX } from 'react';
 import { ConflictDiffCard } from '@/components/effects';
-import { useFormFactor } from '@/components/layout';
 import {
   Badge,
   Button,
@@ -8,6 +7,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  SegmentedControl,
   ThemeToggle,
   WhatsNewModal,
   countUnreadChangelogEntries,
@@ -28,10 +28,14 @@ import {
 import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
 import { AuthModal } from './AuthModal';
 import { MaintainerToolsPanel } from './MaintainerToolsPanel';
+import { promptPwaInstall, usePwaInstallStatus } from './pwaInstallStore';
+
+export type ConfigSectionId = 'general' | 'maintainer';
 
 export interface SettingsViewProps {
   onOpenAuthModal?: () => void;
   onOpenWhatsNew?: () => void;
+  initialSection?: ConfigSectionId;
 }
 
 function downloadJsonFile(filename: string, content: string): void {
@@ -77,6 +81,7 @@ async function copyText(text: string): Promise<boolean> {
 export function SettingsView({
   onOpenAuthModal,
   onOpenWhatsNew,
+  initialSection,
 }: SettingsViewProps): JSX.Element {
   const {
     profile,
@@ -97,11 +102,22 @@ export function SettingsView({
 
   const { characters, customizedFieldsByChar, allConflicts, conflictCount } =
     useMergedCharacters();
-
   const authSync = useAuthSync();
-  const { openCharacterDetail, stats, ready } = useOptimizer();
-  const formFactorState = useFormFactor();
+  const {
+    openCharacterDetail,
+    stats,
+    ready,
+    settingsSection: contextSection,
+    setSettingsSection: setContextSection,
+  } = useOptimizer();
+  const pwaInstall = usePwaInstallStatus();
 
+  const [localSection, setLocalSection] = useState<ConfigSectionId>(
+    initialSection ?? 'general'
+  );
+  const activeSection = initialSection !== undefined ? localSection : contextSection;
+  const setActiveSection =
+    initialSection !== undefined ? setLocalSection : setContextSection;
   const [localAuthModalOpen, setLocalAuthModalOpen] = useState(false);
   const [localWhatsNewOpen, setLocalWhatsNewOpen] = useState(false);
 
@@ -236,6 +252,15 @@ export function SettingsView({
     setActionFeedback('Reset all character overrides and Tier List parameter edits.');
   };
 
+  const handleInstallPwa = async () => {
+    const outcome = await promptPwaInstall();
+    if (outcome === 'accepted') {
+      setActionFeedback('App installation accepted — launching standalone PWA experience.');
+    } else if (outcome === 'dismissed') {
+      setActionFeedback('App installation dismissed — you can install later from here or your browser menu.');
+    }
+  };
+
   const syncBadgeVariant =
     authSync.syncStatus === 'synced'
       ? 'success'
@@ -250,7 +275,7 @@ export function SettingsView({
   return (
     <div className="space-y-5" data-testid="settings-view">
       {/* Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 shadow-[var(--shadow-card)]">
+      <div className="flex flex-col gap-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <SettingsIcon
             size={18}
@@ -258,7 +283,7 @@ export function SettingsView({
           />
           <div className="min-w-0">
             <h2 className="font-display text-base font-bold tracking-wide text-[var(--text-primary)]">
-              Settings, Cloud Sync &amp; Maintainer Tools
+              Config &amp; Optimizer Workspace
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Data <span className="font-mono-num">v{LATEST_DATA_VERSION}</span> ·{' '}
@@ -272,15 +297,19 @@ export function SettingsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {conflictCount > 0 ? (
-            <Badge variant="warning" chamfered mono>
-              {conflictCount} Upstream Conflict{conflictCount === 1 ? '' : 's'}
-            </Badge>
-          ) : (
-            <Badge variant="success" mono>
-              0 Conflicts
-            </Badge>
-          )}
+          <SegmentedControl<ConfigSectionId>
+            ariaLabel="Config section"
+            size="sm"
+            value={activeSection}
+            onChange={setActiveSection}
+            options={[
+              {
+                value: 'general',
+                label: conflictCount > 0 ? `General (${conflictCount})` : 'General',
+              },
+              { value: 'maintainer', label: 'Maintainer' },
+            ]}
+          />
         </div>
       </div>
 
@@ -300,8 +329,12 @@ export function SettingsView({
         </div>
       ) : null}
 
-      {/* Top Grid: 1. Cloud Account & Sync + 2. Appearance & Form-Factor */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {activeSection === 'maintainer' ? <MaintainerToolsPanel /> : null}
+
+      {activeSection === 'general' ? (
+        <>
+          {/* Top Grid: 1. Cloud Account & Sync + 2. Appearance & App */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. Cloud Account & Sync Card */}
         <Card variant="default" padding="md">
           <CardHeader
@@ -408,22 +441,32 @@ export function SettingsView({
           </CardContent>
         </Card>
 
-        {/* 2. Appearance & Form-Factor Card */}
+        {/* 2. Appearance & App Card */}
         <Card variant="default" padding="md">
           <CardHeader
             actions={
-              <Badge variant="accent" chamfered mono>
-                {formFactorState.formFactor.toUpperCase()} · {formFactorState.width}px
-              </Badge>
+              pwaInstall.isStandalone ? (
+                <Badge variant="success" mono>
+                  Installed App
+                </Badge>
+              ) : pwaInstall.canInstall ? (
+                <Badge variant="accent" mono>
+                  Install Ready
+                </Badge>
+              ) : (
+                <Badge variant="default" mono>
+                  Web App
+                </Badge>
+              )
             }
           >
-            <CardTitle>Appearance &amp; Form-Factor</CardTitle>
+            <CardTitle>Appearance &amp; App</CardTitle>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Switch between New Eridu Dark, Daylight Light, or OS System theme.
+              Switch between New Eridu Dark, Daylight Light, or OS System theme, and install for offline use.
             </p>
           </CardHeader>
 
-          <CardContent className="mt-4 space-y-3.5">
+          <CardContent className="mt-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold text-[var(--text-primary)]">
@@ -437,42 +480,33 @@ export function SettingsView({
               <ThemeToggle value={theme} onChange={setTheme} variant="segmented" />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs sm:grid-cols-3">
-              <div>
-                <div className="text-[var(--text-muted)]">Form Factor</div>
-                <div className="font-mono-num font-semibold capitalize text-[var(--text-primary)]">
-                  {formFactorState.formFactor}
+            <div className="space-y-2 border-t border-[var(--border-default)] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                    App Installation &amp; Offline Support
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {pwaInstall.isStandalone
+                      ? 'Running in standalone app mode with offline cache enabled.'
+                      : pwaInstall.canInstall
+                        ? 'Install ZZZ Optimizer as a standalone desktop or home-screen app.'
+                        : pwaInstall.isIosSafari
+                          ? 'On iOS Safari, tap Share → Add to Home Screen to install offline.'
+                          : 'Offline cache is active; your browser will offer install when supported.'}
+                  </p>
                 </div>
-              </div>
-              <div>
-                <div className="text-[var(--text-muted)]">Nav Layout</div>
-                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {formFactorState.navMode}
-                </div>
-              </div>
-              <div>
-                <div className="text-[var(--text-muted)]">Drawer Mode</div>
-                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {formFactorState.drawerMode}
-                </div>
-              </div>
-              <div>
-                <div className="text-[var(--text-muted)]">Grid Columns</div>
-                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {formFactorState.recommendedGridColumns} cols
-                </div>
-              </div>
-              <div>
-                <div className="text-[var(--text-muted)]">Touch Ergonomics</div>
-                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {formFactorState.isTouch ? 'Coarse (>=44px)' : 'Pointer'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[var(--text-muted)]">Dual-Pane</div>
-                <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {formFactorState.isDualPane ? 'Active' : 'Standard'}
-                </div>
+                {pwaInstall.canInstall && !pwaInstall.isStandalone ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={pwaInstall.installing}
+                    onClick={() => void handleInstallPwa()}
+                    data-testid="pwa-install-btn"
+                  >
+                    {pwaInstall.installing ? 'Prompting...' : 'Install App'}
+                  </Button>
+                ) : null}
               </div>
             </div>
           </CardContent>
@@ -480,38 +514,32 @@ export function SettingsView({
       </div>
 
       {/* 3. Upstream Conflict Resolution Center */}
-      <Card
-        variant="default"
-        padding="md"
-        active={conflictCount > 0}
-        data-testid="conflict-resolution-center"
-      >
-        <CardHeader
-          actions={
-            <Badge
-              variant={conflictCount > 0 ? 'warning' : 'success'}
-              mono
-              icon={
-                conflictCount > 0 ? (
-                  <ConflictDiffIcon size={13} />
-                ) : (
-                  <CheckIcon size={13} />
-                )
-              }
-            >
-              {conflictCount} {conflictCount === 1 ? 'Conflict' : 'Conflicts'}
-            </Badge>
-          }
+      {conflictCount > 0 ? (
+        <Card
+          variant="default"
+          padding="md"
+          active
+          data-testid="conflict-resolution-center"
         >
-          <CardTitle>Upstream Conflict Resolution Center</CardTitle>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            When canonical agent data updates after you saved a local override, choose
-            whether to keep your custom value or accept the new canonical base.
-          </p>
-        </CardHeader>
+          <CardHeader
+            actions={
+              <Badge
+                variant="warning"
+                mono
+                icon={<ConflictDiffIcon size={13} />}
+              >
+                {conflictCount} {conflictCount === 1 ? 'Conflict' : 'Conflicts'}
+              </Badge>
+            }
+          >
+            <CardTitle>Upstream Conflict Resolution Center</CardTitle>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              When canonical agent data updates after you saved a local override, choose
+              whether to keep your custom value or accept the new canonical base.
+            </p>
+          </CardHeader>
 
-        <CardContent className="mt-3.5">
-          {conflictCount > 0 ? (
+          <CardContent className="mt-3.5">
             <div className="space-y-3">
               {allConflicts.map((conflict) => (
                 <ConflictDiffCard
@@ -527,24 +555,47 @@ export function SettingsView({
                 />
               ))}
             </div>
-          ) : (
-            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-              No upstream override conflicts detected against canonical{' '}
+          </CardContent>
+        </Card>
+      ) : (
+        <div
+          data-testid="conflict-resolution-center"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs"
+        >
+          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <CheckIcon size={14} className="shrink-0 text-[var(--status-success)]" />
+            <span>
+              All overrides up to date against canonical{' '}
               <span className="font-mono-num">v{LATEST_DATA_VERSION}</span>.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </span>
+          </div>
+          <Badge variant="success" mono>
+            0 Conflicts
+          </Badge>
+        </div>
+      )}
 
-      {/* Middle Grid: 4. Profile Backup & Bulk Roster Controls + 6. Changelog History */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Middle Section: 4. Profile Backup & Bulk Roster Controls */}
+      <div className="space-y-4">
         {/* 4. Profile Backup & Bulk Roster Controls */}
         <Card variant="default" padding="md">
-          <CardHeader>
+          <CardHeader
+            actions={
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<SparklesIcon size={14} />}
+                onClick={handleOpenWhatsNew}
+              >
+                Open What&apos;s New
+                {unreadChangelogCount > 0 ? ` (${unreadChangelogCount})` : ''}
+              </Button>
+            }
+          >
             <CardTitle>Profile Backup &amp; Bulk Roster Controls</CardTitle>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Export or restore your full <code className="font-mono-num">UserProfile</code>{' '}
-              JSON, or bulk-update Built flags and overrides.
+              Export or restore your full user profile JSON, or bulk-update Built
+              flags and overrides.
             </p>
           </CardHeader>
 
@@ -689,65 +740,9 @@ export function SettingsView({
             </div>
           </CardContent>
         </Card>
-
-        {/* 6. Canonical Changelog History Card */}
-        <Card variant="default" padding="md">
-          <CardHeader
-            actions={
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<SparklesIcon size={14} />}
-                onClick={handleOpenWhatsNew}
-              >
-                Open What&apos;s New
-                {unreadChangelogCount > 0 ? ` (${unreadChangelogCount})` : ''}
-              </Button>
-            }
-          >
-            <CardTitle>Canonical Data Changelog</CardTitle>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Latest dataset <span className="font-mono-num">v{LATEST_DATA_VERSION}</span>{' '}
-              · {CANONICAL_CHANGELOG.entries.length} recorded updates
-            </p>
-          </CardHeader>
-
-          <CardContent className="mt-4 space-y-2.5">
-            {CANONICAL_CHANGELOG.entries.slice(0, 5).map((entry) => (
-              <div
-                key={entry.version}
-                className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono-num rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-bold text-[var(--text-primary)]">
-                      v{entry.version}
-                    </span>
-                    {entry.date ? (
-                      <span className="font-mono-num text-[var(--text-muted)]">
-                        {entry.date}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {entry.categories.map((cat) => (
-                      <Badge key={cat} variant="default" size="sm">
-                        {cat}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                <p className="mt-1.5 leading-relaxed text-[var(--text-primary)]">
-                  {entry.summary}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
       </div>
-
-      {/* 5. Maintainer Tools Panel (Git-First Update Path) */}
-      <MaintainerToolsPanel />
+        </>
+      ) : null}
 
       {/* Local fallback modals when SettingsView is rendered standalone */}
       {!onOpenAuthModal ? (

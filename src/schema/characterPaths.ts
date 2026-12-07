@@ -1,5 +1,6 @@
 import {
   ACTION_DAMAGE_TYPES,
+  AGENT_RANKS,
   ANOMALY_SUBTYPES,
   ASSIST_TYPES,
   ATTRIBUTES,
@@ -21,6 +22,7 @@ import {
   type EffectTrigger,
   type ExtraSynergyRule,
   type InvestmentModifiers,
+  type InvestmentTierModifier,
   type StatEffectKey,
 } from '@/types';
 
@@ -139,6 +141,7 @@ const STAT_EFFECT_KEYS: ReadonlySet<StatEffectKey> = new Set<StatEffectKey>([
   'anomalyDmgPct',
   'anomalyProficiency',
   'anomalyBuildupPct',
+  'abloomDmgPct',
   'stunDmgMultPct',
   'stunRecoveryReductionPct',
   'stunBuildupPct',
@@ -186,6 +189,7 @@ const SQUAD_THRESHOLD_METRICS = new Set([
 const ATTRIBUTE_SET: ReadonlySet<string> = new Set(ATTRIBUTES);
 const SPECIALTY_SET: ReadonlySet<string> = new Set(SPECIALTIES);
 const ASSIST_TYPE_SET: ReadonlySet<string> = new Set(ASSIST_TYPES);
+const AGENT_RANK_SET: ReadonlySet<string> = new Set(AGENT_RANKS);
 const ANOMALY_SUBTYPE_SET: ReadonlySet<string> = new Set(ANOMALY_SUBTYPES);
 const DYNAMIC_ATTRIBUTE_MODE_SET: ReadonlySet<string> = new Set(DYNAMIC_ATTRIBUTE_MODES);
 const ACTION_DAMAGE_TYPE_SET: ReadonlySet<string> = new Set(ACTION_DAMAGE_TYPES);
@@ -199,6 +203,7 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'traits.ignoreStunWindowForMultiplier',
   'benefits.damageBonus',
   'investmentModifiers',
+  'investmentModifiers.sigWEngineName',
   'investmentModifiers.sigWEngine',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
@@ -212,6 +217,7 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
 export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'name',
   'released',
+  'rank',
   'specialty',
   'attribute',
   'coreStat',
@@ -240,6 +246,7 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'benefits',
   ...CHARACTER_BENEFITS_KEYS.map((k) => `benefits.${k}`),
   'investmentModifiers',
+  'investmentModifiers.sigWEngineName',
   'investmentModifiers.sigWEngine',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
@@ -645,6 +652,36 @@ export function validateCharacterTraits(value: unknown, pathLabel = 'traits'): s
   return errors;
 }
 
+export function validateInvestmentTierEntry(
+  value: unknown,
+  pathLabel: string
+): string[] {
+  if (Array.isArray(value)) {
+    return validateEffectBlockArray(value, pathLabel);
+  }
+  if (!isPlainObject(value)) {
+    return [`${pathLabel} must be an EffectBlock[] array or InvestmentTierModifier object.`];
+  }
+  const errors: string[] = [];
+  const mod = value as Partial<InvestmentTierModifier>;
+  if (mod.summary !== undefined && typeof mod.summary !== 'string') {
+    errors.push(`${pathLabel}.summary must be a string.`);
+  }
+  if (mod.baseStrengthDelta !== undefined && !isFiniteNumber(mod.baseStrengthDelta)) {
+    errors.push(`${pathLabel}.baseStrengthDelta must be a finite number.`);
+  }
+  if (
+    mod.tagsToAdd !== undefined &&
+    (!Array.isArray(mod.tagsToAdd) || !mod.tagsToAdd.every((t) => typeof t === 'string'))
+  ) {
+    errors.push(`${pathLabel}.tagsToAdd must be an array of strings.`);
+  }
+  if (mod.effects !== undefined) {
+    errors.push(...validateEffectBlockArray(mod.effects, `${pathLabel}.effects`));
+  }
+  return errors;
+}
+
 export function validateInvestmentModifiers(
   value: unknown,
   pathLabel = 'investmentModifiers'
@@ -655,19 +692,24 @@ export function validateInvestmentModifiers(
   }
   const errors: string[] = [];
   const mods = value as Partial<InvestmentModifiers>;
+  if (mods.sigWEngineName !== undefined && typeof mods.sigWEngineName !== 'string') {
+    errors.push(`${pathLabel}.sigWEngineName must be a string.`);
+  }
   if (mods.sigWEngine !== undefined) {
-    errors.push(...validateEffectBlockArray(mods.sigWEngine, `${pathLabel}.sigWEngine`));
+    errors.push(...validateInvestmentTierEntry(mods.sigWEngine, `${pathLabel}.sigWEngine`));
   }
   if (mods.mindscapes !== undefined) {
     if (!isPlainObject(mods.mindscapes)) {
       errors.push(`${pathLabel}.mindscapes must be an object.`);
     } else {
-      for (const [level, blocks] of Object.entries(mods.mindscapes)) {
+      for (const [level, entry] of Object.entries(mods.mindscapes)) {
         const num = Number(level);
         if (!Number.isInteger(num) || num < 1 || num > 6) {
           errors.push(`${pathLabel}.mindscapes["${level}"] key must be an integer 1..6.`);
         }
-        errors.push(...validateEffectBlockArray(blocks, `${pathLabel}.mindscapes.${level}`));
+        if (entry !== undefined) {
+          errors.push(...validateInvestmentTierEntry(entry, `${pathLabel}.mindscapes.${level}`));
+        }
       }
     }
   }
@@ -694,6 +736,8 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
     case 'traits.ignoreStunWindowForMultiplier':
       if (fieldPath !== 'released' && (value === undefined || value === null)) return [];
       return typeof value === 'boolean' ? [] : [`${fieldPath} must be a boolean.`];
+    case 'rank':
+      return AGENT_RANK_SET.has(String(value)) ? [] : [`Invalid rank "${String(value)}".`];
     case 'specialty':
       return SPECIALTY_SET.has(String(value)) ? [] : [`Invalid specialty "${String(value)}".`];
     case 'attribute':
@@ -772,10 +816,15 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
     }
     case 'investmentModifiers':
       return value === null ? [] : validateInvestmentModifiers(value);
+    case 'investmentModifiers.sigWEngineName':
+      if (value === undefined || value === null) return [];
+      return typeof value === 'string'
+        ? []
+        : ['investmentModifiers.sigWEngineName must be a string.'];
     case 'investmentModifiers.sigWEngine':
       return value === undefined || value === null
         ? []
-        : validateEffectBlockArray(value, fieldPath);
+        : validateInvestmentTierEntry(value, fieldPath);
     case 'investmentModifiers.mindscapes':
       return value === undefined || value === null
         ? []
@@ -795,7 +844,7 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
   if (fieldPath.startsWith('investmentModifiers.mindscapes.')) {
     return value === undefined || value === null
       ? []
-      : validateEffectBlockArray(value, fieldPath);
+      : validateInvestmentTierEntry(value, fieldPath);
   }
 
   return [`Unhandled Character field path "${fieldPath}".`];
@@ -830,6 +879,7 @@ export function formatCharacterKeyOrder(character: Character): Character {
     'id',
     'name',
     'released',
+    'rank',
     'specialty',
     'attribute',
     'coreStat',

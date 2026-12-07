@@ -1,7 +1,12 @@
-import type { EffectBlock } from './effects';
+import type { Character } from './character';
+import type {
+  CalibrationOverrides,
+  EffectBlock,
+  LintDiagnostic,
+} from './effects';
 import type { Attribute, Specialty } from './enums';
 import type { EndgameStageSlot, SelectableBuffOption } from './rotations';
-import type { TierListParams } from './user';
+import type { AgentInvestment, TierListParams } from './user';
 
 export interface CompactTeamSummary {
   teamId: number;
@@ -35,6 +40,9 @@ export interface TeamScoreBreakdown {
   fieldTimePenalty: number;
   totalDamageFocus: number;
   totalFieldTime: number;
+
+  sumInvestment: number;
+  sumInvestmentByAgent: [number, number, number];
 
   damageCrowdingFactor: number;
   highlightedCount: number;
@@ -136,6 +144,8 @@ export interface WhatIfSimulationResult {
   recommendations: WhoToBuildRecommendation[];
   combinedMetaTeamsCount?: number;
   combinedBestTeams?: CompactTeamSummary[];
+  pairedMetaTeamsCount?: number;
+  pairedBestTeams?: CompactTeamSummary[];
   computeTimeMs: number;
 }
 
@@ -154,3 +164,140 @@ export interface EngineComputeStats {
 
 export type UniversalEffectsInput = EffectBlock[];
 export type TierListParamsInput = TierListParams;
+
+export interface EndgameWhoToBuildRequest {
+  presetId: string;
+  presetName: string;
+  request: DistinctTeamsRequest;
+  candidateIds?: string[];
+  whatIfCandidateIds?: string[];
+  includeUnreleased?: boolean;
+}
+
+export interface EndgameWhoToBuildEntry {
+  characterId: string;
+  baselineSortScore: number;
+  newSortScore: number;
+  deltaSortScore: number;
+  baselineTotalStrength: number;
+  newTotalStrength: number;
+  deltaTotalStrength: number;
+  baselineMinStrength: number;
+  newMinStrength: number;
+  deltaMinStrength: number;
+  unlockedFirstClear: boolean;
+  improvedSlotNames: string[];
+  bestLineup: DistinctTeamsCombination | null;
+}
+
+export interface EndgameWhoToBuildResult {
+  presetId: string;
+  presetName: string;
+  baselineCombination: DistinctTeamsCombination | null;
+  recommendations: EndgameWhoToBuildEntry[];
+  whatIfResult?: {
+    candidateIds: string[];
+    combination: DistinctTeamsCombination | null;
+    deltaSortScore: number;
+    deltaTotalStrength: number;
+    deltaMinStrength: number;
+    unlockedFirstClear: boolean;
+  };
+  computeTimeMs: number;
+}
+
+export interface SandboxTeamRequest {
+  characterIds: [string, string, string];
+  effects: EffectBlock[];
+  slotInvestments?: Partial<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
+  calibrationOverrides?: CalibrationOverrides;
+  preserveSlotOrder?: boolean;
+}
+
+export interface SandboxEffectEvaluation {
+  index: number;
+  id?: string;
+  label?: string;
+  type: EffectBlock['type'];
+  enabled: boolean;
+  score: number;
+  compiledFormula: string;
+  summary: string;
+  diagnostics: LintDiagnostic[];
+}
+
+export interface SandboxVariableEntry {
+  key: string;
+  value: number | boolean | string;
+}
+
+export interface SandboxTeamResult {
+  orderedCharacterIds: [string, string, string];
+  breakdown: TeamScoreBreakdown;
+  sandboxEffectsScore: number;
+  effectEvaluations: SandboxEffectEvaluation[];
+  teamVariables: SandboxVariableEntry[];
+  perCharVariables: Array<{
+    characterId: string;
+    characterName: string;
+    variables: SandboxVariableEntry[];
+  }>;
+  computeTimeMs: number;
+}
+
+export interface AbBalanceDiffRequest {
+  draftCharacters: Character[];
+  draftCalibrationOverrides?: CalibrationOverrides;
+  tierListParams: TierListParams;
+  endgameRequest?: {
+    presetId: string;
+    presetName: string;
+    request: DistinctTeamsRequest;
+  };
+  onlyIncludeBuilt?: boolean;
+  onlyIncludeReleased?: boolean;
+}
+
+export interface AbTierMoverEntry {
+  characterId: string;
+  oldTier: string;
+  newTier: string;
+  oldTierScore: number;
+  newTierScore: number;
+  deltaTierScore: number;
+  oldMetaTeams: number;
+  newMetaTeams: number;
+  deltaMetaTeams: number;
+}
+
+export interface AbTeamShakeupEntry {
+  key: string;
+  characterIds: [string, string, string];
+  oldRank: number | null;
+  newRank: number | null;
+  rankDelta: number | null;
+  oldStrength: number | null;
+  newStrength: number | null;
+  deltaStrength: number;
+}
+
+export interface AbEndgameClearDiff {
+  presetId: string;
+  presetName: string;
+  baselineTotalStrength: number | null;
+  draftTotalStrength: number | null;
+  deltaTotalStrength: number;
+  baselineMinStrength: number | null;
+  draftMinStrength: number | null;
+  deltaMinStrength: number;
+  baselineCombination: DistinctTeamsCombination | null;
+  draftCombination: DistinctTeamsCombination | null;
+}
+
+export interface AbBalanceDiffResult {
+  tierMovers: AbTierMoverEntry[];
+  topTeamShakeups: AbTeamShakeupEntry[];
+  endgameDiff?: AbEndgameClearDiff;
+  computeTimeMs: number;
+}

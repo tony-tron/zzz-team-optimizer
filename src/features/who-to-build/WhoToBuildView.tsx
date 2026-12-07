@@ -8,6 +8,7 @@ import {
   CardContent,
   FilterPillBar,
   SearchInput,
+  SegmentedControl,
   SpecialtyBadge,
   TierStamp,
   type FilterPillOption,
@@ -39,6 +40,7 @@ import {
   type TierListResult,
   type WhoToBuildResult,
 } from '@/types';
+import { EndgameWhoToBuildPanel } from './EndgameWhoToBuildPanel';
 import { WhatIfPullSimulator } from './WhatIfPullSimulator';
 import {
   buildBaselineRecommendationsFromTierList,
@@ -254,9 +256,15 @@ export function WhoToBuildView(): JSX.Element {
     jumpToTeamsWithCharacters,
     setActiveTab,
     tierList,
+    whoToBuildMode: wtbMode,
+    setWhoToBuildMode: setWtbMode,
   } = useOptimizer();
-  const { builtIds, builtIdSet, toggleBuilt, tierListParams } =
-    useUserProfile();
+  const {
+    builtIds,
+    builtIdSet,
+    toggleBuilt,
+    tierListParams,
+  } = useUserProfile();
   const { characters, charactersById } = useMergedCharacters();
   const { isPhone } = useFormFactor();
 
@@ -475,7 +483,7 @@ export function WhoToBuildView(): JSX.Element {
       <Card hazardAccent>
         <CardContent className="space-y-4 pt-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <WhoToBuildIcon
                   size={20}
@@ -484,44 +492,62 @@ export function WhoToBuildView(): JSX.Element {
                 <h2 className="font-display text-lg font-bold tracking-wide text-[var(--text-primary)]">
                   Who To Build
                 </h2>
-                {showingBaseline ? (
+                {wtbMode === 'general' && showingBaseline ? (
                   <Badge variant="info" dot>
                     Baseline Preview
                   </Badge>
                 ) : null}
-                {computing ? (
+                {wtbMode === 'general' && computing ? (
                   <Badge variant="info" dot>
                     Simulating
                   </Badge>
                 ) : null}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                <span>
-                  Simulates adding each unbuilt agent to your Built roster (
-                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                    {builtIds.length}
-                  </span>{' '}
-                  built), ranked by projected Tier Score and Meta Teams (≥{' '}
-                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                    {(
-                      tierList?.resolvedMetaThreshold ??
-                      tierListParams.metaStrengthThreshold
-                    ).toFixed(2)}
+              {wtbMode === 'general' ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <span>
+                    Simulates adding each unbuilt agent to your Built roster (
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      {builtIds.length}
+                    </span>{' '}
+                    built), ranked by projected Tier Score and Meta Teams (≥{' '}
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      {(
+                        tierList?.resolvedMetaThreshold ??
+                        tierListParams.metaStrengthThreshold
+                      ).toFixed(2)}
+                    </span>
+                    ) unlocked.
                   </span>
-                  ) unlocked.
-                </span>
-                <MetaThresholdInfoButton />
-              </div>
+                  <MetaThresholdInfoButton />
+                </div>
+              ) : (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Ranks unbuilt &amp; upcoming agents by exact marginal stage gain
+                  and first-clear unlock across any Shiyu Frontier or Deadly
+                  Assault rotation ({builtIds.length} currently Built).
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
+              <SegmentedControl<'general' | 'endgame'>
+                ariaLabel="Who To Build simulation mode"
+                size="sm"
+                value={wtbMode}
+                onChange={setWtbMode}
+                options={[
+                  { value: 'general', label: 'General Meta' },
+                  { value: 'endgame', label: 'Endgame Impact' },
+                ]}
+              />
               <Badge variant="default" mono>
                 {builtIds.length} Built
               </Badge>
               <Badge variant="default" mono>
-                {poolCandidateIds.length} Unbuilt Candidates
+                {poolCandidateIds.length} Unbuilt
               </Badge>
-              {wtbResult ? (
+              {wtbMode === 'general' && wtbResult ? (
                 <Badge variant="outline" mono>
                   {wtbResult.computeTimeMs.toFixed(1)} ms
                 </Badge>
@@ -529,36 +555,101 @@ export function WhoToBuildView(): JSX.Element {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={onlyReleased}
-                onClick={() => setOnlyReleased((v) => !v)}
-                className={[
-                  'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
-                  onlyReleased
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                ].join(' ')}
-              >
-                <CheckIcon size={13} />
-                <span>Only Released</span>
-              </button>
+          {wtbMode === 'general' ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={onlyReleased}
+                    onClick={() => setOnlyReleased((v) => !v)}
+                    className={[
+                      'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
+                      onlyReleased
+                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
+                  >
+                    <CheckIcon size={13} />
+                    <span>Only Released</span>
+                  </button>
 
-              {isPhone ? (
-                <Button
-                  variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
-                  size="sm"
-                  leftIcon={<FilterIcon size={14} />}
-                  onClick={() => setShowFiltersMobile((v) => !v)}
-                >
-                  Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-                </Button>
-              ) : null}
-            </div>
+                  {isPhone ? (
+                    <Button
+                      variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
+                      size="sm"
+                      leftIcon={<FilterIcon size={14} />}
+                      onClick={() => setShowFiltersMobile((v) => !v)}
+                    >
+                      Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                    </Button>
+                  ) : null}
+                </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<RosterIcon size={14} />}
+                    onClick={() => setActiveTab('roster')}
+                  >
+                    Edit Built Roster
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Filter recommendations by agent, faction, or tag..."
+                    containerClassName="min-w-[220px] flex-1"
+                  />
+                  {hasFilters ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<ResetIcon size={13} />}
+                      onClick={resetFilters}
+                    >
+                      Clear Filters
+                    </Button>
+                  ) : null}
+                </div>
+
+                {!isPhone || showFiltersMobile ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                        Attribute
+                      </span>
+                      <FilterPillBar
+                        ariaLabel="Filter build recommendations by attribute"
+                        options={attributeOptions}
+                        selectedValues={selectedAttributes}
+                        onToggle={toggleAttribute}
+                        onReset={() => setSelectedAttributes([])}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                        Specialty
+                      </span>
+                      <FilterPillBar
+                        ariaLabel="Filter build recommendations by specialty"
+                        options={specialtyOptions}
+                        selectedValues={selectedSpecialties}
+                        onToggle={toggleSpecialty}
+                        onReset={() => setSelectedSpecialties([])}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-default)] pt-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -568,61 +659,27 @@ export function WhoToBuildView(): JSX.Element {
                 Edit Built Roster
               </Button>
             </div>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Filter recommendations by agent, faction, or tag..."
-                containerClassName="min-w-[220px] flex-1"
-              />
-              {hasFilters ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  leftIcon={<ResetIcon size={13} />}
-                  onClick={resetFilters}
-                >
-                  Clear Filters
-                </Button>
-              ) : null}
-            </div>
-
-            {!isPhone || showFiltersMobile ? (
-              <div className="space-y-2">
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    Attribute
-                  </span>
-                  <FilterPillBar
-                    ariaLabel="Filter build recommendations by attribute"
-                    options={attributeOptions}
-                    selectedValues={selectedAttributes}
-                    onToggle={toggleAttribute}
-                    onReset={() => setSelectedAttributes([])}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    Specialty
-                  </span>
-                  <FilterPillBar
-                    ariaLabel="Filter build recommendations by specialty"
-                    options={specialtyOptions}
-                    selectedValues={selectedSpecialties}
-                    onToggle={toggleSpecialty}
-                    onReset={() => setSelectedSpecialties([])}
-                  />
-                </div>
-              </div>
-            ) : null}
-          </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Onboarding Banner when builtIds.length < 3 */}
+      {wtbMode === 'endgame' ? (
+        <EndgameWhoToBuildPanel
+          selectedWhatIfIds={whatIfCandidateIds}
+          onToggleWhatIf={(cid) =>
+            setRawWhatIfIds((prev) =>
+              toggleWhatIfCandidate(prev, cid, builtIdSet)
+            )
+          }
+          onClearWhatIf={() => setRawWhatIfIds([])}
+          includeUnreleased={!onlyReleased}
+          onToggleIncludeUnreleased={(includeUnreleased) =>
+            setOnlyReleased(!includeUnreleased)
+          }
+        />
+      ) : (
+        <>
+          {/* Onboarding Banner when builtIds.length < 3 */}
       {needsMoreBuilt ? (
         <div
           role="region"
@@ -819,6 +876,8 @@ export function WhoToBuildView(): JSX.Element {
           />
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

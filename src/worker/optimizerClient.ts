@@ -1,10 +1,18 @@
 import type {
+  AbBalanceDiffRequest,
+  AbBalanceDiffResult,
+  AgentInvestment,
+  CalibrationOverrides,
   Character,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameWhoToBuildRequest,
+  EndgameWhoToBuildResult,
   EngineComputeStats,
   FormulaScope,
   LintDiagnostic,
+  SandboxTeamRequest,
+  SandboxTeamResult,
   TeamFilterQuery,
   TeamQueryResult,
   TeamScoreBreakdown,
@@ -123,7 +131,12 @@ export class OptimizerClient {
     characters: Character[],
     builtIds: string[],
     universalEffects?: UniversalEffectsInput,
-    metaStrengthThreshold?: number
+    metaStrengthThreshold?: number,
+    options?: {
+      investments?: Record<string, AgentInvestment>;
+      applyInvestments?: boolean;
+      calibrationOverrides?: CalibrationOverrides;
+    }
   ): Promise<EngineComputeStats> {
     return this.request({
       type: 'INIT_ENGINE',
@@ -131,6 +144,13 @@ export class OptimizerClient {
       builtIds,
       universalEffects,
       metaStrengthThreshold,
+      ...(options?.investments ? { investments: options.investments } : {}),
+      ...(options?.applyInvestments !== undefined
+        ? { applyInvestments: options.applyInvestments }
+        : {}),
+      ...(options?.calibrationOverrides
+        ? { calibrationOverrides: options.calibrationOverrides }
+        : {}),
     });
   }
 
@@ -147,6 +167,17 @@ export class OptimizerClient {
     return this.request({
       type: 'SET_UNIVERSAL_EFFECTS',
       universalEffects,
+    });
+  }
+
+  setInvestments(
+    investments: Record<string, AgentInvestment>,
+    applyInvestments = true
+  ): Promise<EngineComputeStats> {
+    return this.request({
+      type: 'SET_INVESTMENTS',
+      investments,
+      applyInvestments,
     });
   }
 
@@ -194,6 +225,29 @@ export class OptimizerClient {
       params,
       candidateIds,
       whatIfCandidateIds,
+    });
+  }
+
+  computeEndgameWhoToBuild(
+    request: EndgameWhoToBuildRequest
+  ): Promise<EndgameWhoToBuildResult> {
+    return this.request({
+      type: 'COMPUTE_ENDGAME_WHO_TO_BUILD',
+      request,
+    });
+  }
+
+  evaluateSandboxTeam(request: SandboxTeamRequest): Promise<SandboxTeamResult> {
+    return this.request({
+      type: 'EVALUATE_SANDBOX_TEAM',
+      request,
+    });
+  }
+
+  runAbBalanceDiff(request: AbBalanceDiffRequest): Promise<AbBalanceDiffResult> {
+    return this.request({
+      type: 'RUN_AB_BALANCE_DIFF',
+      request,
     });
   }
 

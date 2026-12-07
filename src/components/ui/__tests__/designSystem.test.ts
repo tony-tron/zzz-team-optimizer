@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { CANONICAL_CHANGELOG } from '@/data';
 import { ATTRIBUTES, SPECIALTIES, TIER_NAMES } from '@/types';
 import {
+  ANOMALY_SUBTYPE_ASSET_PATHS,
+  ATTRIBUTE_ASSET_PATHS,
   ATTRIBUTE_ICON_DEFS,
+  AnomalySubtypeIcon,
   AttributeIcon,
   BanIcon,
   CheckIcon,
@@ -31,6 +34,7 @@ import {
   PlusIcon,
   ResetIcon,
   RosterIcon,
+  SPECIALTY_ASSET_PATHS,
   SPECIALTY_ICON_DEFS,
   SearchIcon,
   SettingsIcon,
@@ -109,10 +113,15 @@ describe('Icons & Token Mapping', () => {
       const iconHtml = renderToStaticMarkup(
         createElement(AttributeIcon, { attribute, size: 20 })
       );
-      expect(iconHtml).toContain('<svg');
-      expect(iconHtml).toContain('<path');
-      expect(iconHtml).toContain(`var(${def.colorToken})`);
-      expect(iconHtml).not.toContain('<img');
+      expect(iconHtml).toContain('<img');
+      expect(iconHtml).toContain(`data-attribute="${attribute}"`);
+
+      const fallbackHtml = renderToStaticMarkup(
+        createElement(AttributeIcon, { attribute, size: 20, forceFallback: true })
+      );
+      expect(fallbackHtml).toContain('<svg');
+      expect(fallbackHtml).toContain('<path');
+      expect(fallbackHtml).toContain(`var(${def.colorToken})`);
 
       const badgeHtml = renderToStaticMarkup(
         createElement(AttributeBadge, { attribute })
@@ -142,9 +151,15 @@ describe('Icons & Token Mapping', () => {
       const iconHtml = renderToStaticMarkup(
         createElement(SpecialtyIcon, { specialty, size: 20 })
       );
-      expect(iconHtml).toContain('<svg');
-      expect(iconHtml).toContain('<path');
-      expect(iconHtml).not.toContain('<img');
+      expect(iconHtml).toContain('specialty-mask-icon');
+      expect(iconHtml).toContain(`data-specialty="${specialty}"`);
+      expect(iconHtml).toContain('mask-image');
+
+      const fallbackHtml = renderToStaticMarkup(
+        createElement(SpecialtyIcon, { specialty, size: 20, forceFallback: true })
+      );
+      expect(fallbackHtml).toContain('<svg');
+      expect(fallbackHtml).toContain('<path');
 
       const badgeHtml = renderToStaticMarkup(
         createElement(SpecialtyBadge, { specialty })
@@ -318,9 +333,10 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
     expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
 
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(0);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(1);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(3);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(1);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(4);
     expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
       CANONICAL_CHANGELOG.entries.length
     );
@@ -427,6 +443,33 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(controlsHtml).toContain('value="Miyabi"');
     expect(controlsHtml).toContain('Theme preference');
     expect(controlsHtml).toContain('Test Modal');
-    expect(controlsHtml).toContain('v4.0');
+    expect(controlsHtml).toContain('v4.1');
+  });
+
+  it('ships self-hosted icon assets and renders AnomalySubtypeIcon cleanly with fallback', () => {
+    const publicDir = path.resolve(process.cwd(), 'public');
+    for (const rel of [
+      'favicon.svg',
+      'apple-touch-icon.png',
+      'pwa-192x192.png',
+      'pwa-512x512.png',
+      'pwa-maskable-512x512.png',
+      ...Object.values(ATTRIBUTE_ASSET_PATHS).map((p) => p.replace(/^\//, '')),
+      ...Object.values(SPECIALTY_ASSET_PATHS).map((p) => p.replace(/^\//, '')),
+      ...Object.values(ANOMALY_SUBTYPE_ASSET_PATHS).map((p) => p.replace(/^\//, '')),
+    ]) {
+      expect(fs.existsSync(path.join(publicDir, rel)), `Missing public asset: ${rel}`).toBe(true);
+    }
+
+    const imgHtml = renderToStaticMarkup(
+      createElement(AnomalySubtypeIcon, { subtype: 'frost', size: 16 })
+    );
+    expect(imgHtml).toContain('<img');
+    expect(imgHtml).toContain('/icons/subtypes/frost.png');
+
+    const fallbackHtml = renderToStaticMarkup(
+      createElement(AnomalySubtypeIcon, { subtype: 'frost', size: 16, forceFallback: true })
+    );
+    expect(fallbackHtml).toContain('<svg');
   });
 });

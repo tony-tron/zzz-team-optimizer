@@ -16,6 +16,7 @@ import {
   migrateUserProfile,
 } from '@/schema';
 import type {
+  AgentInvestment,
   EndgamePreset,
   OverrideEntry,
   TierListParams,
@@ -149,11 +150,38 @@ function mergeEndgamePresets(
   return merged.length > 0 ? merged : undefined;
 }
 
+function mergeInvestments(
+  guestInv: Record<string, AgentInvestment> | undefined,
+  cloudInv: Record<string, AgentInvestment> | undefined
+): Record<string, AgentInvestment> | undefined {
+  const allIds = new Set([
+    ...Object.keys(cloudInv ?? {}),
+    ...Object.keys(guestInv ?? {}),
+  ]);
+  if (allIds.size === 0) return undefined;
+
+  const merged: Record<string, AgentInvestment> = {};
+  for (const charId of allIds) {
+    const combined: AgentInvestment = {
+      ...(cloudInv?.[charId] ?? {}),
+      ...(guestInv?.[charId] ?? {}),
+    };
+    if (
+      (combined.mindscape !== undefined && combined.mindscape > 0) ||
+      combined.hasSigWEngine === true
+    ) {
+      merged[charId] = combined;
+    }
+  }
+  return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
 /**
  * Merges a local Guest `UserProfile` with a Cloud `UserProfile` upon sign-in / account linking:
  * - Unions `builtIds`
  * - Merges `overrides.characters` per dot-path keeping latest `editedAt`
  * - Merges `overrides.tierListParams` keeping latest `editedAt`
+ * - Merges `investments` per character ID (local device overrides win per field)
  * - Merges `customEndgamePresets` by `id`
  * - Preserves the user's currently active local `theme` (`guest.theme`)
  */
@@ -232,6 +260,8 @@ export function mergeGuestAndCloudProfiles(
   }
 
   const rosterSort = guest.rosterSort ?? cloud.rosterSort;
+  const investments = mergeInvestments(guest.investments, cloud.investments);
+  const applyInvestments = guest.applyInvestments ?? cloud.applyInvestments;
 
   return {
     schemaVersion: CURRENT_USER_SCHEMA_VERSION,
@@ -242,6 +272,8 @@ export function mergeGuestAndCloudProfiles(
       characters: mergedCharacters,
       ...(tierListParams ? { tierListParams } : {}),
     },
+    ...(investments ? { investments } : {}),
+    ...(applyInvestments !== undefined ? { applyInvestments } : {}),
     ...(customEndgamePresets ? { customEndgamePresets } : {}),
     ...(lastSeenChangelogVersion ? { lastSeenChangelogVersion } : {}),
     updatedAt: now,
@@ -347,8 +379,11 @@ function profilesAreSemanticallyEqual(a: UserProfile, b: UserProfile): boolean {
     a.schemaVersion === b.schemaVersion &&
     a.theme === b.theme &&
     a.lastSeenChangelogVersion === b.lastSeenChangelogVersion &&
+    (a.applyInvestments ?? true) === (b.applyInvestments ?? true) &&
+    deepEqualValues(a.rosterSort ?? null, b.rosterSort ?? null) &&
     deepEqualValues(a.builtIds, b.builtIds) &&
     deepEqualValues(a.overrides, b.overrides) &&
+    deepEqualValues(a.investments ?? {}, b.investments ?? {}) &&
     deepEqualValues(a.customEndgamePresets ?? [], b.customEndgamePresets ?? [])
   );
 }
@@ -359,8 +394,11 @@ function computeProfileContentSignature(profile: UserProfile): string {
       schemaVersion: profile.schemaVersion,
       theme: profile.theme,
       lastSeenChangelogVersion: profile.lastSeenChangelogVersion,
+      rosterSort: profile.rosterSort,
       builtIds: profile.builtIds,
       overrides: profile.overrides,
+      investments: profile.investments,
+      applyInvestments: profile.applyInvestments ?? true,
       customEndgamePresets: profile.customEndgamePresets,
     })
   );

@@ -455,7 +455,7 @@ export function DistinctTeamsResultsList({
                           </div>
                         </div>
 
-                        {/* Right: Equation Readout + 6-Sum Breakdown Button */}
+                        {/* Right: Equation Readout + 5-Sum Breakdown Button */}
                         <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
                           <div
                             className="font-mono-num flex flex-wrap items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
@@ -505,7 +505,7 @@ export function DistinctTeamsResultsList({
                             size="sm"
                             onClick={() => setSelectedAssignment(assignment)}
                           >
-                            6-Sum Breakdown
+                            5-Sum Breakdown
                           </Button>
                         </div>
                       </div>
@@ -518,7 +518,7 @@ export function DistinctTeamsResultsList({
         </div>
       ) : null}
 
-      {/* 6-Sum Team Breakdown Adaptive Drawer */}
+      {/* 5-Sum Team Breakdown Adaptive Drawer */}
       <TeamBreakdownDrawer
         assignment={selectedAssignment}
         charactersById={charactersById}

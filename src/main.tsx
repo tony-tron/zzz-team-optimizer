@@ -1,10 +1,18 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import '@/styles/tokens.css';
 import '@/styles/responsive.css';
 import { OptimizerProvider } from '@/context';
 import { UserProfileProvider } from '@/state';
+import { initPwaInstallListeners } from './features/settings/pwaInstallStore';
 import { App } from './App';
+
+initPwaInstallListeners();
+
+registerSW({
+  immediate: true,
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

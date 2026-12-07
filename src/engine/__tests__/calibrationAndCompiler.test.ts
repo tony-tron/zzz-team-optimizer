@@ -13,6 +13,7 @@ import type { Character, EffectBlock, StatEffectKey } from '@/types';
 function makeChar(overrides: Partial<Character> & { id: string; name: string }): Character {
   return {
     released: true,
+    rank: 'S',
     specialty: 'Attack',
     attribute: 'Wind',
     coreStat: 'CRIT Rate',

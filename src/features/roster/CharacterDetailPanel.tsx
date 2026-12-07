@@ -21,6 +21,7 @@ import {
   previewEffectBlock,
 } from '@/engine';
 import {
+  AnomalySubtypeIcon,
   AttributeIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -499,6 +500,9 @@ export function CharacterDetailPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={character.rank === 'S' ? 'accent' : 'default'} size="sm" mono>
+                {character.rank}-Rank
+              </Badge>
               <AttributeBadge attribute={character.attribute} size="sm" />
               <SpecialtyBadge specialty={character.specialty} size="sm" />
               <Badge variant="outline" size="sm">
@@ -693,6 +697,8 @@ export function CharacterDetailPanel({
         )}
       </section>
 
+      {/* 3b. Mindscapes & Signature W-Engine deferred to v4.2 */}
+
       {/* 4. Declarative Synergy Rules & Traits */}
       <section
         aria-label="Declarative Synergy Rules"
@@ -743,6 +749,14 @@ export function CharacterDetailPanel({
                   variant={trait.variant}
                   size="sm"
                   title={trait.detail}
+                  icon={
+                    trait.key === 'subtype' && character.traits?.anomalySubtype ? (
+                      <AnomalySubtypeIcon
+                        subtype={character.traits.anomalySubtype}
+                        size={14}
+                      />
+                    ) : undefined
+                  }
                 >
                   {trait.label}
                   {trait.detail && trait.label === 'Dynamic Attribute'

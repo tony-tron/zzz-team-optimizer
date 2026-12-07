@@ -1,4 +1,5 @@
 export {
+  ATTRIBUTE_ASSET_PATHS,
   ATTRIBUTE_ICON_DEFS,
   AttributeIcon,
   type AttributeIconMeta,
@@ -6,6 +7,7 @@ export {
   type IconSvgPrimitive,
 } from './AttributeIcon';
 export {
+  SPECIALTY_ASSET_PATHS,
   SPECIALTY_ICON_DEFS,
   SpecialtyIcon,
   type SpecialtyIconMeta,
@@ -51,3 +53,4 @@ export {
   type UiIconName,
   type UiIconProps,
 } from './UiIcons';
+export * from './AnomalySubtypeIcon';

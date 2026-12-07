@@ -525,6 +525,13 @@ export function RosterView(): JSX.Element {
 
                 {/* Badges Row */}
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge
+                    variant={char.rank === 'S' ? 'accent' : 'default'}
+                    size="sm"
+                    mono
+                  >
+                    {char.rank}
+                  </Badge>
                   <AttributeBadge attribute={char.attribute} size="sm" />
                   <SpecialtyBadge specialty={char.specialty} size="sm" />
                   {!char.released ? (

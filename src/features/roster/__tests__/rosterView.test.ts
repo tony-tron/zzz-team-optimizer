@@ -360,7 +360,8 @@ describe('RosterView & CharacterDetailPanel SSR Smoke Render', () => {
     expect(html).toContain('Miyabi');
     expect(html).toContain('Ye Shunguang');
     expect(html).toContain('Yixuan');
-    expect(html).not.toContain('<img');
+    expect(html).toContain('/icons/attributes/');
+    expect(html).not.toMatch(/<img[^>]+src="https?:/);
   });
 
   it('renders CharacterDetailPanel with Top 3 teams, conflict card, traits, and effect editors', () => {
@@ -425,6 +426,7 @@ describe('RosterView & CharacterDetailPanel SSR Smoke Render', () => {
     expect(html).toContain('Damage Breakdown');
     expect(html).toContain('Focus Metrics (14)');
     expect(html).toContain('Stat Benefits (11)');
-    expect(html).not.toContain('<img');
+    expect(html).toContain('/icons/attributes/physical.png');
+    expect(html).not.toMatch(/<img[^>]+src="https?:/);
   });
 });

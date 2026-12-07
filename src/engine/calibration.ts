@@ -188,7 +188,17 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
   },
 };
 
-export function calibrateStatAmount(stat: StatEffectKey, amount: number): number {
+export type CalibrationOverrides = Partial<Record<StatEffectKey, number>>;
+
+export function calibrateStatAmount(
+  stat: StatEffectKey,
+  amount: number,
+  overrides?: CalibrationOverrides
+): number {
+  const overrideMult = overrides?.[stat];
+  if (overrideMult !== undefined && Number.isFinite(overrideMult)) {
+    return amount * overrideMult;
+  }
   const spec = STAT_CALIBRATIONS[stat];
   if (!spec) return 0;
   return amount * spec.multiplier;

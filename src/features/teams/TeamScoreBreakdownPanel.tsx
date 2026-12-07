@@ -108,7 +108,7 @@ export function TeamScoreBreakdownPanel({
           INSPECTOR STANDBY
         </span>
         <p className="mt-2 max-w-[30ch] text-xs text-[var(--text-secondary)]">
-          Tap any ranked team row to inspect its 6-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
+          Tap any ranked team row to inspect its 5-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
         </p>
       </div>
     );
@@ -119,7 +119,7 @@ export function TeamScoreBreakdownPanel({
       <div className="space-y-3 py-6 text-center" role="status">
         <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[var(--border-active)] border-t-transparent" />
         <p className="text-xs text-[var(--text-secondary)]">
-          Computing 6-Sum breakdown &amp; combat stats...
+          Computing 5-Sum breakdown &amp; combat stats...
         </p>
       </div>
     );
@@ -290,7 +290,7 @@ export function TeamScoreBreakdownPanel({
         </div>
       </div>
 
-      {/* 6-Sum Breakdown Cards */}
+      {/* 5-Sum Breakdown Cards */}
       <div className="space-y-2.5">
         {/* Sum 1 — Base Strength */}
         <Card variant="subtle" padding="sm">

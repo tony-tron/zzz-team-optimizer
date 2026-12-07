@@ -85,3 +85,4 @@ export {
   isChangelogEntryNew,
   type WhatsNewModalProps,
 } from './WhatsNewModal';
+export * from './InvestmentModeToggle';

@@ -75,36 +75,38 @@ export function MasterDetailLayout({
         >
           {selectionActive && detail ? (
             <div className="flex flex-col">
-              <div className="hazard-bar h-1 w-full shrink-0" aria-hidden="true" />
-              {detailTitle || onCloseDetail || detailHeaderExtra ? (
-                <div className="flex items-start justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    {detailTitle ? (
-                      <h2 className="font-display truncate text-sm font-bold tracking-wide text-[var(--text-primary)]">
-                        {detailTitle}
-                      </h2>
-                    ) : null}
-                    {detailSubtitle ? (
-                      <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                        {detailSubtitle}
-                      </div>
-                    ) : null}
+              <div className="sticky top-0 z-10">
+                <div className="hazard-bar h-1 w-full shrink-0" aria-hidden="true" />
+                {detailTitle || onCloseDetail || detailHeaderExtra ? (
+                  <div className="flex items-start justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      {detailTitle ? (
+                        <h2 className="font-display truncate text-sm font-bold tracking-wide text-[var(--text-primary)]">
+                          {detailTitle}
+                        </h2>
+                      ) : null}
+                      {detailSubtitle ? (
+                        <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                          {detailSubtitle}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {detailHeaderExtra}
+                      {onCloseDetail ? (
+                        <button
+                          type="button"
+                          onClick={onCloseDetail}
+                          aria-label="Clear selection"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+                        >
+                          <CloseIcon size={15} />
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {detailHeaderExtra}
-                    {onCloseDetail ? (
-                      <button
-                        type="button"
-                        onClick={onCloseDetail}
-                        aria-label="Clear selection"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
-                      >
-                        <CloseIcon size={15} />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
 
               <div className="p-4">{detail}</div>
 
