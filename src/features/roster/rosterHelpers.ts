@@ -515,8 +515,9 @@ export function filterTagSuggestions(
 }
 
 /**
- * Formats a compact investment pill label when an agent differs from their rank baseline
- * (`M2`, `W1`, or `M2·W1`, or `M4` for an A-rank below M6). Returns null at baseline.
+ * Formats a compact investment pill label when an agent differs from their rank baseline:
+ * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`, or `M1W1`..`M6W1`; `null` at M0 W0.
+ * - A-Rank (M6 W0 baseline): returns `M0`..`M5`, `M6W1`, or `M0W1`..`M5W1`; `null` at M6 W0.
  */
 export function formatAgentInvestmentBadge(
   character: Pick<Character, 'rank'>,
@@ -524,15 +525,28 @@ export function formatAgentInvestmentBadge(
 ): string | null {
   if (!investment) return null;
   const baselineMindscape = character.rank === 'A' ? 6 : 0;
-  const mindscape = investment.mindscape ?? baselineMindscape;
+  const rawMindscape = investment.mindscape ?? baselineMindscape;
+  const mindscape = Number.isFinite(rawMindscape)
+    ? Math.max(0, Math.min(6, Math.round(rawMindscape)))
+    : baselineMindscape;
   const hasSig = Boolean(investment.hasSigWEngine);
 
-  const parts: string[] = [];
-  if (mindscape !== baselineMindscape) {
-    parts.push(`M${mindscape}`);
+  if (mindscape === baselineMindscape && !hasSig) {
+    return null;
   }
   if (hasSig) {
-    parts.push('W1');
+    return `M${mindscape}W1`;
   }
-  return parts.length > 0 ? parts.join('·') : null;
+  return `M${mindscape}`;
+}
+
+/**
+ * Formats a signed investment strength delta with explicit sign (`+0.50`, `-0.50`, or `0.00`).
+ */
+export function formatSignedInvestmentDelta(value: number, decimals = 2): string {
+  if (!Number.isFinite(value)) return (0).toFixed(decimals);
+  const factor = 10 ** decimals;
+  const rounded = normalizeZero(Math.round(value * factor) / factor);
+  if (rounded > 0) return `+${rounded.toFixed(decimals)}`;
+  return rounded.toFixed(decimals);
 }

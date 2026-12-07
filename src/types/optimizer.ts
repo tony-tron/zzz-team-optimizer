@@ -1,18 +1,44 @@
-import type { Character } from './character';
+import type {
+  Character,
+  InvestmentContributionMode,
+  InvestmentContributionSign,
+  MindscapeTierKey,
+} from './character';
 import type {
   CalibrationOverrides,
   EffectBlock,
   LintDiagnostic,
 } from './effects';
-import type { Attribute, Specialty } from './enums';
+import type { AgentRank, Attribute, Specialty } from './enums';
 import type { EndgameStageSlot, SelectableBuffOption } from './rotations';
-import type { AgentInvestment, TierListParams } from './user';
+import type { AgentInvestment, MindscapeLevel, TierListParams } from './user';
 
 export interface CompactTeamSummary {
   teamId: number;
   characterIds: [string, string, string];
   totalStrength: number;
   highlightedCount?: number;
+}
+
+export interface TeamAgentInvestmentEntryBreakdown {
+  key: 'sigWEngine' | MindscapeTierKey;
+  label: string;
+  sign: InvestmentContributionSign;
+  mode: InvestmentContributionMode;
+  delta: number;
+  summary?: string;
+}
+
+export interface TeamAgentInvestmentBreakdown {
+  characterId: string;
+  rank: AgentRank;
+  baselineMindscape: MindscapeLevel;
+  mindscape: MindscapeLevel;
+  hasSigWEngine: boolean;
+  isModified: boolean;
+  summaryLabel: string;
+  totalDelta: number;
+  entries: TeamAgentInvestmentEntryBreakdown[];
 }
 
 export interface TeamScoreBreakdown {
@@ -43,6 +69,11 @@ export interface TeamScoreBreakdown {
 
   sumInvestment: number;
   sumInvestmentByAgent: [number, number, number];
+  investmentDetailsByAgent?: [
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+  ];
 
   damageCrowdingFactor: number;
   highlightedCount: number;

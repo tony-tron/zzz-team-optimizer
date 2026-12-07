@@ -153,6 +153,18 @@ export interface InvestmentModifiers {
   sigWEngine?: InvestmentTierModifier | EffectBlock[];
 }
 
+export type InvestmentContributionSign = 1 | -1;
+
+export type InvestmentContributionMode = 'bonus' | 'missing-penalty';
+
+export interface ActiveInvestmentEntry {
+  key: 'sigWEngine' | MindscapeTierKey;
+  label: string;
+  sign: InvestmentContributionSign;
+  mode: InvestmentContributionMode;
+  modifier: InvestmentTierModifier;
+}
+
 export interface Character {
   id: string;
   name: string;

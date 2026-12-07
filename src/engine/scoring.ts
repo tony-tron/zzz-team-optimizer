@@ -6,6 +6,7 @@ import type {
   EffectBlock,
   EngineComputeStats,
   Specialty,
+  TeamAgentInvestmentBreakdown,
   TeamFilterQuery,
   TeamQueryResult,
   TeamScoreBreakdown,
@@ -27,6 +28,7 @@ import {
   clearFormulaCacheContext,
   createFormulaCacheContext,
   evalAgentPredicate,
+  formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
   isAdditionalAbilityActive,
   orderTeamIndices,
@@ -185,6 +187,38 @@ export function computeTeamScoreBreakdown(
     sumInvestmentByAgent[0] + sumInvestmentByAgent[1] + sumInvestmentByAgent[2]
   );
 
+  const buildAgentInvestmentDetail = (
+    param: CharRuntimeParams,
+    totalDelta: number
+  ): TeamAgentInvestmentBreakdown => {
+    const inv = param.resolvedInvestment;
+    const isModified =
+      inv.effective.mindscape !== inv.baseline.mindscape ||
+      inv.effective.hasSigWEngine !== inv.baseline.hasSigWEngine ||
+      inv.activeEntries.length > 0;
+    return {
+      characterId: param.character.id,
+      rank: inv.rank,
+      baselineMindscape: inv.baseline.mindscape,
+      mindscape: inv.effective.mindscape,
+      hasSigWEngine: inv.effective.hasSigWEngine,
+      isModified,
+      summaryLabel: formatInvestmentSummaryLabel(inv.rank, inv.effective),
+      totalDelta,
+      entries: param.evalInvestmentEntries(team),
+    };
+  };
+
+  const investmentDetailsByAgent: [
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+    TeamAgentInvestmentBreakdown,
+  ] = [
+    buildAgentInvestmentDetail(trio[0], sumInvestmentByAgent[0]),
+    buildAgentInvestmentDetail(trio[1], sumInvestmentByAgent[1]),
+    buildAgentInvestmentDetail(trio[2], sumInvestmentByAgent[2]),
+  ];
+
   const totalStrength =
     sum1BaseStrength +
     sum2Synergy +
@@ -228,6 +262,7 @@ export function computeTeamScoreBreakdown(
 
     sumInvestment,
     sumInvestmentByAgent,
+    investmentDetailsByAgent,
 
     damageCrowdingFactor: team.DamageCrowdingFactor,
     highlightedCount,
@@ -569,10 +604,13 @@ export class OptimizerEngine {
     for (let m = 0; m < affectedTeams.length; m++) {
       const teamId = affectedTeams[m]!;
       const baseOffset = teamId * 3;
-      const c0 = this.teamCharIndices[baseOffset]!;
-      const c1 = this.teamCharIndices[baseOffset + 1]!;
-      const c2 = this.teamCharIndices[baseOffset + 2]!;
-      this.scoreAndStoreTeam(teamId, c0, c1, c2);
+      let a = this.teamCharIndices[baseOffset]!;
+      let b = this.teamCharIndices[baseOffset + 1]!;
+      let c = this.teamCharIndices[baseOffset + 2]!;
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      if (b > c) { const tmp = b; b = c; c = tmp; }
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      this.scoreAndStoreTeam(teamId, a, b, c);
     }
 
     this.rebuildSortedValidTeamIds();
@@ -666,10 +704,13 @@ export class OptimizerEngine {
         if (visited[teamId]) continue;
         visited[teamId] = 1;
         const baseOffset = teamId * 3;
-        const c0 = this.teamCharIndices[baseOffset]!;
-        const c1 = this.teamCharIndices[baseOffset + 1]!;
-        const c2 = this.teamCharIndices[baseOffset + 2]!;
-        this.scoreAndStoreTeam(teamId, c0, c1, c2);
+        let a = this.teamCharIndices[baseOffset]!;
+        let b = this.teamCharIndices[baseOffset + 1]!;
+        let c = this.teamCharIndices[baseOffset + 2]!;
+        if (a > b) { const tmp = a; a = b; b = tmp; }
+        if (b > c) { const tmp = b; b = c; c = tmp; }
+        if (a > b) { const tmp = a; a = b; b = tmp; }
+        this.scoreAndStoreTeam(teamId, a, b, c);
       }
     }
 

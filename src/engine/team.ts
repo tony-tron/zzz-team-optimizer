@@ -1,6 +1,7 @@
 import {
   getDerivedDamageFocus,
   getEffectiveDamageBonusBenefit,
+  type ActiveInvestmentEntry,
   type AgentInvestment,
   type AgentNumericField,
   type AgentPredicate,
@@ -10,7 +11,9 @@ import {
   type DynamicAttributeMode,
   type EffectBlock,
   type InvestmentTierModifier,
+  type MindscapeLevel,
   type MindscapeTierKey,
+  type TeamAgentInvestmentEntryBreakdown,
 } from '@/types';
 import type { CalibrationOverrides } from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
@@ -19,6 +22,23 @@ import {
   type PerCharRuntimeContext,
   type TeamRuntimeContext,
 } from './expression/evaluator';
+
+export type { ActiveInvestmentEntry };
+
+function roundToCentValue(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function clampMindscapeLevel(
+  raw: number | undefined,
+  fallback: MindscapeLevel
+): MindscapeLevel {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return fallback;
+  }
+  return Math.max(0, Math.min(6, Math.round(raw))) as MindscapeLevel;
+}
 
 export function defaultInvestmentForRank(
   rank: AgentRank
@@ -39,9 +59,38 @@ export function getEffectiveAgentInvestment(
   }
   const raw = investments?.[character.id];
   return {
-    mindscape: raw?.mindscape ?? baseline.mindscape,
+    mindscape: clampMindscapeLevel(raw?.mindscape, baseline.mindscape),
     hasSigWEngine: raw?.hasSigWEngine ?? baseline.hasSigWEngine,
   };
+}
+
+/**
+ * Formats a concise human-readable investment summary relative to rank baseline:
+ * - S-Rank (M0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "M1–M2 + W1"
+ * - A-Rank (M6 baseline): "M6 Baseline", "Missing M6", "Missing M5–M6", "W1", "Missing M5–M6 + W1"
+ */
+export function formatInvestmentSummaryLabel(
+  rank: AgentRank,
+  effective: Required<AgentInvestment>
+): string {
+  const parts: string[] = [];
+  if (rank === 'A') {
+    if (effective.mindscape < 6) {
+      const start = effective.mindscape + 1;
+      parts.push(start === 6 ? 'Missing M6' : `Missing M${start}–M6`);
+    }
+  } else if (effective.mindscape > 0) {
+    parts.push(effective.mindscape === 1 ? 'M1' : `M1–M${effective.mindscape}`);
+  }
+
+  if (effective.hasSigWEngine) {
+    parts.push('W1');
+  }
+
+  if (parts.length === 0) {
+    return rank === 'A' ? 'M6 Baseline' : 'M0 Baseline';
+  }
+  return parts.join(' + ');
 }
 
 export function normalizeInvestmentTierModifier(
@@ -54,17 +103,22 @@ export function normalizeInvestmentTierModifier(
   return entry as InvestmentTierModifier;
 }
 
-export interface ActiveInvestmentEntry {
-  key: 'sigWEngine' | MindscapeTierKey;
-  label: string;
-  modifier: InvestmentTierModifier;
-}
-
 export interface ResolvedActiveInvestment {
+  rank: AgentRank;
+  baseline: Required<AgentInvestment>;
   effective: Required<AgentInvestment>;
+  /** Net signed baseStrengthDelta (positive bonuses minus missing A-rank Mindscape tiers). */
   baseStrengthDelta: number;
+  /** Sum of baseStrengthDelta from positive-sign tiers (S-rank Mindscapes + any Sig W-Engine). */
+  positiveBaseStrengthDelta: number;
+  /** Positive magnitude of baseStrengthDelta from missing A-rank Mindscapes (subtracted from baseline). */
+  missingBaseStrengthDelta: number;
+  /** Tags added ONLY by positive-sign active tiers (never by missing A-rank Mindscapes). */
   tagsToAdd: string[];
+  /** Positive-sign EffectBlocks (S-rank M1..m and any rank W1 Sig W-Engine). */
   effects: EffectBlock[];
+  /** EffectBlocks from missing A-rank Mindscapes (m = effective.mindscape + 1 .. 6) evaluated with sign -1. */
+  missingEffects: EffectBlock[];
   activeEntries: ActiveInvestmentEntry[];
   hasActiveEffects: boolean;
 }
@@ -74,22 +128,25 @@ export function resolveActiveInvestmentModifiers(
   investment?: AgentInvestment,
   applyInvestments = true
 ): ResolvedActiveInvestment {
-  const effective = applyInvestments
+  const baseline = defaultInvestmentForRank(character.rank);
+  const effective: Required<AgentInvestment> = applyInvestments
     ? {
-        mindscape:
-          investment?.mindscape ?? defaultInvestmentForRank(character.rank).mindscape,
-        hasSigWEngine:
-          investment?.hasSigWEngine ??
-          defaultInvestmentForRank(character.rank).hasSigWEngine,
+        mindscape: clampMindscapeLevel(investment?.mindscape, baseline.mindscape),
+        hasSigWEngine: investment?.hasSigWEngine ?? baseline.hasSigWEngine,
       }
-    : defaultInvestmentForRank(character.rank);
+    : { ...baseline };
 
   if (!applyInvestments || !character.investmentModifiers) {
     return {
+      rank: character.rank,
+      baseline,
       effective,
       baseStrengthDelta: 0,
+      positiveBaseStrengthDelta: 0,
+      missingBaseStrengthDelta: 0,
       tagsToAdd: [],
       effects: [],
+      missingEffects: [],
       activeEntries: [],
       hasActiveEffects: false,
     };
@@ -97,44 +154,85 @@ export function resolveActiveInvestmentModifiers(
 
   const mods = character.investmentModifiers;
   const activeEntries: ActiveInvestmentEntry[] = [];
-  let baseStrengthDelta = 0;
+  let positiveBaseStrengthDelta = 0;
+  let missingBaseStrengthDelta = 0;
   const tagsToAdd: string[] = [];
   const effects: EffectBlock[] = [];
+  const missingEffects: EffectBlock[] = [];
 
   if (mods.mindscapes) {
-    for (let m = 1; m <= effective.mindscape; m++) {
-      const tierKey = m as MindscapeTierKey;
-      const rawEntry = mods.mindscapes[tierKey];
-      if (!rawEntry) continue;
-      const norm = normalizeInvestmentTierModifier(rawEntry);
-      activeEntries.push({
-        key: tierKey,
-        label: `M${m}`,
-        modifier: norm,
-      });
-      if (typeof norm.baseStrengthDelta === 'number' && Number.isFinite(norm.baseStrengthDelta)) {
-        baseStrengthDelta += norm.baseStrengthDelta;
-      }
-      if (norm.tagsToAdd) {
-        for (const t of norm.tagsToAdd) {
-          if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+    if (character.rank === 'A') {
+      // A-Rank baseline is M6 W0: when mindscape < 6, missing tiers (m+1..6) are subtracted.
+      // Never inject tagsToAdd from missing tiers.
+      for (let m = effective.mindscape + 1; m <= 6; m++) {
+        const tierKey = m as MindscapeTierKey;
+        const rawEntry = mods.mindscapes[tierKey];
+        if (!rawEntry) continue;
+        const norm = normalizeInvestmentTierModifier(rawEntry);
+        activeEntries.push({
+          key: tierKey,
+          label: `Missing M${m}`,
+          sign: -1,
+          mode: 'missing-penalty',
+          modifier: norm,
+        });
+        if (
+          typeof norm.baseStrengthDelta === 'number' &&
+          Number.isFinite(norm.baseStrengthDelta)
+        ) {
+          missingBaseStrengthDelta += norm.baseStrengthDelta;
+        }
+        if (norm.effects) {
+          missingEffects.push(...norm.effects);
         }
       }
-      if (norm.effects) {
-        effects.push(...norm.effects);
+    } else {
+      // S-Rank baseline is M0 W0: unlocked tiers (1..m) stack positively.
+      for (let m = 1; m <= effective.mindscape; m++) {
+        const tierKey = m as MindscapeTierKey;
+        const rawEntry = mods.mindscapes[tierKey];
+        if (!rawEntry) continue;
+        const norm = normalizeInvestmentTierModifier(rawEntry);
+        activeEntries.push({
+          key: tierKey,
+          label: `M${m}`,
+          sign: 1,
+          mode: 'bonus',
+          modifier: norm,
+        });
+        if (
+          typeof norm.baseStrengthDelta === 'number' &&
+          Number.isFinite(norm.baseStrengthDelta)
+        ) {
+          positiveBaseStrengthDelta += norm.baseStrengthDelta;
+        }
+        if (norm.tagsToAdd) {
+          for (const t of norm.tagsToAdd) {
+            if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+          }
+        }
+        if (norm.effects) {
+          effects.push(...norm.effects);
+        }
       }
     }
   }
 
+  // Signature W-Engine is always a positive bonus (+1) above W0 baseline for both S-Rank and A-Rank.
   if (effective.hasSigWEngine && mods.sigWEngine) {
     const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
     activeEntries.push({
       key: 'sigWEngine',
       label: mods.sigWEngineName ? `W1 (${mods.sigWEngineName})` : 'W1 Sig W-Engine',
+      sign: 1,
+      mode: 'bonus',
       modifier: norm,
     });
-    if (typeof norm.baseStrengthDelta === 'number' && Number.isFinite(norm.baseStrengthDelta)) {
-      baseStrengthDelta += norm.baseStrengthDelta;
+    if (
+      typeof norm.baseStrengthDelta === 'number' &&
+      Number.isFinite(norm.baseStrengthDelta)
+    ) {
+      positiveBaseStrengthDelta += norm.baseStrengthDelta;
     }
     if (norm.tagsToAdd) {
       for (const t of norm.tagsToAdd) {
@@ -146,14 +244,25 @@ export function resolveActiveInvestmentModifiers(
     }
   }
 
+  const rawNetBase = positiveBaseStrengthDelta - missingBaseStrengthDelta;
+  const baseStrengthDelta = Object.is(rawNetBase, -0) ? 0 : rawNetBase;
   const hasActiveEffects =
-    baseStrengthDelta !== 0 || tagsToAdd.length > 0 || effects.length > 0;
+    positiveBaseStrengthDelta !== 0 ||
+    missingBaseStrengthDelta !== 0 ||
+    tagsToAdd.length > 0 ||
+    effects.length > 0 ||
+    missingEffects.length > 0;
 
   return {
+    rank: character.rank,
+    baseline,
     effective,
     baseStrengthDelta,
+    positiveBaseStrengthDelta,
+    missingBaseStrengthDelta,
     tagsToAdd,
     effects,
+    missingEffects,
     activeEntries,
     hasActiveEffects,
   };
@@ -191,6 +300,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly _attrLower: string;
   readonly _isLumiflux: boolean;
   readonly hasActiveInvestment: boolean;
+  readonly resolvedInvestment: ResolvedActiveInvestment;
   _buffVal: number;
 
   // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
@@ -259,6 +369,9 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly evalSynergyBonus: (team: TeamRuntimeContext) => number;
   readonly evalTeamSynergy: (team: TeamRuntimeContext) => number;
   readonly evalInvestment: (team: TeamRuntimeContext) => number;
+  readonly evalInvestmentEntries: (
+    team: TeamRuntimeContext
+  ) => TeamAgentInvestmentEntryBreakdown[];
 }
 
 export interface BuildCharRuntimeParamsOptions {
@@ -312,16 +425,59 @@ export function buildCharRuntimeParams(
 
   const hasActiveInvestment =
     resolvedInvestment.baseStrengthDelta !== 0 ||
-    resolvedInvestment.effects.length > 0;
-  const evalInvestmentBlocks =
+    resolvedInvestment.effects.length > 0 ||
+    resolvedInvestment.missingEffects.length > 0;
+  const evalPositiveBlocks =
     resolvedInvestment.effects.length > 0
       ? compileEffectBlocks(resolvedInvestment.effects, compileOpts)
+      : null;
+  const evalMissingBlocks =
+    resolvedInvestment.missingEffects.length > 0
+      ? compileEffectBlocks(resolvedInvestment.missingEffects, compileOpts)
       : null;
   const invBaseDelta = resolvedInvestment.baseStrengthDelta;
   const evalInvestment = hasActiveInvestment
     ? (team: TeamRuntimeContext): number =>
-        invBaseDelta + (evalInvestmentBlocks ? evalInvestmentBlocks(team) : 0)
+        invBaseDelta +
+        (evalPositiveBlocks ? evalPositiveBlocks(team) : 0) -
+        (evalMissingBlocks ? evalMissingBlocks(team) : 0)
     : (): number => 0;
+
+  let compiledEntryEvaluators: Array<{
+    entry: ActiveInvestmentEntry;
+    baseDelta: number;
+    evalEffects: ((team: TeamRuntimeContext) => number) | null;
+  }> | null = null;
+  const evalInvestmentEntries = (
+    team: TeamRuntimeContext
+  ): TeamAgentInvestmentEntryBreakdown[] => {
+    if (resolvedInvestment.activeEntries.length === 0) return [];
+    if (!compiledEntryEvaluators) {
+      compiledEntryEvaluators = resolvedInvestment.activeEntries.map((entry) => ({
+        entry,
+        baseDelta:
+          typeof entry.modifier.baseStrengthDelta === 'number' &&
+          Number.isFinite(entry.modifier.baseStrengthDelta)
+            ? entry.modifier.baseStrengthDelta
+            : 0,
+        evalEffects:
+          entry.modifier.effects && entry.modifier.effects.length > 0
+            ? compileEffectBlocks(entry.modifier.effects, compileOpts)
+            : null,
+      }));
+    }
+    return compiledEntryEvaluators.map(({ entry, baseDelta, evalEffects }) => {
+      const raw = baseDelta + (evalEffects ? evalEffects(team) : 0);
+      return {
+        key: entry.key,
+        label: entry.label,
+        sign: entry.sign,
+        mode: entry.mode,
+        delta: roundToCentValue(entry.sign * raw),
+        ...(entry.modifier.summary ? { summary: entry.modifier.summary } : {}),
+      };
+    });
+  };
 
   return {
     character,
@@ -341,6 +497,7 @@ export function buildCharRuntimeParams(
     _attrLower: attrLower,
     _isLumiflux: attrLower === 'lumiflux',
     hasActiveInvestment,
+    resolvedInvestment,
     _buffVal: damageFocus * 0.2 + stunBuildup * 0.2 + anomalyBuildup * 0.2,
 
     name: character.name,
@@ -456,6 +613,7 @@ export function buildCharRuntimeParams(
     evalSynergyBonus,
     evalTeamSynergy,
     evalInvestment,
+    evalInvestmentEntries,
   };
 }
 
@@ -1842,3 +2000,202 @@ export function evalAgentPredicate(
       return !evalAgentPredicate(predicate.predicate, agent);
   }
 }
+
+export interface InvestmentSoloPreview {
+  /** Signed solo/self + flat + baseStrengthDelta preview rounded to 0.01. */
+  soloDelta: number;
+  /** Signed solo preview per active entry key ('sigWEngine' | 1..6). */
+  deltaByEntryKey: Partial<Record<'sigWEngine' | MindscapeTierKey, number>>;
+  /** Active entry keys that contain team-scaled effects (scope: 'team', formula, elementMod, or triggers). */
+  teamScaledEntryKeys: Array<'sigWEngine' | MindscapeTierKey>;
+  /** True when at least one active entry has team-scaled effects whose full value depends on teammates. */
+  hasTeamScaledEffects: boolean;
+}
+
+const NEUTRAL_SOLO_PREVIEW_CHAR: Character = {
+  id: '__solo_preview_placeholder__',
+  name: '',
+  released: true,
+  rank: 'A',
+  specialty: 'Support',
+  attribute: 'Physical',
+  coreStat: '',
+  attackType: '',
+  faction: '',
+  assistType: 'Defensive',
+  additionalAbility: { any: [] },
+  baseStrength: 0,
+  tags: [],
+  synergyBonus: [],
+  teamSynergy: [],
+  fieldTime: 0,
+  stunBuildup: 0,
+  stunExtension: 0,
+  anomalyBuildup: 0,
+  damageBreakdown: {
+    basicAttack: 0,
+    dashAttack: 0,
+    dodgeCounter: 0,
+    assistFollowup: 0,
+    specialAttack: 0,
+    exSpecialAttack: 0,
+    chainAttack: 0,
+    ultimate: 0,
+    anomalyDamage: 0,
+    otherDamage: 0,
+  },
+  focus: {
+    shield: 0,
+    healing: 0,
+    quickAssist: 0,
+    chain: 0,
+    chainEnablement: 0,
+    aftershock: 0,
+    exSpecial: 0,
+    ultimate: 0,
+    ultimateEnablement: 0,
+    critRate: 0,
+    etherVeil: 0,
+    abloom: 0,
+    teamSheerForce: 0,
+    gashBuildup: 0,
+  },
+  benefits: {
+    hp: 0,
+    atk: 0,
+    def: 0,
+    resShred: 0,
+    defShred: 0,
+    impact: 0,
+    critRate: 0,
+    critDamage: 0,
+    energyRegen: 0,
+    sharpnessRegen: 0,
+  },
+};
+
+let cachedNeutralPreviewParams: CharRuntimeParams | null = null;
+function getNeutralPreviewParams(): CharRuntimeParams {
+  if (!cachedNeutralPreviewParams) {
+    cachedNeutralPreviewParams = buildCharRuntimeParams(
+      NEUTRAL_SOLO_PREVIEW_CHAR,
+      1,
+      { applyInvestments: false }
+    );
+  }
+  return cachedNeutralPreviewParams;
+}
+
+function isTeamDependentEffectBlock(block: EffectBlock): boolean {
+  if (block.enabled === false) return false;
+  if (block.type === 'flat') return false;
+  if (block.type === 'elementMod' || block.type === 'formula') return true;
+  if (block.trigger && block.trigger.kind !== 'always') return true;
+  if (
+    block.stat === 'stunDmgMultPct' ||
+    block.stat === 'stunRecoveryReductionPct'
+  ) {
+    return true;
+  }
+  if (block.stat === 'flatScore') {
+    const hasFilter =
+      Boolean(block.filter?.specialties?.length) ||
+      Boolean(block.filter?.attributes?.length) ||
+      Boolean(block.filter?.actions?.length) ||
+      Boolean(block.filter?.tags?.length) ||
+      Boolean(block.filter?.assistTypes?.length);
+    if (block.scope === 'team' && !hasFilter) return false;
+    return block.scope !== 'self';
+  }
+  return block.scope !== 'self';
+}
+
+/**
+ * Evaluates a character's deterministic solo/self investment delta (baseStrengthDelta,
+ * flat blocks, flatScore, and always-on self-scoped statEffects) while flagging entries
+ * that also contain team-scaled effects.
+ */
+export function previewInvestmentSoloImpact(
+  character: Character,
+  resolved: ResolvedActiveInvestment,
+  calibrationOverrides?: CalibrationOverrides
+): InvestmentSoloPreview {
+  const deltaByEntryKey: Partial<Record<'sigWEngine' | MindscapeTierKey, number>> = {};
+  const teamScaledEntryKeys: Array<'sigWEngine' | MindscapeTierKey> = [];
+
+  if (resolved.activeEntries.length === 0) {
+    return {
+      soloDelta: 0,
+      deltaByEntryKey,
+      teamScaledEntryKeys,
+      hasTeamScaledEffects: false,
+    };
+  }
+
+  const compileOpts = {
+    selfCharacterName: character.name,
+    calibrationOverrides,
+  };
+  let soloTeam: TeamInstance | null = null;
+  const ensureSoloTeam = (): TeamInstance => {
+    if (!soloTeam) {
+      const selfParams = buildCharRuntimeParams(character, 0, {
+        investment: resolved.effective,
+        applyInvestments: true,
+        calibrationOverrides,
+      });
+      const neutral = getNeutralPreviewParams();
+      soloTeam = new TeamInstance(
+        selfParams,
+        neutral,
+        neutral,
+        createFormulaCacheContext(),
+        3
+      );
+    }
+    return soloTeam;
+  };
+
+  let rawTotalSolo = 0;
+
+  for (const entry of resolved.activeEntries) {
+    const baseDelta =
+      typeof entry.modifier.baseStrengthDelta === 'number' &&
+      Number.isFinite(entry.modifier.baseStrengthDelta)
+        ? entry.modifier.baseStrengthDelta
+        : 0;
+    const soloBlocks: EffectBlock[] = [];
+    let hasTeamBlocks = false;
+
+    if (entry.modifier.effects) {
+      for (const block of entry.modifier.effects) {
+        if (block.enabled === false) continue;
+        if (isTeamDependentEffectBlock(block)) {
+          hasTeamBlocks = true;
+        } else {
+          soloBlocks.push(block);
+        }
+      }
+    }
+
+    if (hasTeamBlocks) {
+      teamScaledEntryKeys.push(entry.key);
+    }
+
+    const soloEffectsVal =
+      soloBlocks.length > 0
+        ? compileEffectBlocks(soloBlocks, compileOpts)(ensureSoloTeam())
+        : 0;
+    const signedSolo = entry.sign * (baseDelta + soloEffectsVal);
+    deltaByEntryKey[entry.key] = roundToCentValue(signedSolo);
+    rawTotalSolo += signedSolo;
+  }
+
+  return {
+    soloDelta: roundToCentValue(rawTotalSolo),
+    deltaByEntryKey,
+    teamScaledEntryKeys,
+    hasTeamScaledEffects: teamScaledEntryKeys.length > 0,
+  };
+}
+
