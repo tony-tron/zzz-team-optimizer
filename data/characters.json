@@ -764,6 +764,111 @@
             }
           ]
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Cat's Gratitude I",
+          "summary": "Major kit overhaul: unlocks Purr Energy, Disappearing Tail Vital View, on-demand Fluffy Piercing Claw Dodge Counter, 40s Pawpad Ambush (permanent Back Attacks + Super Mean Pawprint procs), 40s Core Passive +60% DMG uptime, Support Additional Ability (+70% EX/Dodge Counter DMG), and Stunned BA 3x repeat.",
+          "baseStrengthDelta": 1,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dodgeCounter",
+                  "exSpecialAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 25,
+              "label": "Revamped Additional Ability & 40s Core Passive Uptime"
+            }
+          ]
+        },
+        "2": {
+          "name": "Cat's Gratitude II",
+          "summary": "Unlocks Nightborne Instinct (Lv.1): CRIT DMG increases by +20% while in the Pawpad Ambush state.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 20,
+              "label": "Nightborne Instinct Lv.1 (+20% CRIT DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Cat's Gratitude III",
+          "summary": "Nightborne Instinct Lv.2: Pawpad Ambush CRIT DMG increases to +30% (+10% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 10,
+              "label": "Nightborne Instinct Lv.2 (+10% CRIT DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Cat's Gratitude IV",
+          "summary": "Nightborne Instinct Lv.3: Pawpad Ambush CRIT DMG increases to +40% (+10% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 10,
+              "label": "Nightborne Instinct Lv.3 (+10% CRIT DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Cat's Gratitude V",
+          "summary": "Nightborne Instinct Lv.4: Pawpad Ambush CRIT DMG increases to +50% (+10% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 10,
+              "label": "Nightborne Instinct Lv.4 (+10% CRIT DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Cat's Gratitude VI",
+          "summary": "Nightborne Instinct Lv.5: Pawpad Ambush CRIT DMG reaches +60% (+10% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 10,
+              "label": "Nightborne Instinct Lv.5 (+10% CRIT DMG delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -939,6 +1044,105 @@
           "name": "Ruthless Hunter",
           "summary": "Charged attack hits increase Lycaon's personal DMG against the target by 10% per stack, up to 5 stacks (+50% personal DMG) for 12s.",
           "baseStrengthDelta": 0.2
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Hunter's Grace I",
+          "summary": "Unlocks Encircle Prey 8s off-field mirroring + Glacial Waltz (+50% Daze, reverse Quick Assist), 1-Assist-Point heavy parries, +30% non-Ice DMG taken debuff on Core Passive, and Anomaly trigger on Additional Ability.",
+          "baseStrengthDelta": 0.5,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 10,
+              "label": "Encircle Prey Off-Field Mirroring & Glacial Waltz Daze"
+            }
+          ]
+        },
+        "2": {
+          "name": "Hunter's Grace II",
+          "summary": "Unlocks Glacial Rush (Lv.1): During Encircle Prey, off-field Basic/Dash/Dodge Counter Impact increases by +5% (~+4% effective overall Daze).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 4,
+              "label": "Glacial Rush Lv.1 (+5% Encircle Prey Impact -> ~+4% Daze)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Hunter's Grace III",
+          "summary": "Glacial Rush Lv.2: Encircle Prey off-field Impact increases to +7.5% (+2% effective Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2,
+              "label": "Glacial Rush Lv.2 (+2.5% Impact -> ~+2% Daze delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Hunter's Grace IV",
+          "summary": "Glacial Rush Lv.3: Encircle Prey off-field Impact increases to +10% (+2% effective Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2,
+              "label": "Glacial Rush Lv.3 (+2.5% Impact -> ~+2% Daze delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Hunter's Grace V",
+          "summary": "Glacial Rush Lv.4: Encircle Prey off-field Impact increases to +12.5% (+2% effective Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2,
+              "label": "Glacial Rush Lv.4 (+2.5% Impact -> ~+2% Daze delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Hunter's Grace VI",
+          "summary": "Glacial Rush Lv.5: Encircle Prey off-field Impact increases to +15% (+2% effective Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2,
+              "label": "Glacial Rush Lv.5 (+2.5% Impact -> ~+2% Daze delta)"
+            }
+          ]
         }
       }
     }
@@ -1138,6 +1342,78 @@
               },
               "stat": "dmgBonusPct",
               "amount": 15
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Potential I",
+          "summary": "Unlocks Morning Cleanup & Midnight Cleanup (13s Spotless state auto-refreshing Drusilla/Anastella exit timer to ~18.5s for reliable PEN Ratio & Weeping Cradle uptime) plus faster EX Heavy Attack & Assist Follow-Up swap-cancel.",
+          "baseStrengthDelta": 0.45
+        },
+        "2": {
+          "name": "Potential II",
+          "summary": "Unlocks Perfect Service (Lv.1): +1.6% PEN Ratio (reaching 30% PEN share cap); while Core Passive is active, squad gains +3 ATK & +2.5 DEF per 1% PEN Ratio (up to +216 ATK & +180 DEF).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "defShredPct",
+              "amount": 1.6,
+              "label": "Perfect Service (+1.6% PEN Ratio cap completion)"
+            },
+            {
+              "type": "formula",
+              "expression": "AttackBenefit * 0.19 + DefenseBenefit * 0.19",
+              "label": "Perfect Service Lv.1 (+216 ATK / +180 DEF squad share)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Potential III",
+          "summary": "Perfect Service Lv.2: Squad share rises to 4.2 ATK / 3.5 DEF per 1% PEN (+86.4 ATK / +72 DEF delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AttackBenefit * 0.0775 + DefenseBenefit * 0.0775",
+              "label": "Perfect Service Lv.2 (+86.4 ATK / +72 DEF delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Potential IV",
+          "summary": "Perfect Service Lv.3: Squad share rises to 5.5 ATK / 4.5 DEF per 1% PEN (+93.6 ATK / +72 DEF delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AttackBenefit * 0.0775 + DefenseBenefit * 0.0775",
+              "label": "Perfect Service Lv.3 (+93.6 ATK / +72 DEF delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Potential V",
+          "summary": "Perfect Service Lv.4: Squad share rises to 6.7 ATK / 5.5 DEF per 1% PEN (+86.4 ATK / +72 DEF delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AttackBenefit * 0.0775 + DefenseBenefit * 0.0775",
+              "label": "Perfect Service Lv.4 (+86.4 ATK / +72 DEF delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Potential VI",
+          "summary": "Perfect Service Lv.5: Squad share reaches 8.0 ATK / 6.5 DEF per 1% PEN, hitting +576 ATK / +468 DEF cap (+93.6 ATK / +72 DEF delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AttackBenefit * 0.0775 + DefenseBenefit * 0.0775",
+              "label": "Perfect Service Lv.5 (+93.6 ATK / +72 DEF delta)"
             }
           ]
         }
@@ -1546,6 +1822,80 @@
           "summary": "EX Special, Chain Attack, and Ultimate explosions deal an extra 360% of Koleda's ATK as Fire DMG.",
           "baseStrengthDelta": 0.25
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Potential I",
+          "summary": "Furnace Fire stacks to 2; Enhanced Basic Attack is quickswap-cancelable (auto-finishing stage 2 off-field with +20% Daze/stack) and grants all squad members +35% DMG for 40s; adds shortcuts from Dash/Dodge/Assist/EX/Ult and Rupture/Armorer Additional Ability trigger.",
+          "baseStrengthDelta": 0.2,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 14,
+              "label": "Furnace Fire Squad Buff (+35% DMG for 40s, saturation-calibrated)"
+            }
+          ]
+        },
+        "2": {
+          "name": "Potential II",
+          "summary": "Unlocks Demolition Ops (Lv.1): Armorer allies gain +4% Laceration DMG; non-Armorer allies gain +11% CRIT DMG.",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "LacerationDamageBonusBenefit * 0.04 + PerChar('(1 - armorer) * critDamageBenefit * 0.11')",
+              "label": "Demolition Ops Lv.1 (+4% Laceration / +11% non-Armorer CRIT DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Potential III",
+          "summary": "Demolition Ops Lv.2: Armorer Laceration DMG rises to +6% (+2% delta); non-Armorer CRIT DMG rises to +17% (+6% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "LacerationDamageBonusBenefit * 0.02 + PerChar('(1 - armorer) * critDamageBenefit * 0.06')",
+              "label": "Demolition Ops Lv.2 (+2% Laceration / +6% CRIT DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Potential IV",
+          "summary": "Demolition Ops Lv.3: Armorer Laceration DMG rises to +8% (+2% delta); non-Armorer CRIT DMG rises to +23% (+6% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "LacerationDamageBonusBenefit * 0.02 + PerChar('(1 - armorer) * critDamageBenefit * 0.06')",
+              "label": "Demolition Ops Lv.3 (+2% Laceration / +6% CRIT DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Potential V",
+          "summary": "Demolition Ops Lv.4: Armorer Laceration DMG rises to +10% (+2% delta); non-Armorer CRIT DMG rises to +29% (+6% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "LacerationDamageBonusBenefit * 0.02 + PerChar('(1 - armorer) * critDamageBenefit * 0.06')",
+              "label": "Demolition Ops Lv.4 (+2% Laceration / +6% CRIT DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Potential VI",
+          "summary": "Demolition Ops Lv.5: Armorer Laceration DMG reaches +12% (+2% delta); non-Armorer CRIT DMG reaches +35% (+6% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "LacerationDamageBonusBenefit * 0.02 + PerChar('(1 - armorer) * critDamageBenefit * 0.06')",
+              "label": "Demolition Ops Lv.5 (+2% Laceration / +6% CRIT DMG delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -1944,6 +2294,130 @@
           "summary": "Consuming max Zap stacks on Special or EX Special throws an extra grenade and doubles each grenade's DMG (200%).",
           "baseStrengthDelta": 0.35
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Potential I",
+          "summary": "Unlocks Pulse (25 stacks on Ultimate -> Pulse Grenades triggering Abloom) & Obstruction Removal - Cycle, max-Zap Vortex Cluster Grenade, uninterrupted Basic combos, Dodge Counter -> BA4, and Anomaly Additional Ability trigger.",
+          "baseStrengthDelta": 0.85,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 12,
+              "label": "Pulse Cycle & Vortex Cluster Grenade Anomaly Buildup"
+            }
+          ]
+        },
+        "2": {
+          "name": "Potential II",
+          "summary": "Unlocks Overclocked Engineering Engine (Lv.1): Consuming Zap grants Enhanced Zap, increasing Electric DMG by +10% for 25s.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "attributes": [
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 10,
+              "label": "Overclocked Engineering Engine Lv.1 (+10% Electric DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Potential III",
+          "summary": "Overclocked Engineering Engine Lv.2: Enhanced Zap Electric DMG increases to +15% (+5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "attributes": [
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 5,
+              "label": "Overclocked Engineering Engine Lv.2 (+5% Electric DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Potential IV",
+          "summary": "Overclocked Engineering Engine Lv.3: Enhanced Zap Electric DMG increases to +20% (+5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "attributes": [
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 5,
+              "label": "Overclocked Engineering Engine Lv.3 (+5% Electric DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Potential V",
+          "summary": "Overclocked Engineering Engine Lv.4: Enhanced Zap Electric DMG increases to +25% (+5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "attributes": [
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 5,
+              "label": "Overclocked Engineering Engine Lv.4 (+5% Electric DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Potential VI",
+          "summary": "Overclocked Engineering Engine Lv.5: Enhanced Zap Electric DMG increases to +30% (+5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "attributes": [
+                  "Electric"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 5,
+              "label": "Overclocked Engineering Engine Lv.5 (+5% Electric DMG delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -2264,6 +2738,93 @@
               },
               "stat": "resShredPct",
               "amount": 25
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Blazing Melody I",
+          "summary": "Unlocks faster Fire Suppression combo & 5th Basic Attack (empowered after Chain/Ult consuming remaining stacks), Fire Assault Block Counter, Alert Stance auto-block on EX/Chain/Ult, and Perfect Dodge BA count retention.",
+          "baseStrengthDelta": 0.7
+        },
+        "2": {
+          "name": "Blazing Melody II",
+          "summary": "Unlocks Infernal Blaze (Lv.1): In Additional Ability: Fields of Fire, Soldier 11 CRIT DMG increases by +16%.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 16,
+              "label": "Infernal Blaze Lv.1 (+16% CRIT DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Blazing Melody III",
+          "summary": "Infernal Blaze Lv.2: Fields of Fire CRIT DMG increases to +24% (+8% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Infernal Blaze Lv.2 (+8% CRIT DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Blazing Melody IV",
+          "summary": "Infernal Blaze Lv.3: Fields of Fire CRIT DMG increases to +32% (+8% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Infernal Blaze Lv.3 (+8% CRIT DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Blazing Melody V",
+          "summary": "Infernal Blaze Lv.4: Fields of Fire CRIT DMG increases to +40% (+8% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Infernal Blaze Lv.4 (+8% CRIT DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Blazing Melody VI",
+          "summary": "Infernal Blaze Lv.5: Fields of Fire CRIT DMG increases to +48% (+8% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Infernal Blaze Lv.5 (+8% CRIT DMG delta)"
             }
           ]
         }
@@ -3020,6 +3581,143 @@
             }
           ]
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Shark's Rage I",
+          "summary": "Unlocks Basic Attack: Glacial Blade Wave & Icy Blade, Arctic Ambush damage block & instant charge, expands Core Passive (+100% CRIT DMG) to Ult/Chain/new basics, and adds Stun trigger to Rising Storm.",
+          "baseStrengthDelta": 0.7
+        },
+        "2": {
+          "name": "Shark's Rage II",
+          "summary": "Unlocks Permafrost Zone (Lv.1): Rising Storm grants +1.6% CRIT DMG per stack (+16% at 10 stacks) and ignores 3.3% Ice RES at 10 stacks.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 16,
+              "label": "Permafrost Zone Lv.1 (+16% CRIT DMG at 10 stacks)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 3.3,
+              "label": "Permafrost Zone Lv.1 (+3.3% Ice RES Ignore)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Shark's Rage III",
+          "summary": "Permafrost Zone Lv.2: Rising Storm CRIT DMG +2.4%/stack (+8% delta to +24%) and Ice RES Ignore 5.0% (+1.7% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Permafrost Zone Lv.2 (+8% CRIT DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 1.7,
+              "label": "Permafrost Zone Lv.2 (+1.7% Ice RES Ignore delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Shark's Rage IV",
+          "summary": "Permafrost Zone Lv.3: Rising Storm CRIT DMG +3.2%/stack (+8% delta to +32%) and Ice RES Ignore 6.7% (+1.7% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Permafrost Zone Lv.3 (+8% CRIT DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 1.7,
+              "label": "Permafrost Zone Lv.3 (+1.7% Ice RES Ignore delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Shark's Rage V",
+          "summary": "Permafrost Zone Lv.4: Rising Storm CRIT DMG +4.0%/stack (+8% delta to +40%) and Ice RES Ignore 8.3% (+1.6% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Permafrost Zone Lv.4 (+8% CRIT DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 1.6,
+              "label": "Permafrost Zone Lv.4 (+1.6% Ice RES Ignore delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Shark's Rage VI",
+          "summary": "Permafrost Zone Lv.5: Rising Storm CRIT DMG +4.8%/stack (+8% delta to +48%) and Ice RES Ignore 10.0% (+1.7% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "critDmgPct",
+              "amount": 8,
+              "label": "Permafrost Zone Lv.5 (+8% CRIT DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 1.7,
+              "label": "Permafrost Zone Lv.5 (+1.7% Ice RES Ignore delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -3668,6 +4366,93 @@
             }
           ]
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Heartsnatch Tango I",
+          "summary": "Basic 6th hit & EX Specials count as Dash Attacks (smoothing Sharpened Stinger uptime), Salchow Jump Finishing Move triggers Perfect Dodge & restores extra Passion Stream, and unlocks stronger Passion-state EX Special: Aerial Sweep - Onslaught.",
+          "baseStrengthDelta": 0.35
+        },
+        "2": {
+          "name": "Heartsnatch Tango II",
+          "summary": "Unlocks Lethal Dance (Lv.1): Jane personal Assault CRIT DMG increases by +10% (50% -> 60%, +6.7% multiplicative self Assault DMG).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 6.7,
+              "label": "Lethal Dance Lv.1 (+10% Assault CRIT DMG -> +6.7% Assault DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Heartsnatch Tango III",
+          "summary": "Lethal Dance Lv.2: Personal Assault CRIT DMG increases to +15% (+3.3% multiplicative Assault DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 3.3,
+              "label": "Lethal Dance Lv.2 (+5% Assault CRIT DMG -> +3.3% Assault DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Heartsnatch Tango IV",
+          "summary": "Lethal Dance Lv.3: Personal Assault CRIT DMG increases to +20% (+3.3% multiplicative Assault DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 3.3,
+              "label": "Lethal Dance Lv.3 (+5% Assault CRIT DMG -> +3.3% Assault DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Heartsnatch Tango V",
+          "summary": "Lethal Dance Lv.4: Personal Assault CRIT DMG increases to +25% (+3.3% multiplicative Assault DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 3.3,
+              "label": "Lethal Dance Lv.4 (+5% Assault CRIT DMG -> +3.3% Assault DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Heartsnatch Tango VI",
+          "summary": "Lethal Dance Lv.5: Personal Assault CRIT DMG reaches +30% (50% -> 80%, +3.4% delta to +20% total multiplicative self Assault DMG).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 3.4,
+              "label": "Lethal Dance Lv.5 (+5% Assault CRIT DMG -> +3.4% Assault DMG delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -4210,6 +4995,156 @@
               },
               "stat": "anomalyDmgPct",
               "amount": 40
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Spiral of Fire I",
+          "summary": "Unlocks Emberflow -> EX Special: Intense Heat Tossing Method (auto Quick Assist triggering Abloom + Fire Kindling buildup), Mixed Flame Blend free Afterburn & Assist Attack tag, and Quick Assist -> Double Shot link.",
+          "baseStrengthDelta": 0.5,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 8,
+              "label": "Emberflow Tossing Method & Free Afterburn Buildup"
+            }
+          ]
+        },
+        "2": {
+          "name": "Spiral of Fire II",
+          "summary": "Unlocks Boiling Point Party (Lv.1): Afterburn interval shortened 1.5s -> 1.35s; per +0.1 initial ER over 1.8 gains +1 AM & +1% DMG (+10 AM / +10% DMG at 2.8 ER).",
+          "baseStrengthDelta": 0.12,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 10,
+              "label": "Boiling Point Party Lv.1 (+10% DMG at 2.8 ER)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 4.8,
+              "label": "Boiling Point Party Lv.1 (+10 Anomaly Mastery -> ~+4.8% buildup)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Spiral of Fire III",
+          "summary": "Boiling Point Party Lv.2: ER scaling rises to +1.3 AM / +1.25% DMG per 0.1 ER (+3 AM / +2.5% DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.5,
+              "label": "Boiling Point Party Lv.2 (+2.5% DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.5,
+              "label": "Boiling Point Party Lv.2 (+3 AM -> ~+1.5% buildup delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Spiral of Fire IV",
+          "summary": "Boiling Point Party Lv.3: ER scaling rises to +1.6 AM / +1.5% DMG per 0.1 ER (+3 AM / +2.5% DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.5,
+              "label": "Boiling Point Party Lv.3 (+2.5% DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.5,
+              "label": "Boiling Point Party Lv.3 (+3 AM -> ~+1.5% buildup delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Spiral of Fire V",
+          "summary": "Boiling Point Party Lv.4: ER scaling rises to +2.0 AM / +1.75% DMG per 0.1 ER (+4 AM / +2.5% DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.5,
+              "label": "Boiling Point Party Lv.4 (+2.5% DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.9,
+              "label": "Boiling Point Party Lv.4 (+4 AM -> ~+1.9% buildup delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Spiral of Fire VI",
+          "summary": "Boiling Point Party Lv.5: ER scaling reaches +2.5 AM / +2.0% DMG per 0.1 ER, hitting +25 AM / +20% DMG cap (+5 AM / +2.5% DMG delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.5,
+              "label": "Boiling Point Party Lv.5 (+2.5% DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 2.3,
+              "label": "Boiling Point Party Lv.5 (+5 AM -> ~+2.3% buildup delta)"
             }
           ]
         }
@@ -4868,6 +5803,169 @@
               },
               "stat": "resShredPct",
               "amount": 15
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Potential I",
+          "summary": "Unlocks EX Special: Nowhere to Run - Patrol (auto-triggers Quivers), Zanshin - Scattered Blossoms automatic Ultimate follow-up, Chasing Thunder burst on Stunned Dash Slashes, and Core Passive CR/CDMG extended to Ultimate & Chasing Thunder.",
+          "baseStrengthDelta": 0.65
+        },
+        "2": {
+          "name": "Potential II",
+          "summary": "Unlocks Focus (Lv.1): Extends Gleaming Edge duration 5s -> 10s; EX/Chain/Ult grants +4% ATK; Dash Attack Slash & Chasing Thunder ignore 6% Electric RES for 12s.",
+          "baseStrengthDelta": 0.1,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 4,
+              "label": "Focus Lv.1 (+4% Combat ATK)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dashAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 6,
+              "label": "Focus Lv.1 (6% Dash Attack Electric RES Ignore)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Potential III",
+          "summary": "Focus Lv.2: Combat ATK rises to +6% (+2% delta) and Dash Attack Electric RES Ignore rises to 7.5% (+1.5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 2,
+              "label": "Focus Lv.2 (+2% Combat ATK delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dashAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 1.5,
+              "label": "Focus Lv.2 (+1.5% Dash Electric RES Ignore delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Potential IV",
+          "summary": "Focus Lv.3: Combat ATK rises to +8% (+2% delta) and Dash Attack Electric RES Ignore rises to 10% (+2.5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 2,
+              "label": "Focus Lv.3 (+2% Combat ATK delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dashAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 2.5,
+              "label": "Focus Lv.3 (+2.5% Dash Electric RES Ignore delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Potential V",
+          "summary": "Focus Lv.4: Combat ATK rises to +10% (+2% delta) and Dash Attack Electric RES Ignore rises to 12.5% (+2.5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 2,
+              "label": "Focus Lv.4 (+2% Combat ATK delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dashAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 2.5,
+              "label": "Focus Lv.4 (+2.5% Dash Electric RES Ignore delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Potential VI",
+          "summary": "Focus Lv.5: Combat ATK reaches +12% (+2% delta) and Dash Attack Electric RES Ignore reaches 15% (+2.5% delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 2,
+              "label": "Focus Lv.5 (+2% Combat ATK delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "filter": {
+                "actions": [
+                  "dashAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 2.5,
+              "label": "Focus Lv.5 (+2.5% Dash Electric RES Ignore delta)"
             }
           ]
         }
@@ -5728,6 +6826,75 @@
           "summary": "Every 6 instances of White Thunder's additional DMG spawns an electromagnetic vortex dealing 1,000% ATK as Electric Aftershock DMG.",
           "baseStrengthDelta": 0.9
         }
+      },
+      "potentials": {
+        "1": {
+          "name": "Silver Heart I",
+          "summary": "Unlocks Basic 3 pull-in, Dodge Counter Voltage Overload cancels, Azure Flash - Boundary follow-up, Chain/Ult treated as Aftershock, ally Aftershock Silver Star charge, and +5% of S0 Anby CRIT DMG shared to Aftershocks.",
+          "baseStrengthDelta": 0.55,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.1",
+              "label": "Core Passive AP (+5% S0 Anby CRIT DMG -> ~+10% Aftershock CRIT DMG)"
+            }
+          ]
+        },
+        "2": {
+          "name": "Silver Heart II",
+          "summary": "Unlocks Electropulse (Lv.1): Additional Ability squad Aftershock DMG vs Silver Star targets increases from 25% to 34% (+9%).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.09",
+              "label": "Electropulse Lv.1 (+9% Squad Aftershock DMG)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Silver Heart III",
+          "summary": "Electropulse Lv.2: Squad Aftershock DMG vs Silver Star targets increases to 38% (+4% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.04",
+              "label": "Electropulse Lv.2 (+4% Squad Aftershock DMG delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Silver Heart IV",
+          "summary": "Electropulse Lv.3: Squad Aftershock DMG vs Silver Star targets increases to 42% (+4% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.04",
+              "label": "Electropulse Lv.3 (+4% Squad Aftershock DMG delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Silver Heart V",
+          "summary": "Electropulse Lv.4: Squad Aftershock DMG vs Silver Star targets increases to 46% (+4% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.04",
+              "label": "Electropulse Lv.4 (+4% Squad Aftershock DMG delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Silver Heart VI",
+          "summary": "Electropulse Lv.5: Squad Aftershock DMG vs Silver Star targets increases to 50% (+4% delta).",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * 0.04",
+              "label": "Electropulse Lv.5 (+4% Squad Aftershock DMG delta)"
+            }
+          ]
+        }
       }
     }
   },
@@ -6386,6 +7553,148 @@
               },
               "stat": "abloomDmgPct",
               "amount": 25
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Silhouette of Longing I",
+          "summary": "Unlocks Flight Feather - Overflow (3 stacks), teammate EX auto-converting Flight -> Guard Feathers (1.5s CD), teammate Perfect Assist +1 Flight Feather (10s CD), zero-waste Suspension conversion, and EX2 Plunge / EX3 Twirl.",
+          "baseStrengthDelta": 0.25
+        },
+        "2": {
+          "name": "Silhouette of Longing II",
+          "summary": "Unlocks Ballad of Stars and Moonlight (Lv.1): Featherbloom stacks +7% x3 (+21% squad DMG, 30s) & squad Disorder DMG +15%; Featherbloom Anomaly Buildup +11%, +6 AM (3 stacks), and Abloom DMG ratio +20%.",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.12 + DisorderFocus * 0.12",
+              "label": "Ballad of Stars (+21% Squad DMG & +15% Squad Disorder DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 3,
+              "label": "Ballad of Stars Lv.1 (+11% Featherbloom Buildup & +6 AM)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 6,
+              "label": "Ballad of Stars Lv.1 (+20% Abloom DMG Ratio)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Silhouette of Longing III",
+          "summary": "Ballad of Stars Lv.2: Featherbloom Buildup +17% (+6%), +9 AM (+3), and Abloom DMG ratio +31% (+11%).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.25,
+              "label": "Ballad of Stars Lv.2 (+6% Buildup & +3 AM delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 2.5,
+              "label": "Ballad of Stars Lv.2 (+11% Abloom DMG Ratio delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Silhouette of Longing IV",
+          "summary": "Ballad of Stars Lv.3: Featherbloom Buildup +23% (+6%), +12 AM (+3), and Abloom DMG ratio +42% (+11%).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.25,
+              "label": "Ballad of Stars Lv.3 (+6% Buildup & +3 AM delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 2.5,
+              "label": "Ballad of Stars Lv.3 (+11% Abloom DMG Ratio delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Silhouette of Longing V",
+          "summary": "Ballad of Stars Lv.4: Featherbloom Buildup +29% (+6%), +15 AM (+3), and Abloom DMG ratio +53% (+11%).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.25,
+              "label": "Ballad of Stars Lv.4 (+6% Buildup & +3 AM delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 2.5,
+              "label": "Ballad of Stars Lv.4 (+11% Abloom DMG Ratio delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Silhouette of Longing VI",
+          "summary": "Ballad of Stars Lv.5: Featherbloom Buildup +35% (+6%), +18 AM (+3), and Abloom DMG ratio +65% (+12%).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 1.25,
+              "label": "Ballad of Stars Lv.5 (+6% Buildup & +3 AM delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 2.5,
+              "label": "Ballad of Stars Lv.5 (+12% Abloom DMG Ratio delta)"
             }
           ]
         }
@@ -7203,6 +8512,265 @@
               "type": "flat",
               "value": 0.35,
               "label": "M6 Momentum Spin 480% ATK Popcorn Procs"
+            }
+          ]
+        }
+      },
+      "potentials": {
+        "1": {
+          "name": "Tiger Descends the Mountain I",
+          "summary": "Core Passive AP grants up to +20 Impact from ATK (>2800), restores Energy to 60 on combat entry, grants +100 Might & 4 Momentum refund vs Stunned Bosses; Additional Ability Aura of Authority AP adds +20% Stun DMG Multiplier during Tiger Roar.",
+          "baseStrengthDelta": 0.25,
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 12,
+              "label": "ATK-to-Impact Conversion (+20 Impact -> ~+12% Daze)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 20,
+              "label": "Aura of Authority AP (+20% Stun DMG Multiplier)"
+            }
+          ]
+        },
+        "2": {
+          "name": "Tiger Descends the Mountain II",
+          "summary": "Unlocks Righteous Soul (Lv.1): In Tiger Roar, squad Chain Attack Final DMG +3.3% & Ultimate Final DMG +8.3%; Hu Wei Basic & Dash Attack Daze +16% (~+5% overall Daze).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "chainAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 3.3,
+              "label": "Righteous Soul Lv.1 (+3.3% Squad Chain Final DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "ultimate"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 8.3,
+              "label": "Righteous Soul Lv.1 (+8.3% Squad Ultimate Final DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 5,
+              "label": "Righteous Soul Lv.1 (+16% Hu Wei Basic/Dash Daze -> ~+5% Daze)"
+            }
+          ]
+        },
+        "3": {
+          "name": "Tiger Descends the Mountain III",
+          "summary": "Righteous Soul Lv.2: Squad Chain/Ult Final DMG rise to 5.0%/12.5% (+1.7%/+4.2% delta); Hu Wei Daze rises to +25% (+2.5% overall Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "chainAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 1.7,
+              "label": "Righteous Soul Lv.2 (+1.7% Chain Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "ultimate"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 4.2,
+              "label": "Righteous Soul Lv.2 (+4.2% Ult Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2.5,
+              "label": "Righteous Soul Lv.2 (+2.5% Daze delta)"
+            }
+          ]
+        },
+        "4": {
+          "name": "Tiger Descends the Mountain IV",
+          "summary": "Righteous Soul Lv.3: Squad Chain/Ult Final DMG rise to 6.7%/16.7% (+1.7%/+4.2% delta); Hu Wei Daze rises to +33% (+2.5% overall Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "chainAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 1.7,
+              "label": "Righteous Soul Lv.3 (+1.7% Chain Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "ultimate"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 4.2,
+              "label": "Righteous Soul Lv.3 (+4.2% Ult Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2.5,
+              "label": "Righteous Soul Lv.3 (+2.5% Daze delta)"
+            }
+          ]
+        },
+        "5": {
+          "name": "Tiger Descends the Mountain V",
+          "summary": "Righteous Soul Lv.4: Squad Chain/Ult Final DMG rise to 8.3%/20.8% (+1.6%/+4.1% delta); Hu Wei Daze rises to +42% (+2.5% overall Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "chainAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 1.6,
+              "label": "Righteous Soul Lv.4 (+1.6% Chain Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "ultimate"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 4.1,
+              "label": "Righteous Soul Lv.4 (+4.1% Ult Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2.5,
+              "label": "Righteous Soul Lv.4 (+2.5% Daze delta)"
+            }
+          ]
+        },
+        "6": {
+          "name": "Tiger Descends the Mountain VI",
+          "summary": "Righteous Soul Lv.5: Squad Chain/Ult Final DMG reach 10%/25% (+1.7%/+4.2% delta); Hu Wei Basic & Dash Daze reach +50% (+2.5% overall Daze delta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "chainAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 1.7,
+              "label": "Righteous Soul Lv.5 (+1.7% Chain Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "filter": {
+                "actions": [
+                  "ultimate"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 4.2,
+              "label": "Righteous Soul Lv.5 (+4.2% Ult Final DMG delta)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 2.5,
+              "label": "Righteous Soul Lv.5 (+2.5% Daze delta)"
             }
           ]
         }

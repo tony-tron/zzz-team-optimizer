@@ -210,6 +210,36 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
       mindscape: 6,
       hasSigWEngine: true,
     });
+
+    // Awakened Potential (P1-P6) coverage: exact 13 live Potential Vision agents through v3.4
+    const expectedPotentialAgentIds = new Set([
+      'ellen',
+      'soldier-0-anby',
+      'burnice',
+      'grace',
+      'soldier-11',
+      'harumasa',
+      'lycaon',
+      'rina',
+      'jane-doe',
+      'nekomata',
+      'koleda',
+      'ju-fufu',
+      'vivian',
+    ]);
+    const actualPotentialAgents = CANONICAL_CHARACTERS.filter(
+      (c) => c.investmentModifiers?.potentials !== undefined
+    );
+    expect(actualPotentialAgents).toHaveLength(13);
+    expect(new Set(actualPotentialAgents.map((c) => c.id))).toEqual(
+      expectedPotentialAgentIds
+    );
+    for (const char of actualPotentialAgents) {
+      const potKeys = Object.keys(char.investmentModifiers!.potentials!)
+        .map(Number)
+        .sort((a, b) => a - b);
+      expect(potKeys, `${char.id} potentials keys`).toEqual([1, 2, 3, 4, 5, 6]);
+    }
   });
 
   it('contains zero legacy JS workarounds, unparenthesized precedence traps, or wrong-scope identifiers', () => {

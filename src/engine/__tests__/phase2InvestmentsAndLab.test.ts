@@ -1576,7 +1576,8 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
 
     // 1. hasAwakenedPotential & defaultInvestmentForCharacter checks
     expect(hasAwakenedPotential(potentialEllen)).toBe(true);
-    expect(hasAwakenedPotential(detectorLycaon)).toBe(false);
+    expect(hasAwakenedPotential(lycaonBase)).toBe(true);
+    expect(hasAwakenedPotential(miyabiBase)).toBe(false);
     expect(
       hasAwakenedPotential({
         investmentModifiers: { potentials: { 1: {} } },
@@ -1588,7 +1589,12 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       hasSigWEngine: false,
       potential: 6,
     });
-    expect(defaultInvestmentForCharacter(detectorLycaon)).toEqual({
+    expect(defaultInvestmentForCharacter(lycaonBase)).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 6,
+    });
+    expect(defaultInvestmentForCharacter(miyabiBase)).toEqual({
       mindscape: 0,
       hasSigWEngine: false,
     });
