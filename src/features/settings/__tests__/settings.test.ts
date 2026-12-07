@@ -121,7 +121,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Keep Mine');
     expect(html).toContain('Accept New Base');
     expect(html).toContain('Mark All Released Built');
-    expect(html).not.toContain('Reset Investments');
+    expect(html).toContain('Reset Investments');
     expect(html).toContain('Export Profile JSON');
     expect(html).toContain('Import Profile JSON');
     expect(html).toContain('Open What&#x27;s New');
@@ -136,7 +136,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).not.toContain('lab-panel');
   });
 
-  it('collapses upstream conflicts when 0 conflicts and supports General and Maintainer sub-tabs without Lab tab', () => {
+  it('collapses upstream conflicts when 0 conflicts and supports General, Lab, and Maintainer sub-tabs', () => {
     const generalZeroConflictHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {
         enableFirebaseSync: false,
@@ -149,7 +149,19 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(generalZeroConflictHtml).toContain('All overrides up to date');
     expect(generalZeroConflictHtml).toContain('0 Conflicts');
     expect(generalZeroConflictHtml).not.toContain('Upstream Conflict Resolution Center');
-    expect(generalZeroConflictHtml).not.toContain('>Lab<');
+    expect(generalZeroConflictHtml).toContain('>Lab<');
+
+    const labHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          forceInThread: true,
+          children: createElement(SettingsView, { initialSection: 'lab' }),
+        }),
+      })
+    );
+    expect(labHtml).toContain('lab-panel');
+    expect(labHtml).not.toContain('maintainer-tools-panel');
 
     const maintainerHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {

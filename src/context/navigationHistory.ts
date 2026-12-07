@@ -1,6 +1,6 @@
 import type { AppNavTabId } from '@/components/layout';
 
-export type SettingsNavSection = 'general' | 'maintainer';
+export type SettingsNavSection = 'general' | 'lab' | 'maintainer';
 export type WhoToBuildNavMode = 'general' | 'endgame';
 
 export interface AppNavHistoryState {
@@ -26,6 +26,7 @@ function normalizeTab(raw: unknown, fallback: AppNavTabId = 'roster'): AppNavTab
 }
 
 function normalizeSettingsSection(raw: unknown): SettingsNavSection {
+  if (raw === 'lab') return 'lab';
   return raw === 'maintainer' ? 'maintainer' : 'general';
 }
 

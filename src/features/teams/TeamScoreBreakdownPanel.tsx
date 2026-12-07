@@ -108,7 +108,7 @@ export function TeamScoreBreakdownPanel({
           INSPECTOR STANDBY
         </span>
         <p className="mt-2 max-w-[30ch] text-xs text-[var(--text-secondary)]">
-          Tap any ranked team row to inspect its 5-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
+          Tap any ranked team row to inspect its 6-Sum Score Breakdown, Quick Assist slot order, and Team Combat Stats.
         </p>
       </div>
     );
@@ -119,7 +119,7 @@ export function TeamScoreBreakdownPanel({
       <div className="space-y-3 py-6 text-center" role="status">
         <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[var(--border-active)] border-t-transparent" />
         <p className="text-xs text-[var(--text-secondary)]">
-          Computing 5-Sum breakdown &amp; combat stats...
+          Computing 6-Sum breakdown &amp; combat stats...
         </p>
       </div>
     );
@@ -537,6 +537,95 @@ export function TeamScoreBreakdownPanel({
                   {formatSignedScore(breakdown.fieldTimePenalty)}
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Sum 6 — Mindscapes & Signature W-Engines */}
+        <Card variant="subtle" padding="sm" data-testid="breakdown-sum-6">
+          <CardContent className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
+                  Sum 6 — Mindscapes &amp; Sig W-Engines
+                </h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Cumulative M1–M6 &amp; Sig W-Engine deltas vs rank baseline
+                </p>
+              </div>
+              <span
+                className={`font-mono-num text-sm font-bold ${
+                  breakdown.sumInvestment > 0
+                    ? 'text-[var(--accent-primary-text)]'
+                    : breakdown.sumInvestment < 0
+                      ? 'text-[var(--status-danger)]'
+                      : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {formatSignedScore(breakdown.sumInvestment)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+              {slotAgents.map((slot, idx) => {
+                const agentDelta = breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2];
+                const detail = breakdown.investmentDetailsByAgent?.[idx];
+                return (
+                  <div
+                    key={`sum6-${slot.id}-${idx}`}
+                    className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs text-[var(--text-secondary)]">
+                        {slot.char?.name ?? slot.id}
+                      </span>
+                      <span
+                        className={`font-mono-num text-xs font-semibold ${
+                          agentDelta > 0
+                            ? 'text-[var(--accent-primary-text)]'
+                            : agentDelta < 0
+                              ? 'text-[var(--status-danger)]'
+                              : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {formatSignedScore(agentDelta)}
+                      </span>
+                    </div>
+                    {detail ? (
+                      <div className="text-[11px] text-[var(--text-muted)]">
+                        {detail.summaryLabel}
+                      </div>
+                    ) : null}
+                    {detail && detail.entries.length > 0 ? (
+                      <div className="space-y-0.5 border-t border-[var(--border-default)] pt-1">
+                        {detail.entries.map((entry) => (
+                          <div
+                            key={`${slot.id}-${entry.key}`}
+                            className="flex items-center justify-between gap-1 text-[11px]"
+                          >
+                            <span className="truncate text-[var(--text-muted)]">
+                              {entry.mode === 'missing-penalty'
+                                ? `Missing ${entry.label}`
+                                : entry.label}
+                            </span>
+                            <span
+                              className={`font-mono-num shrink-0 ${
+                                entry.mode === 'missing-penalty' || entry.delta < 0
+                                  ? 'text-[var(--status-danger)]'
+                                  : entry.delta > 0
+                                    ? 'text-[var(--accent-primary-text)]'
+                                    : 'text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {formatSignedScore(entry.delta)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>

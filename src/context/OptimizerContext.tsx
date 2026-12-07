@@ -115,7 +115,7 @@ export function OptimizerProvider({
   forceInThread,
 }: OptimizerProviderProps): JSX.Element {
   const { characters } = useMergedCharacters();
-  const { builtIds, tierListParams } = useUserProfile();
+  const { builtIds, tierListParams, investments, applyInvestments } = useUserProfile();
   const authSync = useAuthSync();
 
   const [client, setClient] = useState<OptimizerClient>(() =>
@@ -244,8 +244,8 @@ export function OptimizerProvider({
             nextUniversalEffects,
             nextTierListParams.metaStrengthThreshold,
             {
-              investments: {},
-              applyInvestments: false,
+              investments,
+              applyInvestments,
             }
           );
           if (unmountedRef.current || clientDisposedRef.current) return;
@@ -255,8 +255,8 @@ export function OptimizerProvider({
             charactersById: nextCharMap,
             builtIds: [...nextBuiltIds],
             universalEffects: nextUniversalEffects,
-            investments: {},
-            applyInvestments: false,
+            investments,
+            applyInvestments,
             metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
             tierListParams: prev?.client === targetClient ? prev.tierListParams : null,
           };
@@ -279,8 +279,8 @@ export function OptimizerProvider({
               nextUniversalEffects,
               nextTierListParams.metaStrengthThreshold,
               {
-                investments: {},
-                applyInvestments: false,
+                investments,
+                applyInvestments,
               }
             );
             if (unmountedRef.current || clientDisposedRef.current) return;
@@ -290,8 +290,8 @@ export function OptimizerProvider({
               charactersById: nextCharMap,
               builtIds: [...nextBuiltIds],
               universalEffects: nextUniversalEffects,
-              investments: {},
-              applyInvestments: false,
+              investments,
+              applyInvestments,
               metaStrengthThreshold: nextTierListParams.metaStrengthThreshold,
               tierListParams: prev.tierListParams,
             };
@@ -322,6 +322,22 @@ export function OptimizerProvider({
               nextStats = await targetClient.setUniversalEffects(nextUniversalEffects);
               if (unmountedRef.current || clientDisposedRef.current) return;
               prev.universalEffects = nextUniversalEffects;
+              engineMutated = true;
+              tierNeedsRecompute = true;
+            }
+
+            if (
+              prev.applyInvestments !== applyInvestments ||
+              (prev.investments !== investments &&
+                !deepEqualValues(prev.investments, investments))
+            ) {
+              nextStats = await targetClient.setInvestments(
+                investments,
+                applyInvestments
+              );
+              if (unmountedRef.current || clientDisposedRef.current) return;
+              prev.investments = investments;
+              prev.applyInvestments = applyInvestments;
               engineMutated = true;
               tierNeedsRecompute = true;
             }
@@ -376,7 +392,7 @@ export function OptimizerProvider({
     };
 
     syncQueueRef.current = syncQueueRef.current.then(runSync, runSync);
-  }, [client, characters, builtIds, universalEffects, tierListParams]);
+  }, [client, characters, builtIds, universalEffects, tierListParams, investments, applyInvestments]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;

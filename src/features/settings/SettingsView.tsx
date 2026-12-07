@@ -27,10 +27,11 @@ import {
 } from '@/icons';
 import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
 import { AuthModal } from './AuthModal';
+import { LabPanel } from './LabPanel';
 import { MaintainerToolsPanel } from './MaintainerToolsPanel';
 import { promptPwaInstall, usePwaInstallStatus } from './pwaInstallStore';
 
-export type ConfigSectionId = 'general' | 'maintainer';
+export type ConfigSectionId = 'general' | 'lab' | 'maintainer';
 
 export interface SettingsViewProps {
   onOpenAuthModal?: () => void;
@@ -91,6 +92,8 @@ export function SettingsView({
     setTheme,
     builtIds,
     setBuiltIds,
+    investments,
+    resetAllInvestments,
     resetAllCharacterOverrides,
     resetTierListParams,
     keepOverrideConflict,
@@ -241,6 +244,8 @@ export function SettingsView({
     setActionFeedback('Cleared all Built flags.');
   };
 
+  const customInvestmentCount = Object.keys(investments ?? {}).length;
+
   const handleResetAllCustomizations = () => {
     if (!confirmResetAll) {
       setConfirmResetAll(true);
@@ -250,6 +255,11 @@ export function SettingsView({
     resetTierListParams();
     setConfirmResetAll(false);
     setActionFeedback('Reset all character overrides and Tier List parameter edits.');
+  };
+
+  const handleResetAllInvestments = () => {
+    resetAllInvestments();
+    setActionFeedback('Reset all Mindscape & Signature W-Engine investments to baseline defaults.');
   };
 
   const handleInstallPwa = async () => {
@@ -307,6 +317,7 @@ export function SettingsView({
                 value: 'general',
                 label: conflictCount > 0 ? `General (${conflictCount})` : 'General',
               },
+              { value: 'lab', label: 'Lab' },
               { value: 'maintainer', label: 'Maintainer' },
             ]}
           />
@@ -329,6 +340,7 @@ export function SettingsView({
         </div>
       ) : null}
 
+      {activeSection === 'lab' ? <LabPanel /> : null}
       {activeSection === 'maintainer' ? <MaintainerToolsPanel /> : null}
 
       {activeSection === 'general' ? (
@@ -595,7 +607,7 @@ export function SettingsView({
             <CardTitle>Profile Backup &amp; Bulk Roster Controls</CardTitle>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               Export or restore your full user profile JSON, or bulk-update Built
-              flags and overrides.
+              flags, investments, and overrides.
             </p>
           </CardHeader>
 
@@ -615,6 +627,15 @@ export function SettingsView({
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleClearBuilt}>
                   Clear Built
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<ResetIcon size={14} />}
+                  onClick={handleResetAllInvestments}
+                  disabled={customInvestmentCount === 0}
+                >
+                  Reset Investments ({customInvestmentCount})
                 </Button>
                 <Button
                   variant={confirmResetAll ? 'danger' : 'outline'}

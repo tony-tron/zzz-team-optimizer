@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   FilterPillBar,
+  InvestmentModeToggle,
   MasterDetailLayout,
   SearchInput,
   type FilterPillOption,
@@ -77,7 +78,13 @@ export function TeamsExplorerView(): JSX.Element {
     activeTab,
   } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
-  const { builtIdSet, tierListParams } = useUserProfile();
+  const {
+    builtIdSet,
+    tierListParams,
+    investments,
+    applyInvestments,
+    setApplyInvestments,
+  } = useUserProfile();
   const { isPhone, isFoldable } = useFormFactor();
 
   const metaThreshold =
@@ -514,6 +521,12 @@ export function TeamsExplorerView(): JSX.Element {
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <InvestmentModeToggle
+              applyInvestments={applyInvestments}
+              onToggle={setApplyInvestments}
+              investments={investments}
+              compact
+            />
             <button
               type="button"
               aria-pressed={filterState.onlyIncludeBuilt}

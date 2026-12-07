@@ -7,6 +7,7 @@ import {
   Card,
   CardContent,
   FilterPillBar,
+  InvestmentModeToggle,
   SearchInput,
   SegmentedControl,
   SpecialtyBadge,
@@ -264,6 +265,9 @@ export function WhoToBuildView(): JSX.Element {
     builtIdSet,
     toggleBuilt,
     tierListParams,
+    investments,
+    applyInvestments,
+    setApplyInvestments,
   } = useUserProfile();
   const { characters, charactersById } = useMergedCharacters();
   const { isPhone } = useFormFactor();
@@ -540,6 +544,12 @@ export function WhoToBuildView(): JSX.Element {
                   { value: 'general', label: 'General Meta' },
                   { value: 'endgame', label: 'Endgame Impact' },
                 ]}
+              />
+              <InvestmentModeToggle
+                compact
+                applyInvestments={applyInvestments}
+                onToggle={setApplyInvestments}
+                investments={investments}
               />
               <Badge variant="default" mono>
                 {builtIds.length} Built

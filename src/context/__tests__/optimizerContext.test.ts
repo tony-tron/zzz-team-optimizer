@@ -76,13 +76,22 @@ describe('navigationHistory URL synchronization helpers', () => {
 
     expect(
       parseNavStateFromSearch(
-        '?tab=unknown&section=lab&wtb=invalid',
+        '?tab=unknown&section=unknown&wtb=invalid',
         'tier-list'
       )
     ).toEqual({
       tab: 'tier-list',
       agentId: null,
       settingsSection: 'general',
+      whoToBuildMode: 'general',
+    });
+
+    expect(
+      parseNavStateFromSearch('?tab=settings&section=lab', 'roster')
+    ).toEqual({
+      tab: 'settings',
+      agentId: null,
+      settingsSection: 'lab',
       whoToBuildMode: 'general',
     });
   });
@@ -116,6 +125,14 @@ describe('navigationHistory URL synchronization helpers', () => {
     expect(wtbEndgameUrl).toContain('tab=who-to-build');
     expect(wtbEndgameUrl).toContain('wtb=endgame');
     expect(wtbEndgameUrl).toContain('oobCode=SECRET123');
+
+    const settingsLabUrl = buildNavUrlFromLocation(
+      baseHref,
+      normalizeNavState({ tab: 'settings', settingsSection: 'lab' })
+    );
+    expect(settingsLabUrl).toContain('tab=settings');
+    expect(settingsLabUrl).toContain('section=lab');
+    expect(settingsLabUrl).toContain('oobCode=SECRET123');
 
     const settingsMaintainerUrl = buildNavUrlFromLocation(
       baseHref,
