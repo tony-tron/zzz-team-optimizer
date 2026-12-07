@@ -249,6 +249,10 @@ export interface SandboxTeamResult {
 export interface AbBalanceDiffRequest {
   draftCharacters: Character[];
   draftCalibrationOverrides?: CalibrationOverrides;
+  draftInvestments?: Record<string, AgentInvestment>;
+  draftApplyInvestments?: boolean;
+  baselineInvestments?: Record<string, AgentInvestment>;
+  baselineApplyInvestments?: boolean;
   tierListParams: TierListParams;
   endgameRequest?: {
     presetId: string;
