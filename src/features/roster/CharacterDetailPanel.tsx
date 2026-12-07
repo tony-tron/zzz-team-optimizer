@@ -37,10 +37,12 @@ import {
   getDerivedDamageFocus,
   type AgentInvestment,
   type Character,
+  type CharacterInvestmentBreakdownResult,
   type CharacterTierEntry,
   type CompactTeamSummary,
   type EffectBlock,
   type OverrideConflict,
+  type TierListParams,
 } from '@/types';
 import type { OptimizerClient } from '@/worker';
 import { CharacterInvestmentSection } from './CharacterInvestmentSection';
@@ -82,6 +84,10 @@ export interface CharacterDetailPanelProps {
   onJumpToTeams: (characterIds: string[]) => void;
   onOpenCharacterDetail?: (characterId: string) => void;
   allCharactersById: ReadonlyMap<string, Character>;
+  tierListParams?: TierListParams;
+  builtCharacterIds?: string[];
+  investments?: Record<string, AgentInvestment>;
+  investmentBreakdown?: CharacterInvestmentBreakdownResult | null;
   client?: OptimizerClient;
   engineReady?: boolean;
   engineRevision?: number;
@@ -318,6 +324,10 @@ export function CharacterDetailPanel({
   onJumpToTeams,
   onOpenCharacterDetail,
   allCharactersById,
+  tierListParams,
+  builtCharacterIds,
+  investments,
+  investmentBreakdown,
   client,
   engineReady = false,
   engineRevision = 0,
@@ -721,6 +731,13 @@ export function CharacterDetailPanel({
         onSetOverride={onSetOverride}
         onResetField={onResetField}
         onPreviewBlock={handlePreviewBlock}
+        tierListParams={tierListParams}
+        builtCharacterIds={builtCharacterIds}
+        investments={investments}
+        investmentBreakdown={investmentBreakdown}
+        client={client}
+        engineReady={engineReady}
+        engineRevision={engineRevision}
       />
 
       {/* 4. Declarative Synergy Rules & Traits */}

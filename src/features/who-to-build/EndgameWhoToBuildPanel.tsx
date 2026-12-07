@@ -10,7 +10,11 @@ import {
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
 import { CANONICAL_ROTATIONS } from '@/data';
-import { getEffectiveAgentInvestment, hasAwakenedPotential } from '@/engine';
+import {
+  getEffectiveAgentInvestment,
+  hasAwakenedPotential,
+  resolveWEnginePhase,
+} from '@/engine';
 import {
   AttributeIcon,
   CheckIcon,
@@ -37,6 +41,7 @@ import type {
   MindscapeLevel,
   PotentialLevel,
   ResolvedAgentInvestment,
+  WEnginePhase,
 } from '@/types';
 import {
   COMBINED_SD5_DA_PRESET_ID,
@@ -416,9 +421,11 @@ export function EndgameWhoToBuildPanel({
     if (!override) return fallback;
     const pot =
       override.potential !== undefined ? override.potential : fallback.potential;
+    const wEnginePhase = resolveWEnginePhase(override, fallback.wEnginePhase);
     return {
       mindscape: override.mindscape ?? fallback.mindscape,
-      hasSigWEngine: override.hasSigWEngine ?? fallback.hasSigWEngine,
+      wEnginePhase,
+      hasSigWEngine: wEnginePhase >= 1,
       ...(pot !== undefined ? { potential: pot } : {}),
     };
   };
@@ -455,7 +462,9 @@ export function EndgameWhoToBuildPanel({
       const fromLabel = formatAgentInvestmentShort(fromInv, char);
       const toLabel = formatAgentInvestmentShort(item.toInvestment, char);
       const sigName =
-        item.upgradeKind === 'sigWEngine' || item.toInvestment.hasSigWEngine
+        item.upgradeKind === 'sigWEngine' ||
+        item.toInvestment.wEnginePhase >= 1 ||
+        item.toInvestment.hasSigWEngine
           ? getCharacterSigWEngineName(char)
           : undefined;
       const prevInvestments = profile.investments
@@ -838,7 +847,7 @@ export function EndgameWhoToBuildPanel({
           {selectedWhatIfIds.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
               Click <strong>+ Sim</strong> on any new agent or vertical upgrade
-              below to simulate combined pulls &amp; M0–M6 / W1 targets for{' '}
+              below to simulate combined pulls &amp; M0–M6 / W0–W5 targets for{' '}
               {activeTargetLabel}.
             </p>
           ) : (
@@ -877,7 +886,7 @@ export function EndgameWhoToBuildPanel({
                       </Badge>
                       {curInv &&
                       (curInv.mindscape !== targetInv.mindscape ||
-                        curInv.hasSigWEngine !== targetInv.hasSigWEngine ||
+                        curInv.wEnginePhase !== targetInv.wEnginePhase ||
                         curInv.potential !== targetInv.potential) ? (
                         <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                           {formatAgentInvestmentShort(curInv, char)}→
@@ -925,29 +934,29 @@ export function EndgameWhoToBuildPanel({
                               ))}
                             </select>
                           ) : null}
-                          <button
-                            type="button"
-                            aria-pressed={targetInv.hasSigWEngine}
-                            aria-label={`${char.name} endgame simulated W1`}
+                          <select
+                            aria-label={`${char.name} endgame simulated W-Engine phase`}
                             title={
                               sigName
-                                ? `Toggle Signature W-Engine: ${sigName}`
-                                : 'Toggle Signature W-Engine (W1)'
+                                ? `Select Signature W-Engine phase: ${sigName}`
+                                : 'Select Signature W-Engine phase (W0–W5)'
                             }
-                            onClick={() =>
+                            value={targetInv.wEnginePhase}
+                            onChange={(e) => {
+                              const nextW = Number(e.target.value) as WEnginePhase;
                               onUpdateWhatIfInvestment(cid, {
-                                hasSigWEngine: !targetInv.hasSigWEngine,
-                              })
-                            }
-                            className={[
-                              'font-mono-num min-h-[26px] rounded-sm border px-1.5 text-[11px] font-bold transition-colors',
-                              targetInv.hasSigWEngine
-                                ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
-                            ].join(' ')}
+                                wEnginePhase: nextW,
+                                hasSigWEngine: nextW >= 1,
+                              });
+                            }}
+                            className="font-mono-num min-h-[26px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1 text-[11px] font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                           >
-                            W1
-                          </button>
+                            {([0, 1, 2, 3, 4, 5] as const).map((w) => (
+                              <option key={w} value={w}>
+                                W{w}
+                              </option>
+                            ))}
+                          </select>
                         </>
                       ) : null}
 
@@ -1083,7 +1092,7 @@ export function EndgameWhoToBuildPanel({
                 {selectedFilterAgentIds.length > 0
                   ? 'No endgame pull or upgrade options match your active agent shortlist in this scope.'
                   : pullScope === 'vertical'
-                    ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare +W1, Mindscape, and Awakened Potential upgrades.'
+                    ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
                     : builtIdSet.size === characters.length &&
                         pullScope === 'horizontal'
                       ? 'All canonical agents are already marked Built!'

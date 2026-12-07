@@ -199,6 +199,7 @@ export function computeTeamScoreBreakdown(
     const hasPotentials = inv.baseline.potential !== undefined;
     const isModified =
       inv.effective.mindscape !== inv.baseline.mindscape ||
+      inv.effective.wEnginePhase !== inv.baseline.wEnginePhase ||
       inv.effective.hasSigWEngine !== inv.baseline.hasSigWEngine ||
       inv.effective.potential !== inv.baseline.potential ||
       inv.activeEntries.length > 0;
@@ -206,9 +207,11 @@ export function computeTeamScoreBreakdown(
       characterId: param.character.id,
       rank: inv.rank,
       baselineMindscape: inv.baseline.mindscape,
+      baselineWEnginePhase: inv.baseline.wEnginePhase,
       baselineHasSigWEngine: inv.baseline.hasSigWEngine,
       ...(hasPotentials ? { baselinePotential: inv.baseline.potential } : {}),
       mindscape: inv.effective.mindscape,
+      wEnginePhase: inv.effective.wEnginePhase,
       hasSigWEngine: inv.effective.hasSigWEngine,
       ...(hasPotentials
         ? { potential: inv.effective.potential, hasPotentials: true }
@@ -691,6 +694,7 @@ export class OptimizerEngine {
       const after = getEffectiveAgentInvestment(char, investments, applyInvestments);
       if (
         before.mindscape !== after.mindscape ||
+        before.wEnginePhase !== after.wEnginePhase ||
         before.hasSigWEngine !== after.hasSigWEngine ||
         before.potential !== after.potential
       ) {

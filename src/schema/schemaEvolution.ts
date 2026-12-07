@@ -21,6 +21,7 @@ import {
   type TierListBreakpoint,
   type TierListParams,
   type UserProfile,
+  type WEnginePhase,
 } from '@/types';
 import {
   areCharacterFieldValuesEqual,
@@ -579,7 +580,22 @@ function sanitizeInvestments(
         );
       }
     }
-    if (rawEntry.hasSigWEngine !== undefined) {
+    if (rawEntry.wEnginePhase !== undefined) {
+      if (
+        typeof rawEntry.wEnginePhase === 'number' &&
+        Number.isInteger(rawEntry.wEnginePhase) &&
+        rawEntry.wEnginePhase >= 0 &&
+        rawEntry.wEnginePhase <= 5
+      ) {
+        clean.wEnginePhase = rawEntry.wEnginePhase as WEnginePhase;
+        clean.hasSigWEngine = clean.wEnginePhase >= 1;
+      } else {
+        warnings.push(
+          `Ignored invalid wEnginePhase "${String(rawEntry.wEnginePhase)}" for "${charId}".`
+        );
+      }
+    }
+    if (clean.wEnginePhase === undefined && rawEntry.hasSigWEngine !== undefined) {
       if (typeof rawEntry.hasSigWEngine === 'boolean') {
         clean.hasSigWEngine = rawEntry.hasSigWEngine;
       } else {
@@ -604,6 +620,7 @@ function sanitizeInvestments(
     }
     if (
       clean.mindscape !== undefined ||
+      clean.wEnginePhase !== undefined ||
       clean.hasSigWEngine !== undefined ||
       clean.potential !== undefined
     ) {

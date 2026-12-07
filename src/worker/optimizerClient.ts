@@ -4,6 +4,8 @@ import type {
   AgentInvestment,
   CalibrationOverrides,
   Character,
+  CharacterInvestmentBreakdownRequest,
+  CharacterInvestmentBreakdownResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
   EndgameTierListRequest,
@@ -248,6 +250,15 @@ export class OptimizerClient {
   ): Promise<GeneralPullAdvisorResult> {
     return this.request({
       type: 'COMPUTE_GENERAL_PULL_ADVISOR',
+      request,
+    });
+  }
+
+  computeCharacterInvestmentBreakdown(
+    request: CharacterInvestmentBreakdownRequest
+  ): Promise<CharacterInvestmentBreakdownResult> {
+    return this.request({
+      type: 'COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN',
       request,
     });
   }

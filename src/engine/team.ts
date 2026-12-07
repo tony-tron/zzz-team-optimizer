@@ -11,6 +11,7 @@ import {
   type DynamicAttributeMode,
   type EffectBlock,
   type InvestmentEntryKey,
+  type InvestmentModifiers,
   type InvestmentTierModifier,
   type MindscapeLevel,
   type MindscapeTierKey,
@@ -18,6 +19,9 @@ import {
   type PotentialTierKey,
   type ResolvedAgentInvestment,
   type TeamAgentInvestmentEntryBreakdown,
+  type WEnginePhase,
+  type WEngineRefinementEntryKey,
+  type WEngineTierKey,
 } from '@/types';
 import type { CalibrationOverrides } from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
@@ -45,6 +49,49 @@ function clampMindscapeLevel(
     return fallback;
   }
   return Math.max(0, Math.min(6, Math.round(raw))) as MindscapeLevel;
+}
+
+export function clampWEnginePhase(
+  raw: number | undefined,
+  fallback: WEnginePhase
+): WEnginePhase {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return fallback;
+  }
+  return Math.max(0, Math.min(5, Math.round(raw))) as WEnginePhase;
+}
+
+export function resolveWEnginePhase(
+  raw: Pick<AgentInvestment, 'wEnginePhase' | 'hasSigWEngine'> | undefined,
+  fallback: WEnginePhase
+): WEnginePhase {
+  if (typeof raw?.wEnginePhase === 'number' && Number.isFinite(raw.wEnginePhase)) {
+    return clampWEnginePhase(raw.wEnginePhase, fallback);
+  }
+  if (typeof raw?.hasSigWEngine === 'boolean') {
+    if (!raw.hasSigWEngine) return 0;
+    return fallback >= 1 ? fallback : 1;
+  }
+  return fallback;
+}
+
+export function getWEnginePhaseModifierEntry(
+  mods: InvestmentModifiers | undefined,
+  phase: WEngineTierKey
+): InvestmentTierModifier | EffectBlock[] | undefined {
+  if (!mods) return undefined;
+  if (phase === 1) {
+    return mods.wEnginePhases?.[1] ?? mods.sigWEngine;
+  }
+  return mods.wEnginePhases?.[phase];
+}
+
+export function wEnginePhaseEntryKey(
+  phase: WEngineTierKey
+): 'sigWEngine' | WEngineRefinementEntryKey {
+  return phase === 1
+    ? 'sigWEngine'
+    : (`W${phase}` as WEngineRefinementEntryKey);
 }
 
 function clampPotentialLevel(
@@ -98,8 +145,8 @@ export function defaultInvestmentForRank(
   rank: AgentRank
 ): ResolvedAgentInvestment {
   return rank === 'A'
-    ? { mindscape: 6, hasSigWEngine: false }
-    : { mindscape: 0, hasSigWEngine: false };
+    ? { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true }
+    : { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false };
 }
 
 export function defaultInvestmentForCharacter(
@@ -108,13 +155,17 @@ export function defaultInvestmentForCharacter(
   const rankDefault = defaultInvestmentForRank(character.rank);
   const customBaseline = character.investmentModifiers?.baselineInvestment;
   const hasPot = hasAwakenedPotential(character);
+  const wEnginePhase = customBaseline
+    ? resolveWEnginePhase(customBaseline, rankDefault.wEnginePhase)
+    : rankDefault.wEnginePhase;
   const base: ResolvedAgentInvestment = customBaseline
     ? {
         mindscape: clampMindscapeLevel(
           customBaseline.mindscape,
           rankDefault.mindscape
         ),
-        hasSigWEngine: customBaseline.hasSigWEngine ?? rankDefault.hasSigWEngine,
+        wEnginePhase,
+        hasSigWEngine: wEnginePhase >= 1,
       }
     : { ...rankDefault };
   if (hasPot) {
@@ -130,7 +181,11 @@ export function isFreeInvestmentCharacter(
   if (!mods) return false;
   if (mods.isFreeInvestment === true) return true;
   const baseline = defaultInvestmentForCharacter(character);
-  return baseline.mindscape === 6 && baseline.hasSigWEngine === true;
+  return (
+    character.rank === 'S' &&
+    baseline.mindscape === 6 &&
+    baseline.hasSigWEngine === true
+  );
 }
 
 export function getEffectiveAgentInvestment(
@@ -143,9 +198,11 @@ export function getEffectiveAgentInvestment(
     return baseline;
   }
   const raw = investments?.[character.id];
+  const wEnginePhase = resolveWEnginePhase(raw, baseline.wEnginePhase);
   const resolved: ResolvedAgentInvestment = {
     mindscape: clampMindscapeLevel(raw?.mindscape, baseline.mindscape),
-    hasSigWEngine: raw?.hasSigWEngine ?? baseline.hasSigWEngine,
+    wEnginePhase,
+    hasSigWEngine: wEnginePhase >= 1,
   };
   if (baseline.potential !== undefined) {
     resolved.potential = clampPotentialLevel(raw?.potential, baseline.potential);
@@ -155,17 +212,27 @@ export function getEffectiveAgentInvestment(
 
 /**
  * Formats a concise human-readable investment summary relative to character/rank baseline:
- * - S-Rank (M0 W0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "M1–M2 + W1"
- * - A-Rank (M6 W0 baseline): "M6 Baseline", "Missing M6", "Missing M5–M6", "W1", "Missing M5–M6 + W1"
- * - Free M6W1 baseline (e.g. Pyrois): "M6W1 Baseline", "Missing W1", "Missing M6", "Missing M5–M6 + Missing W1"
+ * - S-Rank (M0 W0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "W1–W5", "M1–M2 + W1–W5"
+ * - A-Rank / Free S-Rank (M6 W5 baseline): "M6W5 Baseline", "Missing W5", "Missing W2–W5", "Missing M6 + Missing W1–W5"
  * - Awakened Potential (free P6 baseline): "Missing P6", "Missing P4–P6", "M1–M2 + W1 + Missing P4–P6"
  */
 export function formatInvestmentSummaryLabel(
   rank: AgentRank,
-  effective: ResolvedAgentInvestment,
-  baseline?: ResolvedAgentInvestment
+  effective: Omit<ResolvedAgentInvestment, 'wEnginePhase'> & { wEnginePhase?: WEnginePhase },
+  baseline?: Omit<ResolvedAgentInvestment, 'wEnginePhase'> & { wEnginePhase?: WEnginePhase }
 ): string {
-  const base = baseline ?? defaultInvestmentForRank(rank);
+  const rankDefault = defaultInvestmentForRank(rank);
+  const baseWPhase = baseline
+    ? resolveWEnginePhase(baseline, rank === 'S' ? 0 : rankDefault.wEnginePhase)
+    : rankDefault.wEnginePhase;
+  const effWPhase = resolveWEnginePhase(effective, baseWPhase);
+  const base: ResolvedAgentInvestment = {
+    mindscape: baseline?.mindscape ?? rankDefault.mindscape,
+    wEnginePhase: baseWPhase,
+    hasSigWEngine: baseWPhase >= 1,
+    ...(baseline?.potential !== undefined ? { potential: baseline.potential } : {}),
+  };
+
   const parts: string[] = [];
 
   if (effective.mindscape < base.mindscape) {
@@ -184,10 +251,16 @@ export function formatInvestmentSummaryLabel(
     );
   }
 
-  if (effective.hasSigWEngine && !base.hasSigWEngine) {
-    parts.push('W1');
-  } else if (!effective.hasSigWEngine && base.hasSigWEngine) {
-    parts.push('Missing W1');
+  if (effWPhase > base.wEnginePhase) {
+    const start = base.wEnginePhase + 1;
+    parts.push(start === effWPhase ? `W${effWPhase}` : `W${start}–W${effWPhase}`);
+  } else if (effWPhase < base.wEnginePhase) {
+    const start = effWPhase + 1;
+    parts.push(
+      start === base.wEnginePhase
+        ? `Missing W${base.wEnginePhase}`
+        : `Missing W${start}–W${base.wEnginePhase}`
+    );
   }
 
   if (base.potential !== undefined && effective.potential !== undefined) {
@@ -210,9 +283,8 @@ export function formatInvestmentSummaryLabel(
 
   if (parts.length === 0) {
     const potSuffix = base.potential !== undefined ? `P${base.potential}` : '';
-    return base.hasSigWEngine
-      ? `M${base.mindscape}W1${potSuffix} Baseline`
-      : `M${base.mindscape}${potSuffix} Baseline`;
+    const wSuffix = base.wEnginePhase > 0 ? `W${base.wEnginePhase}` : '';
+    return `M${base.mindscape}${wSuffix}${potSuffix} Baseline`;
   }
   return parts.join(' + ');
 }
@@ -253,10 +325,14 @@ export function resolveActiveInvestmentModifiers(
   applyInvestments = true
 ): ResolvedActiveInvestment {
   const baseline = defaultInvestmentForCharacter(character);
+  const wEnginePhase = applyInvestments
+    ? resolveWEnginePhase(investment, baseline.wEnginePhase)
+    : baseline.wEnginePhase;
   const effective: ResolvedAgentInvestment = applyInvestments
     ? {
         mindscape: clampMindscapeLevel(investment?.mindscape, baseline.mindscape),
-        hasSigWEngine: investment?.hasSigWEngine ?? baseline.hasSigWEngine,
+        wEnginePhase,
+        hasSigWEngine: wEnginePhase >= 1,
         ...(baseline.potential !== undefined
           ? {
               potential: clampPotentialLevel(
@@ -349,13 +425,19 @@ export function resolveActiveInvestmentModifiers(
     }
   }
 
-  // Signature W-Engine compares effective.hasSigWEngine against baseline.hasSigWEngine.
-  if (mods.sigWEngine) {
-    if (effective.hasSigWEngine && !baseline.hasSigWEngine) {
-      const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
+  // Signature W-Engine Overclock W1..W5 compares effective.wEnginePhase against baseline.wEnginePhase.
+  if (effective.wEnginePhase > baseline.wEnginePhase) {
+    for (let w = baseline.wEnginePhase + 1; w <= effective.wEnginePhase; w++) {
+      const phaseKey = w as WEngineTierKey;
+      const rawEntry = getWEnginePhaseModifierEntry(mods, phaseKey);
+      if (!rawEntry) continue;
+      const norm = normalizeInvestmentTierModifier(rawEntry);
       activeEntries.push({
-        key: 'sigWEngine',
-        label: mods.sigWEngineName ? `W1 (${mods.sigWEngineName})` : 'W1 Sig W-Engine',
+        key: wEnginePhaseEntryKey(phaseKey),
+        label:
+          phaseKey === 1 && mods.sigWEngineName
+            ? `W1 (${mods.sigWEngineName})`
+            : `W${phaseKey}`,
         sign: 1,
         mode: 'bonus',
         modifier: norm,
@@ -374,14 +456,20 @@ export function resolveActiveInvestmentModifiers(
       if (norm.effects) {
         effects.push(...norm.effects);
       }
-    } else if (!effective.hasSigWEngine && baseline.hasSigWEngine) {
-      // Missing baseline Signature W-Engine (e.g. Pyrois at W0): subtract without injecting tagsToAdd.
-      const norm = normalizeInvestmentTierModifier(mods.sigWEngine);
+    }
+  } else if (effective.wEnginePhase < baseline.wEnginePhase) {
+    // Missing W-Engine phases below baseline (e.g. A-rank / Pyrois below W5): subtract without injecting tagsToAdd.
+    for (let w = effective.wEnginePhase + 1; w <= baseline.wEnginePhase; w++) {
+      const phaseKey = w as WEngineTierKey;
+      const rawEntry = getWEnginePhaseModifierEntry(mods, phaseKey);
+      if (!rawEntry) continue;
+      const norm = normalizeInvestmentTierModifier(rawEntry);
       activeEntries.push({
-        key: 'sigWEngine',
-        label: mods.sigWEngineName
-          ? `Missing W1 (${mods.sigWEngineName})`
-          : 'Missing W1 Sig W-Engine',
+        key: wEnginePhaseEntryKey(phaseKey),
+        label:
+          phaseKey === 1 && mods.sigWEngineName
+            ? `Missing W1 (${mods.sigWEngineName})`
+            : `Missing W${phaseKey}`,
         sign: -1,
         mode: 'missing-penalty',
         modifier: norm,

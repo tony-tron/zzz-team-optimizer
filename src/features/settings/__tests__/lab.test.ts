@@ -388,6 +388,7 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
     const sM0W1Cfg = buildAbDiffScenarioInvestments('s-rank-m0w1', baseSlice);
     expect(sM0W1Cfg.draftInvestments?.miyabi).toEqual({
       mindscape: 0,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
     expect(sM0W1Cfg.draftInvestments?.nicole).toBeUndefined();
@@ -395,18 +396,21 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
     const sM2W1Cfg = buildAbDiffScenarioInvestments('s-rank-m2w1', baseSlice);
     expect(sM2W1Cfg.draftInvestments?.miyabi).toEqual({
       mindscape: 2,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
 
     const sM6W1Cfg = buildAbDiffScenarioInvestments('s-rank-m6w1', baseSlice);
     expect(sM6W1Cfg.draftInvestments?.miyabi).toEqual({
       mindscape: 6,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
 
     const aM0Cfg = buildAbDiffScenarioInvestments('a-rank-m0', baseSlice);
     expect(aM0Cfg.draftInvestments?.nicole).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
     });
     expect(aM0Cfg.draftInvestments?.miyabi).toBeUndefined();
@@ -419,6 +423,7 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
     expect(potP0Cfg.draftApplyInvestments).toBe(true);
     expect(potP0Cfg.draftInvestments?.ellen).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 0,
     });
@@ -705,7 +710,7 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
     expect(html).toContain('All S-Rank M1W1 vs Baseline');
     expect(html).toContain('All S-Rank M2W1 vs Baseline');
     expect(html).toContain('All S-Rank M6W1 vs Baseline');
-    expect(html).toContain('All A-Rank M0 vs M6 Baseline');
+    expect(html).toContain('All A-Rank M0 vs M6W5 Baseline');
     expect(html).toContain('All Awakened Potential P0 vs P6 Baseline');
 
     // Full character editor 5 tabs
@@ -727,5 +732,46 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
 
     // No raw markdown backticks in rendered UI text
     expect(html).not.toContain('`');
+  });
+
+  it('validates and flattens investmentModifiers.wEnginePhases draft patches', () => {
+    const charsById = new Map(CANONICAL_CHARACTERS.map((c) => [c.id, c]));
+    const { draftPatches, warnings, error } = parseLabDraftImportJson(
+      JSON.stringify({
+        draftCharacterPatches: {
+          miyabi: {
+            investmentModifiers: {
+              wEnginePhases: {
+                2: {
+                  summary: 'Draft W2 Overclock',
+                  effects: [
+                    {
+                      type: 'statEffect',
+                      scope: 'self',
+                      stat: 'critDmgPct',
+                      amount: 10,
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      }),
+      charsById
+    );
+    expect(error).toBeUndefined();
+    expect(warnings).toEqual([]);
+    expect(draftPatches.miyabi?.['investmentModifiers.wEnginePhases.2']).toEqual({
+      summary: 'Draft W2 Overclock',
+      effects: [
+        {
+          type: 'statEffect',
+          scope: 'self',
+          stat: 'critDmgPct',
+          amount: 10,
+        },
+      ],
+    });
   });
 });

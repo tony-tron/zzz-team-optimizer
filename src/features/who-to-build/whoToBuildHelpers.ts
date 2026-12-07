@@ -4,6 +4,7 @@ import {
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
   isFreeInvestmentCharacter,
+  resolveWEnginePhase,
 } from '@/engine';
 import {
   formatEndgamePresetShortTag,
@@ -25,6 +26,7 @@ import type {
   ResolvedAgentInvestment,
   Specialty,
   TierListResult,
+  WEnginePhase,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
@@ -208,10 +210,14 @@ export function formatAgentInvestmentShort(
 ): string {
   const fallback: ResolvedAgentInvestment = character
     ? defaultInvestmentForCharacter(character)
-    : { mindscape: 0 as MindscapeLevel, hasSigWEngine: false };
+    : {
+        mindscape: 0 as MindscapeLevel,
+        wEnginePhase: 0 as WEnginePhase,
+        hasSigWEngine: false,
+      };
   const m = inv.mindscape ?? fallback.mindscape;
-  const w = inv.hasSigWEngine ?? fallback.hasSigWEngine;
-  const baseLabel = `M${m}${w ? 'W1' : 'W0'}`;
+  const w = resolveWEnginePhase(inv, fallback.wEnginePhase);
+  const baseLabel = `M${m}W${w}`;
   const pot = inv.potential ?? fallback.potential;
   if (pot !== undefined) {
     return `${baseLabel}P${pot}`;
@@ -230,7 +236,7 @@ export function formatPullUpgradeBadgeLabel(
 ): string {
   if (option.upgradeKind === 'newAgent') {
     if (isFreeInvestmentCharacter(character)) {
-      return 'New Agent · M6W1 Free';
+      return 'New Agent · M6W5 Free';
     }
     if (character.rank === 'A') {
       return 'New Agent · A-Rank';
@@ -244,7 +250,12 @@ export function formatPullUpgradeBadgeLabel(
   }
   if (option.upgradeKind === 'sigWEngine') {
     const sigName = getCharacterSigWEngineName(character);
-    return sigName ? `W0 → W1 · ${sigName}` : 'W0 → W1 · Sig W-Engine';
+    const fromW = option.fromInvestment
+      ? resolveWEnginePhase(option.fromInvestment, 0)
+      : 0;
+    const toW = resolveWEnginePhase(option.toInvestment, 1);
+    const stepLabel = `W${fromW} → W${toW}`;
+    return sigName ? `${stepLabel} · ${sigName}` : `${stepLabel} · Sig W-Engine`;
   }
   const fromM = option.fromInvestment?.mindscape ?? 0;
   const toM = option.toInvestment.mindscape;
@@ -272,9 +283,10 @@ export function buildDefaultWhatIfInvestment(
     }
     return { ...current };
   }
-  if (!current.hasSigWEngine) {
+  if (current.wEnginePhase === 0) {
     return {
       ...current,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     };
   }
@@ -282,6 +294,14 @@ export function buildDefaultWhatIfInvestment(
     return {
       ...current,
       mindscape: (current.mindscape + 1) as MindscapeLevel,
+    };
+  }
+  if (current.wEnginePhase < 5) {
+    const nextW = (current.wEnginePhase + 1) as WEnginePhase;
+    return {
+      ...current,
+      wEnginePhase: nextW,
+      hasSigWEngine: true,
     };
   }
   if (current.potential !== undefined && current.potential < 6) {
@@ -557,12 +577,12 @@ export function mergeAndSortEndgamePullOptions(
       if (!character) continue;
       const isFree = isFreeInvestmentCharacter(character);
       const costLabel = isFree
-        ? 'Free (M6W1)'
+        ? 'Free (M6W5)'
         : character.rank === 'A'
-          ? 'A-Rank (M6W0)'
+          ? 'A-Rank (M6W5)'
           : '1 Pull';
       const label = isFree
-        ? 'New Agent · M6W1 Free'
+        ? 'New Agent · M6W5 Free'
         : character.rank === 'A'
           ? 'New Agent · A-Rank'
           : 'New Agent · M0W0';

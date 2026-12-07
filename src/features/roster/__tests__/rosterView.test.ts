@@ -440,26 +440,28 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     const sChar = { rank: 'S' as const };
     const aChar = { rank: 'A' as const };
 
-    // S-rank: baseline is M0 W0 -> null; M>0 or W1 produces compact badge
+    // S-rank: baseline is M0 W0 -> null; M>0 or W>0 produces compact badge
     expect(formatAgentInvestmentBadge(sChar, undefined)).toBeNull();
     expect(formatAgentInvestmentBadge(sChar, {})).toBeNull();
     expect(formatAgentInvestmentBadge(sChar, { mindscape: 0, hasSigWEngine: false })).toBeNull();
     expect(formatAgentInvestmentBadge(sChar, { mindscape: 1, hasSigWEngine: false })).toBe('M1');
     expect(formatAgentInvestmentBadge(sChar, { mindscape: 2, hasSigWEngine: false })).toBe('M2');
     expect(formatAgentInvestmentBadge(sChar, { mindscape: 0, hasSigWEngine: true })).toBe('M0W1');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 0, wEnginePhase: 3 })).toBe('M0W3');
     expect(formatAgentInvestmentBadge(sChar, { mindscape: 2, hasSigWEngine: true })).toBe('M2W1');
-    expect(formatAgentInvestmentBadge(sChar, { mindscape: 6, hasSigWEngine: true })).toBe('M6W1');
+    expect(formatAgentInvestmentBadge(sChar, { mindscape: 6, wEnginePhase: 5 })).toBe('M6W5');
 
-    // A-rank: baseline is M6 W0 -> null; M<6 or W1 produces compact badge
+    // A-rank: baseline is M6 W5 -> null; M<6 or W<5 produces compact badge
     expect(formatAgentInvestmentBadge(aChar, undefined)).toBeNull();
     expect(formatAgentInvestmentBadge(aChar, {})).toBeNull();
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, hasSigWEngine: false })).toBeNull();
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 5, hasSigWEngine: false })).toBe('M5');
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 2, hasSigWEngine: false })).toBe('M2');
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, hasSigWEngine: false })).toBe('M0');
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, hasSigWEngine: true })).toBe('M6W1');
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 4, hasSigWEngine: true })).toBe('M4W1');
-    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, hasSigWEngine: true })).toBe('M0W1');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true })).toBeNull();
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 6, hasSigWEngine: true })).toBeNull();
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 5, wEnginePhase: 5 })).toBe('M5W5');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 5, hasSigWEngine: false })).toBe('M5W0');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 2, hasSigWEngine: false })).toBe('M2W0');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, hasSigWEngine: false })).toBe('M0W0');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 4, wEnginePhase: 2 })).toBe('M4W2');
+    expect(formatAgentInvestmentBadge(aChar, { mindscape: 0, wEnginePhase: 1 })).toBe('M0W1');
 
     // Signed delta formatting normalizes -0 and tiny negative rounding
     expect(formatSignedInvestmentDelta(0)).toBe('0.00');
@@ -469,13 +471,19 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(formatSignedInvestmentDelta(-0.5)).toBe('-0.50');
   });
 
-  it('renders A-rank M6 baseline, missing M5-M6 penalty preview, M4W1 mixed state, and S-rank additive state cleanly', () => {
+  it('renders A-rank M6W5 baseline, W0-W5 grid, missing penalties, and % Tier Score summary & per-tier chips', () => {
     const aRankChar = cloneChar('billy', {
       investmentModifiers: {
         sigWEngineName: 'Starlight Engine Replica',
         sigWEngine: {
           summary: '+0.35 W1 Sig bonus',
           baseStrengthDelta: 0.35,
+        },
+        wEnginePhases: {
+          2: { summary: '+0.05 W2', baseStrengthDelta: 0.05 },
+          3: { summary: '+0.05 W3', baseStrengthDelta: 0.05 },
+          4: { summary: '+0.05 W4', baseStrengthDelta: 0.05 },
+          5: { summary: '+0.05 W5', baseStrengthDelta: 0.05 },
         },
         mindscapes: {
           1: { summary: 'M1 Energy gain', baseStrengthDelta: 0.1 },
@@ -503,57 +511,48 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
       onPreviewBlock: previewEffectBlock,
     };
 
-    // A-rank at M6 W0: baseline 0.00, no missing tiers
-    const m6Html = renderToStaticMarkup(
+    // A-rank at M6 W5: baseline 0.00, 6-button W0-W5 selector rendered, no missing tiers
+    const m6W5Html = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
-        investment: { mindscape: 6, hasSigWEngine: false },
+        investment: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
       })
     );
-    expect(m6Html).toContain('M6 Baseline');
-    expect(m6Html).toContain('A-Rank baseline: M6 = 0.00');
-    expect(m6Html).toContain('0.00');
-    expect(m6Html).toContain('In M6 Baseline');
-    expect(m6Html).not.toContain('Missing M5');
-    expect(m6Html).not.toContain('Missing M6');
+    expect(m6W5Html).toContain('Signature W-Engine overclock phase');
+    expect(m6W5Html).toContain('>W0<');
+    expect(m6W5Html).toContain('>W5<');
+    expect(m6W5Html).toContain('M6W5 Baseline');
+    expect(m6W5Html).toContain('In W5 Baseline');
+    expect(m6W5Html).toContain('In M6 Baseline');
+    expect(m6W5Html).toContain('0.00');
+    expect(m6W5Html).not.toContain('Missing M5');
+    expect(m6W5Html).not.toContain('Missing W1');
 
-    // A-rank at M4 W0: clearly shows Missing M5-M6 and negative -0.40 delta preview
-    const m4Html = renderToStaticMarkup(
+    // A-rank at M4 W5: Missing M5-M6 only (-0.40 est.)
+    const m4W5Html = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
-        investment: { mindscape: 4, hasSigWEngine: false },
+        investment: { mindscape: 4, wEnginePhase: 5, hasSigWEngine: true },
       })
     );
-    expect(m4Html).toContain('M4');
-    expect(m4Html).toContain('Missing M5–M6');
-    expect(m4Html).toContain('-0.40 est.');
-    expect(m4Html).toContain('Missing M5');
-    expect(m4Html).toContain('Missing M6');
-    expect(m4Html).toContain('In M6 Baseline');
+    expect(m4W5Html).toContain('M4W5');
+    expect(m4W5Html).toContain('Missing M5–M6');
+    expect(m4W5Html).toContain('-0.40 est.');
+    expect(m4W5Html).toContain('Missing M5');
+    expect(m4W5Html).toContain('Missing M6');
 
-    // A-rank at M4 W1: shows M4W1 badge, Missing M5-M6 + W1, and net -0.05 est. (+0.35 - 0.40)
-    const m4W1Html = renderToStaticMarkup(
+    // A-rank at M4 W0: Missing M5-M6 + Missing W1-W5
+    const m4W0Html = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
-        investment: { mindscape: 4, hasSigWEngine: true },
+        investment: { mindscape: 4, wEnginePhase: 0, hasSigWEngine: false },
       })
     );
-    expect(m4W1Html).toContain('M4W1');
-    expect(m4W1Html).toContain('Missing M5–M6 + W1');
-    expect(m4W1Html).toContain('-0.05 est.');
-    expect(m4W1Html).toContain('+0.35');
+    expect(m4W0Html).toContain('M4W0');
+    expect(m4W0Html).toContain('Missing M5–M6 + Missing W1–W5');
+    expect(m4W0Html).toContain('-0.95 est.');
 
-    // A-rank at M6 W1: shows M6W1 badge and positive +0.35 est. W1 bonus
-    const m6W1Html = renderToStaticMarkup(
-      createElement(CharacterInvestmentSection, {
-        ...baseProps,
-        investment: { mindscape: 6, hasSigWEngine: true },
-      })
-    );
-    expect(m6W1Html).toContain('M6W1');
-    expect(m6W1Html).toContain('+0.35 est.');
-
-    // S-rank at M2 W1: shows M2W1 badge, S-Rank baseline M0 = 0.00, and positive additive delta
+    // S-rank at M2 W3: shows M2W3 badge, S-Rank baseline M0 W0 = 0.00, and % Tier Score summary/row chips when investmentBreakdown is provided
     const sRankChar = cloneChar('miyabi', {
       investmentModifiers: {
         sigWEngineName: 'Hailstorm Shrine',
@@ -568,37 +567,125 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
             },
           ],
         },
+        wEnginePhases: {
+          2: { summary: 'W2 Overclock', baseStrengthDelta: 0.1 },
+          3: { summary: 'W3 Overclock', baseStrengthDelta: 0.1 },
+          4: { summary: 'W4 Overclock', baseStrengthDelta: 0.1 },
+          5: { summary: 'W5 Overclock', baseStrengthDelta: 0.1 },
+        },
         mindscapes: {
           1: { summary: 'M1 DEF Shred', baseStrengthDelta: 0.25 },
           2: { summary: 'M2 CRIT Rate', baseStrengthDelta: 0.5 },
         },
       },
     });
-    const sM2W1Html = renderToStaticMarkup(
+    const sM2W3Html = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
         character: sRankChar,
         canonicalCharacter: sRankChar,
-        investment: { mindscape: 2, hasSigWEngine: true },
+        investment: { mindscape: 2, wEnginePhase: 3, hasSigWEngine: true },
+        investmentBreakdown: {
+          characterId: sRankChar.id,
+          baselineTierScore: 0.8,
+          currentTierScore: 0.96,
+          baselineZero: false,
+          summary: {
+            deltaTierScore: 0.16,
+            deltaTierScorePct: 20,
+            fromTierScore: 0.8,
+            toTierScore: 0.96,
+          },
+          tiers: {
+            sigWEngine: {
+              key: 'sigWEngine',
+              deltaTierScore: 0.04,
+              deltaTierScorePct: 5,
+              fromTierScore: 0.85,
+              toTierScore: 0.89,
+            },
+            W2: {
+              key: 'W2',
+              deltaTierScore: 0.012,
+              deltaTierScorePct: 1.5,
+              fromTierScore: 0.89,
+              toTierScore: 0.902,
+            },
+            1: {
+              key: 1,
+              deltaTierScore: 0.032,
+              deltaTierScorePct: 4,
+              fromTierScore: 0.9,
+              toTierScore: 0.932,
+            },
+          },
+          computeTimeMs: 1,
+        },
       })
     );
-    expect(sM2W1Html).toContain('M2W1');
-    expect(sM2W1Html).toContain('S-Rank baseline: M0 = 0.00');
-    expect(sM2W1Html).toContain('M1–M2 + W1');
-    expect(sM2W1Html).toContain('+1.25 est.');
+    expect(sM2W3Html).toContain('M2W3');
+    expect(sM2W3Html).toContain('M1–M2 + W1–W3');
+    expect(sM2W3Html).toContain('+20.0% Tier Score');
+    expect(sM2W3Html).toContain('+5.0%');
+    expect(sM2W3Html).toContain('+1.5%');
+    expect(sM2W3Html).toContain('+4.0%');
 
-    // Free M6W1 baseline character (e.g. Pyrois): M6W1 = 0.00 baseline, M6W0 / M2W0 show diff badges & negative deltas
+    // Zero-baseline TS fallback when baselineZero is true
+    const zeroBaseHtml = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: sRankChar,
+        canonicalCharacter: sRankChar,
+        investment: { mindscape: 1, wEnginePhase: 1, hasSigWEngine: true },
+        investmentBreakdown: {
+          characterId: sRankChar.id,
+          baselineTierScore: 0,
+          currentTierScore: 0.125,
+          baselineZero: true,
+          summary: {
+            deltaTierScore: 0.125,
+            deltaTierScorePct: null,
+            fromTierScore: 0,
+            toTierScore: 0.125,
+          },
+          tiers: {
+            sigWEngine: {
+              key: 'sigWEngine',
+              deltaTierScore: 0.075,
+              deltaTierScorePct: null,
+              fromTierScore: 0.05,
+              toTierScore: 0.125,
+            },
+          },
+          computeTimeMs: 1,
+        },
+      })
+    );
+    expect(zeroBaseHtml).toContain('+0.125 TS');
+    expect(zeroBaseHtml).toContain('+0.075 TS');
+
+    // Free M6W5 baseline character (e.g. Pyrois): M6W5 = 0.00 baseline, M6W0 / M2W0 show diff badges & negative deltas
     const freeBaselineChar = cloneChar('miyabi', {
       id: 'pyrois-sim',
       name: 'Pyrois Sim',
       rank: 'S',
       investmentModifiers: {
-        sigWEngineName: 'Solaris Edge',
-        baselineInvestment: { mindscape: 6, hasSigWEngine: true },
+        sigWEngineName: 'Sol Exuvia',
+        baselineInvestment: {
+          mindscape: 6,
+          wEnginePhase: 5,
+          hasSigWEngine: true,
+        },
         isFreeInvestment: true,
         sigWEngine: {
           summary: 'Free W1 Sig',
           baseStrengthDelta: 0.5,
+        },
+        wEnginePhases: {
+          2: { summary: 'W2', baseStrengthDelta: 0.05 },
+          3: { summary: 'W3', baseStrengthDelta: 0.05 },
+          4: { summary: 'W4', baseStrengthDelta: 0.05 },
+          5: { summary: 'W5', baseStrengthDelta: 0.05 },
         },
         mindscapes: {
           1: { summary: 'M1', baseStrengthDelta: 0.2 },
@@ -616,55 +703,103 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(
       formatAgentInvestmentBadge(freeBaselineChar, {
         mindscape: 6,
+        wEnginePhase: 5,
         hasSigWEngine: true,
       })
     ).toBeNull();
     expect(
       formatAgentInvestmentBadge(freeBaselineChar, {
         mindscape: 6,
+        wEnginePhase: 0,
         hasSigWEngine: false,
       })
     ).toBe('M6W0');
     expect(
       formatAgentInvestmentBadge(freeBaselineChar, {
         mindscape: 2,
+        wEnginePhase: 0,
         hasSigWEngine: false,
       })
     ).toBe('M2W0');
     expect(
       formatAgentInvestmentBadge(freeBaselineChar, {
         mindscape: 2,
+        wEnginePhase: 5,
         hasSigWEngine: true,
       })
-    ).toBe('M2W1');
+    ).toBe('M2W5');
 
     const freeBaseHtml = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
         character: freeBaselineChar,
         canonicalCharacter: freeBaselineChar,
-        investment: { mindscape: 6, hasSigWEngine: true },
+        investment: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
+        investmentBreakdown: {
+          characterId: freeBaselineChar.id,
+          baselineTierScore: 0.7,
+          currentTierScore: 0.7,
+          baselineZero: false,
+          summary: {
+            deltaTierScore: 0,
+            deltaTierScorePct: 0,
+            fromTierScore: 0.7,
+            toTierScore: 0.7,
+          },
+          tiers: {
+            sigWEngine: {
+              key: 'sigWEngine',
+              deltaTierScore: 0.035,
+              deltaTierScorePct: 5,
+              fromTierScore: 0.665,
+              toTierScore: 0.7,
+            },
+          },
+          computeTimeMs: 1,
+        },
       })
     );
-    expect(freeBaseHtml).toContain('M6W1 Baseline (Free)');
-    expect(freeBaseHtml).toContain('In W1 Baseline');
-    expect(freeBaseHtml).toContain('In M6 Baseline');
-    expect(freeBaseHtml).toContain('0.00');
+    expect(freeBaseHtml).toContain('M6W5 Baseline (Free)');
+    expect(freeBaseHtml).toContain('0.0% Tier Score');
+    expect(freeBaseHtml).toContain('In Baseline · +5.0%');
 
-    const freeMissingW1Html = renderToStaticMarkup(
+    const freeMissingWHtml = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
         ...baseProps,
         character: freeBaselineChar,
         canonicalCharacter: freeBaselineChar,
-        investment: { mindscape: 6, hasSigWEngine: false },
+        investment: { mindscape: 6, wEnginePhase: 0, hasSigWEngine: false },
+        investmentBreakdown: {
+          characterId: freeBaselineChar.id,
+          baselineTierScore: 0.7,
+          currentTierScore: 0.63,
+          baselineZero: false,
+          summary: {
+            deltaTierScore: -0.07,
+            deltaTierScorePct: -10,
+            fromTierScore: 0.7,
+            toTierScore: 0.63,
+          },
+          tiers: {
+            sigWEngine: {
+              key: 'sigWEngine',
+              deltaTierScore: -0.035,
+              deltaTierScorePct: -5,
+              fromTierScore: 0.665,
+              toTierScore: 0.63,
+            },
+          },
+          computeTimeMs: 1,
+        },
       })
     );
-    expect(freeMissingW1Html).toContain('M6W0');
-    expect(freeMissingW1Html).toContain('Missing W1');
-    expect(freeMissingW1Html).toContain('-0.50 est.');
+    expect(freeMissingWHtml).toContain('M6W0');
+    expect(freeMissingWHtml).toContain('Missing W1–W5');
+    expect(freeMissingWHtml).toContain('−10.0% Tier Score');
+    expect(freeMissingWHtml).toContain('−5.0%');
 
     // Awakened Potential (P0-P6 · Free P6 = 0.00 baseline): hidden for non-potential agents, visible for potential agents
-    expect(sM2W1Html).not.toContain('awakened-potential-selector');
+    expect(sM2W3Html).not.toContain('awakened-potential-selector');
 
     const potentialChar = cloneChar('ellen', {
       investmentModifiers: {

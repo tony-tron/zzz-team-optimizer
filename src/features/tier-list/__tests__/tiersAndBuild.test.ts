@@ -863,6 +863,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     // Auto-initialization defaults for Built vs Unbuilt What-If selections
     expect(buildDefaultWhatIfInvestment(miyabi, builtSet, {}, true)).toEqual({
       mindscape: 0,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
     expect(
@@ -874,10 +875,12 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       )
     ).toEqual({
       mindscape: 1,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
     expect(buildDefaultWhatIfInvestment(trigger, builtSet, {}, true)).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
     });
 
@@ -925,12 +928,14 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(simHtml).toContain('Built Upgrades');
     expect(simHtml).toContain('Trigger simulated Mindscape');
     expect(simHtml).toContain('Miyabi simulated Mindscape');
-    expect(simHtml).toContain('Trigger simulated W1 Signature W-Engine');
-    expect(simHtml).toContain('Miyabi simulated W1 Signature W-Engine');
+    expect(simHtml).toContain('Trigger simulated W-Engine phase');
+    expect(simHtml).toContain('Miyabi simulated W-Engine phase');
     expect(simHtml).toContain('>M0<');
     expect(simHtml).toContain('>M2<');
     expect(simHtml).toContain('>M6<');
+    expect(simHtml).toContain('>W0<');
     expect(simHtml).toContain('>W1<');
+    expect(simHtml).toContain('>W5<');
     expect(simHtml).toContain('Built');
     expect(simHtml).toContain('New');
     expect(simHtml).toContain('Any Pull (1+)');
@@ -1029,7 +1034,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     });
 
     const targetNewIds = SAMPLE_CHARS.slice(9, 11).map((c) => c.id);
-    const targetBuiltIds = builtIds.slice(0, 2);
+    const targetBuiltIds = builtIds
+      .filter((id) => CHARS_BY_ID.get(id)?.rank === 'S')
+      .slice(0, 2);
     const shortlist = [...targetNewIds, ...targetBuiltIds];
 
     const filteredHorizontal = filterAndSortGeneralPullOptions(
@@ -1178,8 +1185,16 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
             label: '+W1',
             pullCost: 1,
             costLabel: '1 Pull',
-            fromInvestment: { mindscape: 0, hasSigWEngine: false },
-            toInvestment: { mindscape: 0, hasSigWEngine: true },
+            fromInvestment: {
+              mindscape: 0,
+              wEnginePhase: 0,
+              hasSigWEngine: false,
+            },
+            toInvestment: {
+              mindscape: 0,
+              wEnginePhase: 1,
+              hasSigWEngine: true,
+            },
             baselineTop3Strength: 45,
             newTop3Strength: 46,
             deltaTop3Strength: 1,
@@ -1244,11 +1259,13 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
             costLabel: 'Free (Potential)',
             fromInvestment: {
               mindscape: 0,
+              wEnginePhase: 0,
               hasSigWEngine: false,
               potential: 3,
             },
             toInvestment: {
               mindscape: 0,
+              wEnginePhase: 0,
               hasSigWEngine: false,
               potential: 6,
             },
@@ -1310,6 +1327,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
         whatIfInvestments: {
           [potentialEllen.id]: {
             mindscape: 0,
+            wEnginePhase: 0,
             hasSigWEngine: false,
             potential: 4,
           },
@@ -1334,6 +1352,8 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(simPotHtml).not.toContain('Miyabi simulated Awakened Potential');
     expect(simPotHtml).toContain('>P0<');
     expect(simPotHtml).toContain('>P6<');
+    expect(simPotHtml).toContain('Ellen simulated W-Engine phase');
+    expect(simPotHtml).toContain('>W5<');
   });
 });
 

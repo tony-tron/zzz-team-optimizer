@@ -5,6 +5,7 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
 } from '@/data';
 import {
+  computeCharacterInvestmentBreakdown,
   computeEndgameWhoToBuild,
   computeGeneralPullAdvisor,
   computeTierList,
@@ -27,6 +28,7 @@ import type {
   EffectBlock,
   MindscapeLevel,
   PotentialLevel,
+  WEnginePhase,
 } from '@/types';
 
 describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
@@ -159,7 +161,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     );
   });
 
-  it('evaluates A-rank M6 W0 as exact 0 baseline, monotonically penalizes M0..M5, guards tagsToAdd on missing tiers, and adds W1 positively', () => {
+  it('evaluates A-rank M6 W5 as exact 0 baseline, monotonically penalizes M0..M5 & W0..W4, and guards tagsToAdd on missing tiers', () => {
     const miyabiBase = CANONICAL_CHARACTERS.find((c) => c.id === 'miyabi')!;
     const astraBase = CANONICAL_CHARACTERS.find((c) => c.id === 'astra-yao')!;
     const nicoleBase = CANONICAL_CHARACTERS.find((c) => c.id === 'nicole')!;
@@ -181,6 +183,12 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
               amount: 24,
             },
           ],
+        },
+        wEnginePhases: {
+          2: { summary: 'W2 Overclock', baseStrengthDelta: 0.03 },
+          3: { summary: 'W3 Overclock', baseStrengthDelta: 0.03 },
+          4: { summary: 'W4 Overclock', baseStrengthDelta: 0.03 },
+          5: { summary: 'W5 Overclock', baseStrengthDelta: 0.03 },
         },
         mindscapes: {
           1: {
@@ -252,7 +260,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       ],
     };
 
-    // Baseline engine with NO investmentModifiers on Nicole (proves M6 W0 produces zero inflation)
+    // Baseline engine with NO investmentModifiers on Nicole (proves M6 W5 produces zero inflation)
     const unmodTrio = [miyabiBase, customAstra, nicoleBase];
     const baselineRefEngine = createOptimizerEngine();
     baselineRefEngine.init(
@@ -276,32 +284,37 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       }
     );
 
-    // 1. Default A-rank M6 W0 with full mindscapes[1..6] produces exact sumInvestment === 0 & exact baseline strength
-    const defaultM6 = engine.getTeamBreakdown(0)!;
-    expect(defaultM6.sumInvestment).toBe(0);
-    expect(defaultM6.sumInvestmentByAgent).toEqual([0, 0, 0]);
-    expect(defaultM6.totalStrength).toBe(refBreakdown.totalStrength);
-    const nicoleSlot = defaultM6.characterIds.indexOf('nicole');
+    // 1. Default A-rank M6 W5 produces exact sumInvestment === 0 & exact baseline strength
+    const defaultM6W5 = engine.getTeamBreakdown(0)!;
+    expect(defaultM6W5.sumInvestment).toBe(0);
+    expect(defaultM6W5.sumInvestmentByAgent).toEqual([0, 0, 0]);
+    expect(defaultM6W5.totalStrength).toBe(refBreakdown.totalStrength);
+    const nicoleSlot = defaultM6W5.characterIds.indexOf('nicole');
     expect(nicoleSlot).toBeGreaterThanOrEqual(0);
-    expect(defaultM6.investmentDetailsByAgent?.[nicoleSlot]).toMatchObject({
+    expect(defaultM6W5.investmentDetailsByAgent?.[nicoleSlot]).toMatchObject({
       characterId: 'nicole',
       rank: 'A',
       baselineMindscape: 6,
+      baselineWEnginePhase: 5,
       mindscape: 6,
-      hasSigWEngine: false,
+      wEnginePhase: 5,
+      hasSigWEngine: true,
       isModified: false,
-      summaryLabel: 'M6 Baseline',
+      summaryLabel: 'M6W5 Baseline',
       totalDelta: 0,
       entries: [],
     });
 
-    // Explicit M6 W0 matches default M6 W0
-    engine.setInvestments({ nicole: { mindscape: 6, hasSigWEngine: false } }, true);
-    const explicitM6 = engine.getTeamBreakdown(0)!;
-    expect(explicitM6.sumInvestment).toBe(0);
-    expect(explicitM6.totalStrength).toBe(refBreakdown.totalStrength);
+    // Explicit M6 W5 matches default M6 W5
+    engine.setInvestments(
+      { nicole: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true } },
+      true
+    );
+    const explicitM6W5 = engine.getTeamBreakdown(0)!;
+    expect(explicitM6W5.sumInvestment).toBe(0);
+    expect(explicitM6W5.totalStrength).toBe(refBreakdown.totalStrength);
 
-    // 2. Monotonic increase from M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 = 0
+    // 2. Monotonic increase from M0W5 -> M1W5 -> ... -> M6W5 = 0
     const byMindscape: Record<MindscapeLevel, number> = {
       0: 0,
       1: 0,
@@ -312,7 +325,10 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       6: 0,
     };
     for (const m of [0, 1, 2, 3, 4, 5, 6] as MindscapeLevel[]) {
-      engine.setInvestments({ nicole: { mindscape: m, hasSigWEngine: false } }, true);
+      engine.setInvestments(
+        { nicole: { mindscape: m, wEnginePhase: 5, hasSigWEngine: true } },
+        true
+      );
       const bd = engine.getTeamBreakdown(0)!;
       byMindscape[m] = bd.sumInvestment;
       // Missing tiers must NEVER inject MissingTierTagShouldNeverInject into team.Tags
@@ -327,10 +343,30 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(byMindscape[5]).toBeLessThan(0);
     expect(byMindscape[6]).toBe(0);
 
-    // 3. Verify M0 W0 equals exact -(M1..M6) using breakdown entries
-    engine.setInvestments({ nicole: { mindscape: 0, hasSigWEngine: false } }, true);
-    const m0Breakdown = engine.getTeamBreakdown(0)!;
-    const m0NicoleDetail = m0Breakdown.investmentDetailsByAgent![nicoleSlot]!;
+    // Monotonic increase across A-rank W0 -> W1 -> W2 -> W3 -> W4 -> W5 = 0 at M6
+    const byWPhase: number[] = [];
+    for (const w of [0, 1, 2, 3, 4, 5] as WEnginePhase[]) {
+      engine.setInvestments(
+        { nicole: { mindscape: 6, wEnginePhase: w, hasSigWEngine: w >= 1 } },
+        true
+      );
+      const bd = engine.getTeamBreakdown(0)!;
+      byWPhase.push(bd.sumInvestment);
+      // Missing W1 must never inject bonus tagsToAdd either
+      expect(bd.sum3bTeamSynergy).toBeCloseTo(refBreakdown.sum3bTeamSynergy, 5);
+    }
+    for (let w = 1; w <= 5; w++) {
+      expect(byWPhase[w - 1]!).toBeLessThan(byWPhase[w]!);
+    }
+    expect(byWPhase[5]).toBe(0);
+
+    // 3. Verify M0 W5 equals exact -(M1..M6) using breakdown entries
+    engine.setInvestments(
+      { nicole: { mindscape: 0, wEnginePhase: 5, hasSigWEngine: true } },
+      true
+    );
+    const m0W5Breakdown = engine.getTeamBreakdown(0)!;
+    const m0NicoleDetail = m0W5Breakdown.investmentDetailsByAgent![nicoleSlot]!;
     expect(m0NicoleDetail.summaryLabel).toBe('Missing M1–M6');
     expect(m0NicoleDetail.entries).toHaveLength(6);
     expect(
@@ -341,106 +377,131 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     const sumOfSixEntries = roundToCent(
       m0NicoleDetail.entries.reduce((acc, e) => acc + e.delta, 0)
     );
-    expect(m0Breakdown.sumInvestment).toBeCloseTo(sumOfSixEntries, 1);
+    expect(m0W5Breakdown.sumInvestment).toBeCloseTo(sumOfSixEntries, 1);
 
-    // Guard check on resolveActiveInvestmentModifiers directly
-    const resolvedM0 = resolveActiveInvestmentModifiers(
+    // Guard check on resolveActiveInvestmentModifiers directly (W0 misses W1..W5 without tags)
+    const resolvedM0W0 = resolveActiveInvestmentModifiers(
       customNicole,
-      { mindscape: 0, hasSigWEngine: false },
+      { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false },
       true
     );
-    expect(resolvedM0.tagsToAdd).toEqual([]);
-    expect(resolvedM0.effects).toEqual([]);
-    expect(resolvedM0.missingEffects.length).toBeGreaterThan(0);
-    expect(resolvedM0.baseStrengthDelta).toBeCloseTo(-(0.1 + 0.08 + 0.1), 5);
+    expect(resolvedM0W0.tagsToAdd).toEqual([]);
+    expect(resolvedM0W0.effects).toEqual([]);
+    expect(resolvedM0W0.missingEffects.length).toBeGreaterThan(0);
+    expect(resolvedM0W0.baseStrengthDelta).toBeCloseTo(
+      -(0.1 + 0.08 + 0.1 + 0.2 + 0.03 * 4),
+      5
+    );
     expect(
-      resolvedM0.activeEntries.every(
+      resolvedM0W0.activeEntries.every(
         (e) => e.sign === -1 && e.mode === 'missing-penalty'
       )
     ).toBe(true);
 
-    // 4. Verify M6 W1 adds sigWEngine positively & injects VaultAmpTag
-    engine.setInvestments({ nicole: { mindscape: 6, hasSigWEngine: true } }, true);
-    const m6W1Breakdown = engine.getTeamBreakdown(0)!;
-    const sigOnlyDelta = m6W1Breakdown.sumInvestment;
-    expect(sigOnlyDelta).toBeGreaterThan(0);
-    expect(m6W1Breakdown.sum3bTeamSynergy).toBeCloseTo(
+    // 4. Explicit custom W0 baseline verifies W1 bonus injects VaultAmpTag positively
+    const customBaselineNicole: Character = {
+      ...customNicole,
+      investmentModifiers: {
+        ...customNicole.investmentModifiers,
+        baselineInvestment: {
+          mindscape: 6,
+          wEnginePhase: 0,
+          hasSigWEngine: false,
+        },
+      },
+    };
+    const w0BaseEngine = createOptimizerEngine();
+    w0BaseEngine.init(
+      [miyabiBase, customAstra, customBaselineNicole],
+      ['miyabi', 'astra-yao', 'nicole'],
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: {
+          nicole: { mindscape: 6, wEnginePhase: 1, hasSigWEngine: true },
+        },
+        applyInvestments: true,
+      }
+    );
+    const bonusSlot = w0BaseEngine
+      .getTeamBreakdown(0)!
+      .characterIds.indexOf('nicole');
+    const w0BaseW1 = w0BaseEngine.getTeamBreakdown(0)!;
+    expect(w0BaseW1.sum3bTeamSynergy).toBeCloseTo(
       refBreakdown.sum3bTeamSynergy + 1.5,
       5
     );
-    expect(m6W1Breakdown.investmentDetailsByAgent![nicoleSlot]!).toMatchObject({
+    expect(w0BaseW1.investmentDetailsByAgent![bonusSlot]!).toMatchObject({
       summaryLabel: 'W1',
-      totalDelta: sigOnlyDelta,
-    });
-    expect(m6W1Breakdown.investmentDetailsByAgent![nicoleSlot]!.entries).toHaveLength(1);
-    expect(m6W1Breakdown.investmentDetailsByAgent![nicoleSlot]!.entries[0]).toMatchObject({
-      key: 'sigWEngine',
-      sign: 1,
-      mode: 'bonus',
     });
 
-    // 5. Verify M4 W0 subtracts M5 + M6, and M4 W1 subtracts (M5 + M6) and adds sigWEngine
-    engine.setInvestments({ nicole: { mindscape: 4, hasSigWEngine: false } }, true);
-    const m4W0Breakdown = engine.getTeamBreakdown(0)!;
-    const m4Penalty = m4W0Breakdown.sumInvestment;
+    // 5. Verify M4 W5 subtracts M5 + M6, and M4 W0 subtracts (M5 + M6 + W1..W5)
+    engine.setInvestments(
+      { nicole: { mindscape: 4, wEnginePhase: 5, hasSigWEngine: true } },
+      true
+    );
+    const m4W5Breakdown = engine.getTeamBreakdown(0)!;
+    const m4Penalty = m4W5Breakdown.sumInvestment;
     expect(m4Penalty).toBeLessThan(0);
-    expect(m4W0Breakdown.investmentDetailsByAgent![nicoleSlot]!.summaryLabel).toBe(
+    expect(m4W5Breakdown.investmentDetailsByAgent![nicoleSlot]!.summaryLabel).toBe(
       'Missing M5–M6'
     );
     expect(
-      m4W0Breakdown.investmentDetailsByAgent![nicoleSlot]!.entries.map((e) => e.key)
+      m4W5Breakdown.investmentDetailsByAgent![nicoleSlot]!.entries.map((e) => e.key)
     ).toEqual([5, 6]);
 
-    engine.setInvestments({ nicole: { mindscape: 4, hasSigWEngine: true } }, true);
-    const m4W1Breakdown = engine.getTeamBreakdown(0)!;
-    expect(m4W1Breakdown.sumInvestment).toBeCloseTo(
-      roundToCent(sigOnlyDelta + m4Penalty),
-      2
-    );
-    expect(m4W1Breakdown.sum3bTeamSynergy).toBeCloseTo(
-      refBreakdown.sum3bTeamSynergy + 1.5,
-      5
-    );
-    const m4W1Detail = m4W1Breakdown.investmentDetailsByAgent![nicoleSlot]!;
-    expect(m4W1Detail.summaryLabel).toBe('Missing M5–M6 + W1');
-    expect(m4W1Detail.entries.map((e) => ({ key: e.key, sign: e.sign, mode: e.mode }))).toEqual([
-      { key: 5, sign: -1, mode: 'missing-penalty' },
-      { key: 6, sign: -1, mode: 'missing-penalty' },
-      { key: 'sigWEngine', sign: 1, mode: 'bonus' },
-    ]);
-
-    // Solo preview helper reports exact negative base/flat/self deltas & team-scaled flags
-    const resolvedM4W0 = resolveActiveInvestmentModifiers(
-      customNicole,
-      { mindscape: 4, hasSigWEngine: false },
+    engine.setInvestments(
+      { nicole: { mindscape: 4, wEnginePhase: 0, hasSigWEngine: false } },
       true
     );
-    const soloM4W0 = previewInvestmentSoloImpact(customNicole, resolvedM4W0);
-    expect(soloM4W0.soloDelta).toBe(-0.1);
-    expect(soloM4W0.deltaByEntryKey[5]).toBe(-0.1);
-    expect(soloM4W0.hasTeamScaledEffects).toBe(true);
-    expect(soloM4W0.teamScaledEntryKeys).toContain(6);
+    const m4W0Breakdown = engine.getTeamBreakdown(0)!;
+    expect(m4W0Breakdown.sumInvestment).toBeCloseTo(
+      roundToCent(m4Penalty + byWPhase[0]!),
+      1
+    );
+    const m4W0Detail = m4W0Breakdown.investmentDetailsByAgent![nicoleSlot]!;
+    expect(m4W0Detail.summaryLabel).toBe('Missing M5–M6 + Missing W1–W5');
+    expect(m4W0Detail.entries.every((e) => e.sign === -1 && e.mode === 'missing-penalty')).toBe(
+      true
+    );
 
-    // 6. applyInvestments = false restores exact M6 W0 baseline even with M0 W1 saved
-    engine.setInvestments({ nicole: { mindscape: 0, hasSigWEngine: true } }, false);
+    // Solo preview helper reports exact negative base/flat/self deltas & team-scaled flags
+    const resolvedM4W5 = resolveActiveInvestmentModifiers(
+      customNicole,
+      { mindscape: 4, wEnginePhase: 5, hasSigWEngine: true },
+      true
+    );
+    const soloM4W5 = previewInvestmentSoloImpact(customNicole, resolvedM4W5);
+    expect(soloM4W5.soloDelta).toBe(-0.1);
+    expect(soloM4W5.deltaByEntryKey[5]).toBe(-0.1);
+    expect(soloM4W5.hasTeamScaledEffects).toBe(true);
+    expect(soloM4W5.teamScaledEntryKeys).toContain(6);
+
+    // 6. applyInvestments = false restores exact M6 W5 baseline even with M0 W0 saved
+    engine.setInvestments(
+      { nicole: { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false } },
+      false
+    );
     const globalBaseline = engine.getTeamBreakdown(0)!;
     expect(globalBaseline.sumInvestment).toBe(0);
     expect(globalBaseline.totalStrength).toBe(refBreakdown.totalStrength);
   });
 
-  it('formats investment summary labels cleanly across S-rank and A-rank levels', () => {
-    expect(formatInvestmentSummaryLabel('S', { mindscape: 0, hasSigWEngine: false })).toBe('M0 Baseline');
-    expect(formatInvestmentSummaryLabel('S', { mindscape: 1, hasSigWEngine: false })).toBe('M1');
-    expect(formatInvestmentSummaryLabel('S', { mindscape: 2, hasSigWEngine: false })).toBe('M1–M2');
-    expect(formatInvestmentSummaryLabel('S', { mindscape: 0, hasSigWEngine: true })).toBe('W1');
-    expect(formatInvestmentSummaryLabel('S', { mindscape: 2, hasSigWEngine: true })).toBe('M1–M2 + W1');
+  it('formats investment summary labels cleanly across S-rank and A-rank levels including W0-W5', () => {
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false })).toBe('M0 Baseline');
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 1, wEnginePhase: 0, hasSigWEngine: false })).toBe('M1');
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 2, wEnginePhase: 0, hasSigWEngine: false })).toBe('M1–M2');
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true })).toBe('W1');
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 0, wEnginePhase: 5, hasSigWEngine: true })).toBe('W1–W5');
+    expect(formatInvestmentSummaryLabel('S', { mindscape: 2, wEnginePhase: 3, hasSigWEngine: true })).toBe('M1–M2 + W1–W3');
 
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 6, hasSigWEngine: false })).toBe('M6 Baseline');
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 5, hasSigWEngine: false })).toBe('Missing M6');
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 4, hasSigWEngine: false })).toBe('Missing M5–M6');
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 0, hasSigWEngine: false })).toBe('Missing M1–M6');
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 6, hasSigWEngine: true })).toBe('W1');
-    expect(formatInvestmentSummaryLabel('A', { mindscape: 4, hasSigWEngine: true })).toBe('Missing M5–M6 + W1');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true })).toBe('M6W5 Baseline');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 5, wEnginePhase: 5, hasSigWEngine: true })).toBe('Missing M6');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 4, wEnginePhase: 5, hasSigWEngine: true })).toBe('Missing M5–M6');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 0, wEnginePhase: 5, hasSigWEngine: true })).toBe('Missing M1–M6');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 6, wEnginePhase: 0, hasSigWEngine: false })).toBe('Missing W1–W5');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 6, wEnginePhase: 2, hasSigWEngine: true })).toBe('Missing W3–W5');
+    expect(formatInvestmentSummaryLabel('A', { mindscape: 4, wEnginePhase: 0, hasSigWEngine: false })).toBe('Missing M5–M6 + Missing W1–W5');
   });
 
   it('produces bit-for-bit identical strengths between incremental setInvestments and full cold OptimizerEngine init for both S-rank and A-rank', () => {
@@ -741,6 +802,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
 
     expect(defaultInvestmentForCharacter(pyroisM6W1)).toEqual({
       mindscape: 6,
+      wEnginePhase: 1,
       hasSigWEngine: true,
     });
     expect(isFreeInvestmentCharacter(pyroisM6W1)).toBe(true);
@@ -938,13 +1000,25 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(miyabiW1.deltaTop3PerPull).toBe(miyabiW1.deltaTop3Strength);
     expect(miyabiW1.topImprovedTeams.length).toBeGreaterThan(0);
 
-    // Built A-rank Nicole at M4W0 should have +W1 (1 pull) and M4->M6 (2 pulls)
+    // Built A-rank Nicole at M4W0 should have W0->W5 (5 A-Rank W-Engines) and M4->M6 (2 pulls)
     const nicoleVert = advisor.verticalOptions.filter(
       (o) => o.characterId === 'nicole'
     );
     const nicoleM6 = nicoleVert.find((o) => o.upgradeKind === 'mindscapeJump')!;
     expect(nicoleM6.pullCost).toBe(2);
-    expect(nicoleM6.toInvestment).toEqual({ mindscape: 6, hasSigWEngine: false });
+    expect(nicoleM6.toInvestment).toEqual({
+      mindscape: 6,
+      wEnginePhase: 0,
+      hasSigWEngine: false,
+    });
+    const nicoleW5 = nicoleVert.find((o) => o.upgradeKind === 'sigWEngine')!;
+    expect(nicoleW5.label).toBe('W0→W5');
+    expect(nicoleW5.pullCost).toBe(5);
+    expect(nicoleW5.toInvestment).toEqual({
+      mindscape: 4,
+      wEnginePhase: 5,
+      hasSigWEngine: true,
+    });
 
     // Exact mathematical parity check against brute-force coldEngine for Miyabi +W1
     const coldEngine = createOptimizerEngine();
@@ -1027,12 +1101,13 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
         : c
     );
     const builtIds = subset.slice(0, 12).map((c) => c.id);
-    const unbuiltId = subset[12]!.id;
+    const unbuiltId = subset.find((c) => c.rank === 'S' && !builtIds.includes(c.id))!.id;
     const builtTargetId = subset.find((c) => c.rank === 'S' && builtIds.includes(c.id))!.id;
     const nicoleIncluded = builtIds.includes('nicole');
 
     const initInv: Record<string, AgentInvestment> = {
-      [builtTargetId]: { mindscape: 0, hasSigWEngine: false },
+      [builtTargetId]: { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false },
+      nicole: { mindscape: 6, wEnginePhase: 0, hasSigWEngine: false },
     };
     const engine = createOptimizerEngine();
     engine.init(
@@ -1108,7 +1183,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(targetW1.newTotalStrength).toBe(coldTargetCombo.totalStrength);
     expect(targetW1.newSortScore).toBeCloseTo(coldTargetCombo.sortScore, 6);
 
-    // Exact parity check on tagsToAdd-mutating vertical upgrade (Nicole +W1)
+    // Exact parity check on tagsToAdd-mutating vertical upgrade (Nicole W0->W5)
     if (nicoleIncluded) {
       const nicoleW1 = res.verticalRecommendations!.find(
         (v) => v.characterId === 'nicole' && v.upgradeKind === 'sigWEngine'
@@ -1123,7 +1198,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
         {
           investments: {
             ...initInv,
-            nicole: { mindscape: 6, hasSigWEngine: true },
+            nicole: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
           },
           applyInvestments: true,
         }
@@ -1586,16 +1661,19 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
 
     expect(defaultInvestmentForCharacter(potentialEllen)).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 6,
     });
     expect(defaultInvestmentForCharacter(lycaonBase)).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 6,
     });
     expect(defaultInvestmentForCharacter(miyabiBase)).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
     });
 
@@ -1738,11 +1816,13 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(ellenPotOpt!.costLabel).toBe('Free (Potential)');
     expect(ellenPotOpt!.fromInvestment).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 3,
     });
     expect(ellenPotOpt!.toInvestment).toEqual({
       mindscape: 0,
+      wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 6,
     });
@@ -1783,6 +1863,252 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     const postStrengthsSnapshot = advEngine.getTeamStrengths();
     for (let i = 0; i < preStrengthsSnapshot.length; i++) {
       expect(postStrengthsSnapshot[i]).toBe(preStrengthsSnapshot[i]);
+    }
+  });
+
+  it('evaluates W0-W5 Overclock refinements monotonically across S-rank, A-rank (M6W5), and Pyrois (M6W5) with cold/incremental parity and vertical Pull Advisor steps', () => {
+    const miyabi = CANONICAL_CHARACTERS.find((c) => c.id === 'miyabi')!;
+    const nicole = CANONICAL_CHARACTERS.find((c) => c.id === 'nicole')!;
+    const pyrois = CANONICAL_CHARACTERS.find((c) => c.id === 'pyrois')!;
+    const subset = [miyabi, nicole, pyrois];
+    const trioIds = subset.map((c) => c.id);
+
+    const engine = createOptimizerEngine();
+    engine.init(subset, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+      investments: {},
+      applyInvestments: true,
+    });
+
+    // 1. Canonical defaults: Nicole M6W5, Pyrois M6W5 => 0.00 sumInvestment
+    expect(defaultInvestmentForCharacter(nicole)).toEqual({
+      mindscape: 6,
+      wEnginePhase: 5,
+      hasSigWEngine: true,
+    });
+    expect(defaultInvestmentForCharacter(pyrois)).toEqual({
+      mindscape: 6,
+      wEnginePhase: 5,
+      hasSigWEngine: true,
+    });
+    const baseBd = engine.getTeamBreakdown(0)!;
+    expect(baseBd.sumInvestment).toBe(0);
+
+    // 2. S-Rank (Miyabi) strict monotonicity W0 < W1 < W2 < W3 < W4 < W5 & incremental parity
+    const miyabiStrengths: number[] = [];
+    for (const w of [0, 1, 2, 3, 4, 5] as WEnginePhase[]) {
+      engine.setInvestments(
+        { miyabi: { mindscape: 0, wEnginePhase: w, hasSigWEngine: w >= 1 } },
+        true
+      );
+      const inc = engine.getTeamBreakdown(0)!;
+      const cold = createOptimizerEngine();
+      cold.init(subset, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+        investments: {
+          miyabi: { mindscape: 0, wEnginePhase: w, hasSigWEngine: w >= 1 },
+        },
+        applyInvestments: true,
+      });
+      expect(inc.totalStrength).toBe(cold.getTeamBreakdown(0)!.totalStrength);
+      expect(inc.sumInvestment).toBe(cold.getTeamBreakdown(0)!.sumInvestment);
+      miyabiStrengths.push(inc.sumInvestment);
+    }
+    expect(miyabiStrengths[0]).toBe(0);
+    for (let w = 1; w <= 5; w++) {
+      expect(miyabiStrengths[w - 1]!).toBeLessThan(miyabiStrengths[w]!);
+    }
+
+    // 3. A-Rank (Nicole) W0..W4 missing penalties < 0 and W5 == 0.00
+    const nicoleDeltas: number[] = [];
+    for (const w of [0, 1, 2, 3, 4, 5] as WEnginePhase[]) {
+      engine.setInvestments(
+        { nicole: { mindscape: 6, wEnginePhase: w, hasSigWEngine: w >= 1 } },
+        true
+      );
+      nicoleDeltas.push(engine.getTeamBreakdown(0)!.sumInvestment);
+    }
+    for (let w = 1; w <= 5; w++) {
+      expect(nicoleDeltas[w - 1]!).toBeLessThan(nicoleDeltas[w]!);
+    }
+    expect(nicoleDeltas[4]!).toBeLessThan(0);
+    expect(nicoleDeltas[5]).toBe(0);
+
+    // 4. Free S-Rank (Pyrois) W0..W4 missing penalties < 0 and W5 == 0.00
+    const pyroisDeltas: number[] = [];
+    for (const w of [0, 1, 2, 3, 4, 5] as WEnginePhase[]) {
+      engine.setInvestments(
+        { pyrois: { mindscape: 6, wEnginePhase: w, hasSigWEngine: w >= 1 } },
+        true
+      );
+      pyroisDeltas.push(engine.getTeamBreakdown(0)!.sumInvestment);
+    }
+    for (let w = 1; w <= 5; w++) {
+      expect(pyroisDeltas[w - 1]!).toBeLessThan(pyroisDeltas[w]!);
+    }
+    expect(pyroisDeltas[4]!).toBeLessThan(0);
+    expect(pyroisDeltas[5]).toBe(0);
+
+    // 5. General Pull Advisor surfaces W1->W2 (S-rank), W2->W5 (A-rank), and free M4->M6 + W3->W5 (Pyrois)
+    const ellen = CANONICAL_CHARACTERS.find((c) => c.id === 'ellen')!;
+    const rosterWithTargets = [
+      ellen,
+      nicole,
+      pyrois,
+      ...CANONICAL_CHARACTERS.slice(0, 15).filter(
+        (c) => c.id !== 'ellen' && c.id !== 'nicole' && c.id !== 'pyrois'
+      ),
+    ];
+    const advBuiltIds = rosterWithTargets.slice(0, 12).map((c) => c.id);
+
+    const advEngine = createOptimizerEngine();
+    advEngine.init(
+      rosterWithTargets,
+      advBuiltIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: {
+          ellen: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+          nicole: { mindscape: 6, wEnginePhase: 2, hasSigWEngine: true },
+          pyrois: { mindscape: 4, wEnginePhase: 3, hasSigWEngine: true },
+        },
+        applyInvestments: true,
+      }
+    );
+    const adv = computeGeneralPullAdvisor(advEngine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: false,
+      includeVertical: true,
+    });
+    const ellenW2 = adv.verticalOptions.find(
+      (o) => o.characterId === 'ellen' && o.upgradeKind === 'sigWEngine'
+    );
+    expect(ellenW2?.label).toBe('W1→W2');
+    expect(ellenW2?.pullCost).toBe(1);
+    expect(ellenW2?.toInvestment.wEnginePhase).toBe(2);
+
+    const nicoleW5 = adv.verticalOptions.find(
+      (o) => o.characterId === 'nicole' && o.upgradeKind === 'sigWEngine'
+    );
+    expect(nicoleW5?.label).toBe('W2→W5');
+    expect(nicoleW5?.pullCost).toBe(3);
+
+    const pyroisM = adv.verticalOptions.find(
+      (o) => o.characterId === 'pyrois' && o.upgradeKind === 'mindscapeJump'
+    );
+    const pyroisW = adv.verticalOptions.find(
+      (o) => o.characterId === 'pyrois' && o.upgradeKind === 'sigWEngine'
+    );
+    expect(pyroisM?.label).toBe('M4→M6');
+    expect(pyroisM?.pullCost).toBe(0);
+    expect(pyroisM?.costLabel).toBe('Free (Story)');
+    expect(pyroisW?.label).toBe('W3→W5');
+    expect(pyroisW?.pullCost).toBe(0);
+    expect(pyroisW?.costLabel).toBe('Free (Story)');
+  });
+
+  it('computes fixed-denominator % Tier Score summary and marginal per-tier Roster breakdown without mutating engine state', () => {
+    const pyrois = CANONICAL_CHARACTERS.find((c) => c.id === 'pyrois')!;
+    const miyabi = CANONICAL_CHARACTERS.find((c) => c.id === 'miyabi')!;
+    const nicole = CANONICAL_CHARACTERS.find((c) => c.id === 'nicole')!;
+    const rosterWithPyrois = [
+      miyabi,
+      nicole,
+      ...CANONICAL_CHARACTERS.slice(0, 18).filter(
+        (c) => c.id !== 'miyabi' && c.id !== 'nicole' && c.id !== 'pyrois'
+      ),
+      pyrois,
+    ];
+    const builtIds = rosterWithPyrois.slice(0, 12).map((c) => c.id);
+
+    const investments: Record<string, AgentInvestment> = {
+      miyabi: { mindscape: 2, wEnginePhase: 2, hasSigWEngine: true },
+      nicole: { mindscape: 6, wEnginePhase: 0, hasSigWEngine: false },
+    };
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      rosterWithPyrois,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments, applyInvestments: true }
+    );
+    const snapshotStrengths = Float64Array.from(engine.getTeamStrengths());
+    const snapshotInvestments = { ...engine.getInvestments() };
+
+    const builtParams = { ...DEFAULT_TIER_LIST_PARAMS, onlyIncludeBuilt: true };
+
+    // 1. S-Rank Miyabi (M2W2): positive % Tier Score summary & marginal M1-M6 / W1-W5 rows
+    const miyabiBd = computeCharacterInvestmentBreakdown(engine, {
+      characterId: 'miyabi',
+      builtCharacterIds: builtIds,
+      tierListParams: builtParams,
+      investments,
+      applyInvestments: true,
+    });
+    expect(miyabiBd.baselineZero).toBe(false);
+    expect(miyabiBd.summary.deltaTierScore).toBeGreaterThan(0);
+    expect(miyabiBd.summary.deltaTierScorePct!).toBeGreaterThan(0);
+    expect(miyabiBd.tiers.sigWEngine?.deltaTierScore).toBeGreaterThan(0);
+    expect(miyabiBd.tiers.W2?.deltaTierScore).toBeGreaterThan(0);
+    expect(miyabiBd.tiers[1]?.deltaTierScore).toBeGreaterThan(0);
+    expect(miyabiBd.tiers[2]?.deltaTierScore).toBeGreaterThan(0);
+
+    // 2. A-Rank Nicole (M6W0 < M6W5 baseline): negative % Tier Score summary & negative W1..W5 missing rows
+    const nicoleBd = computeCharacterInvestmentBreakdown(engine, {
+      characterId: 'nicole',
+      builtCharacterIds: builtIds,
+      tierListParams: builtParams,
+      investments,
+      applyInvestments: true,
+    });
+    expect(nicoleBd.summary.deltaTierScore).toBeLessThan(0);
+    expect(nicoleBd.summary.deltaTierScorePct!).toBeLessThan(0);
+    expect(nicoleBd.tiers.sigWEngine?.deltaTierScore).toBeLessThan(0);
+    expect(nicoleBd.tiers.W2?.deltaTierScore).toBeLessThan(0);
+    expect(nicoleBd.tiers.W5?.deltaTierScore).toBeLessThan(0);
+    // Mindscapes remain at M6 baseline -> positive historical marginal contribution
+    expect(nicoleBd.tiers[6]?.deltaTierScore).toBeGreaterThanOrEqual(0);
+
+    // 3. Unbuilt agent (e.g. Pyrois) temporarily included for Roster inspection
+    expect(builtIds).not.toContain('pyrois');
+    const pyroisBd = computeCharacterInvestmentBreakdown(engine, {
+      characterId: 'pyrois',
+      builtCharacterIds: builtIds,
+      tierListParams: builtParams,
+      investments,
+      applyInvestments: true,
+    });
+    expect(pyroisBd.baselineTierScore).toBeGreaterThan(0);
+    expect(pyroisBd.summary.deltaTierScore).toBe(0);
+    expect(pyroisBd.summary.deltaTierScorePct).toBe(0);
+
+    // 4. Zero-baseline edge case sets baselineZero: true and deltaTierScorePct: null
+    const zeroMetaEngine = createOptimizerEngine();
+    zeroMetaEngine.init(
+      rosterWithPyrois.slice(0, 6),
+      rosterWithPyrois.slice(0, 6).map((c) => c.id)
+    );
+    const zeroBd = computeCharacterInvestmentBreakdown(zeroMetaEngine, {
+      characterId: rosterWithPyrois[0]!.id,
+      tierListParams: {
+        ...DEFAULT_TIER_LIST_PARAMS,
+        onlyIncludeBuilt: true,
+        metaThresholdMode: 'custom',
+        metaStrengthThreshold: 999,
+        tierScoreStrongerWeight: 0,
+      },
+      investments: {},
+      applyInvestments: true,
+    });
+    expect(zeroBd.baselineZero).toBe(true);
+    expect(zeroBd.summary.deltaTierScorePct).toBeNull();
+
+    // 5. Verify engine remains completely unmutated
+    expect(engine.getInvestments()).toEqual(snapshotInvestments);
+    const postStrengths = engine.getTeamStrengths();
+    for (let i = 0; i < snapshotStrengths.length; i++) {
+      expect(postStrengths[i]).toBe(snapshotStrengths[i]);
     }
   });
 });

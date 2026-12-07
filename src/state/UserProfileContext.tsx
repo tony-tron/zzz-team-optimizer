@@ -22,8 +22,10 @@ import {
   LATEST_DATA_VERSION,
 } from '@/data';
 import {
+  clampWEnginePhase,
   defaultInvestmentForCharacter,
   defaultInvestmentForRank,
+  resolveWEnginePhase,
 } from '@/engine';
 import {
   acceptUpstreamBase,
@@ -517,8 +519,17 @@ export function UserProfileProvider({
         const nextMindscape = (patch.mindscape ??
           current.mindscape ??
           baseline.mindscape) as MindscapeLevel;
-        const nextSig =
-          patch.hasSigWEngine ?? current.hasSigWEngine ?? baseline.hasSigWEngine;
+        const nextWEnginePhase =
+          patch.wEnginePhase !== undefined
+            ? clampWEnginePhase(patch.wEnginePhase, baseline.wEnginePhase)
+            : patch.hasSigWEngine !== undefined
+              ? patch.hasSigWEngine
+                ? baseline.wEnginePhase >= 1
+                  ? baseline.wEnginePhase
+                  : 1
+                : 0
+              : resolveWEnginePhase(current, baseline.wEnginePhase);
+        const nextSig = nextWEnginePhase >= 1;
         const baselinePotential = baseline.potential ?? 6;
         const rawNextPotential =
           patch.potential !== undefined
@@ -536,7 +547,7 @@ export function UserProfileProvider({
         const nextMap = { ...currentMap };
         if (
           nextMindscape === baseline.mindscape &&
-          nextSig === baseline.hasSigWEngine &&
+          nextWEnginePhase === baseline.wEnginePhase &&
           potentialMatchesBaseline
         ) {
           delete nextMap[characterId];
@@ -545,8 +556,8 @@ export function UserProfileProvider({
             ...(nextMindscape !== baseline.mindscape
               ? { mindscape: nextMindscape }
               : {}),
-            ...(nextSig !== baseline.hasSigWEngine
-              ? { hasSigWEngine: nextSig }
+            ...(nextWEnginePhase !== baseline.wEnginePhase
+              ? { wEnginePhase: nextWEnginePhase, hasSigWEngine: nextSig }
               : {}),
             ...(!potentialMatchesBaseline && nextPotential !== undefined
               ? { potential: nextPotential }

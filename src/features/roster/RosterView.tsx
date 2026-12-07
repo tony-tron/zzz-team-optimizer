@@ -67,7 +67,9 @@ export function RosterView(): JSX.Element {
     applyInvestments,
     setAgentInvestment,
     resetAgentInvestment,
+    builtIds,
     builtIdSet,
+    tierListParams,
     toggleBuilt,
     setCharacterOverride,
     resetFieldOverride,
@@ -661,9 +663,10 @@ export function RosterView(): JSX.Element {
     const baseline = defaultInvestmentForCharacter(char);
     const potBaselineSuffix =
       baseline.potential !== undefined ? ` / P${baseline.potential}` : '';
-    const baselineLabel = baseline.hasSigWEngine
-      ? `M${baseline.mindscape}W1${potBaselineSuffix}`
-      : `M${baseline.mindscape} W0 (No Sig)${potBaselineSuffix}`;
+    const baselineLabel =
+      baseline.wEnginePhase > 0
+        ? `M${baseline.mindscape}W${baseline.wEnginePhase}${potBaselineSuffix}`
+        : `M${baseline.mindscape} W0 (No Sig)${potBaselineSuffix}`;
     const currentLabel = badge ?? baselineLabel;
     const sigName = char.investmentModifiers?.sigWEngineName;
 
@@ -672,8 +675,8 @@ export function RosterView(): JSX.Element {
     ];
     if (sigName) {
       details.push(
-        baseline.hasSigWEngine
-          ? `Signature W-Engine restored to W1 (${sigName}).`
+        baseline.wEnginePhase > 0
+          ? `Signature W-Engine restored to W${baseline.wEnginePhase} (${sigName}).`
           : `Signature W-Engine unequipped (${sigName}).`
       );
     }
@@ -735,6 +738,9 @@ export function RosterView(): JSX.Element {
       onJumpToTeams={jumpToTeamsWithCharacters}
       onOpenCharacterDetail={openCharacterDetail}
       allCharactersById={charactersById}
+      tierListParams={tierListParams}
+      builtCharacterIds={builtIds}
+      investments={investments}
       client={client}
       engineReady={ready}
       engineRevision={engineRevision}

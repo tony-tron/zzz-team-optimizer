@@ -12,7 +12,11 @@ import {
   SpecialtyBadge,
   TierStamp,
 } from '@/components/ui';
-import { getEffectiveAgentInvestment, hasAwakenedPotential } from '@/engine';
+import {
+  getEffectiveAgentInvestment,
+  hasAwakenedPotential,
+  resolveWEnginePhase,
+} from '@/engine';
 import {
   AttributeIcon,
   CloseIcon,
@@ -26,6 +30,7 @@ import type {
   MindscapeLevel,
   PotentialLevel,
   ResolvedAgentInvestment,
+  WEnginePhase,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
@@ -167,9 +172,11 @@ export function WhatIfPullSimulator({
     if (!override) return fallback;
     const pot =
       override.potential !== undefined ? override.potential : fallback.potential;
+    const wEnginePhase = resolveWEnginePhase(override, fallback.wEnginePhase);
     return {
       mindscape: override.mindscape ?? fallback.mindscape,
-      hasSigWEngine: override.hasSigWEngine ?? fallback.hasSigWEngine,
+      wEnginePhase,
+      hasSigWEngine: wEnginePhase >= 1,
       ...(pot !== undefined ? { potential: pot } : {}),
     };
   };
@@ -200,7 +207,7 @@ export function WhatIfPullSimulator({
         </div>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
           Combine unbuilt pulls and built agent upgrades with inline M0–M6,
-          P0–P6 &amp; W1 targets to preview team scores and synergies.
+          P0–P6 &amp; W0–W5 targets to preview team scores and synergies.
         </p>
       </CardHeader>
 
@@ -240,7 +247,7 @@ export function WhatIfPullSimulator({
           {selectedIds.length === 0 ? (
             <p className="mt-2 text-xs text-[var(--text-muted)]">
               Pick unbuilt agents or Built Upgrades below to test new pulls
-              (e.g. M0W1) alongside vertical Mindscape/W1 investments.
+              (e.g. M0W1) alongside vertical Mindscape / W0–W5 Overclock investments.
             </p>
           ) : (
             <div className="mt-2.5 space-y-2" data-testid="what-if-selected-list">
@@ -261,7 +268,7 @@ export function WhatIfPullSimulator({
                 const hasInvestmentChange =
                   currentInv !== null &&
                   (currentInv.mindscape !== targetInv.mindscape ||
-                    currentInv.hasSigWEngine !== targetInv.hasSigWEngine ||
+                    currentInv.wEnginePhase !== targetInv.wEnginePhase ||
                     currentInv.potential !== targetInv.potential);
 
                 return (
@@ -340,29 +347,29 @@ export function WhatIfPullSimulator({
                         </select>
                       ) : null}
 
-                      <button
-                        type="button"
-                        aria-pressed={targetInv.hasSigWEngine}
-                        aria-label={`${char.name} simulated W1 Signature W-Engine`}
+                      <select
+                        aria-label={`${char.name} simulated W-Engine phase`}
                         title={
                           sigName
-                            ? `Toggle Signature W-Engine: ${sigName}`
-                            : 'Toggle Signature W-Engine (W1)'
+                            ? `Select Signature W-Engine phase: ${sigName}`
+                            : 'Select Signature W-Engine phase (W0–W5)'
                         }
-                        onClick={() =>
+                        value={targetInv.wEnginePhase}
+                        onChange={(e) => {
+                          const nextW = Number(e.target.value) as WEnginePhase;
                           onUpdateWhatIfInvestment?.(cid, {
-                            hasSigWEngine: !targetInv.hasSigWEngine,
-                          })
-                        }
-                        className={[
-                          'font-mono-num min-h-[30px] rounded-sm border px-2 py-0.5 text-xs font-bold transition-colors',
-                          targetInv.hasSigWEngine
-                            ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                            : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                        ].join(' ')}
+                            wEnginePhase: nextW,
+                            hasSigWEngine: nextW >= 1,
+                          });
+                        }}
+                        className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
-                        W1
-                      </button>
+                        {([0, 1, 2, 3, 4, 5] as const).map((w) => (
+                          <option key={w} value={w}>
+                            W{w}
+                          </option>
+                        ))}
+                      </select>
 
                       <button
                         type="button"
@@ -381,7 +388,7 @@ export function WhatIfPullSimulator({
 
           {selectedIds.length === 1 ? (
             <p className="mt-2 text-xs text-[var(--text-muted)]">
-              Adjust M0–M6 / W1 above to test vertical investment, or pick 1+
+              Adjust M0–M6 / W0–W5 above to test vertical investment, or pick 1+
               more agent to preview multi-pull combos.
             </p>
           ) : null}

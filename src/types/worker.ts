@@ -7,6 +7,8 @@ import type {
 import type {
   AbBalanceDiffRequest,
   AbBalanceDiffResult,
+  CharacterInvestmentBreakdownRequest,
+  CharacterInvestmentBreakdownResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
   EndgameTierListRequest,
@@ -85,6 +87,10 @@ export type WorkerRequestPayload =
       request: GeneralPullAdvisorRequest;
     }
   | {
+      type: 'COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN';
+      request: CharacterInvestmentBreakdownRequest;
+    }
+  | {
       type: 'COMPUTE_ENDGAME_WHO_TO_BUILD';
       request: EndgameWhoToBuildRequest;
     }
@@ -122,6 +128,7 @@ export type WorkerResponseMap = {
   COMPUTE_ENDGAME_TIER_LIST: EndgameTierListResult;
   COMPUTE_WHO_TO_BUILD: WhoToBuildResult;
   COMPUTE_GENERAL_PULL_ADVISOR: GeneralPullAdvisorResult;
+  COMPUTE_CHARACTER_INVESTMENT_BREAKDOWN: CharacterInvestmentBreakdownResult;
   COMPUTE_ENDGAME_WHO_TO_BUILD: EndgameWhoToBuildResult;
   EVALUATE_SANDBOX_TEAM: SandboxTeamResult;
   RUN_AB_BALANCE_DIFF: AbBalanceDiffResult;

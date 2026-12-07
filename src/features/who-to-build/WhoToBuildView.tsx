@@ -904,12 +904,18 @@ export function WhoToBuildView(): JSX.Element {
             investments,
             applyInvestments
           );
+        const merged: AgentInvestment = {
+          ...base,
+          ...patch,
+        };
+        if (patch.wEnginePhase !== undefined) {
+          merged.hasSigWEngine = patch.wEnginePhase >= 1;
+        } else if (patch.hasSigWEngine !== undefined) {
+          merged.wEnginePhase = patch.hasSigWEngine ? 1 : 0;
+        }
         return {
           ...prev,
-          [characterId]: {
-            ...base,
-            ...patch,
-          },
+          [characterId]: merged,
         };
       });
     },
@@ -954,7 +960,9 @@ export function WhoToBuildView(): JSX.Element {
       const fromLabel = formatAgentInvestmentShort(fromInv, char);
       const toLabel = formatAgentInvestmentShort(opt.toInvestment, char);
       const sigName =
-        opt.upgradeKind === 'sigWEngine' || opt.toInvestment.hasSigWEngine
+        opt.upgradeKind === 'sigWEngine' ||
+        opt.toInvestment.wEnginePhase >= 1 ||
+        opt.toInvestment.hasSigWEngine
           ? getCharacterSigWEngineName(char)
           : undefined;
       const prevInvestments = profile.investments

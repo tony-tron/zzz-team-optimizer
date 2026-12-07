@@ -44,6 +44,8 @@ import {
   type InvestmentTierModifier,
   type PotentialEntryKey,
   type PotentialTierKey,
+  type WEngineRefinementEntryKey,
+  type WEngineTierKey,
 } from '@/types';
 import {
   countDraftFieldsByTab,
@@ -79,12 +81,26 @@ function potentialSelectionToTier(key: PotentialEntryKey): PotentialTierKey {
   return Number(key.slice(1)) as PotentialTierKey;
 }
 
+function isWEngineTierSelection(
+  key: InvestmentTierSelection
+): key is WEngineRefinementEntryKey {
+  return typeof key === 'string' && /^W[2-5]$/.test(key);
+}
+
+function wEngineSelectionToTier(key: WEngineRefinementEntryKey): WEngineTierKey {
+  return Number(key.slice(1)) as WEngineTierKey;
+}
+
 const INVESTMENT_TIERS: readonly {
   key: InvestmentTierSelection;
   label: string;
   fieldPath: string;
 }[] = [
   { key: 'sigWEngine', label: 'W1 Sig', fieldPath: 'investmentModifiers.sigWEngine' },
+  { key: 'W2', label: 'W2', fieldPath: 'investmentModifiers.wEnginePhases.2' },
+  { key: 'W3', label: 'W3', fieldPath: 'investmentModifiers.wEnginePhases.3' },
+  { key: 'W4', label: 'W4', fieldPath: 'investmentModifiers.wEnginePhases.4' },
+  { key: 'W5', label: 'W5', fieldPath: 'investmentModifiers.wEnginePhases.5' },
   { key: 1, label: 'M1', fieldPath: 'investmentModifiers.mindscapes.1' },
   { key: 2, label: 'M2', fieldPath: 'investmentModifiers.mindscapes.2' },
   { key: 3, label: 'M3', fieldPath: 'investmentModifiers.mindscapes.3' },
@@ -467,11 +483,15 @@ export function LabCharacterDraftEditor({
   const rawTierEntry =
     selectedInvTier === 'sigWEngine'
       ? draftCharacter.investmentModifiers?.sigWEngine
-      : isPotentialTierSelection(selectedInvTier)
-        ? draftCharacter.investmentModifiers?.potentials?.[
-            potentialSelectionToTier(selectedInvTier)
+      : isWEngineTierSelection(selectedInvTier)
+        ? draftCharacter.investmentModifiers?.wEnginePhases?.[
+            wEngineSelectionToTier(selectedInvTier)
           ]
-        : draftCharacter.investmentModifiers?.mindscapes?.[selectedInvTier];
+        : isPotentialTierSelection(selectedInvTier)
+          ? draftCharacter.investmentModifiers?.potentials?.[
+              potentialSelectionToTier(selectedInvTier)
+            ]
+          : draftCharacter.investmentModifiers?.mindscapes?.[selectedInvTier];
 
   const activeTierMod = useMemo<InvestmentTierModifier>(
     () => normalizeInvestmentTierModifier(rawTierEntry),
@@ -522,7 +542,7 @@ export function LabCharacterDraftEditor({
       {
         id: 'investments',
         label: 'Investments',
-        shortLabel: 'M1-M6 / W1',
+        shortLabel: 'M1–M6 / W1–W5',
         badge: tabCounts.investments > 0 ? tabCounts.investments : undefined,
       },
     ],
@@ -1036,11 +1056,15 @@ export function LabCharacterDraftEditor({
               const entry =
                 tier.key === 'sigWEngine'
                   ? draftCharacter.investmentModifiers?.sigWEngine
-                  : isPotentialTierSelection(tier.key)
-                    ? draftCharacter.investmentModifiers?.potentials?.[
-                        potentialSelectionToTier(tier.key)
+                  : isWEngineTierSelection(tier.key)
+                    ? draftCharacter.investmentModifiers?.wEnginePhases?.[
+                        wEngineSelectionToTier(tier.key)
                       ]
-                    : draftCharacter.investmentModifiers?.mindscapes?.[tier.key];
+                    : isPotentialTierSelection(tier.key)
+                      ? draftCharacter.investmentModifiers?.potentials?.[
+                          potentialSelectionToTier(tier.key)
+                        ]
+                      : draftCharacter.investmentModifiers?.mindscapes?.[tier.key];
               const norm = normalizeInvestmentTierModifier(entry);
               const hasContent =
                 Boolean(norm.summary) ||

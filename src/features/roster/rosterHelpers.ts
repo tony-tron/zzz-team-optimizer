@@ -1,5 +1,5 @@
 import { CANONICAL_CHARACTERS } from '@/data';
-import { defaultInvestmentForCharacter } from '@/engine';
+import { defaultInvestmentForCharacter, resolveWEnginePhase } from '@/engine';
 import {
   type AdditionalAbilityCondition,
   type AgentNumericField,
@@ -517,14 +517,18 @@ export function filterTagSuggestions(
 
 /**
  * Formats a compact investment pill label when an agent differs from their character/rank baseline:
- * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`, or `M1W1`..`M6W1`; `null` at M0 W0.
- * - A-Rank (M6 W0 baseline): returns `M0`..`M5`, `M6W1`, or `M0W1`..`M5W1`; `null` at M6 W0.
- * - Free M6W1 baseline (e.g. Pyrois): returns `M6W0`, `M2W0`, `M2W1`, etc.; `null` at M6 W1.
+ * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`..`M0W5`, or `M1W1`..`M6W5`; `null` at M0 W0.
+ * - A-Rank & Free S-Rank (M6 W5 baseline, e.g. Nicole, Pyrois): returns `M5W5`, `M6W0`..`M6W4`, `M0W0`, etc.; `null` at M6 W5.
  * - Awakened Potential (free P6 baseline): appends `P0`..`P5` (or returns `P0`..`P5` alone) when `< P6`; `null` at exact baseline (e.g. M0W0P6 -> `null`).
  */
 export function formatAgentInvestmentBadge(
   character: Pick<Character, 'rank' | 'investmentModifiers'>,
-  investment?: { mindscape?: number; hasSigWEngine?: boolean; potential?: number }
+  investment?: {
+    mindscape?: number;
+    wEnginePhase?: number;
+    hasSigWEngine?: boolean;
+    potential?: number;
+  }
 ): string | null {
   if (!investment) return null;
   const baseline = defaultInvestmentForCharacter(character);
@@ -532,7 +536,22 @@ export function formatAgentInvestmentBadge(
   const mindscape = Number.isFinite(rawMindscape)
     ? Math.max(0, Math.min(6, Math.round(rawMindscape)))
     : baseline.mindscape;
-  const hasSig = investment.hasSigWEngine ?? baseline.hasSigWEngine;
+  const rawWPhase =
+    typeof investment.wEnginePhase === 'number' &&
+    Number.isFinite(investment.wEnginePhase)
+      ? Math.max(0, Math.min(5, Math.round(investment.wEnginePhase)))
+      : undefined;
+  const wEnginePhase = resolveWEnginePhase(
+    {
+      ...(rawWPhase !== undefined
+        ? { wEnginePhase: rawWPhase as 0 | 1 | 2 | 3 | 4 | 5 }
+        : {}),
+      ...(typeof investment.hasSigWEngine === 'boolean'
+        ? { hasSigWEngine: investment.hasSigWEngine }
+        : {}),
+    },
+    baseline.wEnginePhase
+  );
   const hasPot = baseline.potential !== undefined;
   const rawPotential = investment.potential ?? baseline.potential;
   const potential =
@@ -541,22 +560,19 @@ export function formatAgentInvestmentBadge(
       : baseline.potential;
 
   const mindscapeDiffers = mindscape !== baseline.mindscape;
-  const sigDiffers = hasSig !== baseline.hasSigWEngine;
+  const wDiffers = wEnginePhase !== baseline.wEnginePhase;
   const potDiffers = hasPot && potential !== baseline.potential;
 
-  if (!mindscapeDiffers && !sigDiffers && !potDiffers) {
+  if (!mindscapeDiffers && !wDiffers && !potDiffers) {
     return null;
   }
 
   const potSuffix = potDiffers && potential !== undefined ? `P${potential}` : '';
-  if (!mindscapeDiffers && !sigDiffers) {
+  if (!mindscapeDiffers && !wDiffers) {
     return potSuffix || null;
   }
-  if (hasSig) {
-    return `M${mindscape}W1${potSuffix}`;
-  }
-  if (baseline.hasSigWEngine) {
-    return `M${mindscape}W0${potSuffix}`;
+  if (wEnginePhase > 0 || baseline.wEnginePhase > 0) {
+    return `M${mindscape}W${wEnginePhase}${potSuffix}`;
   }
   return `M${mindscape}${potSuffix}`;
 }

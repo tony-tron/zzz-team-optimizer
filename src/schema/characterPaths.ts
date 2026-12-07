@@ -207,6 +207,12 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.baselineInvestment',
   'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
+  'investmentModifiers.wEnginePhases',
+  'investmentModifiers.wEnginePhases.1',
+  'investmentModifiers.wEnginePhases.2',
+  'investmentModifiers.wEnginePhases.3',
+  'investmentModifiers.wEnginePhases.4',
+  'investmentModifiers.wEnginePhases.5',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
   'investmentModifiers.mindscapes.2',
@@ -259,6 +265,12 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.baselineInvestment',
   'investmentModifiers.isFreeInvestment',
   'investmentModifiers.sigWEngine',
+  'investmentModifiers.wEnginePhases',
+  'investmentModifiers.wEnginePhases.1',
+  'investmentModifiers.wEnginePhases.2',
+  'investmentModifiers.wEnginePhases.3',
+  'investmentModifiers.wEnginePhases.4',
+  'investmentModifiers.wEnginePhases.5',
   'investmentModifiers.mindscapes',
   'investmentModifiers.mindscapes.1',
   'investmentModifiers.mindscapes.2',
@@ -714,6 +726,12 @@ function validateBaselineInvestment(
       errors.push(`${pathLabel}.mindscape must be an integer 0..6.`);
     }
   }
+  if (value.wEnginePhase !== undefined) {
+    const w = value.wEnginePhase;
+    if (typeof w !== 'number' || !Number.isInteger(w) || w < 0 || w > 5) {
+      errors.push(`${pathLabel}.wEnginePhase must be an integer 0..5.`);
+    }
+  }
   if (
     value.hasSigWEngine !== undefined &&
     typeof value.hasSigWEngine !== 'boolean'
@@ -758,6 +776,23 @@ export function validateInvestmentModifiers(
   }
   if (mods.sigWEngine !== undefined) {
     errors.push(...validateInvestmentTierEntry(mods.sigWEngine, `${pathLabel}.sigWEngine`));
+  }
+  if (mods.wEnginePhases !== undefined) {
+    if (!isPlainObject(mods.wEnginePhases)) {
+      errors.push(`${pathLabel}.wEnginePhases must be an object.`);
+    } else {
+      for (const [phase, entry] of Object.entries(mods.wEnginePhases)) {
+        const num = Number(phase);
+        if (!Number.isInteger(num) || num < 1 || num > 5) {
+          errors.push(`${pathLabel}.wEnginePhases["${phase}"] key must be an integer 1..5.`);
+        }
+        if (entry !== undefined) {
+          errors.push(
+            ...validateInvestmentTierEntry(entry, `${pathLabel}.wEnginePhases.${phase}`)
+          );
+        }
+      }
+    }
   }
   if (mods.mindscapes !== undefined) {
     if (!isPlainObject(mods.mindscapes)) {
@@ -910,6 +945,10 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
       return value === undefined || value === null
         ? []
         : validateInvestmentTierEntry(value, fieldPath);
+    case 'investmentModifiers.wEnginePhases':
+      return value === undefined || value === null
+        ? []
+        : validateInvestmentModifiers({ wEnginePhases: value });
     case 'investmentModifiers.mindscapes':
       return value === undefined || value === null
         ? []
@@ -931,6 +970,7 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
     return isFiniteNumber(value) ? [] : [`${fieldPath} must be a finite number.`];
   }
   if (
+    fieldPath.startsWith('investmentModifiers.wEnginePhases.') ||
     fieldPath.startsWith('investmentModifiers.mindscapes.') ||
     fieldPath.startsWith('investmentModifiers.potentials.')
   ) {

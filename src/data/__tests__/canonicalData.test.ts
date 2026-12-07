@@ -187,7 +187,7 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
 
-  it('assigns valid S/A rank, investmentModifiers, Trigger M0W0 balance, and Pyrois free M6W1 baseline across all 64 canonical characters', () => {
+  it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 64 canonical characters', () => {
     const aRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'A');
     const sRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'S');
     expect(aRanks).toHaveLength(13);
@@ -199,6 +199,18 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
           char.investmentModifiers.sigWEngineName.trim().length > 0,
         `${char.id} missing investmentModifiers.sigWEngineName`
       ).toBe(true);
+      const phases = char.investmentModifiers?.wEnginePhases;
+      expect(phases, `${char.id} missing investmentModifiers.wEnginePhases`).toBeDefined();
+      for (const p of [2, 3, 4, 5] as const) {
+        const entry = phases?.[p];
+        expect(entry, `${char.id} missing wEnginePhases[${p}]`).toBeDefined();
+        const mod = Array.isArray(entry) ? { effects: entry } : entry!;
+        expect(mod.tagsToAdd ?? [], `${char.id} wEnginePhases[${p}] should not inject tagsToAdd`).toEqual([]);
+        const hasPassiveContent =
+          (mod.effects?.length ?? 0) > 0 ||
+          (typeof mod.baseStrengthDelta === 'number' && mod.baseStrengthDelta > 0);
+        expect(hasPassiveContent, `${char.id} wEnginePhases[${p}] has no passive modifier`).toBe(true);
+      }
     }
 
     const trigger = CHARACTERS_BY_ID.get('trigger');
@@ -208,6 +220,7 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     const pyrois = CHARACTERS_BY_ID.get('pyrois');
     expect(pyrois?.investmentModifiers?.baselineInvestment).toEqual({
       mindscape: 6,
+      wEnginePhase: 5,
       hasSigWEngine: true,
     });
 

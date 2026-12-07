@@ -141,11 +141,19 @@ export interface CharacterBenefits {
 
 export type MindscapeTierKey = 1 | 2 | 3 | 4 | 5 | 6;
 
+export type WEngineTierKey = 1 | 2 | 3 | 4 | 5;
+
+export type WEngineRefinementEntryKey = 'W2' | 'W3' | 'W4' | 'W5';
+
 export type PotentialTierKey = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type PotentialEntryKey = `P${PotentialTierKey}`;
 
-export type InvestmentEntryKey = 'sigWEngine' | MindscapeTierKey | PotentialEntryKey;
+export type InvestmentEntryKey =
+  | 'sigWEngine'
+  | WEngineRefinementEntryKey
+  | MindscapeTierKey
+  | PotentialEntryKey;
 
 export interface InvestmentTierModifier {
   summary?: string;
@@ -159,6 +167,7 @@ export interface InvestmentModifiers {
   baselineInvestment?: AgentInvestment;
   isFreeInvestment?: boolean;
   mindscapes?: Partial<Record<MindscapeTierKey, InvestmentTierModifier | EffectBlock[]>>;
+  wEnginePhases?: Partial<Record<WEngineTierKey, InvestmentTierModifier | EffectBlock[]>>;
   potentials?: Partial<Record<PotentialTierKey, InvestmentTierModifier | EffectBlock[]>>;
   sigWEngine?: InvestmentTierModifier | EffectBlock[];
 }

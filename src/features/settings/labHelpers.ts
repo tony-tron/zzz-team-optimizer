@@ -19,6 +19,7 @@ import type {
   EffectBlock,
   MindscapeLevel,
   StatEffectKey,
+  WEnginePhase,
 } from '@/types';
 
 export type LabSubMode = 'sandbox' | 'ab-diff';
@@ -83,28 +84,28 @@ export const AB_DIFF_SCENARIOS: readonly AbDiffScenarioMeta[] = [
     label: 'All S-Rank M1W1 vs Baseline',
     shortLabel: 'S-Rank M1W1',
     description:
-      'Simulate all S-Rank agents at M1W1 against the M0 / A-Rank M6 W0 baseline.',
+      'Simulate all S-Rank agents at M1W1 against the M0 / A-Rank M6W5 baseline.',
   },
   {
     id: 's-rank-m2w1',
     label: 'All S-Rank M2W1 vs Baseline',
     shortLabel: 'S-Rank M2W1',
     description:
-      'Simulate all S-Rank agents at M2W1 against the M0 / A-Rank M6 W0 baseline.',
+      'Simulate all S-Rank agents at M2W1 against the M0 / A-Rank M6W5 baseline.',
   },
   {
     id: 's-rank-m6w1',
     label: 'All S-Rank M6W1 vs Baseline',
     shortLabel: 'S-Rank M6W1',
     description:
-      'Simulate maxed S-Rank agents (M6W1) against the M0 / A-Rank M6 W0 baseline.',
+      'Simulate maxed S-Rank agents (M6W1) against the M0 / A-Rank M6W5 baseline.',
   },
   {
     id: 'a-rank-m0',
-    label: 'All A-Rank M0 vs M6 Baseline',
+    label: 'All A-Rank M0 vs M6W5 Baseline',
     shortLabel: 'A-Rank M0',
     description:
-      'Drop all A-Rank agents from their M6 baseline down to M0 W0 to measure Mindscape reliance.',
+      'Drop all A-Rank agents from their M6W5 baseline down to M0 W0 to measure Mindscape & W-Engine reliance.',
   },
   {
     id: 'awakened-potential-p0',
@@ -162,9 +163,11 @@ export function buildAbDiffScenarioInvestments(
       for (const char of characters) {
         if (char.rank === 'S') {
           const base = defaultInvestmentForCharacter(char);
+          const wEnginePhase = Math.max(base.wEnginePhase, 1) as WEnginePhase;
           draftInvestments[char.id] = {
             mindscape: Math.max(base.mindscape, mindscape) as MindscapeLevel,
-            hasSigWEngine: base.hasSigWEngine || true,
+            wEnginePhase,
+            hasSigWEngine: wEnginePhase >= 1,
             ...(base.potential !== undefined ? { potential: base.potential } : {}),
           };
         }
@@ -184,6 +187,7 @@ export function buildAbDiffScenarioInvestments(
           const base = defaultInvestmentForCharacter(char);
           draftInvestments[char.id] = {
             mindscape: Math.min(base.mindscape, 0) as MindscapeLevel,
+            wEnginePhase: 0,
             hasSigWEngine: false,
             ...(base.potential !== undefined ? { potential: base.potential } : {}),
           };
@@ -204,6 +208,7 @@ export function buildAbDiffScenarioInvestments(
           const base = defaultInvestmentForCharacter(char);
           draftInvestments[char.id] = {
             mindscape: base.mindscape,
+            wEnginePhase: base.wEnginePhase,
             hasSigWEngine: base.hasSigWEngine,
             potential: 0,
           };
@@ -658,6 +663,29 @@ function flattenCharacterPatchObject(
           out[p] = val.sigWEngine === null ? null : cloneValue(val.sigWEngine);
         } else {
           warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
+        }
+      }
+      if (Object.hasOwn(val, 'wEnginePhases')) {
+        if (val.wEnginePhases === null) {
+          out['investmentModifiers.wEnginePhases'] = null;
+        } else if (isPlainRecord(val.wEnginePhases)) {
+          for (const [phaseKey, phaseVal] of Object.entries(val.wEnginePhases)) {
+            const p = `investmentModifiers.wEnginePhases.${phaseKey}`;
+            if (!isValidCharacterFieldPath(p)) {
+              warnings.push(`Ignored unknown field "${charId}.${p}".`);
+              continue;
+            }
+            const errs = validateCharacterOverrideValue(p, phaseVal);
+            if (errs.length > 0) {
+              warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
+              continue;
+            }
+            out[p] = phaseVal === null ? null : cloneValue(phaseVal);
+          }
+        } else {
+          warnings.push(
+            `Skipped invalid "${charId}.investmentModifiers.wEnginePhases": must be an object.`
+          );
         }
       }
       if (Object.hasOwn(val, 'mindscapes')) {

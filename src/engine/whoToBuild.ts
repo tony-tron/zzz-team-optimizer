@@ -2,6 +2,9 @@ import type {
   AgentInvestment,
   CalibrationOverrides,
   Character,
+  CharacterInvestmentBreakdownRequest,
+  CharacterInvestmentBreakdownResult,
+  CharacterInvestmentTierImpact,
   CompactTeamSummary,
   DistinctTeamsCombination,
   DistinctTeamsRequest,
@@ -15,8 +18,10 @@ import type {
   EndgameWhoToBuildResult,
   GeneralPullAdvisorRequest,
   GeneralPullAdvisorResult,
+  InvestmentEntryKey,
   InvestmentTierModifier,
   MindscapeTierKey,
+  PotentialLevel,
   PotentialTierKey,
   PullAdvisorImprovedTeam,
   PullUpgradeKind,
@@ -24,11 +29,13 @@ import type {
   ResolvedAgentInvestment,
   TierListBreakpoint,
   TierListParams,
+  WEnginePhase,
+  WEngineTierKey,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
   WhoToBuildResult,
 } from '@/types';
-import { cloneMask, hasBit, popCount, setBit } from './bitset';
+import { cloneMask, createMask, hasBit, popCount, setBit } from './bitset';
 import {
   buildNeutralSlotCacheFromIds,
   precomputeEndgameSlotCache,
@@ -43,16 +50,19 @@ import {
   createFormulaCacheContext,
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
+  getWEnginePhaseModifierEntry,
   hasAwakenedPotential,
   isFreeInvestmentCharacter,
   normalizeInvestmentTierModifier,
   resolveActiveInvestmentModifiers,
+  wEnginePhaseEntryKey,
   type ResolvedActiveInvestment,
   type TeamInstance,
 } from './team';
 import {
   computeTierList,
   kthLargestInFloat64Range,
+  resolveEffectiveMetaMode,
   resolveEffectiveMetaThreshold,
 } from './tierList';
 
@@ -215,22 +225,91 @@ function enumerateVerticalUpgradeSpecs(
   }
 
   if (isFreeInvestmentCharacter(character)) {
+    const baseline = defaultInvestmentForCharacter(character);
+    if (currentInv.mindscape < baseline.mindscape) {
+      let hasAnyMissingMindscape = false;
+      for (let m = currentInv.mindscape + 1; m <= baseline.mindscape; m++) {
+        if (hasModifierContent(mods.mindscapes?.[m as MindscapeTierKey])) {
+          hasAnyMissingMindscape = true;
+          break;
+        }
+      }
+      if (hasAnyMissingMindscape) {
+        specs.push({
+          id: `ver:${character.id}:M${currentInv.mindscape}->M${baseline.mindscape}`,
+          characterId: character.id,
+          upgradeKind: 'mindscapeJump',
+          label: `M${currentInv.mindscape}→M${baseline.mindscape}`,
+          pullCost: 0,
+          costLabel: 'Free (Story)',
+          fromInvestment: { ...currentInv },
+          toInvestment: { ...currentInv, mindscape: baseline.mindscape },
+        });
+      }
+    }
+
+    if (currentInv.wEnginePhase < baseline.wEnginePhase) {
+      let hasAnyMissingWEngine = false;
+      for (let w = currentInv.wEnginePhase + 1; w <= baseline.wEnginePhase; w++) {
+        if (hasModifierContent(getWEnginePhaseModifierEntry(mods, w as WEngineTierKey))) {
+          hasAnyMissingWEngine = true;
+          break;
+        }
+      }
+      if (hasAnyMissingWEngine) {
+        specs.push({
+          id: `ver:${character.id}:W${currentInv.wEnginePhase}->W${baseline.wEnginePhase}`,
+          characterId: character.id,
+          upgradeKind: 'sigWEngine',
+          label: `W${currentInv.wEnginePhase}→W${baseline.wEnginePhase}`,
+          pullCost: 0,
+          costLabel: 'Free (Story)',
+          fromInvestment: { ...currentInv },
+          toInvestment: {
+            ...currentInv,
+            wEnginePhase: baseline.wEnginePhase,
+            hasSigWEngine: baseline.wEnginePhase >= 1,
+          },
+        });
+      }
+    }
+
     return specs;
   }
 
   if (character.rank === 'S') {
-    // +W1 Signature W-Engine (1 pull)
-    if (!currentInv.hasSigWEngine && hasModifierContent(mods.sigWEngine)) {
-      specs.push({
-        id: `ver:${character.id}:sigWEngine`,
-        characterId: character.id,
-        upgradeKind: 'sigWEngine',
-        label: '+W1',
-        pullCost: 1,
-        costLabel: '1 Pull',
-        fromInvestment: { ...currentInv },
-        toInvestment: { ...currentInv, hasSigWEngine: true },
-      });
+    // +W1 Signature W-Engine (1 pull) or next Overclock W(k) -> W(k+1) (1 pull)
+    if (currentInv.wEnginePhase === 0) {
+      if (hasModifierContent(getWEnginePhaseModifierEntry(mods, 1))) {
+        specs.push({
+          id: `ver:${character.id}:sigWEngine`,
+          characterId: character.id,
+          upgradeKind: 'sigWEngine',
+          label: '+W1',
+          pullCost: 1,
+          costLabel: '1 Pull',
+          fromInvestment: { ...currentInv },
+          toInvestment: { ...currentInv, wEnginePhase: 1, hasSigWEngine: true },
+        });
+      }
+    } else if (currentInv.wEnginePhase < 5) {
+      const nextW = (currentInv.wEnginePhase + 1) as WEngineTierKey;
+      if (hasModifierContent(getWEnginePhaseModifierEntry(mods, nextW))) {
+        specs.push({
+          id: `ver:${character.id}:W${currentInv.wEnginePhase}->W${nextW}`,
+          characterId: character.id,
+          upgradeKind: 'sigWEngine',
+          label: `W${currentInv.wEnginePhase}→W${nextW}`,
+          pullCost: 1,
+          costLabel: '1 Pull',
+          fromInvestment: { ...currentInv },
+          toInvestment: {
+            ...currentInv,
+            wEnginePhase: nextW,
+            hasSigWEngine: true,
+          },
+        });
+      }
     }
 
     // Next Mindscape M(k) -> M(k+1) (1 pull)
@@ -267,18 +346,31 @@ function enumerateVerticalUpgradeSpecs(
       });
     }
   } else {
-    // A-Rank +W1 Signature W-Engine (1 A-Rank W1)
-    if (!currentInv.hasSigWEngine && hasModifierContent(mods.sigWEngine)) {
-      specs.push({
-        id: `ver:${character.id}:sigWEngine`,
-        characterId: character.id,
-        upgradeKind: 'sigWEngine',
-        label: '+W1',
-        pullCost: 1,
-        costLabel: '1 A-Rank W1',
-        fromInvestment: { ...currentInv },
-        toInvestment: { ...currentInv, hasSigWEngine: true },
-      });
+    // A-Rank ->W5 stopping point when lowered below baseline
+    if (currentInv.wEnginePhase < 5) {
+      let hasAnyMissingWContent = false;
+      for (let w = currentInv.wEnginePhase + 1; w <= 5; w++) {
+        if (hasModifierContent(getWEnginePhaseModifierEntry(mods, w as WEngineTierKey))) {
+          hasAnyMissingWContent = true;
+          break;
+        }
+      }
+      if (hasAnyMissingWContent) {
+        const missingCopies = 5 - currentInv.wEnginePhase;
+        specs.push({
+          id: `ver:${character.id}:W${currentInv.wEnginePhase}->W5`,
+          characterId: character.id,
+          upgradeKind: 'sigWEngine',
+          label: `W${currentInv.wEnginePhase}→W5`,
+          pullCost: missingCopies,
+          costLabel:
+            missingCopies === 1
+              ? '1 A-Rank W-Engine'
+              : `${missingCopies} A-Rank W-Engines`,
+          fromInvestment: { ...currentInv },
+          toInvestment: { ...currentInv, wEnginePhase: 5, hasSigWEngine: true },
+        });
+      }
     }
 
     // A-Rank ->M6 stopping point
@@ -373,6 +465,7 @@ function withTemporaryInvestments<T>(
     const after = getEffectiveAgentInvestment(char, merged, true);
     if (
       before.mindscape !== after.mindscape ||
+      before.wEnginePhase !== after.wEnginePhase ||
       before.hasSigWEngine !== after.hasSigWEngine ||
       before.potential !== after.potential
     ) {
@@ -772,6 +865,7 @@ export function computeGeneralPullAdvisor(
       );
       const needsBaselineOverride =
         curInv.mindscape !== baselineInv.mindscape ||
+        curInv.wEnginePhase !== baselineInv.wEnginePhase ||
         curInv.hasSigWEngine !== baselineInv.hasSigWEngine ||
         curInv.potential !== baselineInv.potential;
       const baselineParam = needsBaselineOverride
@@ -966,12 +1060,12 @@ export function computeGeneralPullAdvisor(
       const isFreeWelfare = isFreeInvestmentCharacter(char);
       const pullCost = isFreeWelfare ? 0 : char.rank === 'A' ? 0 : 1;
       const costLabel = isFreeWelfare
-        ? 'Free (M6W1)'
+        ? 'Free (M6W5)'
         : char.rank === 'A'
-          ? 'A-Rank (M6W0)'
+          ? 'A-Rank (M6W5)'
           : '1 Pull';
       const label = isFreeWelfare
-        ? 'New Agent (M6W1 Free)'
+        ? 'New Agent (M6W5 Free)'
         : char.rank === 'A'
           ? 'New Agent (A-Rank)'
           : 'New Agent (M0W0)';
@@ -2421,6 +2515,350 @@ export function computeEndgameWhoToBuild(
       ? { verticalRecommendations }
       : {}),
     ...(whatIfResult ? { whatIfResult } : {}),
+    computeTimeMs: performance.now() - t0,
+  };
+}
+
+function roundToFour(val: number): number {
+  const rounded = Math.round(val * 10000) / 10000;
+  return Math.abs(rounded) < 1e-12 ? 0 : rounded;
+}
+
+function cleanPct(val: number): number {
+  const rounded = roundToCent(val);
+  return Math.abs(rounded) < 1e-9 ? 0 : rounded;
+}
+
+function isPopulatedTierEntry(
+  raw: InvestmentTierModifier | readonly EffectBlock[] | undefined
+): boolean {
+  if (!raw) return false;
+  const norm = normalizeInvestmentTierModifier(raw);
+  return Boolean(
+    (typeof norm.summary === 'string' && norm.summary.trim().length > 0) ||
+      (typeof norm.baseStrengthDelta === 'number' &&
+        Number.isFinite(norm.baseStrengthDelta) &&
+        norm.baseStrengthDelta !== 0) ||
+      (norm.tagsToAdd && norm.tagsToAdd.length > 0) ||
+      (norm.effects && norm.effects.length > 0)
+  );
+}
+
+/**
+ * Computes fixed-denominator General Meta `% Tier Score` summary and marginal
+ * per-tier (`M1–M6`, `W1–W5`, `P1–P6`) impacts for a single character in Roster
+ * without mutating `engine` state.
+ */
+export function computeCharacterInvestmentBreakdown(
+  engine: OptimizerEngine,
+  request: CharacterInvestmentBreakdownRequest
+): CharacterInvestmentBreakdownResult {
+  const t0 = performance.now();
+  const charIdx = engine.getCharIndex(request.characterId);
+  if (charIdx < 0) {
+    return {
+      characterId: request.characterId,
+      baselineTierScore: 0,
+      currentTierScore: 0,
+      baselineZero: true,
+      summary: {
+        deltaTierScore: 0,
+        deltaTierScorePct: null,
+        fromTierScore: 0,
+        toTierScore: 0,
+      },
+      tiers: {},
+      computeTimeMs: performance.now() - t0,
+    };
+  }
+
+  const characters = engine.getCharacters();
+  const char = characters[charIdx]!;
+  const charParams = engine.getCharParams();
+  const curParam = charParams[charIdx]!;
+  const n = characters.length;
+  const engineStrengths = engine.getTeamStrengths();
+  const teamChars = engine.getTeamCharIndices();
+  const calibrationOverrides = engine.getCalibrationOverrides();
+
+  const evalMask = request.builtCharacterIds
+    ? (() => {
+        const mask = createMask(engine.getWordCount());
+        for (const cid of request.builtCharacterIds) {
+          const idx = engine.getCharIndex(cid);
+          if (idx >= 0) {
+            setBit(mask, idx);
+          }
+        }
+        return mask;
+      })()
+    : cloneMask(engine.getBuiltMask());
+
+  let effectiveOnlyIncludeBuilt = request.tierListParams.onlyIncludeBuilt;
+  if (effectiveOnlyIncludeBuilt && !hasBit(evalMask, charIdx)) {
+    setBit(evalMask, charIdx);
+  }
+  if (effectiveOnlyIncludeBuilt && popCount(evalMask) < 3) {
+    effectiveOnlyIncludeBuilt = false;
+  }
+  const effectiveOnlyIncludeReleased =
+    request.tierListParams.onlyIncludeReleased && char.released;
+
+  const poolTeamIds = engine.getFilteredValidTeamIds({
+    onlyIncludeBuilt: effectiveOnlyIncludeBuilt,
+    onlyIncludeReleased: effectiveOnlyIncludeReleased,
+    overrideBuiltMask: evalMask,
+  });
+
+  const charPoolPositions: number[] = [];
+  const charTeamIds: number[] = [];
+  for (let p = 0; p < poolTeamIds.length; p++) {
+    const tid = poolTeamIds[p]!;
+    const off = tid * 3;
+    if (
+      teamChars[off] === charIdx ||
+      teamChars[off + 1] === charIdx ||
+      teamChars[off + 2] === charIdx
+    ) {
+      charPoolPositions.push(p);
+      charTeamIds.push(tid);
+    }
+  }
+
+  const baselineInv = defaultInvestmentForCharacter(char);
+  const reqInvestments = request.investments ?? engine.getInvestments();
+  const reqApply = request.applyInvestments ?? engine.getApplyInvestments();
+  const currentInv = getEffectiveAgentInvestment(char, reqInvestments, reqApply);
+
+  const builtTeamCache: Array<TeamInstance | undefined> = new Array(
+    charTeamIds.length
+  );
+
+  const evaluateCharStrengths = (
+    targetInv: ResolvedAgentInvestment
+  ): Float64Array => {
+    const arr = new Float64Array(charTeamIds.length);
+    if (charTeamIds.length === 0) return arr;
+
+    const compiled = compileTargetInvestmentEvaluator(
+      char,
+      targetInv,
+      calibrationOverrides
+    );
+    const tagsChanged = !areStringListsEqual(
+      curParam.effectiveTags,
+      compiled.effectiveTags
+    );
+    const overrideParam = tagsChanged
+      ? buildCharRuntimeParams(char, charIdx, {
+          investment: targetInv,
+          applyInvestments: true,
+          calibrationOverrides,
+        })
+      : null;
+    const localCacheCtx = tagsChanged ? createFormulaCacheContext() : null;
+
+    for (let j = 0; j < charTeamIds.length; j++) {
+      const tid = charTeamIds[j]!;
+      if (tagsChanged) {
+        arr[j] = engine.computeTeamStrengthWithOverrideParam(
+          tid,
+          charIdx,
+          overrideParam!,
+          localCacheCtx!
+        ).strength;
+      } else {
+        let team = builtTeamCache[j];
+        if (!team) {
+          team = engine.buildTeamInstance(tid);
+          builtTeamCache[j] = team;
+        }
+        const oldInvSelf = curParam.hasActiveInvestment
+          ? roundToCent(curParam.evalInvestment(team))
+          : 0;
+        const newInvSelf = compiled.evalDelta(team);
+        arr[j] = roundToCent(engineStrengths[tid]! - oldInvSelf + newInvSelf);
+      }
+    }
+    return arr;
+  };
+
+  // Fixed baseline denominators across `poolTeamIds` with target agent at baseline
+  const baselineCharStrengths = evaluateCharStrengths(baselineInv);
+  const poolLen = poolTeamIds.length;
+  const baselinePoolStrengths = new Float64Array(poolLen);
+  for (let p = 0; p < poolLen; p++) {
+    baselinePoolStrengths[p] = engineStrengths[poolTeamIds[p]!]!;
+  }
+  for (let j = 0; j < charPoolPositions.length; j++) {
+    baselinePoolStrengths[charPoolPositions[j]!] = baselineCharStrengths[j]!;
+  }
+
+  let metaThreshold = request.tierListParams.metaStrengthThreshold;
+  if (
+    resolveEffectiveMetaMode(request.tierListParams) === 'auto' &&
+    poolLen > 0
+  ) {
+    const copy = new Float64Array(baselinePoolStrengths);
+    const pct = Math.max(
+      0,
+      Math.min(1, request.tierListParams.metaAutoTopPercent ?? 0.05)
+    );
+    const idx = Math.min(poolLen - 1, Math.max(0, Math.floor(poolLen * pct)));
+    const raw = kthLargestInFloat64Range(copy, 0, poolLen, idx);
+    metaThreshold = Number(raw.toFixed(3));
+  }
+
+  let baseMaxStrength = 0;
+  const metaCounts = new Int32Array(n);
+  for (let p = 0; p < poolLen; p++) {
+    const str = baselinePoolStrengths[p]!;
+    if (str > baseMaxStrength) baseMaxStrength = str;
+    if (str >= metaThreshold) {
+      const off = poolTeamIds[p]! * 3;
+      metaCounts[teamChars[off]!]!++;
+      metaCounts[teamChars[off + 1]!]!++;
+      metaCounts[teamChars[off + 2]!]!++;
+    }
+  }
+  let baseMaxMeta = 1;
+  for (let i = 0; i < n; i++) {
+    if (metaCounts[i]! > baseMaxMeta) baseMaxMeta = metaCounts[i]!;
+  }
+
+  const topX = request.tierListParams.topXPercentStrongestTeam;
+  const tierWeight = request.tierListParams.tierScoreStrongerWeight;
+
+  const scoreFromCharStrengths = (arr: Float64Array): number => {
+    if (arr.length === 0) return 0;
+    const copy = new Float64Array(arr);
+    const repIdx = Math.min(
+      copy.length - 1,
+      Math.max(0, Math.round(copy.length * topX))
+    );
+    const repStrength = kthLargestInFloat64Range(copy, 0, copy.length, repIdx);
+
+    let metaCount = 0;
+    for (let j = 0; j < arr.length; j++) {
+      if (arr[j]! >= metaThreshold) metaCount++;
+    }
+
+    const strScore = baseMaxStrength > 0 ? repStrength / baseMaxStrength : 0;
+    const metaScore = baseMaxMeta > 0 ? metaCount / baseMaxMeta : 0;
+    const hi = Math.max(strScore, metaScore);
+    const lo = Math.min(strScore, metaScore);
+    return hi * tierWeight + lo * (1 - tierWeight);
+  };
+
+  const scoreCache = new Map<string, number>();
+  const cacheKey = (inv: ResolvedAgentInvestment): string =>
+    `${inv.mindscape}|${inv.wEnginePhase}|${inv.potential ?? 'none'}`;
+
+  const baselineKey = cacheKey(baselineInv);
+  const baselineTierScore = scoreFromCharStrengths(baselineCharStrengths);
+  scoreCache.set(baselineKey, baselineTierScore);
+
+  const scoreForInv = (inv: ResolvedAgentInvestment): number => {
+    const key = cacheKey(inv);
+    const hit = scoreCache.get(key);
+    if (hit !== undefined) return hit;
+    const score = scoreFromCharStrengths(evaluateCharStrengths(inv));
+    scoreCache.set(key, score);
+    return score;
+  };
+
+  const baselineZero = baselineTierScore <= 1e-9;
+  const currentTierScore = scoreForInv(currentInv);
+  const summaryDelta = roundToFour(currentTierScore - baselineTierScore);
+  const summaryPct = baselineZero
+    ? null
+    : cleanPct(((currentTierScore - baselineTierScore) / baselineTierScore) * 100);
+
+  const tiers: Partial<Record<InvestmentEntryKey, CharacterInvestmentTierImpact>> =
+    {};
+  const mods = char.investmentModifiers;
+
+  const computeTierStep = (
+    key: InvestmentEntryKey,
+    isMissingPenalty: boolean,
+    withStepLevel: (useHigher: boolean) => ResolvedAgentInvestment
+  ): void => {
+    const lowerScore = scoreForInv(withStepLevel(false));
+    const higherScore = scoreForInv(withStepLevel(true));
+    const fromTierScore = isMissingPenalty ? higherScore : lowerScore;
+    const toTierScore = isMissingPenalty ? lowerScore : higherScore;
+    const deltaTierScore = roundToFour(toTierScore - fromTierScore);
+    const deltaTierScorePct = baselineZero
+      ? null
+      : cleanPct((deltaTierScore / baselineTierScore) * 100);
+    tiers[key] = {
+      key,
+      deltaTierScore,
+      deltaTierScorePct,
+      fromTierScore,
+      toTierScore,
+    };
+  };
+
+  if (mods) {
+    // Mindscapes M1..M6 (hold W-Engine phase and Potential at currentInv)
+    for (let m = 1; m <= 6; m++) {
+      const mKey = m as MindscapeTierKey;
+      if (!isPopulatedTierEntry(mods.mindscapes?.[mKey])) continue;
+      const isMissing =
+        reqApply && m <= baselineInv.mindscape && m > currentInv.mindscape;
+      computeTierStep(mKey, isMissing, (higher) => ({
+        ...currentInv,
+        mindscape: (higher ? m : m - 1) as MindscapeTierKey | 0,
+      }));
+    }
+
+    // Signature W-Engine W1..W5 (hold Mindscape and Potential at currentInv)
+    for (let w = 1; w <= 5; w++) {
+      const wKey = w as WEngineTierKey;
+      if (!isPopulatedTierEntry(getWEnginePhaseModifierEntry(mods, wKey))) {
+        continue;
+      }
+      const isMissing =
+        reqApply && w <= baselineInv.wEnginePhase && w > currentInv.wEnginePhase;
+      computeTierStep(wEnginePhaseEntryKey(wKey), isMissing, (higher) => {
+        const phase = (higher ? w : w - 1) as WEnginePhase;
+        return {
+          ...currentInv,
+          wEnginePhase: phase,
+          hasSigWEngine: phase >= 1,
+        };
+      });
+    }
+
+    // Awakened Potentials P1..P6 (hold Mindscape and W-Engine phase at currentInv)
+    if (hasAwakenedPotential(char)) {
+      const curPot = currentInv.potential ?? 6;
+      const basePot = baselineInv.potential ?? 6;
+      for (let p = 1; p <= 6; p++) {
+        const pKey = p as PotentialTierKey;
+        if (!isPopulatedTierEntry(mods.potentials?.[pKey])) continue;
+        const isMissing = reqApply && p <= basePot && p > curPot;
+        computeTierStep(`P${p}` as InvestmentEntryKey, isMissing, (higher) => ({
+          ...currentInv,
+          potential: (higher ? p : p - 1) as PotentialLevel,
+        }));
+      }
+    }
+  }
+
+  return {
+    characterId: char.id,
+    baselineTierScore,
+    currentTierScore,
+    baselineZero,
+    summary: {
+      deltaTierScore: summaryDelta,
+      deltaTierScorePct: summaryPct,
+      fromTierScore: baselineTierScore,
+      toTierScore: currentTierScore,
+    },
+    tiers,
     computeTimeMs: performance.now() - t0,
   };
 }

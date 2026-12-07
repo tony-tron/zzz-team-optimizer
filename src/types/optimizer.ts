@@ -17,6 +17,7 @@ import type {
   PotentialLevel,
   ResolvedAgentInvestment,
   TierListParams,
+  WEnginePhase,
 } from './user';
 
 export interface CompactTeamSummary {
@@ -39,9 +40,11 @@ export interface TeamAgentInvestmentBreakdown {
   characterId: string;
   rank: AgentRank;
   baselineMindscape: MindscapeLevel;
+  baselineWEnginePhase?: WEnginePhase;
   baselineHasSigWEngine?: boolean;
   baselinePotential?: PotentialLevel;
   mindscape: MindscapeLevel;
+  wEnginePhase?: WEnginePhase;
   hasSigWEngine: boolean;
   potential?: PotentialLevel;
   hasPotentials?: boolean;
@@ -49,6 +52,37 @@ export interface TeamAgentInvestmentBreakdown {
   summaryLabel: string;
   totalDelta: number;
   entries: TeamAgentInvestmentEntryBreakdown[];
+}
+
+export interface CharacterInvestmentTierImpact {
+  key: InvestmentEntryKey;
+  deltaTierScore: number;
+  deltaTierScorePct: number | null;
+  fromTierScore: number;
+  toTierScore: number;
+}
+
+export interface CharacterInvestmentBreakdownRequest {
+  characterId: string;
+  builtCharacterIds?: string[];
+  tierListParams: TierListParams;
+  investments?: Record<string, AgentInvestment>;
+  applyInvestments?: boolean;
+}
+
+export interface CharacterInvestmentBreakdownResult {
+  characterId: string;
+  baselineTierScore: number;
+  currentTierScore: number;
+  baselineZero: boolean;
+  summary: {
+    deltaTierScore: number;
+    deltaTierScorePct: number | null;
+    fromTierScore: number;
+    toTierScore: number;
+  };
+  tiers: Partial<Record<InvestmentEntryKey, CharacterInvestmentTierImpact>>;
+  computeTimeMs: number;
 }
 
 export interface TeamScoreBreakdown {

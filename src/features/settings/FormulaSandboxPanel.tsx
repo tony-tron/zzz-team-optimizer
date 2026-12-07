@@ -23,6 +23,7 @@ import {
   hasAwakenedPotential,
   lintFormula,
   previewEffectBlock,
+  resolveWEnginePhase,
 } from '@/engine';
 import { TeamScoreBreakdownPanel } from '@/features/teams/TeamScoreBreakdownPanel';
 import { PlusIcon, ResetIcon } from '@/icons';
@@ -32,6 +33,7 @@ import type {
   MindscapeLevel,
   PotentialLevel,
   SandboxTeamResult,
+  WEnginePhase,
 } from '@/types';
 import { SANDBOX_QUICK_PRESETS } from './labHelpers';
 import {
@@ -267,7 +269,7 @@ export function FormulaSandboxPanel(): JSX.Element {
               const profileInv = applyInvestments ? investments[cid] : undefined;
               const inv = slotInvestments[cid] ?? profileInv ?? baseline;
               const mindscape = inv.mindscape ?? baseline.mindscape;
-              const hasSig = inv.hasSigWEngine ?? baseline.hasSigWEngine;
+              const effWPhase = resolveWEnginePhase(inv, baseline.wEnginePhase);
               const hasPot = char ? hasAwakenedPotential(char) : false;
               const potential: PotentialLevel =
                 inv.potential ?? baseline.potential ?? 6;
@@ -374,27 +376,31 @@ export function FormulaSandboxPanel(): JSX.Element {
                       </select>
                     ) : null}
 
-                    <button
-                      type="button"
-                      aria-pressed={hasSig}
-                      onClick={() =>
+                    <select
+                      aria-label={`Slot ${slotIdx + 1} Signature W-Engine Phase`}
+                      value={effWPhase}
+                      onChange={(e) => {
+                        const nextW = Number(e.target.value) as WEnginePhase;
                         updateSandboxSession((prev) => ({
                           ...prev,
                           slotInvestments: {
                             ...prev.slotInvestments,
-                            [cid]: { ...inv, hasSigWEngine: !hasSig },
+                            [cid]: {
+                              ...inv,
+                              wEnginePhase: nextW,
+                              hasSigWEngine: nextW >= 1,
+                            },
                           },
-                        }))
-                      }
-                      className={[
-                        'min-h-[32px] rounded-sm border px-2.5 text-xs font-semibold transition-colors',
-                        hasSig
-                          ? 'border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'
-                          : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]',
-                      ].join(' ')}
+                        }));
+                      }}
+                      className="font-mono-num min-h-[32px] rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--text-primary)]"
                     >
-                      {hasSig ? 'W1 Sig' : 'No Sig'}
-                    </button>
+                      {([0, 1, 2, 3, 4, 5] as const).map((w) => (
+                        <option key={w} value={w}>
+                          W{w}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               );

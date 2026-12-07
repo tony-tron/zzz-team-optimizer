@@ -31,6 +31,7 @@ export function InvestmentModeToggle({
       const eff = getEffectiveAgentInvestment(char, { [charId]: inv }, true);
       const isModified =
         eff.mindscape !== base.mindscape ||
+        eff.wEnginePhase !== base.wEnginePhase ||
         eff.hasSigWEngine !== base.hasSigWEngine ||
         eff.potential !== base.potential;
       if (isModified) count++;
@@ -77,6 +78,7 @@ export function InvestmentModeToggle({
       <button
         type="button"
         aria-pressed={!applyInvestments}
+        title="S-Rank M0W0 · A-Rank / Free M6W5 · Awakened Potential P6"
         onClick={() => onToggle(false)}
         className={[
           'st-touch-adaptive inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap',
@@ -85,7 +87,7 @@ export function InvestmentModeToggle({
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
         ].join(' ')}
       >
-        {compact ? 'M0 Baseline' : 'M0 / No Sig Baseline'}
+        {compact ? 'Baseline' : 'Baseline (M0 / M6W5)'}
       </button>
     </div>
   );
