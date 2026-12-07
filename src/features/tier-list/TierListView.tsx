@@ -588,7 +588,12 @@ export function TierListView(): JSX.Element {
                 onChange={setTierLens}
                 options={[
                   { value: 'general', label: 'General Meta' },
-                  { value: 'endgame', label: 'Current Endgame (SD5 + DA)' },
+                  {
+                    value: 'endgame',
+                    label: isPhone
+                      ? 'Endgame (SD5+DA)'
+                      : 'Current Endgame (SD5 + DA)',
+                  },
                 ]}
               />
               <InvestmentModeToggle
