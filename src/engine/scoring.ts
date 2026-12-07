@@ -196,17 +196,23 @@ export function computeTeamScoreBreakdown(
     totalDelta: number
   ): TeamAgentInvestmentBreakdown => {
     const inv = param.resolvedInvestment;
+    const hasPotentials = inv.baseline.potential !== undefined;
     const isModified =
       inv.effective.mindscape !== inv.baseline.mindscape ||
       inv.effective.hasSigWEngine !== inv.baseline.hasSigWEngine ||
+      inv.effective.potential !== inv.baseline.potential ||
       inv.activeEntries.length > 0;
     return {
       characterId: param.character.id,
       rank: inv.rank,
       baselineMindscape: inv.baseline.mindscape,
       baselineHasSigWEngine: inv.baseline.hasSigWEngine,
+      ...(hasPotentials ? { baselinePotential: inv.baseline.potential } : {}),
       mindscape: inv.effective.mindscape,
       hasSigWEngine: inv.effective.hasSigWEngine,
+      ...(hasPotentials
+        ? { potential: inv.effective.potential, hasPotentials: true }
+        : {}),
       isModified,
       summaryLabel: formatInvestmentSummaryLabel(
         inv.rank,
@@ -685,7 +691,8 @@ export class OptimizerEngine {
       const after = getEffectiveAgentInvestment(char, investments, applyInvestments);
       if (
         before.mindscape !== after.mindscape ||
-        before.hasSigWEngine !== after.hasSigWEngine
+        before.hasSigWEngine !== after.hasSigWEngine ||
+        before.potential !== after.potential
       ) {
         changedIndices.push(i);
       }

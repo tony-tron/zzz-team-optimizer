@@ -141,6 +141,12 @@ export interface CharacterBenefits {
 
 export type MindscapeTierKey = 1 | 2 | 3 | 4 | 5 | 6;
 
+export type PotentialTierKey = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type PotentialEntryKey = `P${PotentialTierKey}`;
+
+export type InvestmentEntryKey = 'sigWEngine' | MindscapeTierKey | PotentialEntryKey;
+
 export interface InvestmentTierModifier {
   summary?: string;
   baseStrengthDelta?: number;
@@ -153,6 +159,7 @@ export interface InvestmentModifiers {
   baselineInvestment?: AgentInvestment;
   isFreeInvestment?: boolean;
   mindscapes?: Partial<Record<MindscapeTierKey, InvestmentTierModifier | EffectBlock[]>>;
+  potentials?: Partial<Record<PotentialTierKey, InvestmentTierModifier | EffectBlock[]>>;
   sigWEngine?: InvestmentTierModifier | EffectBlock[];
 }
 
@@ -161,7 +168,7 @@ export type InvestmentContributionSign = 1 | -1;
 export type InvestmentContributionMode = 'bonus' | 'missing-penalty';
 
 export interface ActiveInvestmentEntry {
-  key: 'sigWEngine' | MindscapeTierKey;
+  key: InvestmentEntryKey;
   label: string;
   sign: InvestmentContributionSign;
   mode: InvestmentContributionMode;

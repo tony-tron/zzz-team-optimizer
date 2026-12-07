@@ -662,5 +662,91 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(freeMissingW1Html).toContain('M6W0');
     expect(freeMissingW1Html).toContain('Missing W1');
     expect(freeMissingW1Html).toContain('-0.50 est.');
+
+    // Awakened Potential (P0-P6 · Free P6 = 0.00 baseline): hidden for non-potential agents, visible for potential agents
+    expect(sM2W1Html).not.toContain('awakened-potential-selector');
+
+    const potentialChar = cloneChar('ellen', {
+      investmentModifiers: {
+        sigWEngineName: 'Deep Sea Visitor',
+        sigWEngine: { summary: '+0.40 W1 Sig', baseStrengthDelta: 0.4 },
+        mindscapes: {
+          1: { summary: 'M1 CRIT', baseStrengthDelta: 0.3 },
+          2: { summary: 'M2 Sharknami', baseStrengthDelta: 0.4 },
+        },
+        potentials: {
+          1: { summary: 'P1 Permafrost Zone', baseStrengthDelta: 0.5 },
+          2: { summary: 'P2 Ice RES Shred', baseStrengthDelta: 0.2 },
+          3: { summary: 'P3 Awakening Lv.3', baseStrengthDelta: 0.2 },
+          4: { summary: 'P4 Awakening Lv.4', baseStrengthDelta: 0.2 },
+          5: { summary: 'P5 Awakening Lv.5', baseStrengthDelta: 0.2 },
+          6: { summary: 'P6 Awakening Lv.6', baseStrengthDelta: 0.2 },
+        },
+      },
+    });
+
+    // Compact badge formatting for Awakened Potential
+    expect(formatAgentInvestmentBadge(potentialChar, undefined)).toBeNull();
+    expect(formatAgentInvestmentBadge(potentialChar, {})).toBeNull();
+    expect(
+      formatAgentInvestmentBadge(potentialChar, {
+        mindscape: 0,
+        hasSigWEngine: false,
+        potential: 6,
+      })
+    ).toBeNull();
+    expect(
+      formatAgentInvestmentBadge(potentialChar, { potential: 0 })
+    ).toBe('P0');
+    expect(
+      formatAgentInvestmentBadge(potentialChar, { potential: 3 })
+    ).toBe('P3');
+    expect(
+      formatAgentInvestmentBadge(potentialChar, { mindscape: 2, potential: 3 })
+    ).toBe('M2P3');
+    expect(
+      formatAgentInvestmentBadge(potentialChar, {
+        mindscape: 0,
+        hasSigWEngine: true,
+        potential: 4,
+      })
+    ).toBe('M0W1P4');
+    expect(
+      formatAgentInvestmentBadge(potentialChar, {
+        mindscape: 2,
+        hasSigWEngine: true,
+        potential: 6,
+      })
+    ).toBe('M2W1');
+
+    // SSR at P6 baseline (0.00)
+    const potP6Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: potentialChar,
+        canonicalCharacter: potentialChar,
+        investment: { mindscape: 0, hasSigWEngine: false, potential: 6 },
+      })
+    );
+    expect(potP6Html).toContain('awakened-potential-selector');
+    expect(potP6Html).toContain('Awakened Potential (P0–P6 · Free)');
+    expect(potP6Html).toContain('P6 Baseline (Free) = 0.00');
+    expect(potP6Html).toContain('In P6 Baseline');
+    expect(potP6Html).toContain('0.00');
+
+    // SSR at P3 (< P6): shows Missing P4–P6 and negative delta (-0.60 est.)
+    const potP3Html = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        ...baseProps,
+        character: potentialChar,
+        canonicalCharacter: potentialChar,
+        investment: { potential: 3 },
+      })
+    );
+    expect(potP3Html).toContain('P3');
+    expect(potP3Html).toContain('Missing P4–P6');
+    expect(potP3Html).toContain('Missing P4');
+    expect(potP3Html).toContain('Missing P6');
+    expect(potP3Html).toContain('-0.60 est.');
   });
 });

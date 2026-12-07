@@ -659,9 +659,11 @@ export function RosterView(): JSX.Element {
 
     const prevInvestments = cloneValue(profile.investments);
     const baseline = defaultInvestmentForCharacter(char);
+    const potBaselineSuffix =
+      baseline.potential !== undefined ? ` / P${baseline.potential}` : '';
     const baselineLabel = baseline.hasSigWEngine
-      ? `M${baseline.mindscape}W1`
-      : `M${baseline.mindscape} W0 (No Sig)`;
+      ? `M${baseline.mindscape}W1${potBaselineSuffix}`
+      : `M${baseline.mindscape} W0 (No Sig)${potBaselineSuffix}`;
     const currentLabel = badge ?? baselineLabel;
     const sigName = char.investmentModifiers?.sigWEngineName;
 
@@ -673,6 +675,11 @@ export function RosterView(): JSX.Element {
         baseline.hasSigWEngine
           ? `Signature W-Engine restored to W1 (${sigName}).`
           : `Signature W-Engine unequipped (${sigName}).`
+      );
+    }
+    if (baseline.potential !== undefined) {
+      details.push(
+        `Awakened Potential restored to free P${baseline.potential} baseline (0.00).`
       );
     }
     details.push(

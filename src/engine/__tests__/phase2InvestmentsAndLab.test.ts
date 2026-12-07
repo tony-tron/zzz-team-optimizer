@@ -13,6 +13,7 @@ import {
   defaultInvestmentForCharacter,
   evaluateSandboxTeam,
   formatInvestmentSummaryLabel,
+  hasAwakenedPotential,
   isFreeInvestmentCharacter,
   previewInvestmentSoloImpact,
   resolveActiveInvestmentModifiers,
@@ -25,6 +26,7 @@ import type {
   Character,
   EffectBlock,
   MindscapeLevel,
+  PotentialLevel,
 } from '@/types';
 
 describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
@@ -1499,6 +1501,282 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     const postStrengths = engine.getTeamStrengths();
     for (let t = 0; t < preStrengths.length; t++) {
       expect(postStrengths[t]).toBe(preStrengths[t]);
+    }
+  });
+
+  it('evaluates Awakened Potential (P0-P6, free P6=0.00 baseline) monotonically, guards tagsToAdd, maintains cold/incremental parity, and emits Free P->P6 vertical upgrades', () => {
+    const ellenBase = CANONICAL_CHARACTERS.find((c) => c.id === 'ellen')!;
+    const lycaonBase = CANONICAL_CHARACTERS.find((c) => c.id === 'lycaon')!;
+    const soukakuBase = CANONICAL_CHARACTERS.find((c) => c.id === 'soukaku')!;
+    const astraBase = CANONICAL_CHARACTERS.find((c) => c.id === 'astra-yao')!;
+    const miyabiBase = CANONICAL_CHARACTERS.find((c) => c.id === 'miyabi')!;
+    const nicoleBase = CANONICAL_CHARACTERS.find((c) => c.id === 'nicole')!;
+    const caesarBase = CANONICAL_CHARACTERS.find((c) => c.id === 'caesar')!;
+    const lighterBase = CANONICAL_CHARACTERS.find((c) => c.id === 'lighter')!;
+    const lucyBase = CANONICAL_CHARACTERS.find((c) => c.id === 'lucy')!;
+
+    // Synthetic Awakened Potential agent (Ellen) + tag-leak detector on Lycaon
+    const potentialEllen: Character = {
+      ...ellenBase,
+      investmentModifiers: {
+        sigWEngineName: 'Deep Sea Visitor',
+        sigWEngine: {
+          summary: '+0.40 W1 Sig',
+          baseStrengthDelta: 0.4,
+        },
+        mindscapes: {
+          1: { summary: 'M1 CRIT', baseStrengthDelta: 0.35 },
+          2: { summary: 'M2 Sharknami', baseStrengthDelta: 0.5 },
+        },
+        potentials: {
+          1: {
+            summary: 'P1 Awakened Skill Base',
+            baseStrengthDelta: 0.45,
+            tagsToAdd: ['PotentialMissingTagMustNeverLeak'],
+            effects: [
+              {
+                type: 'statEffect',
+                scope: 'self',
+                stat: 'critDmgPct',
+                amount: 24,
+              },
+            ],
+          },
+          2: {
+            summary: 'P2 Ice RES Ignore',
+            baseStrengthDelta: 0.15,
+            effects: [
+              {
+                type: 'statEffect',
+                scope: 'self',
+                stat: 'resShredPct',
+                amount: 10,
+              },
+            ],
+          },
+          3: { summary: 'P3 Awakening Lv.3', baseStrengthDelta: 0.1 },
+          4: { summary: 'P4 Awakening Lv.4', baseStrengthDelta: 0.1 },
+          5: { summary: 'P5 Awakening Lv.5', baseStrengthDelta: 0.1 },
+          6: { summary: 'P6 Awakening Lv.6', baseStrengthDelta: 0.1 },
+        },
+      },
+    };
+
+    const detectorLycaon: Character = {
+      ...lycaonBase,
+      teamSynergy: [
+        ...lycaonBase.teamSynergy,
+        {
+          type: 'formula',
+          label: 'Detects leaked missing potential tag',
+          expression: "Tags.includes('PotentialMissingTagMustNeverLeak') * 5",
+        },
+      ],
+    };
+
+    // 1. hasAwakenedPotential & defaultInvestmentForCharacter checks
+    expect(hasAwakenedPotential(potentialEllen)).toBe(true);
+    expect(hasAwakenedPotential(detectorLycaon)).toBe(false);
+    expect(
+      hasAwakenedPotential({
+        investmentModifiers: { potentials: { 1: {} } },
+      })
+    ).toBe(false);
+
+    expect(defaultInvestmentForCharacter(potentialEllen)).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 6,
+    });
+    expect(defaultInvestmentForCharacter(detectorLycaon)).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+    });
+
+    // 2. Monotonicity P0 < P1 < P2 < P3 < P4 < P5 < P6 == 0.00 & tag leak guard
+    const trio = [potentialEllen, detectorLycaon, soukakuBase];
+    const engine = createOptimizerEngine();
+    engine.init(
+      trio,
+      trio.map((c) => c.id),
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: {}, applyInvestments: true }
+    );
+    const tid = engine.queryTeams({
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+      offset: 0,
+      limit: 10,
+    }).teams[0]!.teamId;
+
+    const p6Baseline = engine.getTeamBreakdown(tid)!;
+    const ellenSlot = p6Baseline.characterIds.indexOf('ellen');
+    expect(p6Baseline.sumInvestment).toBe(0);
+    expect(p6Baseline.investmentDetailsByAgent?.[ellenSlot]).toMatchObject({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 6,
+      baselinePotential: 6,
+      hasPotentials: true,
+      isModified: false,
+      summaryLabel: 'M0P6 Baseline',
+      totalDelta: 0,
+      entries: [],
+    });
+
+    const strengthsByPotential: number[] = [];
+    for (const p of [0, 1, 2, 3, 4, 5, 6] as PotentialLevel[]) {
+      engine.setInvestments({ ellen: { potential: p } }, true);
+      const incBreakdown = engine.getTeamBreakdown(tid)!;
+
+      // Exact cold init() vs incremental setInvestments() parity
+      const coldEngine = createOptimizerEngine();
+      coldEngine.init(
+        trio,
+        trio.map((c) => c.id),
+        [],
+        DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+        { investments: { ellen: { potential: p } }, applyInvestments: true }
+      );
+      const coldBreakdown = coldEngine.getTeamBreakdown(tid)!;
+      expect(incBreakdown.totalStrength).toBe(coldBreakdown.totalStrength);
+      expect(incBreakdown.sumInvestment).toBe(coldBreakdown.sumInvestment);
+      expect(incBreakdown.sum3bTeamSynergy).toBe(p6Baseline.sum3bTeamSynergy); // zero tag leak!
+
+      strengthsByPotential.push(incBreakdown.totalStrength);
+      if (p < 6) {
+        expect(incBreakdown.sumInvestment).toBeLessThan(0);
+        const detail = incBreakdown.investmentDetailsByAgent![ellenSlot]!;
+        expect(detail.potential).toBe(p);
+        expect(detail.isModified).toBe(true);
+        expect(detail.entries).toHaveLength(6 - p);
+        expect(detail.entries[0]).toMatchObject({
+          key: `P${p + 1}`,
+          label: `P${p + 1}`,
+          sign: -1,
+          mode: 'missing-penalty',
+        });
+      } else {
+        expect(incBreakdown.sumInvestment).toBe(0);
+        expect(incBreakdown.totalStrength).toBe(p6Baseline.totalStrength);
+      }
+    }
+
+    for (let p = 1; p <= 6; p++) {
+      expect(strengthsByPotential[p]!).toBeGreaterThan(
+        strengthsByPotential[p - 1]!
+      );
+    }
+
+    // 3. Mixed M2 + W1 + P3 summary label, solo preview, and applyInvestments=false toggle
+    const resolvedMixed = resolveActiveInvestmentModifiers(
+      potentialEllen,
+      { mindscape: 2, hasSigWEngine: true, potential: 3 },
+      true
+    );
+    expect(resolvedMixed.tagsToAdd).toEqual([]);
+    expect(
+      formatInvestmentSummaryLabel(
+        'S',
+        resolvedMixed.effective,
+        resolvedMixed.baseline
+      )
+    ).toBe('M1–M2 + W1 + Missing P4–P6');
+    const soloPreview = previewInvestmentSoloImpact(potentialEllen, resolvedMixed);
+    expect(soloPreview.deltaByEntryKey.P4).toBe(-0.1);
+    expect(soloPreview.deltaByEntryKey.P5).toBe(-0.1);
+    expect(soloPreview.deltaByEntryKey.P6).toBe(-0.1);
+    expect(soloPreview.soloDelta).toBe(roundToCent(0.35 + 0.5 + 0.4 - 0.3));
+
+    engine.setInvestments({ ellen: { potential: 0 } }, false);
+    expect(engine.getTeamBreakdown(tid)!.totalStrength).toBe(
+      p6Baseline.totalStrength
+    );
+    expect(engine.getTeamBreakdown(tid)!.sumInvestment).toBe(0);
+
+    // 4. Free vertical upgrade spec P3 -> P6 in General Pull Advisor & Endgame Who To Build
+    const roster = [
+      potentialEllen,
+      detectorLycaon,
+      soukakuBase,
+      astraBase,
+      miyabiBase,
+      nicoleBase,
+      caesarBase,
+      lighterBase,
+      lucyBase,
+    ];
+    const advEngine = createOptimizerEngine();
+    advEngine.init(
+      roster,
+      roster.map((c) => c.id),
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: { ellen: { potential: 3 } }, applyInvestments: true }
+    );
+    const preStrengthsSnapshot = Float64Array.from(advEngine.getTeamStrengths());
+
+    const generalAdv = computeGeneralPullAdvisor(advEngine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: false,
+      includeVertical: true,
+    });
+    const ellenPotOpt = generalAdv.verticalOptions.find(
+      (o) => o.id === 'ver:ellen:P3->P6'
+    );
+    expect(ellenPotOpt).toBeDefined();
+    expect(ellenPotOpt!.upgradeKind).toBe('potential');
+    expect(ellenPotOpt!.label).toBe('P3→P6');
+    expect(ellenPotOpt!.pullCost).toBe(0);
+    expect(ellenPotOpt!.costLabel).toBe('Free (Potential)');
+    expect(ellenPotOpt!.fromInvestment).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 3,
+    });
+    expect(ellenPotOpt!.toInvestment).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 6,
+    });
+    expect(Number.isFinite(ellenPotOpt!.deltaTop3PerPull)).toBe(true);
+    expect(Number.isFinite(ellenPotOpt!.deltaTierScorePctPerPull!)).toBe(true);
+    expect(ellenPotOpt!.deltaTierScorePctPerPull).toBe(
+      ellenPotOpt!.deltaTierScorePct
+    );
+    expect(ellenPotOpt!.charDeltaMaxTeamStrength!).toBeGreaterThan(0);
+
+    const sd5 = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.active && r.mode === 'shiyu-frontier-5'
+    )!;
+    const endgameAdv = computeEndgameWhoToBuild(advEngine, {
+      presetId: sd5.id,
+      presetName: sd5.name,
+      request: {
+        slots: sd5.slots,
+        buffOptions: sd5.buffOptions,
+        allowDuplicateBuffOptions: sd5.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      includeVerticalUpgrades: true,
+    });
+    const egEllenPot = endgameAdv.verticalRecommendations?.find(
+      (v) => v.id === 'ver:ellen:P3->P6'
+    );
+    expect(egEllenPot).toBeDefined();
+    expect(egEllenPot!.upgradeKind).toBe('potential');
+    expect(egEllenPot!.pullCost).toBe(0);
+    expect(egEllenPot!.costLabel).toBe('Free (Potential)');
+    expect(Number.isFinite(egEllenPot!.deltaSortScorePerPull)).toBe(true);
+    expect(egEllenPot!.deltaSortScorePerPull).toBe(egEllenPot!.deltaSortScore);
+
+    // Engine state unmutated after advisor evaluations
+    const postStrengthsSnapshot = advEngine.getTeamStrengths();
+    for (let i = 0; i < preStrengthsSnapshot.length; i++) {
+      expect(postStrengthsSnapshot[i]).toBe(preStrengthsSnapshot[i]);
     }
   });
 });

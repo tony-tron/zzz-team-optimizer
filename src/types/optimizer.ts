@@ -2,7 +2,7 @@ import type {
   Character,
   InvestmentContributionMode,
   InvestmentContributionSign,
-  MindscapeTierKey,
+  InvestmentEntryKey,
 } from './character';
 import type {
   CalibrationOverrides,
@@ -11,7 +11,13 @@ import type {
 } from './effects';
 import type { AgentRank, Attribute, Specialty } from './enums';
 import type { EndgameStageSlot, SelectableBuffOption } from './rotations';
-import type { AgentInvestment, MindscapeLevel, TierListParams } from './user';
+import type {
+  AgentInvestment,
+  MindscapeLevel,
+  PotentialLevel,
+  ResolvedAgentInvestment,
+  TierListParams,
+} from './user';
 
 export interface CompactTeamSummary {
   teamId: number;
@@ -21,7 +27,7 @@ export interface CompactTeamSummary {
 }
 
 export interface TeamAgentInvestmentEntryBreakdown {
-  key: 'sigWEngine' | MindscapeTierKey;
+  key: InvestmentEntryKey;
   label: string;
   sign: InvestmentContributionSign;
   mode: InvestmentContributionMode;
@@ -34,8 +40,11 @@ export interface TeamAgentInvestmentBreakdown {
   rank: AgentRank;
   baselineMindscape: MindscapeLevel;
   baselineHasSigWEngine?: boolean;
+  baselinePotential?: PotentialLevel;
   mindscape: MindscapeLevel;
   hasSigWEngine: boolean;
+  potential?: PotentialLevel;
+  hasPotentials?: boolean;
   isModified: boolean;
   summaryLabel: string;
   totalDelta: number;
@@ -218,7 +227,8 @@ export type PullUpgradeKind =
   | 'newAgent'
   | 'sigWEngine'
   | 'mindscape'
-  | 'mindscapeJump';
+  | 'mindscapeJump'
+  | 'potential';
 
 export interface PullAdvisorImprovedTeam {
   teamId: number;
@@ -236,8 +246,8 @@ export interface PullUpgradeOption {
   label: string;
   pullCost: number;
   costLabel: string;
-  fromInvestment: Required<AgentInvestment> | null;
-  toInvestment: Required<AgentInvestment>;
+  fromInvestment: ResolvedAgentInvestment | null;
+  toInvestment: ResolvedAgentInvestment;
 
   baselineTop3Strength: number;
   newTop3Strength: number;
@@ -356,8 +366,8 @@ export interface EndgameVerticalUpgradeEntry extends EndgameWhoToBuildEntry {
   id: string;
   upgradeKind: Exclude<PullUpgradeKind, 'newAgent'>;
   label: string;
-  fromInvestment: Required<AgentInvestment>;
-  toInvestment: Required<AgentInvestment>;
+  fromInvestment: ResolvedAgentInvestment;
+  toInvestment: ResolvedAgentInvestment;
   pullCost: number;
   costLabel: string;
   deltaSortScorePerPull: number;

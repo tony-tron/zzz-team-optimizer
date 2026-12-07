@@ -40,8 +40,10 @@ import {
   getDerivedDamageFocus,
   type Character,
   type EffectBlock,
+  type InvestmentEntryKey,
   type InvestmentTierModifier,
-  type MindscapeTierKey,
+  type PotentialEntryKey,
+  type PotentialTierKey,
 } from '@/types';
 import {
   countDraftFieldsByTab,
@@ -65,7 +67,17 @@ export interface LabCharacterDraftEditorProps {
   onResetAgent: (charId: string) => void;
 }
 
-type InvestmentTierSelection = 'sigWEngine' | MindscapeTierKey;
+type InvestmentTierSelection = InvestmentEntryKey;
+
+function isPotentialTierSelection(
+  key: InvestmentTierSelection
+): key is PotentialEntryKey {
+  return typeof key === 'string' && key.startsWith('P');
+}
+
+function potentialSelectionToTier(key: PotentialEntryKey): PotentialTierKey {
+  return Number(key.slice(1)) as PotentialTierKey;
+}
 
 const INVESTMENT_TIERS: readonly {
   key: InvestmentTierSelection;
@@ -79,6 +91,12 @@ const INVESTMENT_TIERS: readonly {
   { key: 4, label: 'M4', fieldPath: 'investmentModifiers.mindscapes.4' },
   { key: 5, label: 'M5', fieldPath: 'investmentModifiers.mindscapes.5' },
   { key: 6, label: 'M6', fieldPath: 'investmentModifiers.mindscapes.6' },
+  { key: 'P1', label: 'P1', fieldPath: 'investmentModifiers.potentials.1' },
+  { key: 'P2', label: 'P2', fieldPath: 'investmentModifiers.potentials.2' },
+  { key: 'P3', label: 'P3', fieldPath: 'investmentModifiers.potentials.3' },
+  { key: 'P4', label: 'P4', fieldPath: 'investmentModifiers.potentials.4' },
+  { key: 'P5', label: 'P5', fieldPath: 'investmentModifiers.potentials.5' },
+  { key: 'P6', label: 'P6', fieldPath: 'investmentModifiers.potentials.6' },
 ] as const;
 
 interface DraftFieldMarkerProps {
@@ -449,7 +467,11 @@ export function LabCharacterDraftEditor({
   const rawTierEntry =
     selectedInvTier === 'sigWEngine'
       ? draftCharacter.investmentModifiers?.sigWEngine
-      : draftCharacter.investmentModifiers?.mindscapes?.[selectedInvTier];
+      : isPotentialTierSelection(selectedInvTier)
+        ? draftCharacter.investmentModifiers?.potentials?.[
+            potentialSelectionToTier(selectedInvTier)
+          ]
+        : draftCharacter.investmentModifiers?.mindscapes?.[selectedInvTier];
 
   const activeTierMod = useMemo<InvestmentTierModifier>(
     () => normalizeInvestmentTierModifier(rawTierEntry),
@@ -962,11 +984,11 @@ export function LabCharacterDraftEditor({
         </div>
       ) : null}
 
-      {/* Tab 5: Investments (Mindscapes M1-M6 & Sig W-Engine draft editing) */}
+      {/* Tab 5: Investments (Mindscapes M1-M6, Awakened Potential P1-P6 & Sig W-Engine draft editing) */}
       {activeTab === 'investments' ? (
         <div className="space-y-3" data-testid="lab-editor-tab-investments">
           <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-            Draft-edit Signature W-Engine (W1) and Mindscape M1–M6 modifiers in isolation. Pair with an Investment Comparison Scenario above (such as All S-Rank M2W1 or All A-Rank M0) to evaluate their full meta impact.
+            Draft-edit Signature W-Engine (W1), Mindscape M1–M6, and Awakened Potential P1–P6 modifiers in isolation. Pair with an Investment Comparison Scenario above (such as All S-Rank M2W1, All A-Rank M0, or All Awakened Potential P0 vs P6 Baseline) to evaluate their full meta impact.
           </div>
 
           {/* Signature W-Engine Name */}
@@ -1014,7 +1036,11 @@ export function LabCharacterDraftEditor({
               const entry =
                 tier.key === 'sigWEngine'
                   ? draftCharacter.investmentModifiers?.sigWEngine
-                  : draftCharacter.investmentModifiers?.mindscapes?.[tier.key];
+                  : isPotentialTierSelection(tier.key)
+                    ? draftCharacter.investmentModifiers?.potentials?.[
+                        potentialSelectionToTier(tier.key)
+                      ]
+                    : draftCharacter.investmentModifiers?.mindscapes?.[tier.key];
               const norm = normalizeInvestmentTierModifier(entry);
               const hasContent =
                 Boolean(norm.summary) ||

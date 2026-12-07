@@ -41,11 +41,13 @@ import {
   type Attribute,
   type GeneralPullAdvisorResult,
   type PullUpgradeOption,
+  type ResolvedAgentInvestment,
   type Specialty,
   type TierListParams,
   type TierListResult,
   type WhoToBuildResult,
 } from '@/types';
+import { AgentShortlistPicker } from './AgentShortlistPicker';
 import { EndgameWhoToBuildPanel } from './EndgameWhoToBuildPanel';
 import { WhatIfPullSimulator } from './WhatIfPullSimulator';
 import {
@@ -276,7 +278,7 @@ function RecommendationCard({
   );
 }
 
-function PullUpgradeOptionCard({
+export function PullUpgradeOptionCard({
   item,
   builtIdSet,
   charactersById,
@@ -299,7 +301,7 @@ function PullUpgradeOptionCard({
   onApplyUpgrade: (option: PullUpgradeOption) => void;
   onToggleSim: (
     characterId: string,
-    presetInvestment?: Required<AgentInvestment>
+    presetInvestment?: ResolvedAgentInvestment
   ) => void;
   onOpenDetail: (characterId: string) => void;
   onJumpToTeam: (characterIds: string[]) => void;
@@ -313,6 +315,7 @@ function PullUpgradeOptionCard({
   const deltaTierPctPerPull = opt.deltaTierScorePctPerPull ?? deltaTierPct;
   const baselineTierScore = opt.baselineTierScore ?? 0;
   const newTierScore = opt.newTierScore ?? opt.tierScore ?? 0;
+  const exceedsBaselineCeiling = Math.round(newTierScore * 1000) > 1000;
   const hasTierShift = Boolean(
     opt.baselineTier && opt.newTier && opt.baselineTier !== opt.newTier
   );
@@ -371,7 +374,13 @@ function PullUpgradeOptionCard({
               </Badge>
               {isVertical ? (
                 <Badge
-                  variant={opt.pullCost >= 2 ? 'warning' : 'outline'}
+                  variant={
+                    opt.pullCost === 0
+                      ? 'success'
+                      : opt.pullCost >= 2
+                        ? 'warning'
+                        : 'outline'
+                  }
                   size="sm"
                   mono
                 >
@@ -493,6 +502,16 @@ function PullUpgradeOptionCard({
                   {hasTierShift
                     ? `${opt.baselineTier} → ${opt.newTier}`
                     : opt.baselineTier}
+                </div>
+              ) : null}
+              {exceedsBaselineCeiling ? (
+                <div
+                  data-testid="tier-score-ceiling-caption"
+                  title="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
+                  className="mt-0.5 inline-flex cursor-help items-center gap-1 text-[10px] font-medium text-[var(--status-info)]"
+                >
+                  <InfoIcon size={11} className="shrink-0" />
+                  <span>Exceeds 1.000 baseline ceiling</span>
                 </div>
               ) : null}
             </div>
@@ -730,6 +749,9 @@ export function WhoToBuildView(): JSX.Element {
   const [selectedSpecialties, setSelectedSpecialties] = useState<Specialty[]>(
     []
   );
+  const [selectedFilterAgentIds, setSelectedFilterAgentIds] = useState<
+    string[]
+  >([]);
   const [showFiltersMobile, setShowFiltersMobile] = useState<boolean>(false);
   const [previewBaseline, setPreviewBaseline] = useState<boolean>(false);
   const [expandedOptionIds, setExpandedOptionIds] = useState<ReadonlySet<string>>(
@@ -793,8 +815,24 @@ export function WhoToBuildView(): JSX.Element {
     applyInvestments,
   ]);
 
+  const handleAddFilterAgent = useCallback((characterId: string) => {
+    setSelectedFilterAgentIds((prev) =>
+      prev.includes(characterId) ? prev : [...prev, characterId]
+    );
+  }, []);
+
+  const handleRemoveFilterAgent = useCallback((characterId: string) => {
+    setSelectedFilterAgentIds((prev) =>
+      prev.filter((id) => id !== characterId)
+    );
+  }, []);
+
+  const handleClearFilterAgents = useCallback(() => {
+    setSelectedFilterAgentIds([]);
+  }, []);
+
   const handleToggleWhatIf = useCallback(
-    (characterId: string, presetInvestment?: Required<AgentInvestment>) => {
+    (characterId: string, presetInvestment?: ResolvedAgentInvestment) => {
       const isCurrentlySelected = rawWhatIfIds.includes(characterId);
       setRawWhatIfIds((prev) => toggleWhatIfCandidate(prev, characterId));
 
@@ -1125,6 +1163,7 @@ export function WhoToBuildView(): JSX.Element {
           searchQuery,
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
+          agentIds: selectedFilterAgentIds,
         }
       ),
     [
@@ -1136,6 +1175,7 @@ export function WhoToBuildView(): JSX.Element {
       searchQuery,
       selectedAttributes,
       selectedSpecialties,
+      selectedFilterAgentIds,
     ]
   );
 
@@ -1160,6 +1200,7 @@ export function WhoToBuildView(): JSX.Element {
           searchQuery,
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
+          agentIds: selectedFilterAgentIds,
         },
         showingBaseline
       ),
@@ -1171,6 +1212,7 @@ export function WhoToBuildView(): JSX.Element {
       searchQuery,
       selectedAttributes,
       selectedSpecialties,
+      selectedFilterAgentIds,
       showingBaseline,
     ]
   );
@@ -1216,16 +1258,20 @@ export function WhoToBuildView(): JSX.Element {
   const hasFilters =
     searchQuery.trim().length > 0 ||
     selectedAttributes.length > 0 ||
-    selectedSpecialties.length > 0;
+    selectedSpecialties.length > 0 ||
+    selectedFilterAgentIds.length > 0;
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedAttributes([]);
     setSelectedSpecialties([]);
+    setSelectedFilterAgentIds([]);
   };
 
   const activeFilterCount =
-    selectedAttributes.length + selectedSpecialties.length;
+    selectedAttributes.length +
+    selectedSpecialties.length +
+    selectedFilterAgentIds.length;
 
   const hasNonZeroSoloRecommendations = sparseRankedItems.some(
     (item) => item.recommendation.maxTeamStrength > 0
@@ -1265,8 +1311,8 @@ export function WhoToBuildView(): JSX.Element {
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                   <span>
                     Ranks unbuilt New Agents by Tier Score for your roster and
-                    Built agent Vertical Upgrades (+W1 / Mindscapes) by % Tier
-                    Score gain (Meta ≥{' '}
+                    Built agent Vertical Upgrades (+W1 / Mindscapes / Potential)
+                    by % Tier Score gain (Meta ≥{' '}
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {(
                         advisorResult?.resolvedMetaThreshold ??
@@ -1433,6 +1479,16 @@ export function WhoToBuildView(): JSX.Element {
                   ) : null}
                 </div>
 
+                <AgentShortlistPicker
+                  characters={characters}
+                  charactersById={charactersById}
+                  builtIdSet={builtIdSet}
+                  selectedAgentIds={selectedFilterAgentIds}
+                  onAddAgent={handleAddFilterAgent}
+                  onRemoveAgent={handleRemoveFilterAgent}
+                  onClearAgents={handleClearFilterAgents}
+                />
+
                 {!isPhone || showFiltersMobile ? (
                   <div className="space-y-2">
                     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
@@ -1464,15 +1520,27 @@ export function WhoToBuildView(): JSX.Element {
               </div>
             </>
           ) : (
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-default)] pt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<RosterIcon size={14} />}
-                onClick={() => setActiveTab('roster')}
-              >
-                Edit Built Roster
-              </Button>
+            <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<RosterIcon size={14} />}
+                  onClick={() => setActiveTab('roster')}
+                >
+                  Edit Built Roster
+                </Button>
+              </div>
+
+              <AgentShortlistPicker
+                characters={characters}
+                charactersById={charactersById}
+                builtIdSet={builtIdSet}
+                selectedAgentIds={selectedFilterAgentIds}
+                onAddAgent={handleAddFilterAgent}
+                onRemoveAgent={handleRemoveFilterAgent}
+                onClearAgents={handleClearFilterAgents}
+              />
             </div>
           )}
         </CardContent>
@@ -1489,6 +1557,8 @@ export function WhoToBuildView(): JSX.Element {
           onToggleIncludeUnreleased={(includeUnreleased) =>
             setOnlyReleased(!includeUnreleased)
           }
+          selectedFilterAgentIds={selectedFilterAgentIds}
+          onClearFilterAgents={handleClearFilterAgents}
         />
       ) : (
         <>

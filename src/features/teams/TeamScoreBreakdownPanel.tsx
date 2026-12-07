@@ -550,7 +550,7 @@ export function TeamScoreBreakdownPanel({
                   Sum 6 — Mindscapes &amp; Sig W-Engines
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Cumulative M1–M6 &amp; Sig W-Engine deltas vs rank baseline
+                  Cumulative M1–M6, Sig W-Engine &amp; Awakened Potential deltas vs baseline
                 </p>
               </div>
               <span

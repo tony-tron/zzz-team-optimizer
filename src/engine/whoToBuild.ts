@@ -17,9 +17,11 @@ import type {
   GeneralPullAdvisorResult,
   InvestmentTierModifier,
   MindscapeTierKey,
+  PotentialTierKey,
   PullAdvisorImprovedTeam,
   PullUpgradeKind,
   PullUpgradeOption,
+  ResolvedAgentInvestment,
   TierListBreakpoint,
   TierListParams,
   WhatIfSimulationResult,
@@ -41,6 +43,7 @@ import {
   createFormulaCacheContext,
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
+  hasAwakenedPotential,
   isFreeInvestmentCharacter,
   normalizeInvestmentTierModifier,
   resolveActiveInvestmentModifiers,
@@ -169,20 +172,51 @@ interface VerticalUpgradeSpec {
   label: string;
   pullCost: number;
   costLabel: string;
-  fromInvestment: Required<AgentInvestment>;
-  toInvestment: Required<AgentInvestment>;
+  fromInvestment: ResolvedAgentInvestment;
+  toInvestment: ResolvedAgentInvestment;
 }
 
 function enumerateVerticalUpgradeSpecs(
   character: Character,
-  currentInv: Required<AgentInvestment>
+  currentInv: ResolvedAgentInvestment
 ): VerticalUpgradeSpec[] {
   const mods = character.investmentModifiers;
-  if (!mods || isFreeInvestmentCharacter(character)) {
+  if (!mods) {
     return [];
   }
 
   const specs: VerticalUpgradeSpec[] = [];
+
+  // Free Awakened Potential upgrade P(k) -> P6 when below P6 baseline
+  if (
+    hasAwakenedPotential(character) &&
+    currentInv.potential !== undefined &&
+    currentInv.potential < 6
+  ) {
+    let hasAnyMissingPotentialContent = false;
+    for (let p = currentInv.potential + 1; p <= 6; p++) {
+      if (hasModifierContent(mods.potentials?.[p as PotentialTierKey])) {
+        hasAnyMissingPotentialContent = true;
+        break;
+      }
+    }
+    if (hasAnyMissingPotentialContent) {
+      specs.push({
+        id: `ver:${character.id}:P${currentInv.potential}->P6`,
+        characterId: character.id,
+        upgradeKind: 'potential',
+        label: `P${currentInv.potential}→P6`,
+        pullCost: 0,
+        costLabel: 'Free (Potential)',
+        fromInvestment: { ...currentInv },
+        toInvestment: { ...currentInv, potential: 6 },
+      });
+    }
+  }
+
+  if (isFreeInvestmentCharacter(character)) {
+    return specs;
+  }
 
   if (character.rank === 'S') {
     // +W1 Signature W-Engine (1 pull)
@@ -339,7 +373,8 @@ function withTemporaryInvestments<T>(
     const after = getEffectiveAgentInvestment(char, merged, true);
     if (
       before.mindscape !== after.mindscape ||
-      before.hasSigWEngine !== after.hasSigWEngine
+      before.hasSigWEngine !== after.hasSigWEngine ||
+      before.potential !== after.potential
     ) {
       hasEffectiveDiff = true;
     }
@@ -737,7 +772,8 @@ export function computeGeneralPullAdvisor(
       );
       const needsBaselineOverride =
         curInv.mindscape !== baselineInv.mindscape ||
-        curInv.hasSigWEngine !== baselineInv.hasSigWEngine;
+        curInv.hasSigWEngine !== baselineInv.hasSigWEngine ||
+        curInv.potential !== baselineInv.potential;
       const baselineParam = needsBaselineOverride
         ? buildCharRuntimeParams(char, candIdx, {
             investment: baselineInv,

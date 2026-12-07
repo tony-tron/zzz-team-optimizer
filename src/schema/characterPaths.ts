@@ -214,6 +214,13 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.mindscapes.4',
   'investmentModifiers.mindscapes.5',
   'investmentModifiers.mindscapes.6',
+  'investmentModifiers.potentials',
+  'investmentModifiers.potentials.1',
+  'investmentModifiers.potentials.2',
+  'investmentModifiers.potentials.3',
+  'investmentModifiers.potentials.4',
+  'investmentModifiers.potentials.5',
+  'investmentModifiers.potentials.6',
 ]);
 
 export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
@@ -259,6 +266,13 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'investmentModifiers.mindscapes.4',
   'investmentModifiers.mindscapes.5',
   'investmentModifiers.mindscapes.6',
+  'investmentModifiers.potentials',
+  'investmentModifiers.potentials.1',
+  'investmentModifiers.potentials.2',
+  'investmentModifiers.potentials.3',
+  'investmentModifiers.potentials.4',
+  'investmentModifiers.potentials.5',
+  'investmentModifiers.potentials.6',
 ]);
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -706,6 +720,12 @@ function validateBaselineInvestment(
   ) {
     errors.push(`${pathLabel}.hasSigWEngine must be a boolean.`);
   }
+  if (value.potential !== undefined) {
+    const p = value.potential;
+    if (typeof p !== 'number' || !Number.isInteger(p) || p < 0 || p > 6) {
+      errors.push(`${pathLabel}.potential must be an integer 0..6.`);
+    }
+  }
   return errors;
 }
 
@@ -750,6 +770,21 @@ export function validateInvestmentModifiers(
         }
         if (entry !== undefined) {
           errors.push(...validateInvestmentTierEntry(entry, `${pathLabel}.mindscapes.${level}`));
+        }
+      }
+    }
+  }
+  if (mods.potentials !== undefined) {
+    if (!isPlainObject(mods.potentials)) {
+      errors.push(`${pathLabel}.potentials must be an object.`);
+    } else {
+      for (const [level, entry] of Object.entries(mods.potentials)) {
+        const num = Number(level);
+        if (!Number.isInteger(num) || num < 1 || num > 6) {
+          errors.push(`${pathLabel}.potentials["${level}"] key must be an integer 1..6.`);
+        }
+        if (entry !== undefined) {
+          errors.push(...validateInvestmentTierEntry(entry, `${pathLabel}.potentials.${level}`));
         }
       }
     }
@@ -879,6 +914,10 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
       return value === undefined || value === null
         ? []
         : validateInvestmentModifiers({ mindscapes: value });
+    case 'investmentModifiers.potentials':
+      return value === undefined || value === null
+        ? []
+        : validateInvestmentModifiers({ potentials: value });
     default:
       break;
   }
@@ -891,7 +930,10 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
   if (fieldPath.startsWith('focus.') || fieldPath.startsWith('benefits.')) {
     return isFiniteNumber(value) ? [] : [`${fieldPath} must be a finite number.`];
   }
-  if (fieldPath.startsWith('investmentModifiers.mindscapes.')) {
+  if (
+    fieldPath.startsWith('investmentModifiers.mindscapes.') ||
+    fieldPath.startsWith('investmentModifiers.potentials.')
+  ) {
     return value === undefined || value === null
       ? []
       : validateInvestmentTierEntry(value, fieldPath);

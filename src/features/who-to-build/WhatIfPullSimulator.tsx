@@ -12,7 +12,7 @@ import {
   SpecialtyBadge,
   TierStamp,
 } from '@/components/ui';
-import { getEffectiveAgentInvestment } from '@/engine';
+import { getEffectiveAgentInvestment, hasAwakenedPotential } from '@/engine';
 import {
   AttributeIcon,
   CloseIcon,
@@ -24,6 +24,8 @@ import type {
   AgentInvestment,
   Character,
   MindscapeLevel,
+  PotentialLevel,
+  ResolvedAgentInvestment,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
@@ -37,6 +39,7 @@ import {
 } from './whoToBuildHelpers';
 
 const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
+const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export interface WhatIfPullSimulatorProps {
   characters: readonly Character[];
@@ -153,7 +156,7 @@ export function WhatIfPullSimulator({
 
   const resolveSimulatedInvestment = (
     char: Character
-  ): Required<AgentInvestment> => {
+  ): ResolvedAgentInvestment => {
     const fallback = buildDefaultWhatIfInvestment(
       char,
       builtIdSet,
@@ -162,9 +165,12 @@ export function WhatIfPullSimulator({
     );
     const override = whatIfInvestments?.[char.id];
     if (!override) return fallback;
+    const pot =
+      override.potential !== undefined ? override.potential : fallback.potential;
     return {
       mindscape: override.mindscape ?? fallback.mindscape,
       hasSigWEngine: override.hasSigWEngine ?? fallback.hasSigWEngine,
+      ...(pot !== undefined ? { potential: pot } : {}),
     };
   };
 
@@ -193,8 +199,8 @@ export function WhatIfPullSimulator({
           <CardTitle>What-If Pull Simulator</CardTitle>
         </div>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Combine unbuilt pulls and built agent upgrades with inline M0–M6 &amp;
-          W1 targets to preview team scores and synergies.
+          Combine unbuilt pulls and built agent upgrades with inline M0–M6,
+          P0–P6 &amp; W1 targets to preview team scores and synergies.
         </p>
       </CardHeader>
 
@@ -242,6 +248,7 @@ export function WhatIfPullSimulator({
                 const char = charactersById.get(cid);
                 if (!char) return null;
                 const isBuilt = builtIdSet.has(cid);
+                const hasPot = hasAwakenedPotential(char);
                 const targetInv = resolveSimulatedInvestment(char);
                 const currentInv = isBuilt
                   ? getEffectiveAgentInvestment(
@@ -254,7 +261,8 @@ export function WhatIfPullSimulator({
                 const hasInvestmentChange =
                   currentInv !== null &&
                   (currentInv.mindscape !== targetInv.mindscape ||
-                    currentInv.hasSigWEngine !== targetInv.hasSigWEngine);
+                    currentInv.hasSigWEngine !== targetInv.hasSigWEngine ||
+                    currentInv.potential !== targetInv.potential);
 
                 return (
                   <div
@@ -309,6 +317,28 @@ export function WhatIfPullSimulator({
                           </option>
                         ))}
                       </select>
+
+                      {hasPot ? (
+                        <select
+                          aria-label={`${char.name} simulated Awakened Potential`}
+                          value={targetInv.potential ?? 6}
+                          onChange={(e) => {
+                            const nextP = Number(
+                              e.target.value
+                            ) as PotentialLevel;
+                            onUpdateWhatIfInvestment?.(cid, {
+                              potential: nextP,
+                            });
+                          }}
+                          className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {POTENTIAL_LEVELS.map((p) => (
+                            <option key={p} value={p}>
+                              P{p}
+                            </option>
+                          ))}
+                        </select>
+                      ) : null}
 
                       <button
                         type="button"

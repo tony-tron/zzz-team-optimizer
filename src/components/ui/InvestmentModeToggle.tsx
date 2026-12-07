@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { CHARACTERS_BY_ID } from '@/data';
-import { getEffectiveAgentInvestment } from '@/engine';
+import {
+  defaultInvestmentForCharacter,
+  getEffectiveAgentInvestment,
+} from '@/engine';
 import type { AgentInvestment } from '@/types';
 
 export interface InvestmentModeToggleProps {
@@ -24,11 +27,12 @@ export function InvestmentModeToggle({
     for (const [charId, inv] of Object.entries(investments)) {
       const char = CHARACTERS_BY_ID.get(charId);
       if (!char) continue;
+      const base = defaultInvestmentForCharacter(char);
       const eff = getEffectiveAgentInvestment(char, { [charId]: inv }, true);
       const isModified =
-        char.rank === 'A'
-          ? eff.mindscape !== 6 || eff.hasSigWEngine
-          : eff.mindscape > 0 || eff.hasSigWEngine;
+        eff.mindscape !== base.mindscape ||
+        eff.hasSigWEngine !== base.hasSigWEngine ||
+        eff.potential !== base.potential;
       if (isModified) count++;
     }
     return count;

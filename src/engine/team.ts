@@ -10,9 +10,13 @@ import {
   type Character,
   type DynamicAttributeMode,
   type EffectBlock,
+  type InvestmentEntryKey,
   type InvestmentTierModifier,
   type MindscapeLevel,
   type MindscapeTierKey,
+  type PotentialLevel,
+  type PotentialTierKey,
+  type ResolvedAgentInvestment,
   type TeamAgentInvestmentEntryBreakdown,
 } from '@/types';
 import type { CalibrationOverrides } from './calibration';
@@ -43,9 +47,56 @@ function clampMindscapeLevel(
   return Math.max(0, Math.min(6, Math.round(raw))) as MindscapeLevel;
 }
 
+function clampPotentialLevel(
+  raw: number | undefined,
+  fallback: PotentialLevel
+): PotentialLevel {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return fallback;
+  }
+  return Math.max(0, Math.min(6, Math.round(raw))) as PotentialLevel;
+}
+
+function isNonEmptyInvestmentTier(
+  entry?: InvestmentTierModifier | readonly EffectBlock[]
+): boolean {
+  if (!entry) return false;
+  const norm = normalizeInvestmentTierModifier(entry);
+  if (typeof norm.summary === 'string' && norm.summary.trim().length > 0) {
+    return true;
+  }
+  if (
+    typeof norm.baseStrengthDelta === 'number' &&
+    Number.isFinite(norm.baseStrengthDelta) &&
+    norm.baseStrengthDelta !== 0
+  ) {
+    return true;
+  }
+  if (norm.tagsToAdd && norm.tagsToAdd.length > 0) {
+    return true;
+  }
+  if (norm.effects && norm.effects.length > 0) {
+    return true;
+  }
+  return false;
+}
+
+export function hasAwakenedPotential(
+  character: Pick<Character, 'investmentModifiers'>
+): boolean {
+  const potentials = character.investmentModifiers?.potentials;
+  if (!potentials) return false;
+  for (let p = 1; p <= 6; p++) {
+    if (isNonEmptyInvestmentTier(potentials[p as PotentialTierKey])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function defaultInvestmentForRank(
   rank: AgentRank
-): Required<AgentInvestment> {
+): ResolvedAgentInvestment {
   return rank === 'A'
     ? { mindscape: 6, hasSigWEngine: false }
     : { mindscape: 0, hasSigWEngine: false };
@@ -53,19 +104,23 @@ export function defaultInvestmentForRank(
 
 export function defaultInvestmentForCharacter(
   character: Pick<Character, 'rank' | 'investmentModifiers'>
-): Required<AgentInvestment> {
+): ResolvedAgentInvestment {
   const rankDefault = defaultInvestmentForRank(character.rank);
   const customBaseline = character.investmentModifiers?.baselineInvestment;
-  if (!customBaseline) {
-    return rankDefault;
+  const hasPot = hasAwakenedPotential(character);
+  const base: ResolvedAgentInvestment = customBaseline
+    ? {
+        mindscape: clampMindscapeLevel(
+          customBaseline.mindscape,
+          rankDefault.mindscape
+        ),
+        hasSigWEngine: customBaseline.hasSigWEngine ?? rankDefault.hasSigWEngine,
+      }
+    : { ...rankDefault };
+  if (hasPot) {
+    base.potential = clampPotentialLevel(customBaseline?.potential, 6);
   }
-  return {
-    mindscape: clampMindscapeLevel(
-      customBaseline.mindscape,
-      rankDefault.mindscape
-    ),
-    hasSigWEngine: customBaseline.hasSigWEngine ?? rankDefault.hasSigWEngine,
-  };
+  return base;
 }
 
 export function isFreeInvestmentCharacter(
@@ -82,16 +137,20 @@ export function getEffectiveAgentInvestment(
   character: Pick<Character, 'id' | 'rank' | 'investmentModifiers'>,
   investments?: Readonly<Record<string, AgentInvestment>>,
   applyInvestments = true
-): Required<AgentInvestment> {
+): ResolvedAgentInvestment {
   const baseline = defaultInvestmentForCharacter(character);
   if (!applyInvestments) {
     return baseline;
   }
   const raw = investments?.[character.id];
-  return {
+  const resolved: ResolvedAgentInvestment = {
     mindscape: clampMindscapeLevel(raw?.mindscape, baseline.mindscape),
     hasSigWEngine: raw?.hasSigWEngine ?? baseline.hasSigWEngine,
   };
+  if (baseline.potential !== undefined) {
+    resolved.potential = clampPotentialLevel(raw?.potential, baseline.potential);
+  }
+  return resolved;
 }
 
 /**
@@ -99,11 +158,12 @@ export function getEffectiveAgentInvestment(
  * - S-Rank (M0 W0 baseline): "M0 Baseline", "M1", "M1–M2", "W1", "M1–M2 + W1"
  * - A-Rank (M6 W0 baseline): "M6 Baseline", "Missing M6", "Missing M5–M6", "W1", "Missing M5–M6 + W1"
  * - Free M6W1 baseline (e.g. Pyrois): "M6W1 Baseline", "Missing W1", "Missing M6", "Missing M5–M6 + Missing W1"
+ * - Awakened Potential (free P6 baseline): "Missing P6", "Missing P4–P6", "M1–M2 + W1 + Missing P4–P6"
  */
 export function formatInvestmentSummaryLabel(
   rank: AgentRank,
-  effective: Required<AgentInvestment>,
-  baseline?: Required<AgentInvestment>
+  effective: ResolvedAgentInvestment,
+  baseline?: ResolvedAgentInvestment
 ): string {
   const base = baseline ?? defaultInvestmentForRank(rank);
   const parts: string[] = [];
@@ -130,10 +190,29 @@ export function formatInvestmentSummaryLabel(
     parts.push('Missing W1');
   }
 
+  if (base.potential !== undefined && effective.potential !== undefined) {
+    if (effective.potential < base.potential) {
+      const start = effective.potential + 1;
+      parts.push(
+        start === base.potential
+          ? `Missing P${base.potential}`
+          : `Missing P${start}–P${base.potential}`
+      );
+    } else if (effective.potential > base.potential) {
+      const start = base.potential + 1;
+      parts.push(
+        start === effective.potential
+          ? `P${effective.potential}`
+          : `P${start}–P${effective.potential}`
+      );
+    }
+  }
+
   if (parts.length === 0) {
+    const potSuffix = base.potential !== undefined ? `P${base.potential}` : '';
     return base.hasSigWEngine
-      ? `M${base.mindscape}W1 Baseline`
-      : `M${base.mindscape} Baseline`;
+      ? `M${base.mindscape}W1${potSuffix} Baseline`
+      : `M${base.mindscape}${potSuffix} Baseline`;
   }
   return parts.join(' + ');
 }
@@ -150,8 +229,8 @@ export function normalizeInvestmentTierModifier(
 
 export interface ResolvedActiveInvestment {
   rank: AgentRank;
-  baseline: Required<AgentInvestment>;
-  effective: Required<AgentInvestment>;
+  baseline: ResolvedAgentInvestment;
+  effective: ResolvedAgentInvestment;
   /** Net signed baseStrengthDelta (positive bonuses minus missing baseline tiers). */
   baseStrengthDelta: number;
   /** Sum of baseStrengthDelta from positive-sign tiers (above baseline). */
@@ -174,10 +253,18 @@ export function resolveActiveInvestmentModifiers(
   applyInvestments = true
 ): ResolvedActiveInvestment {
   const baseline = defaultInvestmentForCharacter(character);
-  const effective: Required<AgentInvestment> = applyInvestments
+  const effective: ResolvedAgentInvestment = applyInvestments
     ? {
         mindscape: clampMindscapeLevel(investment?.mindscape, baseline.mindscape),
         hasSigWEngine: investment?.hasSigWEngine ?? baseline.hasSigWEngine,
+        ...(baseline.potential !== undefined
+          ? {
+              potential: clampPotentialLevel(
+                investment?.potential,
+                baseline.potential
+              ),
+            }
+          : {}),
       }
     : { ...baseline };
 
@@ -307,6 +394,66 @@ export function resolveActiveInvestmentModifiers(
       }
       if (norm.effects) {
         missingEffects.push(...norm.effects);
+      }
+    }
+  }
+
+  // Awakened Potential (free P6 = 0.00 baseline; P0..P5 subtract missing tiers without injecting tagsToAdd).
+  if (
+    mods.potentials &&
+    baseline.potential !== undefined &&
+    effective.potential !== undefined
+  ) {
+    if (effective.potential < baseline.potential) {
+      for (let p = effective.potential + 1; p <= baseline.potential; p++) {
+        const tierKey = p as PotentialTierKey;
+        const rawEntry = mods.potentials[tierKey];
+        if (!rawEntry) continue;
+        const norm = normalizeInvestmentTierModifier(rawEntry);
+        activeEntries.push({
+          key: `P${tierKey}`,
+          label: `P${p}`,
+          sign: -1,
+          mode: 'missing-penalty',
+          modifier: norm,
+        });
+        if (
+          typeof norm.baseStrengthDelta === 'number' &&
+          Number.isFinite(norm.baseStrengthDelta)
+        ) {
+          missingBaseStrengthDelta += norm.baseStrengthDelta;
+        }
+        if (norm.effects) {
+          missingEffects.push(...norm.effects);
+        }
+      }
+    } else if (effective.potential > baseline.potential) {
+      for (let p = baseline.potential + 1; p <= effective.potential; p++) {
+        const tierKey = p as PotentialTierKey;
+        const rawEntry = mods.potentials[tierKey];
+        if (!rawEntry) continue;
+        const norm = normalizeInvestmentTierModifier(rawEntry);
+        activeEntries.push({
+          key: `P${tierKey}`,
+          label: `P${p}`,
+          sign: 1,
+          mode: 'bonus',
+          modifier: norm,
+        });
+        if (
+          typeof norm.baseStrengthDelta === 'number' &&
+          Number.isFinite(norm.baseStrengthDelta)
+        ) {
+          positiveBaseStrengthDelta += norm.baseStrengthDelta;
+        }
+        if (norm.tagsToAdd) {
+          for (const t of norm.tagsToAdd) {
+            if (t && !tagsToAdd.includes(t)) tagsToAdd.push(t);
+          }
+        }
+        if (norm.effects) {
+          effects.push(...norm.effects);
+        }
       }
     }
   }
@@ -2095,10 +2242,10 @@ export function evalAgentPredicate(
 export interface InvestmentSoloPreview {
   /** Signed solo/self + flat + baseStrengthDelta preview rounded to 0.01. */
   soloDelta: number;
-  /** Signed solo preview per active entry key ('sigWEngine' | 1..6). */
-  deltaByEntryKey: Partial<Record<'sigWEngine' | MindscapeTierKey, number>>;
+  /** Signed solo preview per active entry key ('sigWEngine' | 1..6 | 'P1'..'P6'). */
+  deltaByEntryKey: Partial<Record<InvestmentEntryKey, number>>;
   /** Active entry keys that contain team-scaled effects (scope: 'team', formula, elementMod, or triggers). */
-  teamScaledEntryKeys: Array<'sigWEngine' | MindscapeTierKey>;
+  teamScaledEntryKeys: InvestmentEntryKey[];
   /** True when at least one active entry has team-scaled effects whose full value depends on teammates. */
   hasTeamScaledEffects: boolean;
 }
@@ -2211,8 +2358,8 @@ export function previewInvestmentSoloImpact(
   resolved: ResolvedActiveInvestment,
   calibrationOverrides?: CalibrationOverrides
 ): InvestmentSoloPreview {
-  const deltaByEntryKey: Partial<Record<'sigWEngine' | MindscapeTierKey, number>> = {};
-  const teamScaledEntryKeys: Array<'sigWEngine' | MindscapeTierKey> = [];
+  const deltaByEntryKey: Partial<Record<InvestmentEntryKey, number>> = {};
+  const teamScaledEntryKeys: InvestmentEntryKey[] = [];
 
   if (resolved.activeEntries.length === 0) {
     return {

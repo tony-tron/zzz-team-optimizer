@@ -236,6 +236,24 @@ export function validateRepositoryData(
                 }
               }
             }
+            if (char.investmentModifiers.potentials) {
+              for (const [tierKey, tierVal] of Object.entries(
+                char.investmentModifiers.potentials
+              )) {
+                const tierBlocks = extractInvestmentBlocks(
+                  tierVal as InvestmentTierModifier | EffectBlock[] | undefined
+                );
+                if (tierBlocks) {
+                  validateEffectListStrict(
+                    tierBlocks,
+                    `characters.json[${charLabel}].investmentModifiers.potentials.${tierKey}`,
+                    errors,
+                    warnings,
+                    char.name
+                  );
+                }
+              }
+            }
           }
         }
       }

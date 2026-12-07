@@ -67,6 +67,7 @@ import {
 import type {
   AgentInvestment,
   MindscapeLevel,
+  PotentialLevel,
   Character,
   EndgamePreset,
   OverrideConflict,
@@ -518,11 +519,25 @@ export function UserProfileProvider({
           baseline.mindscape) as MindscapeLevel;
         const nextSig =
           patch.hasSigWEngine ?? current.hasSigWEngine ?? baseline.hasSigWEngine;
+        const baselinePotential = baseline.potential ?? 6;
+        const rawNextPotential =
+          patch.potential !== undefined
+            ? patch.potential
+            : current.potential !== undefined
+              ? current.potential
+              : baseline.potential;
+        const nextPotential =
+          rawNextPotential !== undefined
+            ? (Math.max(0, Math.min(6, Math.round(rawNextPotential))) as PotentialLevel)
+            : undefined;
+        const potentialMatchesBaseline =
+          nextPotential === undefined || nextPotential === baselinePotential;
 
         const nextMap = { ...currentMap };
         if (
           nextMindscape === baseline.mindscape &&
-          nextSig === baseline.hasSigWEngine
+          nextSig === baseline.hasSigWEngine &&
+          potentialMatchesBaseline
         ) {
           delete nextMap[characterId];
         } else {
@@ -532,6 +547,9 @@ export function UserProfileProvider({
               : {}),
             ...(nextSig !== baseline.hasSigWEngine
               ? { hasSigWEngine: nextSig }
+              : {}),
+            ...(!potentialMatchesBaseline && nextPotential !== undefined
+              ? { potential: nextPotential }
               : {}),
           };
         }

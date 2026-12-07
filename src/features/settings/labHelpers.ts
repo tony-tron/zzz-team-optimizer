@@ -1,4 +1,8 @@
-import { defaultInvestmentForCharacter, STAT_CALIBRATIONS } from '@/engine';
+import {
+  defaultInvestmentForCharacter,
+  hasAwakenedPotential,
+  STAT_CALIBRATIONS,
+} from '@/engine';
 import {
   areCharacterFieldValuesEqual,
   cloneValue,
@@ -33,12 +37,14 @@ export type AbDiffScenarioId =
   | 's-rank-m1w1'
   | 's-rank-m2w1'
   | 's-rank-m6w1'
-  | 'a-rank-m0';
+  | 'a-rank-m0'
+  | 'awakened-potential-p0';
 
 /**
  * Sparse dot-path draft patch map per character ID.
  * Uses canonical dot-paths (e.g. `baseStrength`, `focus.aftershock`, `benefits.damageBonus`,
- * `teamSynergy`, `investmentModifiers.mindscapes.2`). `null` on optional fields clears them.
+ * `teamSynergy`, `investmentModifiers.mindscapes.2`, `investmentModifiers.potentials.1`).
+ * `null` on optional fields clears them.
  */
 export type LabDraftCharacterPatch = Record<string, unknown>;
 export type LabDraftCharacterPatches = Record<string, LabDraftCharacterPatch>;
@@ -63,7 +69,7 @@ export const AB_DIFF_SCENARIOS: readonly AbDiffScenarioMeta[] = [
     label: 'Saved Investments vs Baseline',
     shortLabel: 'Saved Inv',
     description:
-      'Compare your saved Mindscapes and Signature W-Engines against the M0 / A-Rank M6 W0 baseline.',
+      'Compare your saved Mindscapes, Awakened Potentials, and Signature W-Engines against baseline.',
   },
   {
     id: 's-rank-m0w1',
@@ -99,6 +105,13 @@ export const AB_DIFF_SCENARIOS: readonly AbDiffScenarioMeta[] = [
     shortLabel: 'A-Rank M0',
     description:
       'Drop all A-Rank agents from their M6 baseline down to M0 W0 to measure Mindscape reliance.',
+  },
+  {
+    id: 'awakened-potential-p0',
+    label: 'All Awakened Potential P0 vs P6 Baseline',
+    shortLabel: 'Potential P0',
+    description:
+      'Drop all Awakened Potential agents from their free P6 baseline down to P0 to measure Potential power impact.',
   },
 ] as const;
 
@@ -152,6 +165,7 @@ export function buildAbDiffScenarioInvestments(
           draftInvestments[char.id] = {
             mindscape: Math.max(base.mindscape, mindscape) as MindscapeLevel,
             hasSigWEngine: base.hasSigWEngine || true,
+            ...(base.potential !== undefined ? { potential: base.potential } : {}),
           };
         }
       }
@@ -171,6 +185,27 @@ export function buildAbDiffScenarioInvestments(
           draftInvestments[char.id] = {
             mindscape: Math.min(base.mindscape, 0) as MindscapeLevel,
             hasSigWEngine: false,
+            ...(base.potential !== undefined ? { potential: base.potential } : {}),
+          };
+        }
+      }
+      return {
+        baselineInvestments: {},
+        baselineApplyInvestments: false,
+        draftInvestments,
+        draftApplyInvestments: true,
+      };
+    }
+
+    case 'awakened-potential-p0': {
+      const draftInvestments: Record<string, AgentInvestment> = {};
+      for (const char of characters) {
+        if (hasAwakenedPotential(char)) {
+          const base = defaultInvestmentForCharacter(char);
+          draftInvestments[char.id] = {
+            mindscape: base.mindscape,
+            hasSigWEngine: base.hasSigWEngine,
+            potential: 0,
           };
         }
       }
@@ -645,6 +680,29 @@ function flattenCharacterPatchObject(
         } else {
           warnings.push(
             `Skipped invalid "${charId}.investmentModifiers.mindscapes": expected object.`
+          );
+        }
+      }
+      if (Object.hasOwn(val, 'potentials')) {
+        if (val.potentials === null) {
+          out['investmentModifiers.potentials'] = null;
+        } else if (isPlainRecord(val.potentials)) {
+          for (const [tierKey, tierVal] of Object.entries(val.potentials)) {
+            const p = `investmentModifiers.potentials.${tierKey}`;
+            if (!isValidCharacterFieldPath(p)) {
+              warnings.push(`Ignored unknown field "${charId}.${p}".`);
+              continue;
+            }
+            const errs = validateCharacterOverrideValue(p, tierVal);
+            if (errs.length > 0) {
+              warnings.push(`Skipped invalid "${charId}.${p}": ${errs[0]}`);
+              continue;
+            }
+            out[p] = tierVal === null ? null : cloneValue(tierVal);
+          }
+        } else {
+          warnings.push(
+            `Skipped invalid "${charId}.investmentModifiers.potentials": expected object.`
           );
         }
       }

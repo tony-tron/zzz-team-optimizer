@@ -13,6 +13,7 @@ import {
   type EndgameStageSlot,
   type MindscapeLevel,
   type OverrideEntry,
+  type PotentialLevel,
   type RosterSortKey,
   type RosterSortPreference,
   type SelectableBuffOption,
@@ -587,7 +588,25 @@ function sanitizeInvestments(
         );
       }
     }
-    if (clean.mindscape !== undefined || clean.hasSigWEngine !== undefined) {
+    if (rawEntry.potential !== undefined) {
+      if (
+        typeof rawEntry.potential === 'number' &&
+        Number.isInteger(rawEntry.potential) &&
+        rawEntry.potential >= 0 &&
+        rawEntry.potential <= 6
+      ) {
+        clean.potential = rawEntry.potential as PotentialLevel;
+      } else {
+        warnings.push(
+          `Ignored invalid potential "${String(rawEntry.potential)}" for "${charId}".`
+        );
+      }
+    }
+    if (
+      clean.mindscape !== undefined ||
+      clean.hasSigWEngine !== undefined ||
+      clean.potential !== undefined
+    ) {
       result[charId] = clean;
     }
   }

@@ -520,10 +520,11 @@ export function filterTagSuggestions(
  * - S-Rank (M0 W0 baseline): returns `M1`..`M6`, `M0W1`, or `M1W1`..`M6W1`; `null` at M0 W0.
  * - A-Rank (M6 W0 baseline): returns `M0`..`M5`, `M6W1`, or `M0W1`..`M5W1`; `null` at M6 W0.
  * - Free M6W1 baseline (e.g. Pyrois): returns `M6W0`, `M2W0`, `M2W1`, etc.; `null` at M6 W1.
+ * - Awakened Potential (free P6 baseline): appends `P0`..`P5` (or returns `P0`..`P5` alone) when `< P6`; `null` at exact baseline (e.g. M0W0P6 -> `null`).
  */
 export function formatAgentInvestmentBadge(
   character: Pick<Character, 'rank' | 'investmentModifiers'>,
-  investment?: { mindscape?: number; hasSigWEngine?: boolean }
+  investment?: { mindscape?: number; hasSigWEngine?: boolean; potential?: number }
 ): string | null {
   if (!investment) return null;
   const baseline = defaultInvestmentForCharacter(character);
@@ -532,17 +533,32 @@ export function formatAgentInvestmentBadge(
     ? Math.max(0, Math.min(6, Math.round(rawMindscape)))
     : baseline.mindscape;
   const hasSig = investment.hasSigWEngine ?? baseline.hasSigWEngine;
+  const hasPot = baseline.potential !== undefined;
+  const rawPotential = investment.potential ?? baseline.potential;
+  const potential =
+    hasPot && typeof rawPotential === 'number' && Number.isFinite(rawPotential)
+      ? Math.max(0, Math.min(6, Math.round(rawPotential)))
+      : baseline.potential;
 
-  if (mindscape === baseline.mindscape && hasSig === baseline.hasSigWEngine) {
+  const mindscapeDiffers = mindscape !== baseline.mindscape;
+  const sigDiffers = hasSig !== baseline.hasSigWEngine;
+  const potDiffers = hasPot && potential !== baseline.potential;
+
+  if (!mindscapeDiffers && !sigDiffers && !potDiffers) {
     return null;
   }
+
+  const potSuffix = potDiffers && potential !== undefined ? `P${potential}` : '';
+  if (!mindscapeDiffers && !sigDiffers) {
+    return potSuffix || null;
+  }
   if (hasSig) {
-    return `M${mindscape}W1`;
+    return `M${mindscape}W1${potSuffix}`;
   }
   if (baseline.hasSigWEngine) {
-    return `M${mindscape}W0`;
+    return `M${mindscape}W0${potSuffix}`;
   }
-  return `M${mindscape}`;
+  return `M${mindscape}${potSuffix}`;
 }
 
 /**

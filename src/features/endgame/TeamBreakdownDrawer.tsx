@@ -457,6 +457,35 @@ export function TeamBreakdownDrawer({
                           {detail.summaryLabel}
                         </div>
                       ) : null}
+                      {detail && detail.entries.length > 0 ? (
+                        <div className="mt-1 space-y-0.5 border-t border-[var(--border-default)] pt-1">
+                          {detail.entries.map((entry) => (
+                            <div
+                              key={`${cid}-${entry.key}`}
+                              className="flex items-center justify-between gap-1 text-[10px]"
+                            >
+                              <span className="truncate text-[var(--text-muted)]">
+                                {entry.mode === 'missing-penalty' &&
+                                !entry.label.startsWith('Missing ')
+                                  ? `Missing ${entry.label}`
+                                  : entry.label}
+                              </span>
+                              <span
+                                className={`font-mono-num shrink-0 ${
+                                  entry.mode === 'missing-penalty' || entry.delta < 0
+                                    ? 'text-[var(--status-danger)]'
+                                    : entry.delta > 0
+                                      ? 'text-[var(--accent-primary-text)]'
+                                      : 'text-[var(--text-muted)]'
+                                }`}
+                              >
+                                {entry.delta > 0 ? '+' : ''}
+                                {entry.delta.toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

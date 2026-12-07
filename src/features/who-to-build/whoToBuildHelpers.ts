@@ -22,6 +22,7 @@ import type {
   PullAdvisorCategory,
   PullUpgradeKind,
   PullUpgradeOption,
+  ResolvedAgentInvestment,
   Specialty,
   TierListResult,
   WhatIfSimulationResult,
@@ -37,6 +38,7 @@ export interface WhoToBuildFilterState {
   searchQuery: string;
   attributes: readonly Attribute[];
   specialties: readonly Specialty[];
+  agentIds?: readonly string[];
 }
 
 export interface RankedWhoToBuildItem {
@@ -78,6 +80,7 @@ export interface GeneralPullAdvisorFilterState {
   searchQuery: string;
   attributes: readonly Attribute[];
   specialties: readonly Specialty[];
+  agentIds?: readonly string[];
 }
 
 export interface RankedPullUpgradeItem {
@@ -96,8 +99,8 @@ export interface UnifiedEndgamePullItem {
   label: string;
   pullCost: number;
   costLabel: string;
-  fromInvestment: Required<AgentInvestment> | null;
-  toInvestment: Required<AgentInvestment>;
+  fromInvestment: ResolvedAgentInvestment | null;
+  toInvestment: ResolvedAgentInvestment;
   baselineSortScore: number;
   newSortScore: number;
   deltaSortScore: number;
@@ -119,6 +122,7 @@ export interface EndgamePullFilterState {
   scope: PullAdvisorScope;
   sortBy: EndgamePullSortBy;
   includeTwoPullM2: boolean;
+  agentIds?: readonly string[];
 }
 
 export interface EndgameAdvisorPresetCatalog {
@@ -202,20 +206,25 @@ export function formatAgentInvestmentShort(
   inv: AgentInvestment,
   character?: Character
 ): string {
-  const fallback = character
+  const fallback: ResolvedAgentInvestment = character
     ? defaultInvestmentForCharacter(character)
     : { mindscape: 0 as MindscapeLevel, hasSigWEngine: false };
   const m = inv.mindscape ?? fallback.mindscape;
   const w = inv.hasSigWEngine ?? fallback.hasSigWEngine;
-  return `M${m}${w ? 'W1' : 'W0'}`;
+  const baseLabel = `M${m}${w ? 'W1' : 'W0'}`;
+  const pot = inv.potential ?? fallback.potential;
+  if (pot !== undefined) {
+    return `${baseLabel}P${pot}`;
+  }
+  return baseLabel;
 }
 
 export function formatPullUpgradeBadgeLabel(
   option: {
     upgradeKind: PullUpgradeKind;
     label: string;
-    fromInvestment: Required<AgentInvestment> | null;
-    toInvestment: Required<AgentInvestment>;
+    fromInvestment: ResolvedAgentInvestment | null;
+    toInvestment: ResolvedAgentInvestment;
   },
   character: Character
 ): string {
@@ -227,6 +236,11 @@ export function formatPullUpgradeBadgeLabel(
       return 'New Agent · A-Rank';
     }
     return 'New Agent · M0W0';
+  }
+  if (option.upgradeKind === 'potential') {
+    const fromP = option.fromInvestment?.potential ?? 0;
+    const toP = option.toInvestment.potential ?? 6;
+    return `P${fromP} → P${toP} · Awakened Potential`;
   }
   if (option.upgradeKind === 'sigWEngine') {
     const sigName = getCharacterSigWEngineName(character);
@@ -242,7 +256,7 @@ export function buildDefaultWhatIfInvestment(
   builtIdSet: ReadonlySet<string>,
   currentInvestments?: Readonly<Record<string, AgentInvestment>>,
   applyInvestments = true
-): Required<AgentInvestment> {
+): ResolvedAgentInvestment {
   if (!builtIdSet.has(character.id)) {
     return defaultInvestmentForCharacter(character);
   }
@@ -253,18 +267,27 @@ export function buildDefaultWhatIfInvestment(
     applyInvestments
   );
   if (isFreeInvestmentCharacter(character)) {
+    if (current.potential !== undefined && current.potential < 6) {
+      return { ...current, potential: 6 };
+    }
     return { ...current };
   }
   if (!current.hasSigWEngine) {
     return {
-      mindscape: current.mindscape,
+      ...current,
       hasSigWEngine: true,
     };
   }
   if (current.mindscape < 6) {
     return {
+      ...current,
       mindscape: (current.mindscape + 1) as MindscapeLevel,
-      hasSigWEngine: current.hasSigWEngine,
+    };
+  }
+  if (current.potential !== undefined && current.potential < 6) {
+    return {
+      ...current,
+      potential: 6,
     };
   }
   return { ...current };
@@ -372,6 +395,10 @@ export function filterWhoToBuildRecommendations(
     filters.attributes.length > 0 ? new Set(filters.attributes) : null;
   const specSet =
     filters.specialties.length > 0 ? new Set(filters.specialties) : null;
+  const agentIdSet =
+    filters.agentIds && filters.agentIds.length > 0
+      ? new Set(filters.agentIds)
+      : null;
 
   // Keep projected ranks anchored to the unbuilt recommendation pool
   const visiblePool: Array<{ rec: WhoToBuildRecommendation; char: Character }> = [];
@@ -387,6 +414,7 @@ export function filterWhoToBuildRecommendations(
   const items: RankedWhoToBuildItem[] = [];
   for (let i = 0; i < visiblePool.length; i += 1) {
     const { rec, char } = visiblePool[i]!;
+    if (agentIdSet && !agentIdSet.has(char.id)) continue;
     if (attrSet && !attrSet.has(char.attribute)) continue;
     if (specSet && !specSet.has(char.specialty)) continue;
 
@@ -422,6 +450,10 @@ export function filterAndSortGeneralPullOptions(
     filters.attributes.length > 0 ? new Set(filters.attributes) : null;
   const specSet =
     filters.specialties.length > 0 ? new Set(filters.specialties) : null;
+  const agentIdSet =
+    filters.agentIds && filters.agentIds.length > 0
+      ? new Set(filters.agentIds)
+      : null;
 
   const eligible: Array<{ option: PullUpgradeOption; character: Character }> = [];
   for (const option of options) {
@@ -477,6 +509,7 @@ export function filterAndSortGeneralPullOptions(
   const ranked: RankedPullUpgradeItem[] = [];
   for (let i = 0; i < eligible.length; i += 1) {
     const { option, character } = eligible[i]!;
+    if (agentIdSet && !agentIdSet.has(character.id)) continue;
     if (attrSet && !attrSet.has(character.attribute)) continue;
     if (specSet && !specSet.has(character.specialty)) continue;
 
@@ -513,6 +546,10 @@ export function mergeAndSortEndgamePullOptions(
   filters: EndgamePullFilterState
 ): UnifiedEndgamePullItem[] {
   const combined: Omit<UnifiedEndgamePullItem, 'rank'>[] = [];
+  const agentIdSet =
+    filters.agentIds && filters.agentIds.length > 0
+      ? new Set(filters.agentIds)
+      : null;
 
   if (filters.scope !== 'vertical') {
     for (const rec of recommendations) {
@@ -623,10 +660,15 @@ export function mergeAndSortEndgamePullOptions(
     );
   });
 
-  return combined.map((item, idx) => ({
+  const ranked = combined.map((item, idx) => ({
     ...item,
     rank: idx + 1,
   }));
+
+  if (!agentIdSet) {
+    return ranked;
+  }
+  return ranked.filter((item) => agentIdSet.has(item.characterId));
 }
 
 export function buildBaselineRecommendationsFromTierList(

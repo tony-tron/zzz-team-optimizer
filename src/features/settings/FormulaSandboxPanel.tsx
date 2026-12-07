@@ -20,6 +20,7 @@ import {
   defaultInvestmentForCharacter,
   defaultInvestmentForRank,
   FORMULA_SYMBOL_DOCS,
+  hasAwakenedPotential,
   lintFormula,
   previewEffectBlock,
 } from '@/engine';
@@ -29,6 +30,7 @@ import { useMergedCharacters, useUserProfile } from '@/state';
 import type {
   EffectBlock,
   MindscapeLevel,
+  PotentialLevel,
   SandboxTeamResult,
 } from '@/types';
 import { SANDBOX_QUICK_PRESETS } from './labHelpers';
@@ -40,6 +42,7 @@ import {
 
 const SAMPLE_BUFF_PRESETS = CANONICAL_SAMPLE_BUFFS.buffs;
 const MINDSCAPE_OPTIONS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
+const POTENTIAL_OPTIONS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export function FormulaSandboxPanel(): JSX.Element {
   const { ready, engineRevision, evaluateSandboxTeam, tierList } = useOptimizer();
@@ -265,6 +268,9 @@ export function FormulaSandboxPanel(): JSX.Element {
               const inv = slotInvestments[cid] ?? profileInv ?? baseline;
               const mindscape = inv.mindscape ?? baseline.mindscape;
               const hasSig = inv.hasSigWEngine ?? baseline.hasSigWEngine;
+              const hasPot = char ? hasAwakenedPotential(char) : false;
+              const potential: PotentialLevel =
+                inv.potential ?? baseline.potential ?? 6;
               const isOverridden = Object.hasOwn(slotInvestments, cid);
 
               return (
@@ -343,6 +349,30 @@ export function FormulaSandboxPanel(): JSX.Element {
                         </option>
                       ))}
                     </select>
+
+                    {hasPot ? (
+                      <select
+                        aria-label={`Slot ${slotIdx + 1} Awakened Potential`}
+                        value={potential}
+                        onChange={(e) => {
+                          const lvl = Number(e.target.value) as PotentialLevel;
+                          updateSandboxSession((prev) => ({
+                            ...prev,
+                            slotInvestments: {
+                              ...prev.slotInvestments,
+                              [cid]: { ...inv, potential: lvl },
+                            },
+                          }));
+                        }}
+                        className="font-mono-num min-h-[32px] rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                      >
+                        {POTENTIAL_OPTIONS.map((p) => (
+                          <option key={p} value={p}>
+                            P{p}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
 
                     <button
                       type="button"

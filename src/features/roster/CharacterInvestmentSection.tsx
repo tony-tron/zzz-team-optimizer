@@ -5,6 +5,7 @@ import {
   defaultInvestmentForCharacter,
   formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
+  hasAwakenedPotential,
   isFreeInvestmentCharacter,
   normalizeInvestmentTierModifier,
   previewInvestmentSoloImpact,
@@ -16,10 +17,14 @@ import type {
   Character,
   CompiledEffectPreview,
   EffectBlock,
+  InvestmentEntryKey,
   InvestmentModifiers,
   InvestmentTierModifier,
   MindscapeLevel,
   MindscapeTierKey,
+  PotentialEntryKey,
+  PotentialLevel,
+  PotentialTierKey,
 } from '@/types';
 import {
   formatAgentInvestmentBadge,
@@ -40,12 +45,21 @@ export interface CharacterInvestmentSectionProps {
 }
 
 const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
-type TierTarget = 'sigWEngine' | MindscapeTierKey;
+const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
+type TierTarget = InvestmentEntryKey;
 type TierDisplayStatus =
   | 'bonus-active'
   | 'missing-penalty'
   | 'included-baseline'
   | 'inactive';
+
+function isPotentialTarget(target: TierTarget): target is PotentialEntryKey {
+  return typeof target === 'string' && target.startsWith('P');
+}
+
+function potentialKeyToTier(key: PotentialEntryKey): PotentialTierKey {
+  return Number(key.slice(1)) as PotentialTierKey;
+}
 
 const TIER_TARGETS: ReadonlyArray<{ key: TierTarget; label: string }> = [
   { key: 'sigWEngine', label: 'Sig W-Engine' },
@@ -55,6 +69,12 @@ const TIER_TARGETS: ReadonlyArray<{ key: TierTarget; label: string }> = [
   { key: 4, label: 'M4' },
   { key: 5, label: 'M5' },
   { key: 6, label: 'M6' },
+  { key: 'P1', label: 'P1' },
+  { key: 'P2', label: 'P2' },
+  { key: 'P3', label: 'P3' },
+  { key: 'P4', label: 'P4' },
+  { key: 'P5', label: 'P5' },
+  { key: 'P6', label: 'P6' },
 ];
 
 function getTierModifier(
@@ -65,13 +85,20 @@ function getTierModifier(
   if (target === 'sigWEngine') {
     return normalizeInvestmentTierModifier(mods.sigWEngine);
   }
+  if (isPotentialTarget(target)) {
+    return normalizeInvestmentTierModifier(
+      mods.potentials?.[potentialKeyToTier(target)]
+    );
+  }
   return normalizeInvestmentTierModifier(mods.mindscapes?.[target]);
 }
 
 function getTierFieldPath(target: TierTarget): string {
-  return target === 'sigWEngine'
-    ? 'investmentModifiers.sigWEngine'
-    : `investmentModifiers.mindscapes.${target}`;
+  if (target === 'sigWEngine') return 'investmentModifiers.sigWEngine';
+  if (isPotentialTarget(target)) {
+    return `investmentModifiers.potentials.${potentialKeyToTier(target)}`;
+  }
+  return `investmentModifiers.mindscapes.${target}`;
 }
 
 export function CharacterInvestmentSection({
@@ -93,6 +120,8 @@ export function CharacterInvestmentSection({
   const isARank = character.rank === 'A';
   const baseline = defaultInvestmentForCharacter(character);
   const isFreeBaseline = isFreeInvestmentCharacter(character);
+  const hasPotentials = hasAwakenedPotential(character);
+  const baselinePotential: PotentialLevel = baseline.potential ?? 6;
   const effective = getEffectiveAgentInvestment(
     character,
     investment ? { [character.id]: investment } : undefined,
@@ -119,7 +148,8 @@ export function CharacterInvestmentSection({
   );
   const isAtBaseline =
     resolvedActive.effective.mindscape === baseline.mindscape &&
-    resolvedActive.effective.hasSigWEngine === baseline.hasSigWEngine;
+    resolvedActive.effective.hasSigWEngine === baseline.hasSigWEngine &&
+    resolvedActive.effective.potential === baseline.potential;
   const hasMissingPenaltyEntries = resolvedActive.activeEntries.some(
     (entry) => entry.mode === 'missing-penalty'
   );
@@ -132,7 +162,8 @@ export function CharacterInvestmentSection({
     character.investmentModifiers &&
       (character.investmentModifiers.sigWEngine ||
         (character.investmentModifiers.mindscapes &&
-          Object.keys(character.investmentModifiers.mindscapes).length > 0))
+          Object.keys(character.investmentModifiers.mindscapes).length > 0) ||
+        hasPotentials)
   );
   const hasAnyInvestmentOverride = customizedFields.some((p) =>
     p.startsWith('investmentModifiers')
@@ -195,8 +226,39 @@ export function CharacterInvestmentSection({
         });
       }
     }
+    if (mods.potentials && hasPotentials) {
+      const effPot = effective.potential ?? baselinePotential;
+      for (const p of [1, 2, 3, 4, 5, 6] as PotentialTierKey[]) {
+        const entry = mods.potentials[p];
+        if (!entry) continue;
+        let status: TierDisplayStatus;
+        if (p <= baselinePotential) {
+          if (!applyInvestments || p <= effPot) {
+            status = 'included-baseline';
+          } else {
+            status = 'missing-penalty';
+          }
+        } else {
+          status =
+            applyInvestments && effPot >= p ? 'bonus-active' : 'inactive';
+        }
+        entries.push({
+          key: `P${p}`,
+          label: status === 'missing-penalty' ? `Missing P${p}` : `P${p}`,
+          status,
+          modifier: normalizeInvestmentTierModifier(entry),
+        });
+      }
+    }
     return entries;
-  }, [character.investmentModifiers, applyInvestments, effective, baseline]);
+  }, [
+    character.investmentModifiers,
+    applyInvestments,
+    effective,
+    baseline,
+    hasPotentials,
+    baselinePotential,
+  ]);
 
   const currentTierMod = getTierModifier(character.investmentModifiers, editTarget);
   const currentTierPath = getTierFieldPath(editTarget);
@@ -237,8 +299,12 @@ export function CharacterInvestmentSection({
       const canonicalHas =
         target === 'sigWEngine'
           ? canonicalCharacter?.investmentModifiers?.sigWEngine !== undefined
-          : canonicalCharacter?.investmentModifiers?.mindscapes?.[target] !==
-            undefined;
+          : isPotentialTarget(target)
+            ? canonicalCharacter?.investmentModifiers?.potentials?.[
+                potentialKeyToTier(target)
+              ] !== undefined
+            : canonicalCharacter?.investmentModifiers?.mindscapes?.[target] !==
+              undefined;
       if (canonicalHas) {
         onSetOverride(character.id, path, {});
       } else {
@@ -255,11 +321,12 @@ export function CharacterInvestmentSection({
       ? 'warning'
       : 'info';
 
+  const potBaselineTag = hasPotentials ? `P${baselinePotential}` : '';
   const baselineDisplayLabel = isFreeBaseline
-    ? `M${baseline.mindscape}W1 Baseline (Free)`
+    ? `M${baseline.mindscape}W1${potBaselineTag} Baseline (Free)`
     : baseline.hasSigWEngine
-      ? `M${baseline.mindscape}W1 Baseline`
-      : `M${baseline.mindscape} Baseline`;
+      ? `M${baseline.mindscape}W1${potBaselineTag} Baseline`
+      : `M${baseline.mindscape}${potBaselineTag} Baseline`;
 
   const summaryPreviewBadge = useMemo((): {
     variant: 'default' | 'success' | 'danger' | 'accent' | 'info';
@@ -334,22 +401,23 @@ export function CharacterInvestmentSection({
               size="sm"
               leftIcon={<ResetIcon size={12} />}
               onClick={onResetInvestment}
-              aria-label={`Reset ${character.name} investment to M${baseline.mindscape} / ${baseline.hasSigWEngine ? 'W1' : 'No Sig'}`}
-              title={`Reset ${character.name}'s Mindscape & Signature W-Engine back to baseline`}
+              aria-label={`Reset ${character.name} investment to M${baseline.mindscape} / ${baseline.hasSigWEngine ? 'W1' : 'No Sig'}${hasPotentials ? ` / P${baselinePotential}` : ''}`}
+              title={`Reset ${character.name}'s investment back to baseline`}
               data-testid="reset-investment-btn"
             >
               Reset M{baseline.mindscape} / {baseline.hasSigWEngine ? 'W1' : 'No Sig'}
+              {hasPotentials ? ` / P${baselinePotential}` : ''}
             </Button>
           ) : null}
         </div>
 
         {!applyInvestments ? (
           <div className="rounded-sm border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] px-2.5 py-1.5 text-xs text-[var(--status-warning)]">
-            Global baseline mode (S-Rank M0 / A-Rank M6 / Free M6W1) is currently active in views — saved Mindscape toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
+            Global baseline mode (S-Rank M0 / A-Rank M6 / Free M6W1 / P6) is currently active in views — saved toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
           </div>
         ) : null}
 
-        {/* Interactive M0..M6 + Sig W-Engine selectors */}
+        {/* Interactive M0..M6 + Awakened Potential P0..P6 + Sig W-Engine selectors */}
         <div className="space-y-2">
           <div className="flex flex-col gap-2.5">
             <div className="space-y-1">
@@ -399,6 +467,57 @@ export function CharacterInvestmentSection({
                 })}
               </div>
             </div>
+
+            {hasPotentials ? (
+              <div className="space-y-1" data-testid="awakened-potential-section">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--text-secondary)]">
+                    Awakened Potential (P0–P6 · Free)
+                  </span>
+                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    P{baselinePotential} Baseline (Free) = 0.00
+                  </span>
+                </div>
+                <div
+                  role="group"
+                  aria-label={`Awakened Potential level for ${character.name}`}
+                  data-testid="awakened-potential-selector"
+                  className="grid grid-cols-7 gap-1"
+                >
+                  {POTENTIAL_LEVELS.map((lvl) => {
+                    const effPot = effective.potential ?? baselinePotential;
+                    const selected = effPot === lvl;
+                    const isBaselineBtn = lvl === baselinePotential;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={!onSetInvestment}
+                        title={
+                          isBaselineBtn
+                            ? `P${lvl} Baseline (Free): 0.00 delta`
+                            : lvl < baselinePotential
+                              ? `P${lvl} (missing P${lvl + 1}${lvl + 1 < baselinePotential ? `–P${baselinePotential}` : ''} vs P${baselinePotential} Baseline)`
+                              : `P${lvl}`
+                        }
+                        onClick={() => onSetInvestment?.({ potential: lvl })}
+                        className={[
+                          'st-touch-adaptive font-mono-num min-h-[38px] rounded-sm border text-xs font-bold transition-colors disabled:opacity-60',
+                          selected
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                            : isBaselineBtn
+                              ? 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-active)]'
+                              : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        P{lvl}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             <div className="space-y-1">
               <span className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -452,6 +571,9 @@ export function CharacterInvestmentSection({
               : isARank
                 ? 'A-Rank base ratings assume M6 W0 (0.00 delta). Selecting M0–M5 subtracts the missing Mindscapes below M6; equipping W1 adds the Signature W-Engine bonus.'
                 : 'S-Rank base ratings assume M0 W0 (0.00 delta). Selecting M1–M6 stacks Mindscape bonuses additively; equipping W1 adds the Signature W-Engine bonus.'}
+            {hasPotentials
+              ? ` Awakened Potential is free and defaults to P${baselinePotential} Baseline (Free) = 0.00; lowering to P0–P${Math.max(0, baselinePotential - 1)} subtracts the missing P1–P${baselinePotential} bonuses.`
+              : ''}
           </p>
         </div>
 
@@ -555,7 +677,9 @@ export function CharacterInvestmentSection({
                         <Badge variant="default" size="sm">
                           {entry.key === 'sigWEngine'
                             ? 'In W1 Baseline'
-                            : `In M${baseline.mindscape} Baseline`}
+                            : isPotentialTarget(entry.key)
+                              ? `In P${baselinePotential} Baseline`
+                              : `In M${baseline.mindscape} Baseline`}
                         </Badge>
                       ) : entry.modifier.baseStrengthDelta ? (
                         <Badge variant="default" size="sm" mono>
@@ -726,9 +850,21 @@ export function CharacterInvestmentSection({
               </div>
 
               {(editTarget === 'sigWEngine' && baseline.hasSigWEngine) ||
-              (editTarget !== 'sigWEngine' && editTarget <= baseline.mindscape) ? (
+              (isPotentialTarget(editTarget) &&
+                potentialKeyToTier(editTarget) <= baselinePotential) ||
+              (typeof editTarget === 'number' && editTarget <= baseline.mindscape) ? (
                 <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
-                  Author {editTarget === 'sigWEngine' ? 'W1' : `M${editTarget}`} as a positive in-game bonus — the engine automatically subtracts it whenever this agent is set below {baselineDisplayLabel}.
+                  Author{' '}
+                  {editTarget === 'sigWEngine'
+                    ? 'W1'
+                    : isPotentialTarget(editTarget)
+                      ? editTarget
+                      : `M${editTarget}`}{' '}
+                  as a positive in-game bonus — the engine automatically subtracts it whenever this agent is set below{' '}
+                  {isPotentialTarget(editTarget)
+                    ? `P${baselinePotential} Baseline (Free)`
+                    : baselineDisplayLabel}
+                  .
                 </p>
               ) : null}
 
@@ -773,7 +909,13 @@ export function CharacterInvestmentSection({
 
               {/* Tier EffectBlock[] Editor */}
               <EffectBlockListEditor
-                title={`${editTarget === 'sigWEngine' ? 'Sig W-Engine' : `M${editTarget}`} Effect Blocks`}
+                title={`${
+                  editTarget === 'sigWEngine'
+                    ? 'Sig W-Engine'
+                    : isPotentialTarget(editTarget)
+                      ? editTarget
+                      : `M${editTarget}`
+                } Effect Blocks`}
                 blocks={currentTierMod.effects ?? []}
                 onChange={(nextBlocks) =>
                   commitTierModifier(editTarget, {

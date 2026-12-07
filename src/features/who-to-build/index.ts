@@ -1,4 +1,8 @@
-export { WhoToBuildView } from './WhoToBuildView';
+export { PullUpgradeOptionCard, WhoToBuildView } from './WhoToBuildView';
+export {
+  AgentShortlistPicker,
+  type AgentShortlistPickerProps,
+} from './AgentShortlistPicker';
 export {
   WhatIfPullSimulator,
   type WhatIfPullSimulatorProps,

@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
 import { CANONICAL_ROTATIONS } from '@/data';
-import { getEffectiveAgentInvestment } from '@/engine';
+import { getEffectiveAgentInvestment, hasAwakenedPotential } from '@/engine';
 import {
   AttributeIcon,
   CheckIcon,
@@ -35,6 +35,8 @@ import type {
   EndgameTierListPresetInput,
   EndgameWhoToBuildResult,
   MindscapeLevel,
+  PotentialLevel,
+  ResolvedAgentInvestment,
 } from '@/types';
 import {
   COMBINED_SD5_DA_PRESET_ID,
@@ -52,13 +54,14 @@ import {
 } from './whoToBuildHelpers';
 
 const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
+const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export interface EndgameWhoToBuildPanelProps {
   selectedWhatIfIds: string[];
   whatIfInvestments?: Readonly<Record<string, AgentInvestment>>;
   onToggleWhatIf: (
     characterId: string,
-    presetInvestment?: Required<AgentInvestment>
+    presetInvestment?: ResolvedAgentInvestment
   ) => void;
   onUpdateWhatIfInvestment?: (
     characterId: string,
@@ -67,6 +70,8 @@ export interface EndgameWhoToBuildPanelProps {
   onClearWhatIf: () => void;
   includeUnreleased: boolean;
   onToggleIncludeUnreleased: (val: boolean) => void;
+  selectedFilterAgentIds?: readonly string[];
+  onClearFilterAgents?: () => void;
 }
 
 function buildRequestFromPreset(preset: EndgamePreset): DistinctTeamsRequest {
@@ -210,6 +215,8 @@ export function EndgameWhoToBuildPanel({
   onClearWhatIf,
   includeUnreleased,
   onToggleIncludeUnreleased,
+  selectedFilterAgentIds = [],
+  onClearFilterAgents,
 }: EndgameWhoToBuildPanelProps): JSX.Element {
   const {
     ready,
@@ -380,6 +387,7 @@ export function EndgameWhoToBuildPanel({
           scope: pullScope,
           sortBy: effectiveSortBy,
           includeTwoPullM2,
+          agentIds: selectedFilterAgentIds,
         }
       ),
     [
@@ -389,6 +397,7 @@ export function EndgameWhoToBuildPanel({
       pullScope,
       effectiveSortBy,
       includeTwoPullM2,
+      selectedFilterAgentIds,
     ]
   );
 
@@ -396,7 +405,7 @@ export function EndgameWhoToBuildPanel({
     (result?.recommendations.length ?? 0) +
     (result?.verticalRecommendations?.length ?? 0);
 
-  const resolveSimInvestment = (char: Character): Required<AgentInvestment> => {
+  const resolveSimInvestment = (char: Character): ResolvedAgentInvestment => {
     const fallback = buildDefaultWhatIfInvestment(
       char,
       builtIdSet,
@@ -405,9 +414,12 @@ export function EndgameWhoToBuildPanel({
     );
     const override = whatIfInvestments?.[char.id];
     if (!override) return fallback;
+    const pot =
+      override.potential !== undefined ? override.potential : fallback.potential;
     return {
       mindscape: override.mindscape ?? fallback.mindscape,
       hasSigWEngine: override.hasSigWEngine ?? fallback.hasSigWEngine,
+      ...(pot !== undefined ? { potential: pot } : {}),
     };
   };
 
@@ -836,6 +848,7 @@ export function EndgameWhoToBuildPanel({
                   const char = charactersById.get(cid);
                   if (!char) return null;
                   const isBuilt = builtIdSet.has(cid);
+                  const hasPot = hasAwakenedPotential(char);
                   const targetInv = resolveSimInvestment(char);
                   const curInv = isBuilt
                     ? getEffectiveAgentInvestment(
@@ -864,7 +877,8 @@ export function EndgameWhoToBuildPanel({
                       </Badge>
                       {curInv &&
                       (curInv.mindscape !== targetInv.mindscape ||
-                        curInv.hasSigWEngine !== targetInv.hasSigWEngine) ? (
+                        curInv.hasSigWEngine !== targetInv.hasSigWEngine ||
+                        curInv.potential !== targetInv.potential) ? (
                         <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                           {formatAgentInvestmentShort(curInv, char)}→
                           {formatAgentInvestmentShort(targetInv, char)}
@@ -891,6 +905,26 @@ export function EndgameWhoToBuildPanel({
                               </option>
                             ))}
                           </select>
+                          {hasPot ? (
+                            <select
+                              aria-label={`${char.name} endgame simulated Awakened Potential`}
+                              value={targetInv.potential ?? 6}
+                              onChange={(e) =>
+                                onUpdateWhatIfInvestment(cid, {
+                                  potential: Number(
+                                    e.target.value
+                                  ) as PotentialLevel,
+                                })
+                              }
+                              className="font-mono-num min-h-[26px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1 text-[11px] font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            >
+                              {POTENTIAL_LEVELS.map((p) => (
+                                <option key={p} value={p}>
+                                  P{p}
+                                </option>
+                              ))}
+                            </select>
+                          ) : null}
                           <button
                             type="button"
                             aria-pressed={targetInv.hasSigWEngine}
@@ -1044,13 +1078,27 @@ export function EndgameWhoToBuildPanel({
       <div className="space-y-2.5" data-testid="endgame-unified-pull-list">
         {unifiedOptions.length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-xs text-[var(--text-muted)]">
-              {pullScope === 'vertical'
-                ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare +W1 and Mindscape upgrades.'
-                : builtIdSet.size === characters.length &&
-                    pullScope === 'horizontal'
-                  ? 'All canonical agents are already marked Built!'
-                  : 'No pull or upgrade options match the current filter.'}
+            <CardContent className="space-y-2.5 py-8 text-center text-xs text-[var(--text-muted)]">
+              <p>
+                {selectedFilterAgentIds.length > 0
+                  ? 'No endgame pull or upgrade options match your active agent shortlist in this scope.'
+                  : pullScope === 'vertical'
+                    ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare +W1, Mindscape, and Awakened Potential upgrades.'
+                    : builtIdSet.size === characters.length &&
+                        pullScope === 'horizontal'
+                      ? 'All canonical agents are already marked Built!'
+                      : 'No pull or upgrade options match the current filter.'}
+              </p>
+              {selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<ResetIcon size={12} />}
+                  onClick={onClearFilterAgents}
+                >
+                  Clear Agents
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
         ) : (
@@ -1073,7 +1121,8 @@ export function EndgameWhoToBuildPanel({
               item.deltaTotalStrength > 0.001 ||
               item.deltaMinStrength > 0.001;
             const showPerPullBadge =
-              item.pullCost > 1 || effectiveSortBy === 'deltaSortScorePerPull';
+              item.pullCost > 1 ||
+              (effectiveSortBy === 'deltaSortScorePerPull' && item.pullCost > 0);
 
             return (
               <Card
@@ -1109,7 +1158,13 @@ export function EndgameWhoToBuildPanel({
                       </Badge>
                       {isVertical ? (
                         <Badge
-                          variant={item.pullCost >= 2 ? 'warning' : 'outline'}
+                          variant={
+                            item.pullCost === 0
+                              ? 'success'
+                              : item.pullCost >= 2
+                                ? 'warning'
+                                : 'outline'
+                          }
                           size="sm"
                           mono
                         >

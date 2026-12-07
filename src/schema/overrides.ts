@@ -123,7 +123,10 @@ export function deleteCharacterFieldValue(character: Character, fieldPath: strin
     if (
       isPlainObject(child) &&
       Object.keys(child).length === 0 &&
-      (key === 'traits' || key === 'investmentModifiers' || key === 'mindscapes')
+      (key === 'traits' ||
+        key === 'investmentModifiers' ||
+        key === 'mindscapes' ||
+        key === 'potentials')
     ) {
       delete parent[key];
     }

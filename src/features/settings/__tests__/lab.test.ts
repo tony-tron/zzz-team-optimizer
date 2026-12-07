@@ -297,8 +297,8 @@ describe('Theorycrafting Lab: Full-Field Character Draft Editing & Calibration U
 });
 
 describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Diff', () => {
-  it('builds investment maps for all 7 scenarios and executes isolated investment A/B diffs without mutating baselineEngine', () => {
-    expect(AB_DIFF_SCENARIOS).toHaveLength(7);
+  it('builds investment maps for all 8 scenarios (including Awakened Potential P0 vs P6) and executes isolated investment A/B diffs without mutating baselineEngine', () => {
+    expect(AB_DIFF_SCENARIOS).toHaveLength(8);
 
     const baseSlice = CANONICAL_CHARACTERS.filter((c) =>
       ['miyabi', 'astra-yao', 'nicole', 'anby', 'billy', 'ellen'].includes(c.id)
@@ -353,6 +353,19 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
           },
         };
       }
+      if (c.id === 'ellen') {
+        return {
+          ...c,
+          investmentModifiers: {
+            ...c.investmentModifiers,
+            potentials: {
+              1: { summary: 'P1 Permafrost Zone', baseStrengthDelta: 0.6 },
+              2: { summary: 'P2 Ice RES Shred', baseStrengthDelta: 0.2 },
+              6: { summary: 'P6 Awakening Lv.6', baseStrengthDelta: 0.2 },
+            },
+          },
+        };
+      }
       return c;
     });
 
@@ -398,6 +411,19 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
     });
     expect(aM0Cfg.draftInvestments?.miyabi).toBeUndefined();
 
+    const potP0Cfg = buildAbDiffScenarioInvestments(
+      'awakened-potential-p0',
+      baseSlice
+    );
+    expect(potP0Cfg.baselineApplyInvestments).toBe(false);
+    expect(potP0Cfg.draftApplyInvestments).toBe(true);
+    expect(potP0Cfg.draftInvestments?.ellen).toEqual({
+      mindscape: 0,
+      hasSigWEngine: false,
+      potential: 0,
+    });
+    expect(potP0Cfg.draftInvestments?.miyabi).toBeUndefined();
+
     // Initialize baselineEngine WITH saved investments active to verify scenario diffs still cleanly isolate baselineApplyInvestments: false!
     const baselineEngine = createOptimizerEngine();
     baselineEngine.init(
@@ -408,6 +434,15 @@ describe('Theorycrafting Lab: Investment Comparison Scenarios in A/B Balance Dif
       { investments: savedInv, applyInvestments: true }
     );
     const preApply = baselineEngine.getApplyInvestments();
+
+    const potDiff = runAbBalanceDiff(baselineEngine, {
+      draftCharacters: baseSlice,
+      ...potP0Cfg,
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+    });
+    const ellenMover = potDiff.tierMovers.find((m) => m.characterId === 'ellen');
+    expect(ellenMover).toBeDefined();
+    expect(ellenMover!.deltaTierScore).toBeLessThan(0);
     const preInv = baselineEngine.getInvestments();
 
     const m0w1Diff = runAbBalanceDiff(baselineEngine, {
@@ -671,6 +706,7 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
     expect(html).toContain('All S-Rank M2W1 vs Baseline');
     expect(html).toContain('All S-Rank M6W1 vs Baseline');
     expect(html).toContain('All A-Rank M0 vs M6 Baseline');
+    expect(html).toContain('All Awakened Potential P0 vs P6 Baseline');
 
     // Full character editor 5 tabs
     expect(html).toContain('Core &amp; Tags');
