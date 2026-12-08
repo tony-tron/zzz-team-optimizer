@@ -277,7 +277,7 @@ export function EndgameWhoToBuildPanel({
 
   const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
   const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScorePerPull');
-  const [includeTwoPullM2, setIncludeTwoPullM2] = useState<boolean>(false);
+  const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
 
   const [result, setResult] = useState<EndgameWhoToBuildResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -286,10 +286,10 @@ export function EndgameWhoToBuildPanel({
   const computeSeqRef = useRef<number>(0);
 
   const effectiveSortBy: EndgamePullSortBy =
-    pullScope === 'horizontal' ? 'deltaSortScore' : sortBy;
+    pullScope === 'horizontal' && !includeTwoPulls ? 'deltaSortScore' : sortBy;
 
-  const handleToggleTwoPullM2 = () => {
-    setIncludeTwoPullM2((prev) => {
+  const handleToggleTwoPulls = () => {
+    setIncludeTwoPulls((prev) => {
       const next = !prev;
       if (next) {
         setSortBy('deltaSortScorePerPull');
@@ -413,19 +413,22 @@ export function EndgameWhoToBuildPanel({
         {
           scope: pullScope,
           sortBy: effectiveSortBy,
-          includeTwoPullM2,
+          includeTwoPulls,
           agentIds: selectedFilterAgentIds,
           currentInvestments: investments,
           applyInvestments,
+          horizontalTwoPullRecommendations:
+            result?.horizontalTwoPullRecommendations,
         }
       ),
     [
       result?.recommendations,
       result?.verticalRecommendations,
+      result?.horizontalTwoPullRecommendations,
       charactersById,
       pullScope,
       effectiveSortBy,
-      includeTwoPullM2,
+      includeTwoPulls,
       selectedFilterAgentIds,
       investments,
       applyInvestments,
@@ -664,21 +667,21 @@ export function EndgameWhoToBuildPanel({
 
               <button
                 type="button"
-                aria-pressed={includeTwoPullM2}
-                onClick={handleToggleTwoPullM2}
+                aria-pressed={includeTwoPulls}
+                onClick={handleToggleTwoPulls}
                 className={[
                   'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                  includeTwoPullM2
+                  includeTwoPulls
                     ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                     : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
                 <CheckIcon size={12} />
-                <span>Include 2-Pull M2</span>
+                <span>Include 2-Pull</span>
               </button>
             </div>
 
-            {pullScope !== 'horizontal' ? (
+            {pullScope !== 'horizontal' || includeTwoPulls ? (
               <SegmentedControl<EndgamePullSortBy>
                 ariaLabel="Endgame pull sort metric"
                 size="sm"
@@ -1225,9 +1228,11 @@ export function EndgameWhoToBuildPanel({
                               ? 'Free / zero pull cost upgrade'
                               : item.pullCost < 1
                                 ? 'Expected ~62 pulls on 75/25 W-Engine Channel (~62.4 avg)'
-                                : item.pullCost >= 2
-                                  ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
-                                  : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
+                                : item.pullCost > 1 && item.pullCost < 2
+                                  ? 'Expected ~156 pulls (~93.5 Agent + ~62.4 Sig W-Engine)'
+                                  : item.pullCost >= 2
+                                    ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
+                                    : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
                           }
                         >
                           {item.costLabel}

@@ -80,7 +80,7 @@ export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
 
 export interface GeneralPullAdvisorFilterState {
   scope: GeneralPullTab;
-  includeTwoPullM2: boolean;
+  includeTwoPulls: boolean;
   onlyReleased: boolean;
   searchQuery: string;
   attributes: readonly Attribute[];
@@ -126,10 +126,11 @@ export interface UnifiedEndgamePullItem {
 export interface EndgamePullFilterState {
   scope: PullAdvisorScope;
   sortBy: EndgamePullSortBy;
-  includeTwoPullM2: boolean;
+  includeTwoPulls: boolean;
   agentIds?: readonly string[];
   currentInvestments?: Readonly<Record<string, AgentInvestment>>;
   applyInvestments?: boolean;
+  horizontalTwoPullRecommendations?: readonly EndgameVerticalUpgradeEntry[];
 }
 
 export interface EndgameAdvisorPresetCatalog {
@@ -261,6 +262,17 @@ export function formatPullUpgradeBadgeLabel(
     const toW = resolveWEnginePhase(option.toInvestment, 1);
     const stepLabel = `W${fromW} → W${toW}`;
     return sigName ? `${stepLabel} · ${sigName}` : `${stepLabel} · Sig W-Engine`;
+  }
+  if (option.upgradeKind === 'comboUpgrade') {
+    const fromM = option.fromInvestment?.mindscape ?? 0;
+    const fromW = option.fromInvestment
+      ? resolveWEnginePhase(option.fromInvestment, 0)
+      : 0;
+    const toM = option.toInvestment.mindscape;
+    const toW = resolveWEnginePhase(option.toInvestment, 1);
+    const sigName = getCharacterSigWEngineName(character);
+    const stepLabel = `M${fromM}W${fromW} → M${toM}W${toW}`;
+    return sigName ? `${stepLabel} · ${sigName}` : stepLabel;
   }
   const fromM = option.fromInvestment?.mindscape ?? 0;
   const toM = option.toInvestment.mindscape;
@@ -490,10 +502,9 @@ export function filterAndSortGeneralPullOptions(
       continue;
     }
     if (
-      filters.scope === 'vertical' &&
-      !filters.includeTwoPullM2 &&
-      option.upgradeKind === 'mindscapeJump' &&
-      character.rank === 'S'
+      !filters.includeTwoPulls &&
+      character.rank === 'S' &&
+      option.pullCost > 1 + 1e-6
     ) {
       continue;
     }
@@ -623,6 +634,40 @@ export function mergeAndSortEndgamePullOptions(
         perPresetBreakdown: rec.perPresetBreakdown,
       });
     }
+
+    if (filters.includeTwoPulls && filters.horizontalTwoPullRecommendations) {
+      for (const h2 of filters.horizontalTwoPullRecommendations) {
+        const character = charactersById.get(h2.characterId);
+        if (!character) continue;
+        combined.push({
+          id: h2.id,
+          category: 'horizontal',
+          upgradeKind: h2.upgradeKind,
+          characterId: character.id,
+          character,
+          label: h2.label,
+          pullCost: h2.pullCost,
+          costLabel: h2.costLabel,
+          fromInvestment: h2.fromInvestment,
+          toInvestment: h2.toInvestment,
+          baselineSortScore: h2.baselineSortScore,
+          newSortScore: h2.newSortScore,
+          deltaSortScore: h2.deltaSortScore,
+          deltaSortScorePerPull: h2.deltaSortScorePerPull,
+          baselineTotalStrength: h2.baselineTotalStrength,
+          newTotalStrength: h2.newTotalStrength,
+          deltaTotalStrength: h2.deltaTotalStrength,
+          deltaTotalStrengthPerPull: h2.deltaTotalStrengthPerPull,
+          baselineMinStrength: h2.baselineMinStrength,
+          newMinStrength: h2.newMinStrength,
+          deltaMinStrength: h2.deltaMinStrength,
+          unlockedFirstClear: h2.unlockedFirstClear,
+          improvedSlotNames: h2.improvedSlotNames,
+          bestLineup: h2.bestLineup,
+          perPresetBreakdown: h2.perPresetBreakdown,
+        });
+      }
+    }
   }
 
   if (filters.scope !== 'horizontal' && verticalRecommendations) {
@@ -630,8 +675,8 @@ export function mergeAndSortEndgamePullOptions(
       const character = charactersById.get(ver.characterId);
       if (!character) continue;
       if (
-        !filters.includeTwoPullM2 &&
-        ver.upgradeKind === 'mindscapeJump' &&
+        !filters.includeTwoPulls &&
+        ver.pullCost > 1 + 1e-6 &&
         character.rank === 'S'
       ) {
         continue;

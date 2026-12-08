@@ -638,7 +638,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       includeUnreleased: true,
     });
 
-    expect(advisor.horizontalOptions.length).toBe(unbuiltIds.length);
+    expect(
+      advisor.horizontalOptions.filter((o) => o.pullCost <= 1).length
+    ).toBe(unbuiltIds.length);
     expect(advisor.verticalOptions.length).toBeGreaterThan(0);
     expect(
       advisor.verticalOptions.some(
@@ -652,7 +654,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       CHARS_BY_ID,
       {
         scope: 'horizontal',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
         attributes: [],
@@ -663,20 +665,49 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(
       onlyHorizontal.every((i) => i.option.category === 'horizontal')
     ).toBe(true);
+    expect(
+      onlyHorizontal.some(
+        (i) => i.character.rank === 'S' && i.option.pullCost > 1
+      )
+    ).toBe(false);
     for (let i = 1; i < onlyHorizontal.length; i += 1) {
       const prev = onlyHorizontal[i - 1]!.option;
       const cur = onlyHorizontal[i]!.option;
       expect(prev.tierScore ?? 0).toBeGreaterThanOrEqual(cur.tierScore ?? 0);
     }
 
-    // 2. General Meta -> Vertical Upgrades (default includeTwoPullM2 = false):
-    //    excludes 2-pull S-rank M0->M2 jumps and sorts strictly by fixed-denominator deltaTierScorePct
+    const horizontalWithTwoPulls = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      {
+        scope: 'horizontal',
+        includeTwoPulls: true,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(horizontalWithTwoPulls.length).toBeGreaterThan(onlyHorizontal.length);
+    expect(
+      horizontalWithTwoPulls.some(
+        (i) => i.character.rank === 'S' && i.option.pullCost > 1 && i.option.pullCost < 2
+      )
+    ).toBe(true);
+    expect(
+      horizontalWithTwoPulls.some(
+        (i) => i.character.rank === 'S' && i.option.pullCost === 2
+      )
+    ).toBe(true);
+
+    // 2. General Meta -> Vertical Upgrades (default includeTwoPulls = false):
+    //    excludes >1-pull S-rank options (M0->M2 & M0W0->M1W1) and sorts strictly by deltaTierScorePctPerPull
     const verticalDefault = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
       {
         scope: 'vertical',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
         attributes: [],
@@ -690,7 +721,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(
       verticalDefault.some(
         (i) =>
-          i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
+          i.character.rank === 'S' &&
+          (i.option.upgradeKind === 'mindscapeJump' ||
+            i.option.upgradeKind === 'comboUpgrade')
       )
     ).toBe(false);
     const sRankSigs = verticalDefault.filter(
@@ -710,32 +743,38 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       );
     }
 
-    // 3. General Meta -> Vertical Upgrades with Include 2-Pull M2 = true:
-    //    includes 2-pull M2 jumps and sorts strictly by deltaTierScorePctPerPull
-    const verticalWithM2 = filterAndSortGeneralPullOptions(
+    // 3. General Meta -> Vertical Upgrades with Include 2-Pull = true:
+    //    includes 2-pull M2 jumps and M0W0->M1W1 combos and sorts strictly by deltaTierScorePctPerPull
+    const verticalWithTwoPulls = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
       {
         scope: 'vertical',
-        includeTwoPullM2: true,
+        includeTwoPulls: true,
         onlyReleased: false,
         searchQuery: '',
         attributes: [],
         specialties: [],
       }
     );
-    expect(verticalWithM2.length).toBeGreaterThan(verticalDefault.length);
+    expect(verticalWithTwoPulls.length).toBeGreaterThan(verticalDefault.length);
     expect(
-      verticalWithM2.some(
+      verticalWithTwoPulls.some(
         (i) =>
           i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
       )
     ).toBe(true);
-    for (let i = 1; i < verticalWithM2.length; i += 1) {
+    expect(
+      verticalWithTwoPulls.some(
+        (i) =>
+          i.option.upgradeKind === 'comboUpgrade' && i.character.rank === 'S'
+      )
+    ).toBe(true);
+    for (let i = 1; i < verticalWithTwoPulls.length; i += 1) {
       expect(
-        verticalWithM2[i - 1]!.option.deltaTierScorePctPerPull ?? 0
+        verticalWithTwoPulls[i - 1]!.option.deltaTierScorePctPerPull ?? 0
       ).toBeGreaterThanOrEqual(
-        verticalWithM2[i]!.option.deltaTierScorePctPerPull ?? 0
+        verticalWithTwoPulls[i]!.option.deltaTierScorePctPerPull ?? 0
       );
     }
 
@@ -795,7 +834,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       {
         scope: 'all',
         sortBy: 'deltaSortScore',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
+        horizontalTwoPullRecommendations:
+          endgameRes.horizontalTwoPullRecommendations,
       }
     );
     expect(unifiedEndgameAll.some((o) => o.category === 'horizontal')).toBe(
@@ -807,7 +848,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     ).toBe(true);
     expect(
       unifiedEndgameAll.some(
-        (o) => o.upgradeKind === 'mindscapeJump' && o.character.rank === 'S'
+        (o) =>
+          o.character.rank === 'S' &&
+          (o.pullCost > 1 || o.upgradeKind === 'mindscapeJump')
       )
     ).toBe(false);
     for (let i = 1; i < unifiedEndgameAll.length; i += 1) {
@@ -818,6 +861,29 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       }
     }
 
+    const unifiedEndgameAllWithTwoPulls = mergeAndSortEndgamePullOptions(
+      endgameRes.recommendations,
+      endgameRes.verticalRecommendations,
+      CHARS_BY_ID,
+      {
+        scope: 'all',
+        sortBy: 'deltaSortScorePerPull',
+        includeTwoPulls: true,
+        horizontalTwoPullRecommendations:
+          endgameRes.horizontalTwoPullRecommendations,
+      }
+    );
+    expect(
+      unifiedEndgameAllWithTwoPulls.some(
+        (o) => o.category === 'horizontal' && o.pullCost > 1
+      )
+    ).toBe(true);
+    expect(
+      unifiedEndgameAllWithTwoPulls.some(
+        (o) => o.category === 'vertical' && o.upgradeKind === 'comboUpgrade'
+      )
+    ).toBe(true);
+
     const unifiedEndgamePerPull = mergeAndSortEndgamePullOptions(
       endgameRes.recommendations,
       endgameRes.verticalRecommendations,
@@ -825,7 +891,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       {
         scope: 'vertical',
         sortBy: 'deltaSortScorePerPull',
-        includeTwoPullM2: true,
+        includeTwoPulls: true,
       }
     );
     expect(unifiedEndgamePerPull.every((o) => o.category === 'vertical')).toBe(
@@ -1026,9 +1092,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(endgameHtml).toContain('New Agents');
     expect(endgameHtml).toContain('Vertical Upgrades');
 
-    // Include 2-Pull M2 defaults OFF (aria-pressed="false"), while Δ Score / Δ / Pull sort toggle & expected pulls badge are visible
+    // Include 2-Pull defaults OFF (aria-pressed="false"), while Δ Score / Δ / Pull sort toggle & expected pulls badge are visible
     expect(endgameHtml).toContain('aria-pressed="false"');
-    expect(endgameHtml).toContain('Include 2-Pull M2');
+    expect(endgameHtml).toContain('Include 2-Pull');
     expect(endgameHtml).toContain('Endgame pull sort metric');
     expect(endgameHtml).toContain('Δ / Pull');
     expect(endgameHtml).toContain('Δ Score');
@@ -1062,7 +1128,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       CHARS_BY_ID,
       {
         scope: 'horizontal',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
         attributes: [],
@@ -1082,7 +1148,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       CHARS_BY_ID,
       {
         scope: 'vertical',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
         attributes: [],
@@ -1104,7 +1170,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       CHARS_BY_ID,
       {
         scope: 'horizontal',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
         attributes: [firstNewAttr],
@@ -1144,7 +1210,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       {
         scope: 'all',
         sortBy: 'deltaSortScore',
-        includeTwoPullM2: false,
+        includeTwoPulls: false,
         agentIds: shortlist,
       }
     );

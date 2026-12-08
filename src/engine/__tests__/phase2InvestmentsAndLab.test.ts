@@ -974,7 +974,19 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(advisor.baselineTop3Strength).toBeGreaterThan(30);
     expect(advisor.baselinePeakStrength).toBeGreaterThan(10);
     expect(advisor.baselineTop3Lineup?.assignments).toHaveLength(3);
-    expect(advisor.horizontalOptions.length).toBe(roster.length - builtIds.length);
+    expect(
+      advisor.horizontalOptions.filter((o) => o.pullCost <= 1).length
+    ).toBe(roster.length - builtIds.length);
+    expect(
+      advisor.horizontalOptions.some(
+        (o) => o.pullCost > 1 && o.pullCost < 2 && o.costLabel === '~156 pulls'
+      )
+    ).toBe(true);
+    expect(
+      advisor.horizontalOptions.some(
+        (o) => o.pullCost === 2 && o.costLabel === '~187 pulls'
+      )
+    ).toBe(true);
     expect(advisor.verticalOptions.length).toBeGreaterThan(0);
     expect(advisor.options.length).toBe(
       advisor.horizontalOptions.length + advisor.verticalOptions.length
@@ -988,11 +1000,12 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       advisor.verticalOptions.some((o) => o.characterId === 'pyrois')
     ).toBe(false);
 
-    // Built S-rank Miyabi at M0W0 should have +W1 (1 pull), M0->M1 (1 pull), and M0->M2 (2 pulls)
+    // Built S-rank Miyabi at M0W0 should have +W1 (~62 pulls), M0->M1 (~93 pulls), M0W0->M1W1 (~156 pulls), and M0->M2 (~187 pulls)
     const miyabiVert = advisor.verticalOptions.filter(
       (o) => o.characterId === 'miyabi'
     );
     expect(miyabiVert.map((o) => o.upgradeKind).sort()).toEqual([
+      'comboUpgrade',
       'mindscape',
       'mindscapeJump',
       'sigWEngine',
