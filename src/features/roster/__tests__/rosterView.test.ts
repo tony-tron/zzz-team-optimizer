@@ -957,9 +957,9 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     }
   });
 
-  it('formats canonical baseline tags (M2, M6W5, null) and renders Unranked states cleanly when < 3 Built agents', () => {
-    expect(formatBaselineInvestmentTag(cloneChar('lycaon'))).toBe('M2');
-    expect(formatBaselineInvestmentTag(cloneChar('rina'))).toBe('M2');
+  it('formats canonical baseline tags (M2W1, M6W5, null) and renders Unranked states cleanly when < 3 Built agents', () => {
+    expect(formatBaselineInvestmentTag(cloneChar('lycaon'))).toBe('M2W1');
+    expect(formatBaselineInvestmentTag(cloneChar('rina'))).toBe('M2W1');
     expect(formatBaselineInvestmentTag(cloneChar('nicole'))).toBe('M6W5');
     expect(formatBaselineInvestmentTag(cloneChar('pyrois'))).toBe('M6W5');
     expect(formatBaselineInvestmentTag(cloneChar('miyabi'))).toBeNull();

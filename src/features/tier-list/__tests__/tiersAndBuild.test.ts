@@ -1440,7 +1440,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
         }),
       })
     );
-    expect(baselineTierHtml).toContain('Standard S-Rank M2W0');
+    expect(baselineTierHtml).toContain('Standard S-Rank M2W1');
     expect(baselineTierHtml).toContain('aria-pressed="true"');
 
     const lycaon = CHARS_BY_ID.get('lycaon')!;
@@ -1450,7 +1450,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
 
     expect(
       resolveTierInvestmentTag(lycaon, { mindscape: 0 }, false)
-    ).toMatchObject({ label: 'M2', isBaseline: true });
+    ).toMatchObject({ label: 'M2W1', isBaseline: true });
     expect(
       resolveTierInvestmentTag(nicole, { mindscape: 0 }, false)
     ).toMatchObject({ label: 'M6W5', isBaseline: true });
@@ -1459,8 +1459,12 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     ).toMatchObject({ label: 'M6W5', isBaseline: true });
     expect(resolveTierInvestmentTag(miyabi, undefined, false)).toBeNull();
     expect(
-      resolveTierInvestmentTag(lycaon, { mindscape: 0 }, true)
-    ).toMatchObject({ label: 'M0', isBaseline: false });
+      resolveTierInvestmentTag(
+        lycaon,
+        { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false },
+        true
+      )
+    ).toMatchObject({ label: 'M0W0', isBaseline: false });
 
     const subsetChars = [lycaon, pyrois, miyabi, CHARS_BY_ID.get('astra-yao')!];
     const subsetIds = subsetChars.map((c) => c.id);
@@ -1503,7 +1507,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
         onJumpTeam: () => {},
       })
     );
-    expect(lycaonTileHtml).toContain('>M2<');
+    expect(lycaonTileHtml).toContain('>M2W1<');
     expect(pyroisTileHtml).toContain('>M6W5<');
   });
 });

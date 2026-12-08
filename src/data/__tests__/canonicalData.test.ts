@@ -235,11 +235,11 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
       const stdChar = CHARACTERS_BY_ID.get(stdId);
       expect(
         stdChar?.investmentModifiers?.baselineInvestment,
-        `${stdId} should have M2W0 baselineInvestment`
+        `${stdId} should have M2W1 baselineInvestment`
       ).toEqual({
         mindscape: 2,
-        wEnginePhase: 0,
-        hasSigWEngine: false,
+        wEnginePhase: 1,
+        hasSigWEngine: true,
       });
     }
 

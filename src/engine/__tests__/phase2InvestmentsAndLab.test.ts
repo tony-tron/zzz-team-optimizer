@@ -1261,8 +1261,8 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       [unbuiltS.id],
       [unbuiltS.id, builtS.id],
       {
-        [unbuiltS.id]: { mindscape: 2, hasSigWEngine: true },
-        [builtS.id]: { mindscape: 2, hasSigWEngine: true },
+        [unbuiltS.id]: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
+        [builtS.id]: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
       }
     );
 
@@ -1674,8 +1674,8 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     });
     expect(defaultInvestmentForCharacter(lycaonBase)).toEqual({
       mindscape: 2,
-      wEnginePhase: 0,
-      hasSigWEngine: false,
+      wEnginePhase: 1,
+      hasSigWEngine: true,
       potential: 6,
     });
     expect(defaultInvestmentForCharacter(miyabiBase)).toEqual({
@@ -2175,7 +2175,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     }
   });
 
-  it('calibrates Standard S-Ranks to M2W0 baseline (negative M0 penalty vs 0.00 M2), Rina M0W0 < M2W0 < M2W1 < M6W1, and rina +W1 Tier Score parity', () => {
+  it('calibrates Standard S-Ranks to M2W1 baseline (negative M0W0 penalty vs 0.00 M2W1), Rina M0W0 < M2W0 < M2W1 < M6W1, and rina +W1 Tier Score parity', () => {
     const standardIds = [
       'lycaon',
       'nekomata',
@@ -2191,7 +2191,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       const char = CANONICAL_CHARACTERS.find((c) => c.id === stdId)!;
       expect(isStandardSRankBaseline(char)).toBe(true);
       expect(defaultInvestmentForCharacter(char).mindscape).toBe(2);
-      expect(defaultInvestmentForCharacter(char).wEnginePhase).toBe(0);
+      expect(defaultInvestmentForCharacter(char).wEnginePhase).toBe(1);
 
       const trio = [char, ...partners];
       const trioIds = trio.map((c) => c.id);
@@ -2200,13 +2200,13 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
         investments: { [stdId]: { mindscape: 0, hasSigWEngine: false } },
         applyInvestments: true,
       });
-      const e2 = createOptimizerEngine();
-      e2.init(trio, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
-        investments: { [stdId]: { mindscape: 2, hasSigWEngine: false } },
+      const eBase = createOptimizerEngine();
+      eBase.init(trio, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+        investments: { [stdId]: { mindscape: 2, wEnginePhase: 1, hasSigWEngine: true } },
         applyInvestments: true,
       });
       expect(e0.getTeamBreakdown(0)!.sumInvestment).toBeLessThan(0);
-      expect(e2.getTeamBreakdown(0)!.sumInvestment).toBe(0);
+      expect(eBase.getTeamBreakdown(0)!.sumInvestment).toBe(0);
     }
 
     for (const nonStdId of ['miyabi', 'nicole', 'pyrois']) {
@@ -2276,8 +2276,13 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       investments: { rina: { mindscape: 0, hasSigWEngine: false } },
       applyInvestments: true,
     });
-    expect(rinaW1.deltaTierScorePct).toBe(bd.tiers.sigWEngine?.deltaTierScorePct);
-    expect(rinaW1.newTierScore).toBeCloseTo(bd.tiers.sigWEngine!.toTierScore, 8);
+    expect(rinaW1.deltaTierScorePct).toBe(
+      -bd.tiers.sigWEngine!.deltaTierScorePct!
+    );
+    expect(rinaW1.newTierScore).toBeCloseTo(
+      bd.tiers.sigWEngine!.fromTierScore,
+      8
+    );
   });
 });
 

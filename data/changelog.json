@@ -11,12 +11,12 @@
         "engine",
         "ui"
       ],
-      "summary": "Vertical Investments tuning: calibrated Standard S-Rank agents to an M2W0 baseline (with fresh guest accounts defaulting all agents to M0W0 and P0 for Awakened Potential agents while keeping P6 as baseline), tuned Rina's M4/W1 scaling, weighted Signature W-Engines by expected pulls (~62 vs ~93 pulls), aligned Who To Build vertical Tier Score parity, and scoped Roster tiers to Built agents (Unranked until 3+ Built).",
+      "summary": "Vertical Investments tuning: calibrated Standard S-Ranks to an M2W1 baseline (fresh guest visits default to M0W0 & P0), tuned Rina's M4/W1 scaling, weighted upgrades by expected pulls (~62 vs ~93), aligned Who To Build Tier Score parity, and scoped Roster tiers to Built agents (Unranked until 3+ Built).",
       "details": [
-        "Standard S-Rank M2W0 Baseline & Fresh Guest M0W0 / P0 Default: Set the canonical baseline to M2W0 across all 6 Standard S-Ranks (Lycaon, Nekomata, Rina, Koleda, Grace, Soldier 11) with M2 baseline tags displayed on Tier List alongside M6W5 tags for A-Ranks and Pyrois; fresh guest profiles default all characters to M0W0 and Awakened Potential agents to P0 while keeping P6 as the canonical baseline.",
-        "Rina Vertical Tuning: Trimmed Rina's M4 Energy Regen bonus (0.5 → 0.15) and tightened Weeping Cradle W1 scaling (defShredPct 6 → 4, dmgBonusPct 4 → 3, energyRegen 0.1 → 0.05) per post-3.1 community consensus vs S5 Kaboom the Cannon.",
-        "Expected Pull Cost Weighting (~62 vs ~93 Pulls): Weighted S-Rank Signature W-Engine upgrades at ~62.4 expected pulls (75/25) vs ~93.5 expected pulls (50/50) for Agents/Mindscapes across Who To Build per-pull rankings, Endgame Pull Advisor badges, and What-If Pull Simulator bundle estimates.",
-        "Vertical Tier Score Parity & Built-Relative Roster Tiers: Aligned Who To Build vertical Tier Score deltas with the max/min Tier List weighting formula (90/10 default) and scoped Roster tiers and investment breakdowns to Built agents (with What-If pull tiers for unbuilt agents, showing Unranked until at least 3 agents are marked Built)."
+        "Standard S-Rank M2W1 Baseline & Fresh Guest Defaults: Set Standard S-Ranks (Lycaon, Nekomata, Rina, Koleda, Grace, Soldier 11) to an M2W1 baseline (tagged on Tier List alongside A-Rank/Pyrois M6W5), while fresh guest visits default all agents to M0W0 and Awakened Potential agents to P0.",
+        "Rina Vertical Tuning: Trimmed Rina's M4 Energy Regen and tightened Weeping Cradle W1 scaling to match post-3.1 community consensus.",
+        "Expected Pull Cost Weighting (~62 vs ~93 Pulls): Weighted S-Rank Signature W-Engines at ~62 expected pulls (75/25) vs ~93 expected pulls (50/50) for Agents/Mindscapes across Pull Advisor rankings and What-If bundle estimates.",
+        "Vertical Tier Score Parity & Built-Relative Roster Tiers: Aligned Who To Build vertical Tier Score deltas with the Roster/Tier List max/min weighting formula, and scoped Roster tiers to Built agents (showing Unranked until 3+ agents are Built)."
       ],
       "affectedCharacterIds": [
         "lycaon",

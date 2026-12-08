@@ -917,8 +917,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "Steel Cushion",
       "sigWEngine": {
@@ -1325,8 +1325,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "The Restrained",
       "sigWEngine": {
@@ -1667,8 +1667,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "Weeping Cradle",
       "sigWEngine": {
@@ -2411,8 +2411,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "Hellfire Gears",
       "sigWEngine": {
@@ -3132,8 +3132,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "Fusion Compiler",
       "sigWEngine": {
@@ -3667,8 +3667,8 @@
     "investmentModifiers": {
       "baselineInvestment": {
         "mindscape": 2,
-        "wEnginePhase": 0,
-        "hasSigWEngine": false
+        "wEnginePhase": 1,
+        "hasSigWEngine": true
       },
       "sigWEngineName": "The Brimstone",
       "sigWEngine": {
