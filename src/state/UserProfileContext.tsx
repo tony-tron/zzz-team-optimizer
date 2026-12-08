@@ -25,7 +25,6 @@ import {
   clampWEnginePhase,
   defaultInvestmentForCharacter,
   defaultInvestmentForRank,
-  isStandardSRankBaseline,
   resolveWEnginePhase,
 } from '@/engine';
 import {
@@ -287,18 +286,27 @@ export function createFreshGuestUserProfile(
   now: string = new Date().toISOString()
 ): UserProfile {
   const base = createDefaultUserProfile(now);
-  const standardInvestments: Record<string, AgentInvestment> = {};
+  const m0w0Investments: Record<string, AgentInvestment> = {};
   for (const char of CANONICAL_CHARACTERS) {
-    if (isStandardSRankBaseline(char)) {
-      standardInvestments[char.id] = { mindscape: 0 };
+    const charBase = defaultInvestmentForCharacter(char);
+    if (
+      charBase.mindscape !== 0 ||
+      charBase.wEnginePhase !== 0 ||
+      charBase.hasSigWEngine
+    ) {
+      m0w0Investments[char.id] = {
+        mindscape: 0,
+        wEnginePhase: 0,
+        hasSigWEngine: false,
+      };
     }
   }
-  if (Object.keys(standardInvestments).length === 0) {
+  if (Object.keys(m0w0Investments).length === 0) {
     return base;
   }
   return {
     ...base,
-    investments: standardInvestments,
+    investments: m0w0Investments,
   };
 }
 

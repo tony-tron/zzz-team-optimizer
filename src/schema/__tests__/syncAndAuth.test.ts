@@ -619,15 +619,27 @@ describe('State Provider, Hooks & Theme Resolution', () => {
     expect(html).toContain('dark|dark|nicole,miyabi|3.5|baseStrength|0|true|guest|200000');
   });
 
-  it('seeds createFreshGuestUserProfile with M0 on Standard S-Ranks without mutating createDefaultUserProfile', () => {
+  it('seeds createFreshGuestUserProfile with M0W0 across all characters without mutating createDefaultUserProfile', () => {
     const schemaDefault = createDefaultUserProfile('2026-12-08T00:00:00.000Z');
     expect(schemaDefault.investments).toBeUndefined();
 
     const freshGuest = createFreshGuestUserProfile('2026-12-08T00:00:00.000Z');
-    for (const id of ['lycaon', 'nekomata', 'rina', 'koleda', 'grace', 'soldier-11']) {
-      expect(freshGuest.investments?.[id]).toEqual({ mindscape: 0 });
+    for (const id of [
+      'lycaon',
+      'nekomata',
+      'rina',
+      'koleda',
+      'grace',
+      'soldier-11',
+      'nicole',
+      'pyrois',
+    ]) {
+      expect(freshGuest.investments?.[id]).toEqual({
+        mindscape: 0,
+        wEnginePhase: 0,
+        hasSigWEngine: false,
+      });
     }
     expect(freshGuest.investments?.['miyabi']).toBeUndefined();
-    expect(freshGuest.investments?.['pyrois']).toBeUndefined();
   });
 });
