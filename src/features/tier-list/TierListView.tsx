@@ -38,10 +38,14 @@ import {
   TierListIcon,
 } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import { formatAgentInvestmentBadge } from '../roster/rosterHelpers';
+import {
+  formatAgentInvestmentBadge,
+  formatBaselineInvestmentTag,
+} from '../roster/rosterHelpers';
 import {
   ATTRIBUTES,
   SPECIALTIES,
+  type AgentInvestment,
   type Attribute,
   type Character,
   type CompactTeamSummary,
@@ -200,7 +204,37 @@ function TeamChip({
   );
 }
 
-function TierBoardTile({
+export interface TierInvestmentTag {
+  label: string;
+  isBaseline: boolean;
+  title: string;
+}
+
+export function resolveTierInvestmentTag(
+  character: Character,
+  investment: AgentInvestment | undefined,
+  applyInvestments: boolean
+): TierInvestmentTag | null {
+  if (applyInvestments) {
+    const customBadge = formatAgentInvestmentBadge(character, investment);
+    if (customBadge) {
+      return {
+        label: customBadge,
+        isBaseline: false,
+        title: `Custom investment active (${customBadge})`,
+      };
+    }
+  }
+  const baselineTag = formatBaselineInvestmentTag(character);
+  if (!baselineTag) return null;
+  return {
+    label: baselineTag,
+    isBaseline: true,
+    title: `Canonical Tier List baseline (${baselineTag})`,
+  };
+}
+
+export function TierBoardTile({
   item,
   charactersById,
   investmentBadge,
@@ -210,7 +244,7 @@ function TierBoardTile({
 }: {
   item: TierListDisplayEntry;
   charactersById: ReadonlyMap<string, Character>;
-  investmentBadge?: string | null;
+  investmentBadge?: TierInvestmentTag | null;
   endgameSlotDetails?: readonly EndgameTierSlotDetail[];
   onOpenDetail: (id: string) => void;
   onJumpTeam: (ids: string[]) => void;
@@ -274,8 +308,13 @@ function TierBoardTile({
           <AttributeBadge attribute={character.attribute} size="sm" shortLabel />
           <SpecialtyBadge specialty={character.specialty} size="sm" shortLabel />
           {investmentBadge ? (
-            <Badge variant="info" size="sm" mono>
-              {investmentBadge}
+            <Badge
+              variant={investmentBadge.isBaseline ? 'outline' : 'info'}
+              size="sm"
+              mono
+              title={investmentBadge.title}
+            >
+              {investmentBadge.label}
             </Badge>
           ) : null}
         </div>
@@ -913,14 +952,11 @@ export function TierListView(): JSX.Element {
                             key={item.character.id}
                             item={item}
                             charactersById={charactersById}
-                            investmentBadge={
+                            investmentBadge={resolveTierInvestmentTag(
+                              item.character,
+                              investments[item.character.id],
                               applyInvestments
-                                ? formatAgentInvestmentBadge(
-                                    item.character,
-                                    investments[item.character.id]
-                                  )
-                                : null
-                            }
+                            )}
                             endgameSlotDetails={
                               endgameSlotDetailsByCharId?.[item.character.id]
                             }
@@ -1009,6 +1045,23 @@ export function TierListView(): JSX.Element {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <AttributeBadge attribute={character.attribute} size="sm" />
                     <SpecialtyBadge specialty={character.specialty} size="sm" />
+                    {(() => {
+                      const invTag = resolveTierInvestmentTag(
+                        character,
+                        investments[character.id],
+                        applyInvestments
+                      );
+                      return invTag ? (
+                        <Badge
+                          variant={invTag.isBaseline ? 'outline' : 'info'}
+                          size="sm"
+                          mono
+                          title={invTag.title}
+                        >
+                          {invTag.label}
+                        </Badge>
+                      ) : null;
+                    })()}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 text-xs">
@@ -1215,6 +1268,23 @@ export function TierListView(): JSX.Element {
                               size="sm"
                               shortLabel
                             />
+                            {(() => {
+                              const invTag = resolveTierInvestmentTag(
+                                character,
+                                investments[character.id],
+                                applyInvestments
+                              );
+                              return invTag ? (
+                                <Badge
+                                  variant={invTag.isBaseline ? 'outline' : 'info'}
+                                  size="sm"
+                                  mono
+                                  title={invTag.title}
+                                >
+                                  {invTag.label}
+                                </Badge>
+                              ) : null;
+                            })()}
                           </div>
                           {slotDetails && slotDetails.length > 0 ? (
                             <EndgameBestStagesReadout details={slotDetails} />

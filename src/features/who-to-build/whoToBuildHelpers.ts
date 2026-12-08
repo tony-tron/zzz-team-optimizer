@@ -1,9 +1,12 @@
 import { getTierStampMeta } from '@/components/ui';
 import { CANONICAL_ROTATIONS } from '@/data';
 import {
+  EXPECTED_PULLS_LIMITED_CHARACTER,
+  EXPECTED_PULLS_LIMITED_WENGINE,
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
   isFreeInvestmentCharacter,
+  isStandardSRankBaseline,
   resolveWEnginePhase,
 } from '@/engine';
 import {
@@ -125,6 +128,8 @@ export interface EndgamePullFilterState {
   sortBy: EndgamePullSortBy;
   includeTwoPullM2: boolean;
   agentIds?: readonly string[];
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
 }
 
 export interface EndgameAdvisorPresetCatalog {
@@ -236,12 +241,12 @@ export function formatPullUpgradeBadgeLabel(
 ): string {
   if (option.upgradeKind === 'newAgent') {
     if (isFreeInvestmentCharacter(character)) {
-      return 'New Agent · M6W5 Free';
+      return `New Agent · M${option.toInvestment.mindscape}W${option.toInvestment.wEnginePhase} Free`;
     }
     if (character.rank === 'A') {
       return 'New Agent · A-Rank';
     }
-    return 'New Agent · M0W0';
+    return `New Agent · M${option.toInvestment.mindscape}W${option.toInvestment.wEnginePhase}`;
   }
   if (option.upgradeKind === 'potential') {
     const fromP = option.fromInvestment?.potential ?? 0;
@@ -269,7 +274,9 @@ export function buildDefaultWhatIfInvestment(
   applyInvestments = true
 ): ResolvedAgentInvestment {
   if (!builtIdSet.has(character.id)) {
-    return defaultInvestmentForCharacter(character);
+    return isStandardSRankBaseline(character)
+      ? getEffectiveAgentInvestment(character, currentInvestments, applyInvestments)
+      : defaultInvestmentForCharacter(character);
   }
 
   const current = getEffectiveAgentInvestment(
@@ -508,17 +515,8 @@ export function filterAndSortGeneralPullOptions(
       );
     }
 
-    if (filters.includeTwoPullM2) {
-      return (
-        (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
-        (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
-        (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
-        (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
-        a.id.localeCompare(b.id)
-      );
-    }
-
     return (
+      (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
       (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
       (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
       (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
@@ -576,16 +574,26 @@ export function mergeAndSortEndgamePullOptions(
       const character = charactersById.get(rec.characterId);
       if (!character) continue;
       const isFree = isFreeInvestmentCharacter(character);
+      const isStandard = isStandardSRankBaseline(character);
+      const toInvestment = isStandard
+        ? getEffectiveAgentInvestment(
+            character,
+            filters.currentInvestments,
+            filters.applyInvestments ?? true
+          )
+        : defaultInvestmentForCharacter(character);
+      const pullCost = isFree ? 0 : character.rank === 'A' ? 0 : 1;
       const costLabel = isFree
         ? 'Free (M6W5)'
         : character.rank === 'A'
           ? 'A-Rank (M6W5)'
-          : '1 Pull';
+          : '1 Pull (~93)';
+      const invTag = `M${toInvestment.mindscape}W${toInvestment.wEnginePhase}`;
       const label = isFree
-        ? 'New Agent · M6W5 Free'
+        ? `New Agent · ${invTag} Free`
         : character.rank === 'A'
           ? 'New Agent · A-Rank'
-          : 'New Agent · M0W0';
+          : `New Agent · ${invTag}`;
 
       combined.push({
         id: `new:${character.id}`,
@@ -594,10 +602,10 @@ export function mergeAndSortEndgamePullOptions(
         characterId: character.id,
         character,
         label,
-        pullCost: 1,
+        pullCost,
         costLabel,
         fromInvestment: null,
-        toInvestment: defaultInvestmentForCharacter(character),
+        toInvestment,
         baselineSortScore: rec.baselineSortScore,
         newSortScore: rec.newSortScore,
         deltaSortScore: rec.deltaSortScore,
@@ -743,4 +751,101 @@ export function computeWhatIfSynergyComparisons(
       tierImproved: tierRankDelta > 0,
     };
   });
+}
+
+export interface WhatIfBundleExpectedPulls {
+  characterPullUnits: number;
+  wEnginePullUnits: number;
+  totalPullUnits: number;
+  totalExpectedPulls: number;
+}
+
+export function estimateWhatIfBundleExpectedPulls(options: {
+  selectedIds: readonly string[];
+  charactersById: ReadonlyMap<string, Character>;
+  builtIdSet: ReadonlySet<string>;
+  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>;
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
+}): WhatIfBundleExpectedPulls {
+  const {
+    selectedIds,
+    charactersById,
+    builtIdSet,
+    whatIfInvestments,
+    currentInvestments,
+    applyInvestments = true,
+  } = options;
+
+  let characterPullUnits = 0;
+  let wEnginePullUnits = 0;
+
+  for (const cid of selectedIds) {
+    const char = charactersById.get(cid);
+    if (!char || isFreeInvestmentCharacter(char) || char.rank !== 'S') {
+      continue;
+    }
+    const isBuilt = builtIdSet.has(cid);
+    const fallback = buildDefaultWhatIfInvestment(
+      char,
+      builtIdSet,
+      currentInvestments,
+      applyInvestments
+    );
+    const override = whatIfInvestments?.[cid];
+    const toInv: ResolvedAgentInvestment = override
+      ? (() => {
+          const wEnginePhase = resolveWEnginePhase(
+            override,
+            fallback.wEnginePhase
+          );
+          const pot =
+            override.potential !== undefined
+              ? override.potential
+              : fallback.potential;
+          return {
+            mindscape: override.mindscape ?? fallback.mindscape,
+            wEnginePhase,
+            hasSigWEngine: wEnginePhase >= 1,
+            ...(pot !== undefined ? { potential: pot } : {}),
+          };
+        })()
+      : fallback;
+
+    const currentInv = getEffectiveAgentInvestment(
+      char,
+      currentInvestments,
+      applyInvestments
+    );
+    const currentW = resolveWEnginePhase(currentInv, 0);
+    const targetW = resolveWEnginePhase(toInv, 0);
+
+    if (isBuilt) {
+      characterPullUnits += Math.max(0, toInv.mindscape - currentInv.mindscape);
+      wEnginePullUnits += Math.max(0, targetW - currentW);
+    } else {
+      const baseCharUnits = 1;
+      const extraMindscapes = isStandardSRankBaseline(char)
+        ? Math.max(0, toInv.mindscape - currentInv.mindscape)
+        : Math.max(0, toInv.mindscape);
+      const extraW = isStandardSRankBaseline(char)
+        ? Math.max(0, targetW - currentW)
+        : Math.max(0, targetW);
+      characterPullUnits += baseCharUnits + extraMindscapes;
+      wEnginePullUnits += extraW;
+    }
+  }
+
+  const totalExpectedPulls =
+    characterPullUnits * EXPECTED_PULLS_LIMITED_CHARACTER +
+    wEnginePullUnits * EXPECTED_PULLS_LIMITED_WENGINE;
+  const totalPullUnits =
+    Math.round((characterPullUnits + wEnginePullUnits * 0.67) * 100) / 100;
+
+  return {
+    characterPullUnits,
+    wEnginePullUnits,
+    totalPullUnits,
+    totalExpectedPulls: Math.round(totalExpectedPulls * 100) / 100,
+  };
 }

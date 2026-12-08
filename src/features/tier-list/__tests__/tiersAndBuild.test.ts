@@ -8,6 +8,9 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
 } from '@/data';
 import {
+  EXPECTED_PULLS_LIMITED_CHARACTER,
+  EXPECTED_PULLS_LIMITED_WENGINE,
+  LIMITED_WENGINE_PULL_COST,
   computeEndgameWhoToBuild,
   computeGeneralPullAdvisor,
   computeTierList,
@@ -19,6 +22,7 @@ import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
 import type { Character, TierListParams } from '@/types';
 import {
+  TierBoardTile,
   TierListView,
   TierParamsDrawer,
   buildEndgameTierListPresetInputs,
@@ -29,6 +33,7 @@ import {
   getBreakpointThresholdMap,
   groupEntriesByTier,
   resolveTierForScore,
+  resolveTierInvestmentTag,
   sortBreakpointsDescending,
   sortTierListDisplayEntries,
   validateTierListParams,
@@ -46,6 +51,7 @@ import {
   buildEffectiveWhoToBuildCandidates,
   buildEndgameAdvisorPresetCatalog,
   computeWhatIfSynergyComparisons,
+  estimateWhatIfBundleExpectedPulls,
   filterAndSortGeneralPullOptions,
   filterWhatIfPoolCharacters,
   filterWhoToBuildRecommendations,
@@ -687,11 +693,20 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
           i.option.upgradeKind === 'mindscapeJump' && i.character.rank === 'S'
       )
     ).toBe(false);
+    const sRankSigs = verticalDefault.filter(
+      (i) =>
+        i.character.rank === 'S' && i.option.upgradeKind === 'sigWEngine'
+    );
+    expect(sRankSigs.length).toBeGreaterThan(0);
+    for (const sig of sRankSigs) {
+      expect(sig.option.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
+      expect(sig.option.costLabel).toBe('~0.67 Pull (~62)');
+    }
     for (let i = 1; i < verticalDefault.length; i += 1) {
       expect(
-        verticalDefault[i - 1]!.option.deltaTierScorePct ?? 0
+        verticalDefault[i - 1]!.option.deltaTierScorePctPerPull ?? 0
       ).toBeGreaterThanOrEqual(
-        verticalDefault[i]!.option.deltaTierScorePct ?? 0
+        verticalDefault[i]!.option.deltaTierScorePctPerPull ?? 0
       );
     }
 
@@ -1011,10 +1026,13 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(endgameHtml).toContain('New Agents');
     expect(endgameHtml).toContain('Vertical Upgrades');
 
-    // Include 2-Pull M2 defaults OFF (aria-pressed="false") and Δ Score / Δ / Pull toggle stays hidden while OFF
+    // Include 2-Pull M2 defaults OFF (aria-pressed="false"), while Δ Score / Δ / Pull sort toggle & expected pulls badge are visible
     expect(endgameHtml).toContain('aria-pressed="false"');
     expect(endgameHtml).toContain('Include 2-Pull M2');
-    expect(endgameHtml).not.toContain('Endgame pull sort metric');
+    expect(endgameHtml).toContain('Endgame pull sort metric');
+    expect(endgameHtml).toContain('Δ / Pull');
+    expect(endgameHtml).toContain('Δ Score');
+    expect(endgameHtml).toContain('endgame-what-if-expected-pulls');
     expect(endgameHtml).toContain('>M1<');
     expect(endgameHtml).toContain('>W1<');
     // Shared Filter by Agents shortlist picker renders in WhoToBuildView
@@ -1354,6 +1372,139 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(simPotHtml).toContain('>P6<');
     expect(simPotHtml).toContain('Ellen simulated W-Engine phase');
     expect(simPotHtml).toContain('>W5<');
+  });
+
+  it('computes expected pull counts (93.45 agent / 62.37 Sig W-Engine) for What-If bundles and renders M2 / M6W5 baseline tags on TierListView', () => {
+    const builtSet = new Set(['roxy', 'nicole', 'pyrois']);
+
+    const unbuiltWithSig = estimateWhatIfBundleExpectedPulls({
+      selectedIds: ['miyabi'],
+      charactersById: CHARS_BY_ID,
+      builtIdSet: builtSet,
+      whatIfInvestments: {
+        miyabi: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+      },
+    });
+    expect(unbuiltWithSig.characterPullUnits).toBe(1);
+    expect(unbuiltWithSig.wEnginePullUnits).toBe(1);
+    expect(unbuiltWithSig.totalPullUnits).toBe(1.67);
+    expect(unbuiltWithSig.totalExpectedPulls).toBeCloseTo(
+      EXPECTED_PULLS_LIMITED_CHARACTER + EXPECTED_PULLS_LIMITED_WENGINE,
+      2
+    );
+
+    const builtSigOnly = estimateWhatIfBundleExpectedPulls({
+      selectedIds: ['roxy'],
+      charactersById: CHARS_BY_ID,
+      builtIdSet: builtSet,
+      whatIfInvestments: {
+        roxy: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+      },
+    });
+    expect(builtSigOnly.characterPullUnits).toBe(0);
+    expect(builtSigOnly.wEnginePullUnits).toBe(1);
+    expect(builtSigOnly.totalPullUnits).toBe(0.67);
+    expect(builtSigOnly.totalExpectedPulls).toBeCloseTo(
+      EXPECTED_PULLS_LIMITED_WENGINE,
+      2
+    );
+
+    const freeAgentsOnly = estimateWhatIfBundleExpectedPulls({
+      selectedIds: ['nicole', 'pyrois'],
+      charactersById: CHARS_BY_ID,
+      builtIdSet: builtSet,
+      whatIfInvestments: {
+        nicole: { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
+      },
+    });
+    expect(freeAgentsOnly.totalPullUnits).toBe(0);
+    expect(freeAgentsOnly.totalExpectedPulls).toBe(0);
+
+    // TierListView in Baseline mode shows M2 / M6W5 tooltip + active Baseline toggle
+    const baselineProfile = createDefaultUserProfile('2026-12-08T00:00:00.000Z');
+    baselineProfile.builtIds = SAMPLE_CHARS.slice(0, 6).map((c) => c.id);
+    baselineProfile.investments = {
+      lycaon: { mindscape: 0 },
+      rina: { mindscape: 0 },
+    };
+    baselineProfile.applyInvestments = false;
+
+    const baselineTierHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: baselineProfile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'tier-list',
+          forceInThread: true,
+          children: createElement(TierListView),
+        }),
+      })
+    );
+    expect(baselineTierHtml).toContain('Standard S-Rank M2W0');
+    expect(baselineTierHtml).toContain('aria-pressed="true"');
+
+    const lycaon = CHARS_BY_ID.get('lycaon')!;
+    const nicole = CHARS_BY_ID.get('nicole')!;
+    const pyrois = CHARS_BY_ID.get('pyrois')!;
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+
+    expect(
+      resolveTierInvestmentTag(lycaon, { mindscape: 0 }, false)
+    ).toMatchObject({ label: 'M2', isBaseline: true });
+    expect(
+      resolveTierInvestmentTag(nicole, { mindscape: 0 }, false)
+    ).toMatchObject({ label: 'M6W5', isBaseline: true });
+    expect(
+      resolveTierInvestmentTag(pyrois, undefined, false)
+    ).toMatchObject({ label: 'M6W5', isBaseline: true });
+    expect(resolveTierInvestmentTag(miyabi, undefined, false)).toBeNull();
+    expect(
+      resolveTierInvestmentTag(lycaon, { mindscape: 0 }, true)
+    ).toMatchObject({ label: 'M0', isBaseline: false });
+
+    const subsetChars = [lycaon, pyrois, miyabi, CHARS_BY_ID.get('astra-yao')!];
+    const subsetIds = subsetChars.map((c) => c.id);
+    const tierEngine = createOptimizerEngine();
+    tierEngine.init(subsetChars, subsetIds);
+    const computedTierList = computeTierList(tierEngine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+    });
+    const displayEntries = buildTierListDisplayEntries(
+      computedTierList,
+      CHARS_BY_ID,
+      new Set(subsetIds),
+      {},
+      { searchQuery: '', attributes: [], specialties: [] }
+    );
+    const lycaonEntry = displayEntries.find((d) => d.character.id === 'lycaon')!;
+    const pyroisEntry = displayEntries.find((d) => d.character.id === 'pyrois')!;
+
+    const lycaonTileHtml = renderToStaticMarkup(
+      createElement(TierBoardTile, {
+        item: lycaonEntry,
+        charactersById: CHARS_BY_ID,
+        investmentBadge: resolveTierInvestmentTag(
+          lycaon,
+          { mindscape: 0 },
+          false
+        ),
+        onOpenDetail: () => {},
+        onJumpTeam: () => {},
+      })
+    );
+    const pyroisTileHtml = renderToStaticMarkup(
+      createElement(TierBoardTile, {
+        item: pyroisEntry,
+        charactersById: CHARS_BY_ID,
+        investmentBadge: resolveTierInvestmentTag(pyrois, undefined, false),
+        onOpenDetail: () => {},
+        onJumpTeam: () => {},
+      })
+    );
+    expect(lycaonTileHtml).toContain('>M2<');
+    expect(pyroisTileHtml).toContain('>M6W5<');
   });
 });
 

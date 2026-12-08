@@ -52,8 +52,8 @@ export function RosterView(): JSX.Element {
   const {
     client,
     ready,
+    computing,
     engineRevision,
-    tierByCharacterId,
     selectedCharacterId,
     openCharacterDetail,
     closeCharacterDetail,
@@ -157,8 +157,12 @@ export function RosterView(): JSX.Element {
     useState<ReadonlyMap<string, CharacterTierEntry> | null>(null);
 
   useEffect(() => {
-    if (!ready) {
-      setRosterTierById(null);
+    if (builtIds.length < 3) {
+      setRosterTierById(new Map());
+      return;
+    }
+
+    if (!ready || computing) {
       return;
     }
 
@@ -166,18 +170,6 @@ export function RosterView(): JSX.Element {
 
     const loadRosterTiers = async () => {
       try {
-        if (builtIds.length < 3) {
-          const globalRes = await client.computeTierList({
-            ...tierListParams,
-            onlyIncludeBuilt: false,
-            onlyIncludeReleased: false,
-          });
-          if (cancelled) return;
-          setRosterTierById(
-            new Map(globalRes.entries.map((entry) => [entry.characterId, entry]))
-          );
-          return;
-        }
 
         const unbuiltIds = characters
           .filter((char) => !builtIdSet.has(char.id))
@@ -235,6 +227,7 @@ export function RosterView(): JSX.Element {
     };
   }, [
     ready,
+    computing,
     engineRevision,
     client,
     builtIds,
@@ -243,7 +236,10 @@ export function RosterView(): JSX.Element {
     tierListParams,
   ]);
 
-  const effectiveTierByCharacterId = rosterTierById ?? tierByCharacterId;
+  const effectiveTierByCharacterId = useMemo(
+    () => (builtIds.length >= 3 ? (rosterTierById ?? new Map()) : new Map()),
+    [builtIds.length, rosterTierById]
+  );
 
   const filteredCharacters = useMemo(() => {
     const filtered = filterRosterCharacters({
@@ -359,6 +355,16 @@ export function RosterView(): JSX.Element {
             </Badge>
           </div>
         </div>
+
+        {builtIds.length < 3 ? (
+          <div
+            role="status"
+            data-testid="roster-unranked-notice"
+            className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+          >
+            Roster-relative tiers are <strong className="text-[var(--text-primary)]">Unranked</strong> until at least 3 agents are marked Built ({builtIds.length}/3 built) — tiers in Roster reflect performance with your Built squad.
+          </div>
+        ) : null}
 
         {/* Upstream Conflict Alert Banner */}
         {conflictCount > 0 ? (

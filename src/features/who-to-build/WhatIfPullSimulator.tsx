@@ -37,6 +37,7 @@ import type {
 import {
   buildDefaultWhatIfInvestment,
   computeWhatIfSynergyComparisons,
+  estimateWhatIfBundleExpectedPulls,
   filterWhatIfPoolCharacters,
   formatAgentInvestmentShort,
   getCharacterSigWEngineName,
@@ -159,6 +160,26 @@ export function WhatIfPullSimulator({
 
   const hasSelection = selectedIds.length >= 1;
 
+  const bundlePullEstimate = useMemo(
+    () =>
+      estimateWhatIfBundleExpectedPulls({
+        selectedIds,
+        charactersById,
+        builtIdSet,
+        whatIfInvestments,
+        currentInvestments,
+        applyInvestments,
+      }),
+    [
+      selectedIds,
+      charactersById,
+      builtIdSet,
+      whatIfInvestments,
+      currentInvestments,
+      applyInvestments,
+    ]
+  );
+
   const resolveSimulatedInvestment = (
     char: Character
   ): ResolvedAgentInvestment => {
@@ -215,9 +236,27 @@ export function WhatIfPullSimulator({
         {/* Selected Pull & Upgrade Bundle Tray */}
         <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
-              Pull &amp; Upgrade Bundle ({selectedIds.length} selected)
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
+                Pull &amp; Upgrade Bundle ({selectedIds.length} selected)
+              </span>
+              {selectedIds.length > 0 ? (
+                <Badge
+                  variant={
+                    bundlePullEstimate.wEnginePullUnits > 0 &&
+                    bundlePullEstimate.characterPullUnits === 0
+                      ? 'accent'
+                      : 'outline'
+                  }
+                  size="sm"
+                  mono
+                  data-testid="what-if-expected-pulls"
+                  title={`${bundlePullEstimate.characterPullUnits} agent copy (~93.5 pulls ea) + ${bundlePullEstimate.wEnginePullUnits} Sig W-Engine (~62.4 pulls ea)`}
+                >
+                  Est. ~{Math.round(bundlePullEstimate.totalExpectedPulls)} pulls
+                </Badge>
+              ) : null}
+            </div>
             {selectedIds.length === 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {topTwoSoloIds.length >= 2 ? (

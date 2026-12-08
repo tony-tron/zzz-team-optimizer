@@ -25,6 +25,7 @@ import {
   clampWEnginePhase,
   defaultInvestmentForCharacter,
   defaultInvestmentForRank,
+  isStandardSRankBaseline,
   resolveWEnginePhase,
 } from '@/engine';
 import {
@@ -282,6 +283,25 @@ function getSafeStorage(): Storage | null {
   return null;
 }
 
+export function createFreshGuestUserProfile(
+  now: string = new Date().toISOString()
+): UserProfile {
+  const base = createDefaultUserProfile(now);
+  const standardInvestments: Record<string, AgentInvestment> = {};
+  for (const char of CANONICAL_CHARACTERS) {
+    if (isStandardSRankBaseline(char)) {
+      standardInvestments[char.id] = { mindscape: 0 };
+    }
+  }
+  if (Object.keys(standardInvestments).length === 0) {
+    return base;
+  }
+  return {
+    ...base,
+    investments: standardInvestments,
+  };
+}
+
 function loadInitialProfile(
   storageKey: string,
   initialProfile?: UserProfile
@@ -291,19 +311,19 @@ function loadInitialProfile(
   }
   const storage = getSafeStorage();
   if (!storage) {
-    return { profile: createDefaultUserProfile(), warnings: [] };
+    return { profile: createFreshGuestUserProfile(), warnings: [] };
   }
   try {
     const raw = storage.getItem(storageKey);
     if (!raw) {
-      return { profile: createDefaultUserProfile(), warnings: [] };
+      return { profile: createFreshGuestUserProfile(), warnings: [] };
     }
     const parsed = JSON.parse(raw) as unknown;
     return migrateUserProfile(parsed);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
-      profile: createDefaultUserProfile(),
+      profile: createFreshGuestUserProfile(),
       warnings: [`Failed to parse stored local profile (${msg}); initialized clean defaults.`],
     };
   }

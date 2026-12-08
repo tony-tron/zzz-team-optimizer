@@ -360,7 +360,7 @@ export function SettingsView({
 
     confirmAction({
       title: 'Reset All Mindscape & W-Engine Investments?',
-      description: `This will reset custom Mindscape and Signature W-Engine investments for ${customInvestmentCount} agent${customInvestmentCount === 1 ? '' : 's'} back to their canonical baseline defaults (S-Rank M0W0, A-Rank & Free M6W5, P6).`,
+      description: `This will reset custom Mindscape and Signature W-Engine investments for ${customInvestmentCount} agent${customInvestmentCount === 1 ? '' : 's'} back to their canonical baseline defaults (Limited S-Rank M0W0, Standard S-Rank M2W0, A-Rank & Free M6W5, P6).`,
       details: [
         `Affected agents (${customInvestmentCount}): ${previewList}.`,
         'All team scores, Tier List ratings, and Pull Advisor recommendations will recalculate immediately.',

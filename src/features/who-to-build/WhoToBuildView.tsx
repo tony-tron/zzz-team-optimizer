@@ -372,17 +372,28 @@ export function PullUpgradeOptionCard({
               <Badge variant={isVertical ? 'info' : 'accent'} size="sm">
                 {badgeLabel}
               </Badge>
-              {isVertical ? (
+              {isVertical || opt.pullCost > 0 ? (
                 <Badge
                   variant={
                     opt.pullCost === 0
                       ? 'success'
                       : opt.pullCost >= 2
                         ? 'warning'
-                        : 'outline'
+                        : opt.pullCost < 1
+                          ? 'accent'
+                          : 'outline'
                   }
                   size="sm"
                   mono
+                  title={
+                    opt.pullCost === 0
+                      ? 'Free / zero pull cost upgrade'
+                      : opt.pullCost < 1
+                        ? 'Expected ~62.4 pulls on 75/25 W-Engine Channel (0.67× character pull cost)'
+                        : opt.pullCost >= 2
+                          ? 'Expected ~186.9 pulls (2× 50/50 character pity cycles)'
+                          : 'Expected ~93.5 pulls on 50/50 Agent Channel (1.0× character pull unit)'
+                  }
                 >
                   {opt.costLabel}
                 </Badge>
@@ -426,7 +437,7 @@ export function PullUpgradeOptionCard({
                   >
                     {formatSignedPercent(deltaTierPct, 1)} Tier Score
                   </span>
-                  {opt.pullCost > 1 ? (
+                  {opt.pullCost > 0 && Math.abs(opt.pullCost - 1) > 1e-6 ? (
                     <span className="font-mono-num text-xs font-semibold text-[var(--text-secondary)]">
                       ({formatSignedPercent(deltaTierPctPerPull, 1)} / pull)
                     </span>
@@ -1449,6 +1460,15 @@ export function WhoToBuildView(): JSX.Element {
                   </Button>
                 </div>
               </div>
+
+              {!needsMoreBuilt && generalTab === 'vertical' ? (
+                <p
+                  data-testid="vertical-pull-cost-note"
+                  className="text-xs text-[var(--text-muted)]"
+                >
+                  Ranked by % Tier Score per pull unit — Signature W-Engines count as ~0.67 pulls (~62 expected, 75/25) vs 1.0 pull (~93 expected, 50/50) for Mindscapes.
+                </p>
+              ) : null}
 
               {!needsMoreBuilt ? (
                 <p

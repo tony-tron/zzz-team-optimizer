@@ -48,6 +48,7 @@ import {
   COMBINED_SD5_DA_PRESET_NAME,
   buildDefaultWhatIfInvestment,
   buildEndgameAdvisorPresetCatalog,
+  estimateWhatIfBundleExpectedPulls,
   formatAgentInvestmentShort,
   formatEndgamePresetShortTag,
   formatPullUpgradeBadgeLabel,
@@ -275,7 +276,7 @@ export function EndgameWhoToBuildPanel({
     : (activeSinglePreset?.name ?? 'this rotation');
 
   const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
-  const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScore');
+  const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScorePerPull');
   const [includeTwoPullM2, setIncludeTwoPullM2] = useState<boolean>(false);
 
   const [result, setResult] = useState<EndgameWhoToBuildResult | null>(null);
@@ -284,17 +285,38 @@ export function EndgameWhoToBuildPanel({
   const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
   const computeSeqRef = useRef<number>(0);
 
-  const effectiveSortBy: EndgamePullSortBy = includeTwoPullM2
-    ? sortBy
-    : 'deltaSortScore';
+  const effectiveSortBy: EndgamePullSortBy =
+    pullScope === 'horizontal' ? 'deltaSortScore' : sortBy;
 
   const handleToggleTwoPullM2 = () => {
     setIncludeTwoPullM2((prev) => {
       const next = !prev;
-      setSortBy(next ? 'deltaSortScorePerPull' : 'deltaSortScore');
+      if (next) {
+        setSortBy('deltaSortScorePerPull');
+      }
       return next;
     });
   };
+
+  const endgameBundlePullEstimate = useMemo(
+    () =>
+      estimateWhatIfBundleExpectedPulls({
+        selectedIds: selectedWhatIfIds,
+        charactersById,
+        builtIdSet,
+        whatIfInvestments,
+        currentInvestments: investments,
+        applyInvestments,
+      }),
+    [
+      selectedWhatIfIds,
+      charactersById,
+      builtIdSet,
+      whatIfInvestments,
+      investments,
+      applyInvestments,
+    ]
+  );
 
   const activeWhatIfInvestments = useMemo<
     Record<string, AgentInvestment> | undefined
@@ -393,6 +415,8 @@ export function EndgameWhoToBuildPanel({
           sortBy: effectiveSortBy,
           includeTwoPullM2,
           agentIds: selectedFilterAgentIds,
+          currentInvestments: investments,
+          applyInvestments,
         }
       ),
     [
@@ -403,6 +427,8 @@ export function EndgameWhoToBuildPanel({
       effectiveSortBy,
       includeTwoPullM2,
       selectedFilterAgentIds,
+      investments,
+      applyInvestments,
     ]
   );
 
@@ -652,7 +678,7 @@ export function EndgameWhoToBuildPanel({
               </button>
             </div>
 
-            {includeTwoPullM2 ? (
+            {pullScope !== 'horizontal' ? (
               <SegmentedControl<EndgamePullSortBy>
                 ariaLabel="Endgame pull sort metric"
                 size="sm"
@@ -831,6 +857,22 @@ export function EndgameWhoToBuildPanel({
               <Badge variant="accent" mono size="sm">
                 {selectedWhatIfIds.length} selected
               </Badge>
+              {selectedWhatIfIds.length > 0 ? (
+                <Badge
+                  variant={
+                    endgameBundlePullEstimate.wEnginePullUnits > 0 &&
+                    endgameBundlePullEstimate.characterPullUnits === 0
+                      ? 'accent'
+                      : 'outline'
+                  }
+                  size="sm"
+                  mono
+                  data-testid="endgame-what-if-expected-pulls"
+                  title={`${endgameBundlePullEstimate.characterPullUnits} agent copy (~93.5 pulls ea) + ${endgameBundlePullEstimate.wEnginePullUnits} Sig W-Engine (~62.4 pulls ea)`}
+                >
+                  Est. ~{Math.round(endgameBundlePullEstimate.totalExpectedPulls)} pulls
+                </Badge>
+              ) : null}
             </div>
             {selectedWhatIfIds.length > 0 ? (
               <Button
@@ -1130,7 +1172,7 @@ export function EndgameWhoToBuildPanel({
               item.deltaTotalStrength > 0.001 ||
               item.deltaMinStrength > 0.001;
             const showPerPullBadge =
-              item.pullCost > 1 ||
+              (item.pullCost > 0 && Math.abs(item.pullCost - 1) > 1e-6) ||
               (effectiveSortBy === 'deltaSortScorePerPull' && item.pullCost > 0);
 
             return (
@@ -1165,17 +1207,28 @@ export function EndgameWhoToBuildPanel({
                       >
                         {badgeLabel}
                       </Badge>
-                      {isVertical ? (
+                      {isVertical || item.pullCost > 0 ? (
                         <Badge
                           variant={
                             item.pullCost === 0
                               ? 'success'
                               : item.pullCost >= 2
                                 ? 'warning'
-                                : 'outline'
+                                : item.pullCost < 1
+                                  ? 'accent'
+                                  : 'outline'
                           }
                           size="sm"
                           mono
+                          title={
+                            item.pullCost === 0
+                              ? 'Free / zero pull cost upgrade'
+                              : item.pullCost < 1
+                                ? 'Expected ~62.4 pulls on 75/25 W-Engine Channel (0.67× character pull cost)'
+                                : item.pullCost >= 2
+                                  ? 'Expected ~186.9 pulls (2× 50/50 character pity cycles)'
+                                  : 'Expected ~93.5 pulls on 50/50 Agent Channel (1.0× character pull unit)'
+                          }
                         >
                           {item.costLabel}
                         </Badge>

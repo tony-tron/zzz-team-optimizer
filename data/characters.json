@@ -915,6 +915,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "Steel Cushion",
       "sigWEngine": {
         "summary": "24% CRIT Rate mainstat; +20% Physical DMG; +25% additional DMG when attacking enemies from behind.",
@@ -1318,6 +1323,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "The Restrained",
       "sigWEngine": {
         "summary": "18% Impact mainstat; attack hits increase Basic Attack DMG and Daze by 6% x 5 (+30%) for 8s (modest marginal gain on quickswap Lycaon over Steam Oven / Fossilized Core).",
@@ -1655,6 +1665,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "Weeping Cradle",
       "sigWEngine": {
         "summary": "24% PEN Ratio mainstat (scales Core Passive team PEN Ratio buff); +0.6/s off-field ER; attacks boost squad DMG by 10%-20.2% over 3s (modest net gain over Kaboom the Cannon S5).",
@@ -1666,8 +1681,8 @@
               "kind": "always"
             },
             "stat": "defShredPct",
-            "amount": 6,
-            "note": "Extra team PEN Ratio share from 24% PEN Ratio mainstat via Core Passive"
+            "amount": 4,
+            "note": "Extra team PEN Ratio share from 24% PEN Ratio mainstat via Core Passive (~5% net over W0 Kaboom S5)"
           },
           {
             "type": "statEffect",
@@ -1676,7 +1691,7 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 4,
+            "amount": 3,
             "note": "Net marginal 3s ramping team DMG bonus over W0 Kaboom the Cannon S5 Combat ATK"
           },
           {
@@ -1686,7 +1701,7 @@
               "kind": "always"
             },
             "stat": "energyRegen",
-            "amount": 0.1,
+            "amount": 0.05,
             "note": "Small net off-field Energy Regen edge over W0 Kaboom S5 50% ER"
           }
         ]
@@ -1850,7 +1865,8 @@
                 "kind": "always"
               },
               "stat": "energyRegen",
-              "amount": 0.5
+              "amount": 0.15,
+              "note": "Comfort personal Energy Regen weighted modestly (~+0.05 team strength)"
             }
           ]
         },
@@ -2393,6 +2409,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "Hellfire Gears",
       "sigWEngine": {
         "summary": "18% Impact mainstat; +0.6/s off-field Energy Regen; EX Special grants +10% Impact x 2 (+20% Impact) for 10s (modest net uplift over Steam Oven S5 / Fossilized Core S5).",
@@ -3109,6 +3130,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "Fusion Compiler",
       "sigWEngine": {
         "summary": "24% PEN Ratio mainstat; +12% ATK; Special/EX grants +25 Anomaly Proficiency x 3 (+75 AP) for 8s (marginal PEN/AP edge over W0 Weeping Gemini S5).",
@@ -3639,6 +3665,11 @@
       "sharpnessRegen": 0
     },
     "investmentModifiers": {
+      "baselineInvestment": {
+        "mindscape": 2,
+        "wEnginePhase": 0,
+        "hasSigWEngine": false
+      },
       "sigWEngineName": "The Brimstone",
       "sigWEngine": {
         "summary": "30% ATK mainstat; Basic, Dash, or Dodge Counter hits grant +3.5% Combat ATK up to 8 stacks (+28% Combat ATK for 8s; modest net uplift over Starlight Engine S5).",

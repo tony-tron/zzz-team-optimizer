@@ -183,6 +183,10 @@ export function CharacterInvestmentSection({
 
   useEffect(() => {
     if (investmentBreakdown !== undefined) return;
+    if (builtCharacterIds !== undefined && builtCharacterIds.length < 3) {
+      setWorkerBreakdown(null);
+      return;
+    }
     if (!client || !engineReady) {
       setWorkerBreakdown(null);
       return;
@@ -574,7 +578,7 @@ export function CharacterInvestmentSection({
 
         {!applyInvestments ? (
           <div className="rounded-sm border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] px-2.5 py-1.5 text-xs text-[var(--status-warning)]">
-            Global baseline mode (S-Rank M0W0 / A-Rank &amp; Free M6W5 / P6) is currently active in views — saved toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
+            Global baseline mode (Limited S-Rank M0W0 / Standard S-Rank M2W0 / A-Rank &amp; Free M6W5 / P6) is currently active in views — saved toggles below will resume when &ldquo;My Investments&rdquo; is enabled.
           </div>
         ) : null}
 

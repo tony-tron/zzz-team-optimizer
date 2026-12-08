@@ -188,6 +188,16 @@ export function isFreeInvestmentCharacter(
   );
 }
 
+export function isStandardSRankBaseline(
+  character: Pick<Character, 'rank' | 'investmentModifiers'>
+): boolean {
+  if (character.rank !== 'S' || isFreeInvestmentCharacter(character)) {
+    return false;
+  }
+  const baseline = defaultInvestmentForCharacter(character);
+  return baseline.mindscape > 0 && baseline.mindscape < 6;
+}
+
 export function getEffectiveAgentInvestment(
   character: Pick<Character, 'id' | 'rank' | 'investmentModifiers'>,
   investments?: Readonly<Record<string, AgentInvestment>>,

@@ -5,6 +5,7 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
 } from '@/data';
 import {
+  LIMITED_WENGINE_PULL_COST,
   computeCharacterInvestmentBreakdown,
   computeEndgameWhoToBuild,
   computeGeneralPullAdvisor,
@@ -16,6 +17,7 @@ import {
   formatInvestmentSummaryLabel,
   hasAwakenedPotential,
   isFreeInvestmentCharacter,
+  isStandardSRankBaseline,
   previewInvestmentSoloImpact,
   resolveActiveInvestmentModifiers,
   roundToCent,
@@ -996,8 +998,10 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       'sigWEngine',
     ]);
     const miyabiW1 = miyabiVert.find((o) => o.upgradeKind === 'sigWEngine')!;
-    expect(miyabiW1.pullCost).toBe(1);
-    expect(miyabiW1.deltaTop3PerPull).toBe(miyabiW1.deltaTop3Strength);
+    expect(miyabiW1.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
+    expect(miyabiW1.deltaTop3PerPull).toBe(
+      roundToCent(miyabiW1.deltaTop3Strength / LIMITED_WENGINE_PULL_COST)
+    );
     expect(miyabiW1.topImprovedTeams.length).toBeGreaterThan(0);
 
     // Built A-rank Nicole at M4W0 should have W0->W5 (5 A-Rank W-Engines) and M4->M6 (2 pulls)
@@ -1364,7 +1368,10 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(topW1.newTierScore!).toBeGreaterThan(1.0);
     expect(topW1.deltaTierScore).toBeGreaterThan(0);
     expect(topW1.deltaTierScorePct).toBeGreaterThan(0);
-    expect(topW1.deltaTierScorePctPerPull).toBe(topW1.deltaTierScorePct);
+    expect(topW1.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
+    expect(topW1.deltaTierScorePctPerPull).toBe(
+      roundToCent(topW1.deltaTierScorePct! / LIMITED_WENGINE_PULL_COST)
+    );
 
     // Engine state strictly unmutated
     const postStrengths = engine.getTeamStrengths();
@@ -1534,7 +1541,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
         roundToCent((v1.deltaTotalStrength + v2.deltaTotalStrength) / 2)
       );
       expect(vert.deltaSortScorePerPull).toBe(
-        roundToCent(vert.deltaSortScore / Math.max(1, vert.pullCost))
+        roundToCent(vert.deltaSortScore / (vert.pullCost > 0 ? vert.pullCost : 1))
       );
       expect(vert.perPresetBreakdown).toHaveLength(2);
       const expectedPrefixed = [
@@ -1666,7 +1673,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       potential: 6,
     });
     expect(defaultInvestmentForCharacter(lycaonBase)).toEqual({
-      mindscape: 0,
+      mindscape: 2,
       wEnginePhase: 0,
       hasSigWEngine: false,
       potential: 6,
@@ -1983,7 +1990,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       (o) => o.characterId === 'ellen' && o.upgradeKind === 'sigWEngine'
     );
     expect(ellenW2?.label).toBe('W1→W2');
-    expect(ellenW2?.pullCost).toBe(1);
+    expect(ellenW2?.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
     expect(ellenW2?.toInvestment.wEnginePhase).toBe(2);
 
     const nicoleW5 = adv.verticalOptions.find(
@@ -2166,6 +2173,111 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
         expect(m1.newTierScore).toBeCloseTo(bd.tiers[1]!.toTierScore, 8);
       }
     }
+  });
+
+  it('calibrates Standard S-Ranks to M2W0 baseline (negative M0 penalty vs 0.00 M2), Rina M0W0 < M2W0 < M2W1 < M6W1, and rina +W1 Tier Score parity', () => {
+    const standardIds = [
+      'lycaon',
+      'nekomata',
+      'rina',
+      'koleda',
+      'grace',
+      'soldier-11',
+    ];
+    const partners = CANONICAL_CHARACTERS.filter((c) =>
+      ['astra-yao', 'nicole'].includes(c.id)
+    );
+    for (const stdId of standardIds) {
+      const char = CANONICAL_CHARACTERS.find((c) => c.id === stdId)!;
+      expect(isStandardSRankBaseline(char)).toBe(true);
+      expect(defaultInvestmentForCharacter(char).mindscape).toBe(2);
+      expect(defaultInvestmentForCharacter(char).wEnginePhase).toBe(0);
+
+      const trio = [char, ...partners];
+      const trioIds = trio.map((c) => c.id);
+      const e0 = createOptimizerEngine();
+      e0.init(trio, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+        investments: { [stdId]: { mindscape: 0, hasSigWEngine: false } },
+        applyInvestments: true,
+      });
+      const e2 = createOptimizerEngine();
+      e2.init(trio, trioIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+        investments: { [stdId]: { mindscape: 2, hasSigWEngine: false } },
+        applyInvestments: true,
+      });
+      expect(e0.getTeamBreakdown(0)!.sumInvestment).toBeLessThan(0);
+      expect(e2.getTeamBreakdown(0)!.sumInvestment).toBe(0);
+    }
+
+    for (const nonStdId of ['miyabi', 'nicole', 'pyrois']) {
+      const char = CANONICAL_CHARACTERS.find((c) => c.id === nonStdId)!;
+      expect(isStandardSRankBaseline(char)).toBe(false);
+    }
+
+    const rina = CANONICAL_CHARACTERS.find((c) => c.id === 'rina')!;
+    const subset = CANONICAL_CHARACTERS.filter((c) =>
+      ['rina', 'yanagi', 'trigger', 'astra-yao', 'nicole', 'miyabi'].includes(c.id)
+    );
+    const builtIds = subset.map((c) => c.id);
+    const scoreRinaPeak = (inv: AgentInvestment): number => {
+      const e = createOptimizerEngine();
+      e.init(subset, builtIds, [], DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold, {
+        investments: { rina: inv },
+        applyInvestments: true,
+      });
+      return computeTierList(e, {
+        ...DEFAULT_TIER_LIST_PARAMS,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+      }).entries.find((entry) => entry.characterId === 'rina')!.maxTeamStrength;
+    };
+
+    const sM0W0 = scoreRinaPeak({ mindscape: 0, hasSigWEngine: false });
+    const sM2W0 = scoreRinaPeak({ mindscape: 2, hasSigWEngine: false });
+    const sM2W1 = scoreRinaPeak({ mindscape: 2, hasSigWEngine: true });
+    const sM6W1 = scoreRinaPeak({ mindscape: 6, hasSigWEngine: true });
+    expect(sM0W0).toBeLessThan(sM2W0);
+    expect(sM2W0).toBeLessThan(sM2W1);
+    expect(sM2W1).toBeLessThan(sM6W1);
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      subset,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      {
+        investments: { rina: { mindscape: 0, hasSigWEngine: false } },
+        applyInvestments: true,
+      }
+    );
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: false,
+      includeVertical: true,
+    });
+    const rinaW1 = advisor.verticalOptions.find(
+      (o) => o.characterId === rina.id && o.upgradeKind === 'sigWEngine'
+    )!;
+    expect(rinaW1.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
+    expect(rinaW1.costLabel).toBe('~0.67 Pull (~62)');
+    expect(rinaW1.deltaTierScorePctPerPull).toBe(
+      roundToCent(rinaW1.deltaTierScorePct! / LIMITED_WENGINE_PULL_COST)
+    );
+
+    const bd = computeCharacterInvestmentBreakdown(engine, {
+      characterId: rina.id,
+      builtCharacterIds: builtIds,
+      tierListParams: {
+        ...DEFAULT_TIER_LIST_PARAMS,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+      },
+      investments: { rina: { mindscape: 0, hasSigWEngine: false } },
+      applyInvestments: true,
+    });
+    expect(rinaW1.deltaTierScorePct).toBe(bd.tiers.sigWEngine?.deltaTierScorePct);
+    expect(rinaW1.newTierScore).toBeCloseTo(bd.tiers.sigWEngine!.toTierScore, 8);
   });
 });
 

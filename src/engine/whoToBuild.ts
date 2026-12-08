@@ -53,6 +53,7 @@ import {
   getWEnginePhaseModifierEntry,
   hasAwakenedPotential,
   isFreeInvestmentCharacter,
+  isStandardSRankBaseline,
   normalizeInvestmentTierModifier,
   resolveActiveInvestmentModifiers,
   wEnginePhaseEntryKey,
@@ -65,6 +66,10 @@ import {
   resolveEffectiveMetaMode,
   resolveEffectiveMetaThreshold,
 } from './tierList';
+
+export const EXPECTED_PULLS_LIMITED_CHARACTER = 93.45; // 0.6% base, soft pity 74, hard 90, 50/50
+export const EXPECTED_PULLS_LIMITED_WENGINE = 62.37; // 1.0% base, soft pity 65, hard 80, 75/25
+export const LIMITED_WENGINE_PULL_COST = 0.67; // 62.37 / 93.45 ≈ 2/3 of a limited agent pull
 
 function lowestTierName(params: TierListParams): string {
   if (params.breakpoints.length === 0) return 'Tier 4';
@@ -278,7 +283,7 @@ function enumerateVerticalUpgradeSpecs(
   }
 
   if (character.rank === 'S') {
-    // +W1 Signature W-Engine (1 pull) or next Overclock W(k) -> W(k+1) (1 pull)
+    // +W1 Signature W-Engine (~0.67 pull) or next Overclock W(k) -> W(k+1) (~0.67 pull)
     if (currentInv.wEnginePhase === 0) {
       if (hasModifierContent(getWEnginePhaseModifierEntry(mods, 1))) {
         specs.push({
@@ -286,8 +291,8 @@ function enumerateVerticalUpgradeSpecs(
           characterId: character.id,
           upgradeKind: 'sigWEngine',
           label: '+W1',
-          pullCost: 1,
-          costLabel: '1 Pull',
+          pullCost: LIMITED_WENGINE_PULL_COST,
+          costLabel: '~0.67 Pull (~62)',
           fromInvestment: { ...currentInv },
           toInvestment: { ...currentInv, wEnginePhase: 1, hasSigWEngine: true },
         });
@@ -300,8 +305,8 @@ function enumerateVerticalUpgradeSpecs(
           characterId: character.id,
           upgradeKind: 'sigWEngine',
           label: `W${currentInv.wEnginePhase}→W${nextW}`,
-          pullCost: 1,
-          costLabel: '1 Pull',
+          pullCost: LIMITED_WENGINE_PULL_COST,
+          costLabel: '~0.67 Pull (~62)',
           fromInvestment: { ...currentInv },
           toInvestment: {
             ...currentInv,
@@ -322,7 +327,7 @@ function enumerateVerticalUpgradeSpecs(
           upgradeKind: 'mindscape',
           label: `M${currentInv.mindscape}→M${nextM}`,
           pullCost: 1,
-          costLabel: '1 Pull',
+          costLabel: '1 Pull (~93)',
           fromInvestment: { ...currentInv },
           toInvestment: { ...currentInv, mindscape: nextM },
         });
@@ -340,7 +345,7 @@ function enumerateVerticalUpgradeSpecs(
         upgradeKind: 'mindscapeJump',
         label: 'M0→M2',
         pullCost: 2,
-        costLabel: '2 Pulls',
+        costLabel: '2 Pulls (~187)',
         fromInvestment: { ...currentInv },
         toInvestment: { ...currentInv, mindscape: 2 },
       });
@@ -863,14 +868,15 @@ export function computeGeneralPullAdvisor(
         investments,
         applyInvestments
       );
+      const targetInv = isStandardSRankBaseline(char) ? curInv : baselineInv;
       const needsBaselineOverride =
-        curInv.mindscape !== baselineInv.mindscape ||
-        curInv.wEnginePhase !== baselineInv.wEnginePhase ||
-        curInv.hasSigWEngine !== baselineInv.hasSigWEngine ||
-        curInv.potential !== baselineInv.potential;
+        curInv.mindscape !== targetInv.mindscape ||
+        curInv.wEnginePhase !== targetInv.wEnginePhase ||
+        curInv.hasSigWEngine !== targetInv.hasSigWEngine ||
+        curInv.potential !== targetInv.potential;
       const baselineParam = needsBaselineOverride
         ? buildCharRuntimeParams(char, candIdx, {
-            investment: baselineInv,
+            investment: targetInv,
             applyInvestments: true,
             calibrationOverrides,
           })
@@ -1063,16 +1069,16 @@ export function computeGeneralPullAdvisor(
         ? 'Free (M6W5)'
         : char.rank === 'A'
           ? 'A-Rank (M6W5)'
-          : '1 Pull';
+          : '1 Pull (~93)';
+      const invTag = `M${targetInv.mindscape}W${targetInv.wEnginePhase}`;
       const label = isFreeWelfare
-        ? 'New Agent (M6W5 Free)'
+        ? `New Agent (${invTag} Free)`
         : char.rank === 'A'
           ? 'New Agent (A-Rank)'
-          : 'New Agent (M0W0)';
+          : `New Agent (${invTag})`;
 
-      const deltaTop3PerPull = roundToCent(
-        deltaTop3Strength / Math.max(1, pullCost)
-      );
+      const costDiv = pullCost > 0 ? pullCost : 1;
+      const deltaTop3PerPull = roundToCent(deltaTop3Strength / costDiv);
 
       horizontalOptions.push({
         id: `new:${char.id}`,
@@ -1083,7 +1089,7 @@ export function computeGeneralPullAdvisor(
         pullCost,
         costLabel,
         fromInvestment: null,
-        toInvestment: baselineInv,
+        toInvestment: targetInv,
         baselineTop3Strength,
         newTop3Strength,
         deltaTop3Strength,
@@ -1294,8 +1300,9 @@ export function computeGeneralPullAdvisor(
                   ((newTierScore - baselineTierScore) / baselineTierScore) * 100
                 )
               : 0;
+          const costDiv = spec.pullCost > 0 ? spec.pullCost : 1;
           const deltaTierScorePctPerPull = roundToCent(
-            deltaTierScorePct / Math.max(1, spec.pullCost)
+            deltaTierScorePct / costDiv
           );
           const newTier = resolveTierFromSortedBreakpoints(
             newTierScore,
@@ -1337,7 +1344,7 @@ export function computeGeneralPullAdvisor(
             newTop3Strength - baselineTop3Strength
           );
           const deltaTop3PerPull = roundToCent(
-            deltaTop3Strength / Math.max(1, spec.pullCost)
+            deltaTop3Strength / costDiv
           );
 
           // Top 3 strongest upgraded squads containing this agent
@@ -1768,7 +1775,7 @@ function evaluateEndgameVerticalRecommendations(
         const deltaMinStrength = roundToCent(
           newMinStrength - baselineMinStrength
         );
-        const costDiv = Math.max(1, spec.pullCost);
+        const costDiv = spec.pullCost > 0 ? spec.pullCost : 1;
 
         results.push({
           id: spec.id,
@@ -2293,7 +2300,7 @@ export function computeEndgameWhoToBuild(
 
         const avgDeltaSort = roundToCent(sumDeltaSort / m);
         const avgDeltaTot = roundToCent(sumDeltaTot / m);
-        const costDiv = Math.max(1, tmpl.pullCost);
+        const costDiv = tmpl.pullCost > 0 ? tmpl.pullCost : 1;
 
         verticalRecommendations.push({
           id: tmpl.id,
@@ -2681,53 +2688,73 @@ export function computeCharacterInvestmentBreakdown(
     return arr;
   };
 
-  // Fixed baseline denominators across `poolTeamIds` with target agent at baseline
-  const baselineCharStrengths = evaluateCharStrengths(baselineInv);
+  const cacheKey = (inv: ResolvedAgentInvestment): string =>
+    `${inv.mindscape}|${inv.wEnginePhase}|${inv.potential ?? 'none'}`;
+
+  const strengthsCache = new Map<string, Float64Array>();
+  const strengthsForInv = (inv: ResolvedAgentInvestment): Float64Array => {
+    const key = cacheKey(inv);
+    const hit = strengthsCache.get(key);
+    if (hit) return hit;
+    const arr = evaluateCharStrengths(inv);
+    strengthsCache.set(key, arr);
+    return arr;
+  };
+
   const poolLen = poolTeamIds.length;
-  const baselinePoolStrengths = new Float64Array(poolLen);
-  for (let p = 0; p < poolLen; p++) {
-    baselinePoolStrengths[p] = engineStrengths[poolTeamIds[p]!]!;
-  }
-  for (let j = 0; j < charPoolPositions.length; j++) {
-    baselinePoolStrengths[charPoolPositions[j]!] = baselineCharStrengths[j]!;
-  }
-
-  let metaThreshold = request.tierListParams.metaStrengthThreshold;
-  if (
-    resolveEffectiveMetaMode(request.tierListParams) === 'auto' &&
-    poolLen > 0
-  ) {
-    const copy = new Float64Array(baselinePoolStrengths);
-    const pct = Math.max(
-      0,
-      Math.min(1, request.tierListParams.metaAutoTopPercent ?? 0.05)
-    );
-    const idx = Math.min(poolLen - 1, Math.max(0, Math.floor(poolLen * pct)));
-    const raw = kthLargestInFloat64Range(copy, 0, poolLen, idx);
-    metaThreshold = Number(raw.toFixed(3));
-  }
-
-  let baseMaxStrength = 0;
-  const metaCounts = new Int32Array(n);
-  for (let p = 0; p < poolLen; p++) {
-    const str = baselinePoolStrengths[p]!;
-    if (str > baseMaxStrength) baseMaxStrength = str;
-    if (str >= metaThreshold) {
-      const off = poolTeamIds[p]! * 3;
-      metaCounts[teamChars[off]!]!++;
-      metaCounts[teamChars[off + 1]!]!++;
-      metaCounts[teamChars[off + 2]!]!++;
+  const computePoolDenominators = (
+    charStrengths: Float64Array
+  ): { metaThreshold: number; maxStrength: number; maxMeta: number } => {
+    const poolStrengths = new Float64Array(poolLen);
+    for (let p = 0; p < poolLen; p++) {
+      poolStrengths[p] = engineStrengths[poolTeamIds[p]!]!;
     }
-  }
-  let baseMaxMeta = 1;
-  for (let i = 0; i < n; i++) {
-    if (metaCounts[i]! > baseMaxMeta) baseMaxMeta = metaCounts[i]!;
-  }
+    for (let j = 0; j < charPoolPositions.length; j++) {
+      poolStrengths[charPoolPositions[j]!] = charStrengths[j]!;
+    }
+
+    let metaThreshold = request.tierListParams.metaStrengthThreshold;
+    if (
+      resolveEffectiveMetaMode(request.tierListParams) === 'auto' &&
+      poolLen > 0
+    ) {
+      const copy = new Float64Array(poolStrengths);
+      const pct = Math.max(
+        0,
+        Math.min(1, request.tierListParams.metaAutoTopPercent ?? 0.05)
+      );
+      const idx = Math.min(poolLen - 1, Math.max(0, Math.floor(poolLen * pct)));
+      const raw = kthLargestInFloat64Range(copy, 0, poolLen, idx);
+      metaThreshold = Number(raw.toFixed(3));
+    }
+
+    let maxStrength = 0;
+    const metaCounts = new Int32Array(n);
+    for (let p = 0; p < poolLen; p++) {
+      const str = poolStrengths[p]!;
+      if (str > maxStrength) maxStrength = str;
+      if (str >= metaThreshold) {
+        const off = poolTeamIds[p]! * 3;
+        metaCounts[teamChars[off]!]!++;
+        metaCounts[teamChars[off + 1]!]!++;
+        metaCounts[teamChars[off + 2]!]!++;
+      }
+    }
+    let maxMeta = 1;
+    for (let i = 0; i < n; i++) {
+      if (metaCounts[i]! > maxMeta) maxMeta = metaCounts[i]!;
+    }
+
+    return { metaThreshold, maxStrength, maxMeta };
+  };
 
   const topX = request.tierListParams.topXPercentStrongestTeam;
   const tierWeight = request.tierListParams.tierScoreStrongerWeight;
 
-  const scoreFromCharStrengths = (arr: Float64Array): number => {
+  const scoreFromCharStrengths = (
+    arr: Float64Array,
+    denoms: { metaThreshold: number; maxStrength: number; maxMeta: number }
+  ): number => {
     if (arr.length === 0) return 0;
     const copy = new Float64Array(arr);
     const repIdx = Math.min(
@@ -2738,39 +2765,54 @@ export function computeCharacterInvestmentBreakdown(
 
     let metaCount = 0;
     for (let j = 0; j < arr.length; j++) {
-      if (arr[j]! >= metaThreshold) metaCount++;
+      if (arr[j]! >= denoms.metaThreshold) metaCount++;
     }
 
-    const strScore = baseMaxStrength > 0 ? repStrength / baseMaxStrength : 0;
-    const metaScore = baseMaxMeta > 0 ? metaCount / baseMaxMeta : 0;
+    const strScore = denoms.maxStrength > 0 ? repStrength / denoms.maxStrength : 0;
+    const metaScore = denoms.maxMeta > 0 ? metaCount / denoms.maxMeta : 0;
     const hi = Math.max(strScore, metaScore);
     const lo = Math.min(strScore, metaScore);
     return hi * tierWeight + lo * (1 - tierWeight);
   };
 
-  const scoreCache = new Map<string, number>();
-  const cacheKey = (inv: ResolvedAgentInvestment): string =>
-    `${inv.mindscape}|${inv.wEnginePhase}|${inv.potential ?? 'none'}`;
-
+  const baselineCharStrengths = strengthsForInv(baselineInv);
+  const baselineDenoms = computePoolDenominators(baselineCharStrengths);
   const baselineKey = cacheKey(baselineInv);
-  const baselineTierScore = scoreFromCharStrengths(baselineCharStrengths);
-  scoreCache.set(baselineKey, baselineTierScore);
+  const baselineTierScore = scoreFromCharStrengths(
+    baselineCharStrengths,
+    baselineDenoms
+  );
 
-  const scoreForInv = (inv: ResolvedAgentInvestment): number => {
-    const key = cacheKey(inv);
-    const hit = scoreCache.get(key);
-    if (hit !== undefined) return hit;
-    const score = scoreFromCharStrengths(evaluateCharStrengths(inv));
-    scoreCache.set(key, score);
-    return score;
-  };
-
+  const currentCharStrengths = strengthsForInv(currentInv);
   const baselineZero = baselineTierScore <= 1e-9;
-  const currentTierScore = scoreForInv(currentInv);
+  const currentTierScore = scoreFromCharStrengths(
+    currentCharStrengths,
+    baselineDenoms
+  );
   const summaryDelta = roundToFour(currentTierScore - baselineTierScore);
   const summaryPct = baselineZero
     ? null
     : cleanPct(((currentTierScore - baselineTierScore) / baselineTierScore) * 100);
+
+  const sameAsBaseline = cacheKey(currentInv) === baselineKey;
+  const stepDenoms = sameAsBaseline
+    ? baselineDenoms
+    : computePoolDenominators(currentCharStrengths);
+  const stepAnchorScore = sameAsBaseline
+    ? baselineTierScore
+    : scoreFromCharStrengths(currentCharStrengths, stepDenoms);
+  const stepAnchorZero = stepAnchorScore <= 1e-9;
+
+  const stepScoreCache = new Map<string, number>();
+  stepScoreCache.set(cacheKey(currentInv), stepAnchorScore);
+  const scoreForStepInv = (inv: ResolvedAgentInvestment): number => {
+    const key = cacheKey(inv);
+    const hit = stepScoreCache.get(key);
+    if (hit !== undefined) return hit;
+    const score = scoreFromCharStrengths(strengthsForInv(inv), stepDenoms);
+    stepScoreCache.set(key, score);
+    return score;
+  };
 
   const tiers: Partial<Record<InvestmentEntryKey, CharacterInvestmentTierImpact>> =
     {};
@@ -2781,15 +2823,15 @@ export function computeCharacterInvestmentBreakdown(
     isMissingPenalty: boolean,
     withStepLevel: (useHigher: boolean) => ResolvedAgentInvestment
   ): void => {
-    const lowerScore = scoreForInv(withStepLevel(false));
-    const higherScore = scoreForInv(withStepLevel(true));
+    const lowerScore = scoreForStepInv(withStepLevel(false));
+    const higherScore = scoreForStepInv(withStepLevel(true));
     const fromTierScore = isMissingPenalty ? higherScore : lowerScore;
     const toTierScore = isMissingPenalty ? lowerScore : higherScore;
     const rawDelta = toTierScore - fromTierScore;
     const deltaTierScore = roundToFour(rawDelta);
-    const deltaTierScorePct = baselineZero
+    const deltaTierScorePct = stepAnchorZero
       ? null
-      : cleanPct((rawDelta / baselineTierScore) * 100);
+      : cleanPct((rawDelta / stepAnchorScore) * 100);
     tiers[key] = {
       key,
       deltaTierScore,

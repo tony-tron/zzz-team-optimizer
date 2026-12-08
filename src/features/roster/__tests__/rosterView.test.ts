@@ -22,6 +22,7 @@ import {
   filterTagSuggestions,
   formatAgentInvestmentBadge,
   formatAgentPredicate,
+  formatBaselineInvestmentTag,
   formatSignedInvestmentDelta,
   getAdditionalAbilityMatchingCharacters,
   getCharacterTraitBadges,
@@ -954,5 +955,53 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     } else {
       expect(astraExtraMatches).toEqual([]);
     }
+  });
+
+  it('formats canonical baseline tags (M2, M6W5, null) and renders Unranked states cleanly when < 3 Built agents', () => {
+    expect(formatBaselineInvestmentTag(cloneChar('lycaon'))).toBe('M2');
+    expect(formatBaselineInvestmentTag(cloneChar('rina'))).toBe('M2');
+    expect(formatBaselineInvestmentTag(cloneChar('nicole'))).toBe('M6W5');
+    expect(formatBaselineInvestmentTag(cloneChar('pyrois'))).toBe('M6W5');
+    expect(formatBaselineInvestmentTag(cloneChar('miyabi'))).toBeNull();
+
+    const rosterZeroHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          forceInThread: true,
+          children: createElement(RosterView),
+        }),
+      })
+    );
+    expect(rosterZeroHtml).toContain('roster-unranked-notice');
+    expect(rosterZeroHtml).toContain('Unranked');
+    expect(rosterZeroHtml).not.toContain('Tier 0');
+
+    const miyabi = cloneChar('miyabi');
+    const detailUnrankedHtml = renderToStaticMarkup(
+      createElement(CharacterDetailPanel, {
+        character: miyabi,
+        canonicalCharacter: miyabi,
+        tierEntry: undefined,
+        isBuilt: true,
+        builtCharacterIds: ['miyabi', 'yanagi'],
+        customizedFields: [],
+        conflicts: [],
+        onToggleBuilt: () => {},
+        onSetOverride: () => {},
+        onResetField: () => {},
+        onResetCharacter: () => {},
+        onKeepConflict: () => {},
+        onAcceptConflict: () => {},
+        onJumpToTeams: () => {},
+        allCharactersById: CHARACTERS_BY_ID,
+        engineReady: true,
+        engineRevision: 1,
+      })
+    );
+    expect(detailUnrankedHtml).toContain('Unranked');
+    expect(detailUnrankedHtml).toContain('Tier Score (Unranked)');
+    expect(detailUnrankedHtml).toContain('character-unranked-helper');
+    expect(detailUnrankedHtml).toContain('2/3 built');
   });
 });
