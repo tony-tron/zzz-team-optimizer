@@ -1278,16 +1278,14 @@ export function computeGeneralPullAdvisor(
             afterCharStrengths.length,
             repIdx
           );
-          const beforeStrScore = baseEntry?.maxTeamStrengthTierScore ?? 0;
-          const beforeMetaScore = baseEntry?.numMetaTeamsTierScore ?? 0;
           const afterStrScore =
             baseMaxStrength > 0 ? afterRepStrength / baseMaxStrength : 0;
           const afterMetaScore =
             baseMaxMeta > 0 ? charMetaTeamsAfter / baseMaxMeta : 0;
-          const rawDeltaTierScore =
-            tierWeight * (afterStrScore - beforeStrScore) +
-            (1 - tierWeight) * (afterMetaScore - beforeMetaScore);
-          const newTierScore = baselineTierScore + rawDeltaTierScore;
+          const afterHi = Math.max(afterStrScore, afterMetaScore);
+          const afterLo = Math.min(afterStrScore, afterMetaScore);
+          const newTierScore =
+            afterHi * tierWeight + afterLo * (1 - tierWeight);
           const deltaTierScore =
             Math.round((newTierScore - baselineTierScore) * 10000) / 10000;
           const deltaTierScorePct =
@@ -2787,10 +2785,11 @@ export function computeCharacterInvestmentBreakdown(
     const higherScore = scoreForInv(withStepLevel(true));
     const fromTierScore = isMissingPenalty ? higherScore : lowerScore;
     const toTierScore = isMissingPenalty ? lowerScore : higherScore;
-    const deltaTierScore = roundToFour(toTierScore - fromTierScore);
+    const rawDelta = toTierScore - fromTierScore;
+    const deltaTierScore = roundToFour(rawDelta);
     const deltaTierScorePct = baselineZero
       ? null
-      : cleanPct((deltaTierScore / baselineTierScore) * 100);
+      : cleanPct((rawDelta / baselineTierScore) * 100);
     tiers[key] = {
       key,
       deltaTierScore,

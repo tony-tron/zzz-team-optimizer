@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.1",
+  "latestVersion": "4.2.2",
   "entries": [
+    {
+      "version": "4.2.2",
+      "date": "2026-12-07",
+      "categories": [
+        "engine",
+        "ui"
+      ],
+      "summary": "Aligned Who To Build vertical Tier Score deltas with the max/min Tier List weighting formula and scoped Roster tiers and investment breakdowns to your Built roster (with What-If tiers for unbuilt agents).",
+      "details": [
+        "Vertical Upgrade Tier Score Parity (Who To Build): Fixed vertical upgrade Tier Score deltas to recompute max/min component weighting (90/10 by default) when an upgrade causes Meta Teams to overtake Strongest Team (or vice versa), matching Roster and Tier List calculations.",
+        "Built-Relative Roster Tiers & Investment Impacts (Roster): Scoped Roster tier badges, Tier Scores, and Mindscape/W-Engine % Tier Score breakdowns to your Built roster (and What-If pull tiers for unbuilt agents, falling back to Global when fewer than 3 agents are Built) while keeping the Built Only toggle dedicated to the Tier List tab."
+      ]
+    },
     {
       "version": "4.2.1",
       "date": "2026-12-07",

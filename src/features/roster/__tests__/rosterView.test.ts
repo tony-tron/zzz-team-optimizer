@@ -436,6 +436,48 @@ describe('RosterView & CharacterDetailPanel SSR Smoke Render', () => {
     expect(html).toContain('Matching Agents (');
     expect(html).toContain('/icons/attributes/physical.png');
     expect(html).not.toMatch(/<img[^>]+src="https?:/);
+
+    const builtScopeHtml = renderToStaticMarkup(
+      createElement(CharacterDetailPanel, {
+        character: yeShunguang,
+        canonicalCharacter: yeShunguang,
+        tierEntry,
+        customizedFields: [],
+        conflicts: [],
+        isBuilt: true,
+        builtCharacterIds: ['ye-shunguang', 'miyabi', 'astra-yao'],
+        onToggleBuilt: () => {},
+        onSetOverride: () => {},
+        onResetField: () => {},
+        onResetCharacter: () => {},
+        onKeepConflict: () => {},
+        onAcceptConflict: () => {},
+        onJumpToTeams: () => {},
+        allCharactersById: CHARACTERS_BY_ID,
+      })
+    );
+    expect(builtScopeHtml).toContain('Tier Score (Your Roster)');
+
+    const whatIfScopeHtml = renderToStaticMarkup(
+      createElement(CharacterDetailPanel, {
+        character: yeShunguang,
+        canonicalCharacter: yeShunguang,
+        tierEntry,
+        customizedFields: [],
+        conflicts: [],
+        isBuilt: false,
+        builtCharacterIds: ['yanagi', 'miyabi', 'astra-yao'],
+        onToggleBuilt: () => {},
+        onSetOverride: () => {},
+        onResetField: () => {},
+        onResetCharacter: () => {},
+        onKeepConflict: () => {},
+        onAcceptConflict: () => {},
+        onJumpToTeams: () => {},
+        allCharactersById: CHARACTERS_BY_ID,
+      })
+    );
+    expect(whatIfScopeHtml).toContain('Tier Score (What-If)');
   });
 });
 

@@ -2111,5 +2111,61 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       expect(postStrengths[i]).toBe(snapshotStrengths[i]);
     }
   });
+
+  it('maintains exact 1:1 deltaTierScorePct parity between WhoToBuild Vertical upgrades and Roster CharacterInvestmentBreakdown (including Roxy W1 metaScore overtake)', () => {
+    const builtIds = [
+      'miyabi',
+      'yanagi',
+      'astra-yao',
+      'yuzuha',
+      'evelyn',
+      'lighter',
+      'nicole',
+      'lucy',
+      'soukaku',
+      'roxy',
+      'trigger',
+      'ye-shunguang',
+    ];
+    const engine = createOptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, builtIds);
+
+    // Even when global tierListParams has onlyIncludeBuilt: false, WhoToBuild Vertical and Roster Breakdown both evaluate relative to Built roster
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: { ...DEFAULT_TIER_LIST_PARAMS, onlyIncludeBuilt: false },
+      includeHorizontal: false,
+      includeVertical: true,
+    });
+
+    for (const cid of builtIds) {
+      const bd = computeCharacterInvestmentBreakdown(engine, {
+        characterId: cid,
+        builtCharacterIds: builtIds,
+        tierListParams: {
+          ...DEFAULT_TIER_LIST_PARAMS,
+          onlyIncludeBuilt: true,
+          onlyIncludeReleased: false,
+        },
+        investments: {},
+        applyInvestments: true,
+      });
+
+      const w1 = advisor.verticalOptions.find(
+        (o) => o.characterId === cid && o.upgradeKind === 'sigWEngine'
+      );
+      if (w1) {
+        expect(w1.deltaTierScorePct).toBe(bd.tiers.sigWEngine?.deltaTierScorePct);
+        expect(w1.newTierScore).toBeCloseTo(bd.tiers.sigWEngine!.toTierScore, 8);
+      }
+
+      const m1 = advisor.verticalOptions.find(
+        (o) => o.characterId === cid && o.upgradeKind === 'mindscape'
+      );
+      if (m1) {
+        expect(m1.deltaTierScorePct).toBe(bd.tiers[1]?.deltaTierScorePct);
+        expect(m1.newTierScore).toBeCloseTo(bd.tiers[1]!.toTierScore, 8);
+      }
+    }
+  });
 });
 

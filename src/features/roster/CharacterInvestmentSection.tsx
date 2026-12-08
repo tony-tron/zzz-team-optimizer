@@ -189,7 +189,11 @@ export function CharacterInvestmentSection({
     }
 
     let cancelled = false;
-    const params = tierListParams ?? DEFAULT_TIER_LIST_PARAMS;
+    const params = {
+      ...(tierListParams ?? DEFAULT_TIER_LIST_PARAMS),
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+    };
     const effectiveInvestments = investments
       ? {
           ...investments,

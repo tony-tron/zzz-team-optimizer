@@ -592,7 +592,13 @@ export function CharacterDetailPanel({
               </Badge>
             )}
             <div>
-              <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {builtCharacterIds && builtCharacterIds.length >= 3
+                  ? isBuilt
+                    ? 'Tier Score (Your Roster)'
+                    : 'Tier Score (What-If)'
+                  : 'Tier Score'}
+              </div>
               <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
                 {tierEntry ? tierEntry.tierScore.toFixed(3) : '—'}
               </div>
