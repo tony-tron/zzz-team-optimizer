@@ -1,3 +1,4 @@
+import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
@@ -15,6 +16,8 @@ export const firebaseConfig = {
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
 let cachedDb: Firestore | null = null;
+let cachedAnalytics: Analytics | null = null;
+let analyticsInitPromise: Promise<Analytics | null> | null = null;
 
 export function getFirebaseApp(): FirebaseApp {
   if (cachedApp) return cachedApp;
@@ -32,4 +35,20 @@ export function getFirebaseDb(): Firestore {
   if (cachedDb) return cachedDb;
   cachedDb = getFirestore(getFirebaseApp());
   return cachedDb;
+}
+
+export function initFirebaseAnalytics(): Promise<Analytics | null> {
+  if (cachedAnalytics) return Promise.resolve(cachedAnalytics);
+  if (analyticsInitPromise) return analyticsInitPromise;
+  if (typeof window === 'undefined') {
+    return Promise.resolve(null);
+  }
+  analyticsInitPromise = isSupported()
+    .then((supported) => {
+      if (!supported) return null;
+      cachedAnalytics = getAnalytics(getFirebaseApp());
+      return cachedAnalytics;
+    })
+    .catch(() => null);
+  return analyticsInitPromise;
 }
