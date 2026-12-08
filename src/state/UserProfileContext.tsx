@@ -286,27 +286,34 @@ export function createFreshGuestUserProfile(
   now: string = new Date().toISOString()
 ): UserProfile {
   const base = createDefaultUserProfile(now);
-  const m0w0Investments: Record<string, AgentInvestment> = {};
+  const initialInvestments: Record<string, AgentInvestment> = {};
   for (const char of CANONICAL_CHARACTERS) {
     const charBase = defaultInvestmentForCharacter(char);
-    if (
+    const needsMWZero =
       charBase.mindscape !== 0 ||
       charBase.wEnginePhase !== 0 ||
-      charBase.hasSigWEngine
-    ) {
-      m0w0Investments[char.id] = {
-        mindscape: 0,
-        wEnginePhase: 0,
-        hasSigWEngine: false,
-      };
-    }
+      charBase.hasSigWEngine;
+    const needsPZero =
+      charBase.potential !== undefined && charBase.potential !== 0;
+    if (!needsMWZero && !needsPZero) continue;
+
+    initialInvestments[char.id] = {
+      ...(needsMWZero
+        ? {
+            mindscape: 0,
+            wEnginePhase: 0,
+            hasSigWEngine: false,
+          }
+        : {}),
+      ...(needsPZero ? { potential: 0 } : {}),
+    };
   }
-  if (Object.keys(m0w0Investments).length === 0) {
+  if (Object.keys(initialInvestments).length === 0) {
     return base;
   }
   return {
     ...base,
-    investments: m0w0Investments,
+    investments: initialInvestments,
   };
 }
 
