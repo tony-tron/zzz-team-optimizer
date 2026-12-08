@@ -55,7 +55,7 @@ export function Card({
     >
       {hazardAccent ? (
         <div
-          className="hazard-bar absolute inset-x-0 top-0 h-1"
+          className="hazard-bar absolute inset-x-0 top-0 h-1 rounded-t-sm"
           aria-hidden="true"
         />
       ) : null}

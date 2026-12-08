@@ -389,10 +389,10 @@ export function PullUpgradeOptionCard({
                     opt.pullCost === 0
                       ? 'Free / zero pull cost upgrade'
                       : opt.pullCost < 1
-                        ? 'Expected ~62.4 pulls on 75/25 W-Engine Channel (0.67× character pull cost)'
+                        ? 'Expected ~62 pulls on 75/25 W-Engine Channel (~62.4 avg)'
                         : opt.pullCost >= 2
-                          ? 'Expected ~186.9 pulls (2× 50/50 character pity cycles)'
-                          : 'Expected ~93.5 pulls on 50/50 Agent Channel (1.0× character pull unit)'
+                          ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
+                          : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
                   }
                 >
                   {opt.costLabel}
@@ -1303,7 +1303,7 @@ export function WhoToBuildView(): JSX.Element {
   return (
     <div className="space-y-4">
       {/* Header & Filter Bar */}
-      <Card hazardAccent>
+      <Card hazardAccent className="!overflow-visible">
         <CardContent className="space-y-4 pt-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
@@ -1466,7 +1466,7 @@ export function WhoToBuildView(): JSX.Element {
                   data-testid="vertical-pull-cost-note"
                   className="text-xs text-[var(--text-muted)]"
                 >
-                  Ranked by % Tier Score per pull unit — Signature W-Engines count as ~0.67 pulls (~62 expected, 75/25) vs 1.0 pull (~93 expected, 50/50) for Mindscapes.
+                  Ranked by % Tier Score per expected pull — Signature W-Engines average ~62 pulls (75/25) vs ~93 pulls (50/50) for Mindscapes.
                 </p>
               ) : null}
 

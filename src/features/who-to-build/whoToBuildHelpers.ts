@@ -587,7 +587,7 @@ export function mergeAndSortEndgamePullOptions(
         ? 'Free (M6W5)'
         : character.rank === 'A'
           ? 'A-Rank (M6W5)'
-          : '1 Pull (~93)';
+          : '~93 pulls';
       const invTag = `M${toInvestment.mindscape}W${toInvestment.wEnginePhase}`;
       const label = isFree
         ? `New Agent · ${invTag} Free`

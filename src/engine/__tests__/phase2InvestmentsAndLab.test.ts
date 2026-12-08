@@ -2260,7 +2260,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       (o) => o.characterId === rina.id && o.upgradeKind === 'sigWEngine'
     )!;
     expect(rinaW1.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
-    expect(rinaW1.costLabel).toBe('~0.67 Pull (~62)');
+    expect(rinaW1.costLabel).toBe('~62 pulls');
     expect(rinaW1.deltaTierScorePctPerPull).toBe(
       roundToCent(rinaW1.deltaTierScorePct! / LIMITED_WENGINE_PULL_COST)
     );

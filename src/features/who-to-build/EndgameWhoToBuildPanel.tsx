@@ -1224,10 +1224,10 @@ export function EndgameWhoToBuildPanel({
                             item.pullCost === 0
                               ? 'Free / zero pull cost upgrade'
                               : item.pullCost < 1
-                                ? 'Expected ~62.4 pulls on 75/25 W-Engine Channel (0.67× character pull cost)'
+                                ? 'Expected ~62 pulls on 75/25 W-Engine Channel (~62.4 avg)'
                                 : item.pullCost >= 2
-                                  ? 'Expected ~186.9 pulls (2× 50/50 character pity cycles)'
-                                  : 'Expected ~93.5 pulls on 50/50 Agent Channel (1.0× character pull unit)'
+                                  ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
+                                  : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
                           }
                         >
                           {item.costLabel}

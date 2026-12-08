@@ -700,7 +700,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(sRankSigs.length).toBeGreaterThan(0);
     for (const sig of sRankSigs) {
       expect(sig.option.pullCost).toBe(LIMITED_WENGINE_PULL_COST);
-      expect(sig.option.costLabel).toBe('~0.67 Pull (~62)');
+      expect(sig.option.costLabel).toBe('~62 pulls');
     }
     for (let i = 1; i < verticalDefault.length; i += 1) {
       expect(

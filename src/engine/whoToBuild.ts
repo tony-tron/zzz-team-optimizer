@@ -292,7 +292,7 @@ function enumerateVerticalUpgradeSpecs(
           upgradeKind: 'sigWEngine',
           label: '+W1',
           pullCost: LIMITED_WENGINE_PULL_COST,
-          costLabel: '~0.67 Pull (~62)',
+          costLabel: '~62 pulls',
           fromInvestment: { ...currentInv },
           toInvestment: { ...currentInv, wEnginePhase: 1, hasSigWEngine: true },
         });
@@ -306,7 +306,7 @@ function enumerateVerticalUpgradeSpecs(
           upgradeKind: 'sigWEngine',
           label: `W${currentInv.wEnginePhase}→W${nextW}`,
           pullCost: LIMITED_WENGINE_PULL_COST,
-          costLabel: '~0.67 Pull (~62)',
+          costLabel: '~62 pulls',
           fromInvestment: { ...currentInv },
           toInvestment: {
             ...currentInv,
@@ -327,7 +327,7 @@ function enumerateVerticalUpgradeSpecs(
           upgradeKind: 'mindscape',
           label: `M${currentInv.mindscape}→M${nextM}`,
           pullCost: 1,
-          costLabel: '1 Pull (~93)',
+          costLabel: '~93 pulls',
           fromInvestment: { ...currentInv },
           toInvestment: { ...currentInv, mindscape: nextM },
         });
@@ -345,7 +345,7 @@ function enumerateVerticalUpgradeSpecs(
         upgradeKind: 'mindscapeJump',
         label: 'M0→M2',
         pullCost: 2,
-        costLabel: '2 Pulls (~187)',
+        costLabel: '~187 pulls',
         fromInvestment: { ...currentInv },
         toInvestment: { ...currentInv, mindscape: 2 },
       });
@@ -1069,7 +1069,7 @@ export function computeGeneralPullAdvisor(
         ? 'Free (M6W5)'
         : char.rank === 'A'
           ? 'A-Rank (M6W5)'
-          : '1 Pull (~93)';
+          : '~93 pulls';
       const invTag = `M${targetInv.mindscape}W${targetInv.wEnginePhase}`;
       const label = isFreeWelfare
         ? `New Agent (${invTag} Free)`

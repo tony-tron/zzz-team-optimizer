@@ -11,11 +11,11 @@
         "engine",
         "ui"
       ],
-      "summary": "Vertical Investments tuning: calibrated Standard S-Rank agents to an M2W0 baseline (with fresh guest accounts defaulting all agents to M0W0), tuned Rina's M4/W1 scaling, weighted Signature W-Engine pull cost at ~0.67 character pulls (~62 vs ~93 expected pulls), aligned Who To Build vertical Tier Score parity, and scoped Roster tiers to Built agents (Unranked until 3+ Built).",
+      "summary": "Vertical Investments tuning: calibrated Standard S-Rank agents to an M2W0 baseline (with fresh guest accounts defaulting all agents to M0W0), tuned Rina's M4/W1 scaling, weighted Signature W-Engines by expected pulls (~62 vs ~93 pulls), aligned Who To Build vertical Tier Score parity, and scoped Roster tiers to Built agents (Unranked until 3+ Built).",
       "details": [
         "Standard S-Rank M2W0 Baseline & Fresh Guest M0W0 Default: Set the canonical baseline to M2W0 across all 6 Standard S-Ranks (Lycaon, Nekomata, Rina, Koleda, Grace, Soldier 11) with M2 baseline tags displayed on Tier List alongside M6W5 tags for A-Ranks and Pyrois; fresh guest profiles default all characters to M0W0 for consistency.",
         "Rina Vertical Tuning: Trimmed Rina's M4 Energy Regen bonus (0.5 → 0.15) and tightened Weeping Cradle W1 scaling (defShredPct 6 → 4, dmgBonusPct 4 → 3, energyRegen 0.1 → 0.05) per post-3.1 community consensus vs S5 Kaboom the Cannon.",
-        "Signature W-Engine Pull Cost (~0.67) & Expected Pull Estimates: Weighted S-Rank Signature W-Engine upgrades at 0.67 pull units (~62.4 expected pulls on 75/25 vs ~93.5 expected pulls on 50/50 Agent Channel) across Who To Build per-pull rankings, Endgame Pull Advisor badges, and the What-If Pull Simulator bundle estimator.",
+        "Expected Pull Cost Weighting (~62 vs ~93 Pulls): Weighted S-Rank Signature W-Engine upgrades at ~62.4 expected pulls (75/25) vs ~93.5 expected pulls (50/50) for Agents/Mindscapes across Who To Build per-pull rankings, Endgame Pull Advisor badges, and What-If Pull Simulator bundle estimates.",
         "Vertical Tier Score Parity & Built-Relative Roster Tiers: Aligned Who To Build vertical Tier Score deltas with the max/min Tier List weighting formula (90/10 default) and scoped Roster tiers and investment breakdowns to Built agents (with What-If pull tiers for unbuilt agents, showing Unranked until at least 3 agents are marked Built)."
       ],
       "affectedCharacterIds": [
