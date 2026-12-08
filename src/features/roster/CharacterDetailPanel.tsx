@@ -56,7 +56,9 @@ import {
   formatAdditionalAbilityCondition,
   formatAgentPredicate,
   formatScoreValue,
+  getAdditionalAbilityMatchingCharacters,
   getCharacterTraitBadges,
+  getExtraSynergyMatchingCharacters,
   hasGroupCustomization,
   isFieldCustomized,
   roundStatInput,
@@ -335,6 +337,8 @@ export function CharacterDetailPanel({
   const [damageBreakdownOpen, setDamageBreakdownOpen] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
   const [benefitsOpen, setBenefitsOpen] = useState(false);
+  const [additionalMatchesOpen, setAdditionalMatchesOpen] = useState(false);
+  const [extraSynergyMatchesOpen, setExtraSynergyMatchesOpen] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [tagListOpen, setTagListOpen] = useState(false);
   const [fallbackTeams, setFallbackTeams] = useState<CompactTeamSummary[]>([]);
@@ -350,11 +354,23 @@ export function CharacterDetailPanel({
     benefits: useId(),
   };
 
-  // Reset transient tag input when switching selected character
+  // Reset transient UI state when switching selected character
   useEffect(() => {
     setTagInput('');
     setTagListOpen(false);
+    setAdditionalMatchesOpen(false);
+    setExtraSynergyMatchesOpen(false);
   }, [character.id]);
+
+  const additionalAbilityMatches = useMemo(
+    () => getAdditionalAbilityMatchingCharacters(character, allCharactersById.values()),
+    [character, allCharactersById]
+  );
+
+  const extraSynergyMatches = useMemo(
+    () => getExtraSynergyMatchingCharacters(character, allCharactersById.values()),
+    [character, allCharactersById]
+  );
 
   // Fallback strongest teams query if character is excluded by Tier List filters (e.g. onlyIncludeBuilt)
   const tierStrongest = useMemo(
@@ -750,8 +766,24 @@ export function CharacterDetailPanel({
         </h4>
 
         <div className="space-y-1.5">
-          <div className="text-xs font-medium text-[var(--text-muted)]">
-            Additional Ability (Any Match)
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-medium text-[var(--text-muted)]">
+              Additional Ability (Any Match)
+            </div>
+            <button
+              type="button"
+              aria-expanded={additionalMatchesOpen}
+              onClick={() => setAdditionalMatchesOpen((prev) => !prev)}
+              data-testid="additional-ability-matches-toggle"
+              className="inline-flex min-h-[26px] items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+            >
+              <span>Matching Agents ({additionalAbilityMatches.length})</span>
+              {additionalMatchesOpen ? (
+                <ChevronUpIcon size={13} />
+              ) : (
+                <ChevronDownIcon size={13} />
+              )}
+            </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {character.additionalAbility.any.map((cond, idx) => (
@@ -760,12 +792,59 @@ export function CharacterDetailPanel({
               </Badge>
             ))}
           </div>
+          {additionalMatchesOpen ? (
+            <div
+              data-testid="additional-ability-matches-list"
+              className="mt-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2"
+            >
+              {additionalAbilityMatches.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  No matching agents in roster.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {additionalAbilityMatches.map((mate) => (
+                    <button
+                      key={mate.id}
+                      type="button"
+                      disabled={!onOpenCharacterDetail}
+                      onClick={() => onOpenCharacterDetail?.(mate.id)}
+                      title={`${mate.name} · ${mate.attribute} ${mate.specialty} (${mate.faction})`}
+                      className={[
+                        'inline-flex min-h-[28px] items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-active)]',
+                        !onOpenCharacterDetail ? 'cursor-default' : 'cursor-pointer',
+                      ].join(' ')}
+                    >
+                      <AttributeIcon attribute={mate.attribute} size={13} />
+                      <span>{mate.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
         </div>
 
         {character.extraSynergy ? (
           <div className="space-y-1.5 border-t border-[var(--border-default)] pt-2">
-            <div className="text-xs font-medium text-[var(--text-muted)]">
-              Extra Synergy Rule
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-medium text-[var(--text-muted)]">
+                Extra Synergy Rule
+              </div>
+              <button
+                type="button"
+                aria-expanded={extraSynergyMatchesOpen}
+                onClick={() => setExtraSynergyMatchesOpen((prev) => !prev)}
+                data-testid="extra-synergy-matches-toggle"
+                className="inline-flex min-h-[26px] items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+              >
+                <span>Matching Agents ({extraSynergyMatches.length})</span>
+                {extraSynergyMatchesOpen ? (
+                  <ChevronUpIcon size={13} />
+                ) : (
+                  <ChevronDownIcon size={13} />
+                )}
+              </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="info" size="sm">
@@ -775,6 +854,37 @@ export function CharacterDetailPanel({
                 Bonuses: [{character.extraSynergy.bonuses[0]}, {character.extraSynergy.bonuses[1]}]
               </span>
             </div>
+            {extraSynergyMatchesOpen ? (
+              <div
+                data-testid="extra-synergy-matches-list"
+                className="mt-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2"
+              >
+                {extraSynergyMatches.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    No matching agents in roster.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {extraSynergyMatches.map((mate) => (
+                      <button
+                        key={mate.id}
+                        type="button"
+                        disabled={!onOpenCharacterDetail}
+                        onClick={() => onOpenCharacterDetail?.(mate.id)}
+                        title={`${mate.name} · ${mate.attribute} ${mate.specialty} (${mate.faction})`}
+                        className={[
+                          'inline-flex min-h-[28px] items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-active)]',
+                          !onOpenCharacterDetail ? 'cursor-default' : 'cursor-pointer',
+                        ].join(' ')}
+                      >
+                        <AttributeIcon attribute={mate.attribute} size={13} />
+                        <span>{mate.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

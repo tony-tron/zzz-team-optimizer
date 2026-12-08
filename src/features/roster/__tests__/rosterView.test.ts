@@ -23,7 +23,9 @@ import {
   formatAgentInvestmentBadge,
   formatAgentPredicate,
   formatSignedInvestmentDelta,
+  getAdditionalAbilityMatchingCharacters,
   getCharacterTraitBadges,
+  getExtraSynergyMatchingCharacters,
   matchesRosterSearch,
   snapToQuarterStep,
   sortRosterCharacters,
@@ -430,6 +432,8 @@ describe('RosterView & CharacterDetailPanel SSR Smoke Render', () => {
     expect(html).toContain('Damage Breakdown');
     expect(html).toContain('Focus Metrics (14)');
     expect(html).toContain('Stat Benefits (11)');
+    expect(html).toContain('additional-ability-matches-toggle');
+    expect(html).toContain('Matching Agents (');
     expect(html).toContain('/icons/attributes/physical.png');
     expect(html).not.toMatch(/<img[^>]+src="https?:/);
   });
@@ -883,5 +887,30 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(potP3Html).toContain('Missing P4');
     expect(potP3Html).toContain('Missing P6');
     expect(potP3Html).toContain('-0.60 est.');
+  });
+
+  it('computes matching characters for Additional Ability and Extra Synergy excluding the agent itself', () => {
+    const anby = cloneChar('anby');
+    const astraYao = cloneChar('astra-yao');
+
+    const anbyMatches = getAdditionalAbilityMatchingCharacters(anby, CANONICAL_CHARACTERS);
+    expect(anbyMatches.length).toBeGreaterThan(0);
+    expect(anbyMatches.some((c) => c.id === anby.id)).toBe(false);
+    expect(
+      anbyMatches.every((c) =>
+        anby.additionalAbility.any.some((cond) => c[cond.field] === cond.value)
+      )
+    ).toBe(true);
+
+    const astraExtraMatches = getExtraSynergyMatchingCharacters(
+      astraYao,
+      CANONICAL_CHARACTERS
+    );
+    if (astraYao.extraSynergy) {
+      expect(astraExtraMatches.some((c) => c.id === astraYao.id)).toBe(false);
+      expect(astraExtraMatches.length).toBeGreaterThan(0);
+    } else {
+      expect(astraExtraMatches).toEqual([]);
+    }
   });
 });

@@ -637,6 +637,28 @@ export function SettingsView({
                 ) : null}
               </div>
             </div>
+
+            <div className="space-y-2 border-t border-[var(--border-default)] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                    Feedback &amp; Bug Reports
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Share suggestions, balance notes, or bug reports via the feedback form.
+                  </p>
+                </div>
+                <a
+                  href="https://forms.gle/4bczr7UB9v4QB7UN9"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="feedback-form-link"
+                  className="inline-flex min-h-[34px] shrink-0 items-center justify-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--accent-primary-text)]"
+                >
+                  Open Feedback Form ↗
+                </a>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>

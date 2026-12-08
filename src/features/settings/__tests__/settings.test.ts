@@ -121,6 +121,9 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('200,000 bytes');
     expect(html).toContain('Appearance &amp; App');
     expect(html).toContain('App Installation &amp; Offline Support');
+    expect(html).toContain('Feedback &amp; Bug Reports');
+    expect(html).toContain('https://forms.gle/4bczr7UB9v4QB7UN9');
+    expect(html).toContain('feedback-form-link');
     expect(html).toContain('Theme preference');
     expect(html).toContain('Upstream Conflict Resolution Center');
     expect(html).toContain('conflict-diff-card');
