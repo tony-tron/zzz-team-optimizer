@@ -179,10 +179,10 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.2.1 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.1');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(54);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.1');
+  it('loads changelog history starting at v4.2.2 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.2');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(55);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.2');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
@@ -223,6 +223,46 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
       wEnginePhase: 5,
       hasSigWEngine: true,
     });
+
+    for (const stdId of [
+      'lycaon',
+      'nekomata',
+      'rina',
+      'koleda',
+      'grace',
+      'soldier-11',
+    ]) {
+      const stdChar = CHARACTERS_BY_ID.get(stdId);
+      expect(
+        stdChar?.investmentModifiers?.baselineInvestment,
+        `${stdId} should have M2W1 baselineInvestment`
+      ).toEqual({
+        mindscape: 2,
+        wEnginePhase: 1,
+        hasSigWEngine: true,
+      });
+    }
+
+    const rina = CHARACTERS_BY_ID.get('rina')!;
+    const rinaSig = Array.isArray(rina.investmentModifiers?.sigWEngine)
+      ? rina.investmentModifiers.sigWEngine
+      : rina.investmentModifiers?.sigWEngine?.effects ?? [];
+    expect(rinaSig).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ stat: 'defShredPct', amount: 4 }),
+        expect.objectContaining({ stat: 'dmgBonusPct', amount: 3 }),
+        expect.objectContaining({ stat: 'energyRegen', amount: 0.05 }),
+      ])
+    );
+    const rinaM4Mod = rina.investmentModifiers?.mindscapes?.[4];
+    const rinaM4Effects = Array.isArray(rinaM4Mod)
+      ? rinaM4Mod
+      : rinaM4Mod?.effects ?? [];
+    expect(rinaM4Effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ stat: 'energyRegen', amount: 0.15 }),
+      ])
+    );
 
     // Awakened Potential (P1-P6) coverage: exact 13 live Potential Vision agents through v3.4
     const expectedPotentialAgentIds = new Set([

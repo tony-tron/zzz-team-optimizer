@@ -2,6 +2,7 @@ export {
   USER_PROFILE_STORAGE_KEY,
   UserProfileProvider,
   applyProfileFieldsRestorePatch,
+  createFreshGuestUserProfile,
   resolveThemePreference,
   useAuthSync,
   useMergedCharacters,

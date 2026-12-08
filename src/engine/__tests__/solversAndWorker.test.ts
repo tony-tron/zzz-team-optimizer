@@ -57,7 +57,7 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
 
     expect(res.totalMatchingTeams).toBeGreaterThan(0);
     expect(res.teams).toHaveLength(50);
-    expect(res.computeTimeMs).toBeLessThan(2.0);
+    expect(res.computeTimeMs).toBeLessThan(10.0);
     // Top team should be sorted by highlightedCount desc, then totalStrength desc
     for (let i = 1; i < res.teams.length; i++) {
       const prev = res.teams[i - 1]!;

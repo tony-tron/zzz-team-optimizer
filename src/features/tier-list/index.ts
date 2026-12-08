@@ -1,4 +1,9 @@
-export { TierListView } from './TierListView';
+export {
+  TierBoardTile,
+  TierListView,
+  resolveTierInvestmentTag,
+  type TierInvestmentTag,
+} from './TierListView';
 export { TierParamsDrawer, type TierParamsDrawerProps } from './TierParamsDrawer';
 export {
   AUTO_TOP_PERCENT_OPTIONS,

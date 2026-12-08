@@ -21,6 +21,7 @@ export {
   formatAdditionalAbilityCondition,
   formatAgentInvestmentBadge,
   formatAgentPredicate,
+  formatBaselineInvestmentTag,
   formatScoreValue,
   formatSignedInvestmentDelta,
   getAdditionalAbilityMatchingCharacters,

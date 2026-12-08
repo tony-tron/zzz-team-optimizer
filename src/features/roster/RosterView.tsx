@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import {
   AttributeBadge,
   Badge,
@@ -32,6 +32,7 @@ import {
   getDerivedDamageFocus,
   type Attribute,
   type Character,
+  type CharacterTierEntry,
   type Specialty,
 } from '@/types';
 import { CharacterDetailPanel } from './CharacterDetailPanel';
@@ -51,8 +52,8 @@ export function RosterView(): JSX.Element {
   const {
     client,
     ready,
+    computing,
     engineRevision,
-    tierByCharacterId,
     selectedCharacterId,
     openCharacterDetail,
     closeCharacterDetail,
@@ -152,6 +153,94 @@ export function RosterView(): JSX.Element {
     [specialtyCounts]
   );
 
+  const [rosterTierById, setRosterTierById] =
+    useState<ReadonlyMap<string, CharacterTierEntry> | null>(null);
+
+  useEffect(() => {
+    if (builtIds.length < 3) {
+      setRosterTierById(new Map());
+      return;
+    }
+
+    if (!ready || computing) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadRosterTiers = async () => {
+      try {
+
+        const unbuiltIds = characters
+          .filter((char) => !builtIdSet.has(char.id))
+          .map((char) => char.id);
+
+        const [builtRes, unbuiltWtb] = await Promise.all([
+          client.computeTierList({
+            ...tierListParams,
+            onlyIncludeBuilt: true,
+            onlyIncludeReleased: false,
+          }),
+          unbuiltIds.length > 0
+            ? client.computeWhoToBuild(
+                {
+                  ...tierListParams,
+                  onlyIncludeBuilt: true,
+                  onlyIncludeReleased: false,
+                },
+                unbuiltIds
+              )
+            : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+
+        const nextMap = new Map<string, CharacterTierEntry>();
+        for (const entry of builtRes.entries) {
+          nextMap.set(entry.characterId, entry);
+        }
+        if (unbuiltWtb) {
+          for (const rec of unbuiltWtb.recommendations) {
+            nextMap.set(rec.characterId, {
+              characterId: rec.characterId,
+              numMetaTeams: rec.numMetaTeams,
+              numMetaTeamsTierScore: 0,
+              maxTeamStrength: rec.maxTeamStrength,
+              maxTeamStrengthTierScore: 0,
+              tierScore: rec.tierScore,
+              tier: rec.tier,
+              strongestTeams: rec.strongestTeams,
+            });
+          }
+        }
+        setRosterTierById(nextMap);
+      } catch {
+        if (!cancelled) {
+          setRosterTierById(null);
+        }
+      }
+    };
+
+    void loadRosterTiers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    ready,
+    computing,
+    engineRevision,
+    client,
+    builtIds,
+    builtIdSet,
+    characters,
+    tierListParams,
+  ]);
+
+  const effectiveTierByCharacterId = useMemo(
+    () => (builtIds.length >= 3 ? (rosterTierById ?? new Map()) : new Map()),
+    [builtIds.length, rosterTierById]
+  );
+
   const filteredCharacters = useMemo(() => {
     const filtered = filterRosterCharacters({
       characters,
@@ -165,7 +254,12 @@ export function RosterView(): JSX.Element {
       customizedFieldsByChar,
       conflictsByChar,
     });
-    return sortRosterCharacters(filtered, sortBy, tierByCharacterId, sortDirection);
+    return sortRosterCharacters(
+      filtered,
+      sortBy,
+      effectiveTierByCharacterId,
+      sortDirection
+    );
   }, [
     characters,
     searchQuery,
@@ -176,7 +270,7 @@ export function RosterView(): JSX.Element {
     customizedFieldsByChar,
     conflictsByChar,
     sortBy,
-    tierByCharacterId,
+    effectiveTierByCharacterId,
     sortDirection,
   ]);
 
@@ -261,6 +355,16 @@ export function RosterView(): JSX.Element {
             </Badge>
           </div>
         </div>
+
+        {builtIds.length < 3 ? (
+          <div
+            role="status"
+            data-testid="roster-unranked-notice"
+            className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+          >
+            Roster-relative tiers are <strong className="text-[var(--text-primary)]">Unranked</strong> until at least 3 agents are marked Built ({builtIds.length}/3 built) — tiers in Roster reflect performance with your Built squad.
+          </div>
+        ) : null}
 
         {/* Upstream Conflict Alert Banner */}
         {conflictCount > 0 ? (
@@ -480,7 +584,7 @@ export function RosterView(): JSX.Element {
           {filteredCharacters.map((char) => {
             const built = builtIdSet.has(char.id);
             const isSelected = selectedCharacterId === char.id;
-            const tierEntry = tierByCharacterId.get(char.id);
+            const tierEntry = effectiveTierByCharacterId.get(char.id);
             const charCustomFields = customizedFieldsByChar[char.id] ?? [];
             const charConflicts = conflictsByChar[char.id] ?? [];
             const derivedDamageFocus = getDerivedDamageFocus(char.damageBreakdown);
@@ -721,7 +825,7 @@ export function RosterView(): JSX.Element {
     <CharacterDetailPanel
       character={selectedCharacter}
       canonicalCharacter={CHARACTERS_BY_ID.get(selectedCharacter.id)}
-      tierEntry={tierByCharacterId.get(selectedCharacter.id)}
+      tierEntry={effectiveTierByCharacterId.get(selectedCharacter.id)}
       customizedFields={customizedFieldsByChar[selectedCharacter.id] ?? []}
       conflicts={conflictsByChar[selectedCharacter.id] ?? []}
       isBuilt={builtIdSet.has(selectedCharacter.id)}

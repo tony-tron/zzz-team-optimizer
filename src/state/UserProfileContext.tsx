@@ -282,6 +282,41 @@ function getSafeStorage(): Storage | null {
   return null;
 }
 
+export function createFreshGuestUserProfile(
+  now: string = new Date().toISOString()
+): UserProfile {
+  const base = createDefaultUserProfile(now);
+  const initialInvestments: Record<string, AgentInvestment> = {};
+  for (const char of CANONICAL_CHARACTERS) {
+    const charBase = defaultInvestmentForCharacter(char);
+    const needsMWZero =
+      charBase.mindscape !== 0 ||
+      charBase.wEnginePhase !== 0 ||
+      charBase.hasSigWEngine;
+    const needsPZero =
+      charBase.potential !== undefined && charBase.potential !== 0;
+    if (!needsMWZero && !needsPZero) continue;
+
+    initialInvestments[char.id] = {
+      ...(needsMWZero
+        ? {
+            mindscape: 0,
+            wEnginePhase: 0,
+            hasSigWEngine: false,
+          }
+        : {}),
+      ...(needsPZero ? { potential: 0 } : {}),
+    };
+  }
+  if (Object.keys(initialInvestments).length === 0) {
+    return base;
+  }
+  return {
+    ...base,
+    investments: initialInvestments,
+  };
+}
+
 function loadInitialProfile(
   storageKey: string,
   initialProfile?: UserProfile
@@ -291,19 +326,19 @@ function loadInitialProfile(
   }
   const storage = getSafeStorage();
   if (!storage) {
-    return { profile: createDefaultUserProfile(), warnings: [] };
+    return { profile: createFreshGuestUserProfile(), warnings: [] };
   }
   try {
     const raw = storage.getItem(storageKey);
     if (!raw) {
-      return { profile: createDefaultUserProfile(), warnings: [] };
+      return { profile: createFreshGuestUserProfile(), warnings: [] };
     }
     const parsed = JSON.parse(raw) as unknown;
     return migrateUserProfile(parsed);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
-      profile: createDefaultUserProfile(),
+      profile: createFreshGuestUserProfile(),
       warnings: [`Failed to parse stored local profile (${msg}); initialized clean defaults.`],
     };
   }

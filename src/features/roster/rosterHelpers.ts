@@ -622,6 +622,23 @@ export function formatAgentInvestmentBadge(
 }
 
 /**
+ * Formats a compact canonical baseline tag (e.g. `M2` for Standard S-Ranks,
+ * `M6W5` for A-Ranks and Free S-Ranks) or `null` when baseline is M0W0.
+ */
+export function formatBaselineInvestmentTag(
+  character: Pick<Character, 'rank' | 'investmentModifiers'>
+): string | null {
+  const baseline = defaultInvestmentForCharacter(character);
+  if (baseline.mindscape === 0 && baseline.wEnginePhase === 0) {
+    return null;
+  }
+  if (baseline.wEnginePhase > 0) {
+    return `M${baseline.mindscape}W${baseline.wEnginePhase}`;
+  }
+  return `M${baseline.mindscape}`;
+}
+
+/**
  * Formats a signed investment strength delta with explicit sign (`+0.50`, `-0.50`, or `0.00`).
  */
 export function formatSignedInvestmentDelta(value: number, decimals = 2): string {

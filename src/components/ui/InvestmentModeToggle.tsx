@@ -78,7 +78,7 @@ export function InvestmentModeToggle({
       <button
         type="button"
         aria-pressed={!applyInvestments}
-        title="S-Rank M0W0 · A-Rank / Free M6W5 · Awakened Potential P6"
+        title="Limited S-Rank M0W0 · Standard S-Rank M2W1 · A-Rank / Free M6W5 · Awakened Potential P6"
         onClick={() => onToggle(false)}
         className={[
           'st-touch-adaptive inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap',
@@ -87,7 +87,7 @@ export function InvestmentModeToggle({
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
         ].join(' ')}
       >
-        {compact ? 'Baseline' : 'Baseline (M0 / M6W5)'}
+        {compact ? 'Baseline' : 'Baseline (M0 / M2W1 / M6W5)'}
       </button>
     </div>
   );

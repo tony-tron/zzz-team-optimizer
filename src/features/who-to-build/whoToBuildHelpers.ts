@@ -1,9 +1,12 @@
 import { getTierStampMeta } from '@/components/ui';
 import { CANONICAL_ROTATIONS } from '@/data';
 import {
+  EXPECTED_PULLS_LIMITED_CHARACTER,
+  EXPECTED_PULLS_LIMITED_WENGINE,
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
   isFreeInvestmentCharacter,
+  isStandardSRankBaseline,
   resolveWEnginePhase,
 } from '@/engine';
 import {
@@ -77,7 +80,7 @@ export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
 
 export interface GeneralPullAdvisorFilterState {
   scope: GeneralPullTab;
-  includeTwoPullM2: boolean;
+  includeTwoPulls: boolean;
   onlyReleased: boolean;
   searchQuery: string;
   attributes: readonly Attribute[];
@@ -123,8 +126,11 @@ export interface UnifiedEndgamePullItem {
 export interface EndgamePullFilterState {
   scope: PullAdvisorScope;
   sortBy: EndgamePullSortBy;
-  includeTwoPullM2: boolean;
+  includeTwoPulls: boolean;
   agentIds?: readonly string[];
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
+  horizontalTwoPullRecommendations?: readonly EndgameVerticalUpgradeEntry[];
 }
 
 export interface EndgameAdvisorPresetCatalog {
@@ -236,12 +242,12 @@ export function formatPullUpgradeBadgeLabel(
 ): string {
   if (option.upgradeKind === 'newAgent') {
     if (isFreeInvestmentCharacter(character)) {
-      return 'New Agent · M6W5 Free';
+      return `New Agent · M${option.toInvestment.mindscape}W${option.toInvestment.wEnginePhase} Free`;
     }
     if (character.rank === 'A') {
       return 'New Agent · A-Rank';
     }
-    return 'New Agent · M0W0';
+    return `New Agent · M${option.toInvestment.mindscape}W${option.toInvestment.wEnginePhase}`;
   }
   if (option.upgradeKind === 'potential') {
     const fromP = option.fromInvestment?.potential ?? 0;
@@ -257,6 +263,17 @@ export function formatPullUpgradeBadgeLabel(
     const stepLabel = `W${fromW} → W${toW}`;
     return sigName ? `${stepLabel} · ${sigName}` : `${stepLabel} · Sig W-Engine`;
   }
+  if (option.upgradeKind === 'comboUpgrade') {
+    const fromM = option.fromInvestment?.mindscape ?? 0;
+    const fromW = option.fromInvestment
+      ? resolveWEnginePhase(option.fromInvestment, 0)
+      : 0;
+    const toM = option.toInvestment.mindscape;
+    const toW = resolveWEnginePhase(option.toInvestment, 1);
+    const sigName = getCharacterSigWEngineName(character);
+    const stepLabel = `M${fromM}W${fromW} → M${toM}W${toW}`;
+    return sigName ? `${stepLabel} · ${sigName}` : stepLabel;
+  }
   const fromM = option.fromInvestment?.mindscape ?? 0;
   const toM = option.toInvestment.mindscape;
   return `M${fromM} → M${toM}`;
@@ -269,7 +286,9 @@ export function buildDefaultWhatIfInvestment(
   applyInvestments = true
 ): ResolvedAgentInvestment {
   if (!builtIdSet.has(character.id)) {
-    return defaultInvestmentForCharacter(character);
+    return isStandardSRankBaseline(character)
+      ? getEffectiveAgentInvestment(character, currentInvestments, applyInvestments)
+      : defaultInvestmentForCharacter(character);
   }
 
   const current = getEffectiveAgentInvestment(
@@ -483,10 +502,9 @@ export function filterAndSortGeneralPullOptions(
       continue;
     }
     if (
-      filters.scope === 'vertical' &&
-      !filters.includeTwoPullM2 &&
-      option.upgradeKind === 'mindscapeJump' &&
-      character.rank === 'S'
+      !filters.includeTwoPulls &&
+      character.rank === 'S' &&
+      option.pullCost > 1 + 1e-6
     ) {
       continue;
     }
@@ -508,17 +526,8 @@ export function filterAndSortGeneralPullOptions(
       );
     }
 
-    if (filters.includeTwoPullM2) {
-      return (
-        (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
-        (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
-        (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
-        (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
-        a.id.localeCompare(b.id)
-      );
-    }
-
     return (
+      (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
       (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
       (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
       (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
@@ -576,16 +585,26 @@ export function mergeAndSortEndgamePullOptions(
       const character = charactersById.get(rec.characterId);
       if (!character) continue;
       const isFree = isFreeInvestmentCharacter(character);
+      const isStandard = isStandardSRankBaseline(character);
+      const toInvestment = isStandard
+        ? getEffectiveAgentInvestment(
+            character,
+            filters.currentInvestments,
+            filters.applyInvestments ?? true
+          )
+        : defaultInvestmentForCharacter(character);
+      const pullCost = isFree ? 0 : character.rank === 'A' ? 0 : 1;
       const costLabel = isFree
         ? 'Free (M6W5)'
         : character.rank === 'A'
           ? 'A-Rank (M6W5)'
-          : '1 Pull';
+          : '~93 pulls';
+      const invTag = `M${toInvestment.mindscape}W${toInvestment.wEnginePhase}`;
       const label = isFree
-        ? 'New Agent · M6W5 Free'
+        ? `New Agent · ${invTag} Free`
         : character.rank === 'A'
           ? 'New Agent · A-Rank'
-          : 'New Agent · M0W0';
+          : `New Agent · ${invTag}`;
 
       combined.push({
         id: `new:${character.id}`,
@@ -594,10 +613,10 @@ export function mergeAndSortEndgamePullOptions(
         characterId: character.id,
         character,
         label,
-        pullCost: 1,
+        pullCost,
         costLabel,
         fromInvestment: null,
-        toInvestment: defaultInvestmentForCharacter(character),
+        toInvestment,
         baselineSortScore: rec.baselineSortScore,
         newSortScore: rec.newSortScore,
         deltaSortScore: rec.deltaSortScore,
@@ -615,6 +634,40 @@ export function mergeAndSortEndgamePullOptions(
         perPresetBreakdown: rec.perPresetBreakdown,
       });
     }
+
+    if (filters.includeTwoPulls && filters.horizontalTwoPullRecommendations) {
+      for (const h2 of filters.horizontalTwoPullRecommendations) {
+        const character = charactersById.get(h2.characterId);
+        if (!character) continue;
+        combined.push({
+          id: h2.id,
+          category: 'horizontal',
+          upgradeKind: h2.upgradeKind,
+          characterId: character.id,
+          character,
+          label: h2.label,
+          pullCost: h2.pullCost,
+          costLabel: h2.costLabel,
+          fromInvestment: h2.fromInvestment,
+          toInvestment: h2.toInvestment,
+          baselineSortScore: h2.baselineSortScore,
+          newSortScore: h2.newSortScore,
+          deltaSortScore: h2.deltaSortScore,
+          deltaSortScorePerPull: h2.deltaSortScorePerPull,
+          baselineTotalStrength: h2.baselineTotalStrength,
+          newTotalStrength: h2.newTotalStrength,
+          deltaTotalStrength: h2.deltaTotalStrength,
+          deltaTotalStrengthPerPull: h2.deltaTotalStrengthPerPull,
+          baselineMinStrength: h2.baselineMinStrength,
+          newMinStrength: h2.newMinStrength,
+          deltaMinStrength: h2.deltaMinStrength,
+          unlockedFirstClear: h2.unlockedFirstClear,
+          improvedSlotNames: h2.improvedSlotNames,
+          bestLineup: h2.bestLineup,
+          perPresetBreakdown: h2.perPresetBreakdown,
+        });
+      }
+    }
   }
 
   if (filters.scope !== 'horizontal' && verticalRecommendations) {
@@ -622,8 +675,8 @@ export function mergeAndSortEndgamePullOptions(
       const character = charactersById.get(ver.characterId);
       if (!character) continue;
       if (
-        !filters.includeTwoPullM2 &&
-        ver.upgradeKind === 'mindscapeJump' &&
+        !filters.includeTwoPulls &&
+        ver.pullCost > 1 + 1e-6 &&
         character.rank === 'S'
       ) {
         continue;
@@ -743,4 +796,101 @@ export function computeWhatIfSynergyComparisons(
       tierImproved: tierRankDelta > 0,
     };
   });
+}
+
+export interface WhatIfBundleExpectedPulls {
+  characterPullUnits: number;
+  wEnginePullUnits: number;
+  totalPullUnits: number;
+  totalExpectedPulls: number;
+}
+
+export function estimateWhatIfBundleExpectedPulls(options: {
+  selectedIds: readonly string[];
+  charactersById: ReadonlyMap<string, Character>;
+  builtIdSet: ReadonlySet<string>;
+  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>;
+  currentInvestments?: Readonly<Record<string, AgentInvestment>>;
+  applyInvestments?: boolean;
+}): WhatIfBundleExpectedPulls {
+  const {
+    selectedIds,
+    charactersById,
+    builtIdSet,
+    whatIfInvestments,
+    currentInvestments,
+    applyInvestments = true,
+  } = options;
+
+  let characterPullUnits = 0;
+  let wEnginePullUnits = 0;
+
+  for (const cid of selectedIds) {
+    const char = charactersById.get(cid);
+    if (!char || isFreeInvestmentCharacter(char) || char.rank !== 'S') {
+      continue;
+    }
+    const isBuilt = builtIdSet.has(cid);
+    const fallback = buildDefaultWhatIfInvestment(
+      char,
+      builtIdSet,
+      currentInvestments,
+      applyInvestments
+    );
+    const override = whatIfInvestments?.[cid];
+    const toInv: ResolvedAgentInvestment = override
+      ? (() => {
+          const wEnginePhase = resolveWEnginePhase(
+            override,
+            fallback.wEnginePhase
+          );
+          const pot =
+            override.potential !== undefined
+              ? override.potential
+              : fallback.potential;
+          return {
+            mindscape: override.mindscape ?? fallback.mindscape,
+            wEnginePhase,
+            hasSigWEngine: wEnginePhase >= 1,
+            ...(pot !== undefined ? { potential: pot } : {}),
+          };
+        })()
+      : fallback;
+
+    const currentInv = getEffectiveAgentInvestment(
+      char,
+      currentInvestments,
+      applyInvestments
+    );
+    const currentW = resolveWEnginePhase(currentInv, 0);
+    const targetW = resolveWEnginePhase(toInv, 0);
+
+    if (isBuilt) {
+      characterPullUnits += Math.max(0, toInv.mindscape - currentInv.mindscape);
+      wEnginePullUnits += Math.max(0, targetW - currentW);
+    } else {
+      const baseCharUnits = 1;
+      const extraMindscapes = isStandardSRankBaseline(char)
+        ? Math.max(0, toInv.mindscape - currentInv.mindscape)
+        : Math.max(0, toInv.mindscape);
+      const extraW = isStandardSRankBaseline(char)
+        ? Math.max(0, targetW - currentW)
+        : Math.max(0, targetW);
+      characterPullUnits += baseCharUnits + extraMindscapes;
+      wEnginePullUnits += extraW;
+    }
+  }
+
+  const totalExpectedPulls =
+    characterPullUnits * EXPECTED_PULLS_LIMITED_CHARACTER +
+    wEnginePullUnits * EXPECTED_PULLS_LIMITED_WENGINE;
+  const totalPullUnits =
+    Math.round((characterPullUnits + wEnginePullUnits * 0.67) * 100) / 100;
+
+  return {
+    characterPullUnits,
+    wEnginePullUnits,
+    totalPullUnits,
+    totalExpectedPulls: Math.round(totalExpectedPulls * 100) / 100,
+  };
 }

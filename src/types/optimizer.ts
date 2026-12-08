@@ -262,6 +262,7 @@ export type PullUpgradeKind =
   | 'sigWEngine'
   | 'mindscape'
   | 'mindscapeJump'
+  | 'comboUpgrade'
   | 'potential';
 
 export interface PullAdvisorImprovedTeam {
@@ -398,7 +399,7 @@ export interface EndgameWhoToBuildEntry {
 
 export interface EndgameVerticalUpgradeEntry extends EndgameWhoToBuildEntry {
   id: string;
-  upgradeKind: Exclude<PullUpgradeKind, 'newAgent'>;
+  upgradeKind: PullUpgradeKind;
   label: string;
   fromInvestment: ResolvedAgentInvestment;
   toInvestment: ResolvedAgentInvestment;
@@ -419,6 +420,7 @@ export interface EndgameWhoToBuildResult {
   }>;
   recommendations: EndgameWhoToBuildEntry[];
   verticalRecommendations?: EndgameVerticalUpgradeEntry[];
+  horizontalTwoPullRecommendations?: EndgameVerticalUpgradeEntry[];
   whatIfResult?: {
     candidateIds: string[];
     whatIfInvestments?: Record<string, AgentInvestment>;

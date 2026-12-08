@@ -48,6 +48,7 @@ import {
   COMBINED_SD5_DA_PRESET_NAME,
   buildDefaultWhatIfInvestment,
   buildEndgameAdvisorPresetCatalog,
+  estimateWhatIfBundleExpectedPulls,
   formatAgentInvestmentShort,
   formatEndgamePresetShortTag,
   formatPullUpgradeBadgeLabel,
@@ -275,8 +276,8 @@ export function EndgameWhoToBuildPanel({
     : (activeSinglePreset?.name ?? 'this rotation');
 
   const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
-  const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScore');
-  const [includeTwoPullM2, setIncludeTwoPullM2] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScorePerPull');
+  const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
 
   const [result, setResult] = useState<EndgameWhoToBuildResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -284,17 +285,38 @@ export function EndgameWhoToBuildPanel({
   const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
   const computeSeqRef = useRef<number>(0);
 
-  const effectiveSortBy: EndgamePullSortBy = includeTwoPullM2
-    ? sortBy
-    : 'deltaSortScore';
+  const effectiveSortBy: EndgamePullSortBy =
+    pullScope === 'horizontal' && !includeTwoPulls ? 'deltaSortScore' : sortBy;
 
-  const handleToggleTwoPullM2 = () => {
-    setIncludeTwoPullM2((prev) => {
+  const handleToggleTwoPulls = () => {
+    setIncludeTwoPulls((prev) => {
       const next = !prev;
-      setSortBy(next ? 'deltaSortScorePerPull' : 'deltaSortScore');
+      if (next) {
+        setSortBy('deltaSortScorePerPull');
+      }
       return next;
     });
   };
+
+  const endgameBundlePullEstimate = useMemo(
+    () =>
+      estimateWhatIfBundleExpectedPulls({
+        selectedIds: selectedWhatIfIds,
+        charactersById,
+        builtIdSet,
+        whatIfInvestments,
+        currentInvestments: investments,
+        applyInvestments,
+      }),
+    [
+      selectedWhatIfIds,
+      charactersById,
+      builtIdSet,
+      whatIfInvestments,
+      investments,
+      applyInvestments,
+    ]
+  );
 
   const activeWhatIfInvestments = useMemo<
     Record<string, AgentInvestment> | undefined
@@ -391,18 +413,25 @@ export function EndgameWhoToBuildPanel({
         {
           scope: pullScope,
           sortBy: effectiveSortBy,
-          includeTwoPullM2,
+          includeTwoPulls,
           agentIds: selectedFilterAgentIds,
+          currentInvestments: investments,
+          applyInvestments,
+          horizontalTwoPullRecommendations:
+            result?.horizontalTwoPullRecommendations,
         }
       ),
     [
       result?.recommendations,
       result?.verticalRecommendations,
+      result?.horizontalTwoPullRecommendations,
       charactersById,
       pullScope,
       effectiveSortBy,
-      includeTwoPullM2,
+      includeTwoPulls,
       selectedFilterAgentIds,
+      investments,
+      applyInvestments,
     ]
   );
 
@@ -638,21 +667,21 @@ export function EndgameWhoToBuildPanel({
 
               <button
                 type="button"
-                aria-pressed={includeTwoPullM2}
-                onClick={handleToggleTwoPullM2}
+                aria-pressed={includeTwoPulls}
+                onClick={handleToggleTwoPulls}
                 className={[
                   'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                  includeTwoPullM2
+                  includeTwoPulls
                     ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                     : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
                 <CheckIcon size={12} />
-                <span>Include 2-Pull M2</span>
+                <span>Include 2-Pull</span>
               </button>
             </div>
 
-            {includeTwoPullM2 ? (
+            {pullScope !== 'horizontal' || includeTwoPulls ? (
               <SegmentedControl<EndgamePullSortBy>
                 ariaLabel="Endgame pull sort metric"
                 size="sm"
@@ -831,6 +860,22 @@ export function EndgameWhoToBuildPanel({
               <Badge variant="accent" mono size="sm">
                 {selectedWhatIfIds.length} selected
               </Badge>
+              {selectedWhatIfIds.length > 0 ? (
+                <Badge
+                  variant={
+                    endgameBundlePullEstimate.wEnginePullUnits > 0 &&
+                    endgameBundlePullEstimate.characterPullUnits === 0
+                      ? 'accent'
+                      : 'outline'
+                  }
+                  size="sm"
+                  mono
+                  data-testid="endgame-what-if-expected-pulls"
+                  title={`${endgameBundlePullEstimate.characterPullUnits} agent copy (~93.5 pulls ea) + ${endgameBundlePullEstimate.wEnginePullUnits} Sig W-Engine (~62.4 pulls ea)`}
+                >
+                  Est. ~{Math.round(endgameBundlePullEstimate.totalExpectedPulls)} pulls
+                </Badge>
+              ) : null}
             </div>
             {selectedWhatIfIds.length > 0 ? (
               <Button
@@ -1130,7 +1175,7 @@ export function EndgameWhoToBuildPanel({
               item.deltaTotalStrength > 0.001 ||
               item.deltaMinStrength > 0.001;
             const showPerPullBadge =
-              item.pullCost > 1 ||
+              (item.pullCost > 0 && Math.abs(item.pullCost - 1) > 1e-6) ||
               (effectiveSortBy === 'deltaSortScorePerPull' && item.pullCost > 0);
 
             return (
@@ -1165,17 +1210,30 @@ export function EndgameWhoToBuildPanel({
                       >
                         {badgeLabel}
                       </Badge>
-                      {isVertical ? (
+                      {isVertical || item.pullCost > 0 ? (
                         <Badge
                           variant={
                             item.pullCost === 0
                               ? 'success'
                               : item.pullCost >= 2
                                 ? 'warning'
-                                : 'outline'
+                                : item.pullCost < 1
+                                  ? 'accent'
+                                  : 'outline'
                           }
                           size="sm"
                           mono
+                          title={
+                            item.pullCost === 0
+                              ? 'Free / zero pull cost upgrade'
+                              : item.pullCost < 1
+                                ? 'Expected ~62 pulls on 75/25 W-Engine Channel (~62.4 avg)'
+                                : item.pullCost > 1 && item.pullCost < 2
+                                  ? 'Expected ~156 pulls (~93.5 Agent + ~62.4 Sig W-Engine)'
+                                  : item.pullCost >= 2
+                                    ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
+                                    : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
+                          }
                         >
                           {item.costLabel}
                         </Badge>

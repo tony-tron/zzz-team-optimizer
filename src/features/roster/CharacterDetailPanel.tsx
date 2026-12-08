@@ -592,10 +592,27 @@ export function CharacterDetailPanel({
               </Badge>
             )}
             <div>
-              <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {builtCharacterIds && builtCharacterIds.length >= 3
+                  ? isBuilt
+                    ? 'Tier Score (Your Roster)'
+                    : 'Tier Score (What-If)'
+                  : 'Tier Score (Unranked)'}
+              </div>
               <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
                 {tierEntry ? tierEntry.tierScore.toFixed(3) : '—'}
               </div>
+              {!tierEntry &&
+              builtCharacterIds !== undefined &&
+              builtCharacterIds.length < 3 ? (
+                <p
+                  className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]"
+                  data-testid="character-unranked-helper"
+                >
+                  Mark at least 3 Built agents to compute roster-relative tiers (
+                  {builtCharacterIds.length}/3 built).
+                </p>
+              ) : null}
             </div>
           </div>
 

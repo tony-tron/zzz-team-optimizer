@@ -372,17 +372,30 @@ export function PullUpgradeOptionCard({
               <Badge variant={isVertical ? 'info' : 'accent'} size="sm">
                 {badgeLabel}
               </Badge>
-              {isVertical ? (
+              {isVertical || opt.pullCost > 0 ? (
                 <Badge
                   variant={
                     opt.pullCost === 0
                       ? 'success'
                       : opt.pullCost >= 2
                         ? 'warning'
-                        : 'outline'
+                        : opt.pullCost < 1
+                          ? 'accent'
+                          : 'outline'
                   }
                   size="sm"
                   mono
+                  title={
+                    opt.pullCost === 0
+                      ? 'Free / zero pull cost upgrade'
+                      : opt.pullCost < 1
+                        ? 'Expected ~62 pulls on 75/25 W-Engine Channel (~62.4 avg)'
+                        : opt.pullCost > 1 && opt.pullCost < 2
+                          ? 'Expected ~156 pulls (~93.5 Agent + ~62.4 Sig W-Engine)'
+                          : opt.pullCost >= 2
+                            ? 'Expected ~187 pulls (2× ~93.5 avg on 50/50 Agent Channel)'
+                            : 'Expected ~93 pulls on 50/50 Agent Channel (~93.5 avg)'
+                  }
                 >
                   {opt.costLabel}
                 </Badge>
@@ -426,9 +439,9 @@ export function PullUpgradeOptionCard({
                   >
                     {formatSignedPercent(deltaTierPct, 1)} Tier Score
                   </span>
-                  {opt.pullCost > 1 ? (
+                  {opt.pullCost > 0 && Math.abs(opt.pullCost - 1) > 1e-6 ? (
                     <span className="font-mono-num text-xs font-semibold text-[var(--text-secondary)]">
-                      ({formatSignedPercent(deltaTierPctPerPull, 1)} / pull)
+                      ({formatSignedPercent(deltaTierPctPerPull, 1)} / Pull)
                     </span>
                   ) : null}
                 </div>
@@ -735,7 +748,7 @@ export function WhoToBuildView(): JSX.Element {
     tierListParams.onlyIncludeReleased
   );
   const [generalTab, setGeneralTab] = useState<GeneralPullTab>('horizontal');
-  const [includeTwoPullM2, setIncludeTwoPullM2] = useState<boolean>(false);
+  const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
 
   // Lifted investment-aware What-If state (shared across General Meta & Endgame Impact).
   // Built agents are intentionally retained so users can simulate vertical Mindscape/W1 upgrades.
@@ -1166,7 +1179,7 @@ export function WhoToBuildView(): JSX.Element {
         charactersById,
         {
           scope: generalTab,
-          includeTwoPullM2,
+          includeTwoPulls,
           onlyReleased,
           searchQuery,
           attributes: selectedAttributes,
@@ -1178,7 +1191,7 @@ export function WhoToBuildView(): JSX.Element {
       advisorResult?.options,
       charactersById,
       generalTab,
-      includeTwoPullM2,
+      includeTwoPulls,
       onlyReleased,
       searchQuery,
       selectedAttributes,
@@ -1292,7 +1305,7 @@ export function WhoToBuildView(): JSX.Element {
   return (
     <div className="space-y-4">
       {/* Header & Filter Bar */}
-      <Card hazardAccent>
+      <Card hazardAccent className="!overflow-visible">
         <CardContent className="space-y-4 pt-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
@@ -1391,22 +1404,20 @@ export function WhoToBuildView(): JSX.Element {
                         ]}
                       />
 
-                      {generalTab === 'vertical' ? (
-                        <button
-                          type="button"
-                          aria-pressed={includeTwoPullM2}
-                          onClick={() => setIncludeTwoPullM2((v) => !v)}
-                          className={[
-                            'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                            includeTwoPullM2
-                              ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                              : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                          ].join(' ')}
-                        >
-                          <CheckIcon size={12} />
-                          <span>Include 2-Pull M2</span>
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        aria-pressed={includeTwoPulls}
+                        onClick={() => setIncludeTwoPulls((v) => !v)}
+                        className={[
+                          'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                          includeTwoPulls
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        <CheckIcon size={12} />
+                        <span>Include 2-Pull</span>
+                      </button>
                     </>
                   ) : null}
 
@@ -1449,6 +1460,15 @@ export function WhoToBuildView(): JSX.Element {
                   </Button>
                 </div>
               </div>
+
+              {!needsMoreBuilt && generalTab === 'vertical' ? (
+                <p
+                  data-testid="vertical-pull-cost-note"
+                  className="text-xs text-[var(--text-muted)]"
+                >
+                  Ranked by % Tier Score per S-Rank Pull — Signature W-Engines average ~62 expected pulls (75/25) vs ~93 expected pulls (50/50) for Mindscapes.
+                </p>
+              ) : null}
 
               {!needsMoreBuilt ? (
                 <p
