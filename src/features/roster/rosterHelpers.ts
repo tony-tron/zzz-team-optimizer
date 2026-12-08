@@ -1,5 +1,9 @@
 import { CANONICAL_CHARACTERS } from '@/data';
-import { defaultInvestmentForCharacter, resolveWEnginePhase } from '@/engine';
+import {
+  defaultInvestmentForCharacter,
+  evalAgentPredicate,
+  resolveWEnginePhase,
+} from '@/engine';
 import {
   type AdditionalAbilityCondition,
   type AgentNumericField,
@@ -423,6 +427,46 @@ const ABILITY_FIELD_LABELS: Readonly<Record<AdditionalAbilityCondition['field'],
 
 export function formatAdditionalAbilityCondition(cond: AdditionalAbilityCondition): string {
   return `${ABILITY_FIELD_LABELS[cond.field]}: ${cond.value}`;
+}
+
+/**
+ * Returns all roster characters (excluding `character` itself) that satisfy at least
+ * one condition in `character.additionalAbility.any`.
+ */
+export function getAdditionalAbilityMatchingCharacters(
+  character: Character,
+  allCharacters: Iterable<Character>
+): Character[] {
+  const conditions = character.additionalAbility.any;
+  if (conditions.length === 0) return [];
+  const matches: Character[] = [];
+  for (const candidate of allCharacters) {
+    if (candidate.id === character.id) continue;
+    if (conditions.some((cond) => candidate[cond.field] === cond.value)) {
+      matches.push(candidate);
+    }
+  }
+  return matches;
+}
+
+/**
+ * Returns all roster characters (excluding `character` itself) that satisfy
+ * `character.extraSynergy.condition`, if defined.
+ */
+export function getExtraSynergyMatchingCharacters(
+  character: Character,
+  allCharacters: Iterable<Character>
+): Character[] {
+  const rule = character.extraSynergy;
+  if (!rule) return [];
+  const matches: Character[] = [];
+  for (const candidate of allCharacters) {
+    if (candidate.id === character.id) continue;
+    if (evalAgentPredicate(rule.condition, candidate)) {
+      matches.push(candidate);
+    }
+  }
+  return matches;
 }
 
 const AGENT_NUMERIC_FIELD_LABELS: Readonly<Partial<Record<AgentNumericField, string>>> = {

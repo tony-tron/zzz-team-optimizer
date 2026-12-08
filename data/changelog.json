@@ -1,7 +1,19 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2",
+  "latestVersion": "4.2.1",
   "entries": [
+    {
+      "version": "4.2.1",
+      "date": "2026-12-07",
+      "categories": [
+        "ui"
+      ],
+      "summary": "Added Matching Agents dropdowns to Character Details synergy rules and a Feedback & Bug Reports link in Settings.",
+      "details": [
+        "Matching Agents Dropdown (Roster -> Character Details): Added collapsible Matching Agents lists under Declarative Synergy Rules & Traits for both Additional Ability (Any Match) and Extra Synergy Rule, with clickable chips to jump directly to each matching agent.",
+        "Feedback & Bug Reports (Settings -> General): Added an Open Feedback Form link in the Appearance & App card."
+      ]
+    },
     {
       "version": "4.2",
       "date": "2026-12-06",

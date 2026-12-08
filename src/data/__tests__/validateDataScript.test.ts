@@ -205,7 +205,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
   it('detects new Awakened Potential via alias matching, scaffolds schema-valid P1-P6 placeholders, and passes validateRepositoryData', () => {
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-10',
-      nextVersion: '4.2.1',
+      nextVersion: '4.2.2',
       upstreamPotentials: [
         { name: 'Zhu Yuan' },
         { name: 'Tsukishiro Yanagi', patch: '3.5', potentialName: 'Thunderous Edge' },
