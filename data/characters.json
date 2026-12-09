@@ -21046,5 +21046,85 @@
         }
       }
     }
+  },
+  {
+    "id": "kafka",
+    "name": "Kafka",
+    "released": false,
+    "rank": "S",
+    "specialty": "Anomaly",
+    "attribute": "Electric",
+    "coreStat": "TODO",
+    "attackType": "Slash",
+    "faction": "TODO Faction",
+    "assistType": "Defensive",
+    "additionalAbility": {
+      "any": [
+        {
+          "field": "attribute",
+          "value": "Electric"
+        },
+        {
+          "field": "specialty",
+          "value": "Anomaly"
+        }
+      ]
+    },
+    "baseStrength": 3,
+    "tags": [],
+    "synergyBonus": [],
+    "teamSynergy": [],
+    "fieldTime": 1,
+    "stunBuildup": 0,
+    "stunExtension": 0,
+    "anomalyBuildup": 0,
+    "damageBreakdown": {
+      "basicAttack": 1,
+      "dashAttack": 0,
+      "dodgeCounter": 0,
+      "assistFollowup": 0,
+      "specialAttack": 0,
+      "exSpecialAttack": 0,
+      "chainAttack": 0,
+      "ultimate": 0,
+      "anomalyDamage": 0,
+      "otherDamage": 0
+    },
+    "focus": {
+      "shield": 0,
+      "healing": 0,
+      "quickAssist": 0,
+      "chain": 0,
+      "chainEnablement": 0,
+      "aftershock": 0,
+      "exSpecial": 0,
+      "ultimate": 0,
+      "ultimateEnablement": 0,
+      "critRate": 0,
+      "etherVeil": 0,
+      "abloom": 0,
+      "teamSheerForce": 0,
+      "gashBuildup": 0
+    },
+    "benefits": {
+      "hp": 0,
+      "atk": 0,
+      "def": 0,
+      "resShred": 0,
+      "defShred": 0,
+      "impact": 0,
+      "critRate": 0,
+      "critDamage": 0,
+      "energyRegen": 0,
+      "sharpnessRegen": 0,
+      "damageBonus": 0
+    },
+    "investmentModifiers": {
+      "sigWEngineName": "Requiem Araneae",
+      "sigWEngine": {
+        "summary": "TODO: Fill in Signature W-Engine effect vs Standard S-Rank/A-Rank W0 baseline",
+        "effects": []
+      }
+    }
   }
 ]

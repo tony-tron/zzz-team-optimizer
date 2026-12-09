@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.3",
+  "latestVersion": "4.2.4",
   "entries": [
+    {
+      "version": "4.2.4",
+      "date": "2026-12-09",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Draft stub(s) for newly detected agent(s): Kafka.",
+      "details": [
+        "Scaffolded unreleased S-Rank Electric Anomaly stub for Kafka (kafka)."
+      ],
+      "affectedCharacterIds": [
+        "kafka"
+      ]
+    },
     {
       "version": "4.2.3",
       "date": "2026-12-08",
