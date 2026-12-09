@@ -30,7 +30,7 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 
 ### Endgame Rotation Sync
 - **Workflow:** `.github/workflows/rotation-check.yml`
-- **Schedule:** Fridays at `06:00 UTC` (plus manual `workflow_dispatch`)
+- **Schedule:** Fridays at `05:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-rotations.ts`
 - **Behavior:**
   - Fetches structured schedule data (`vars.ZZZ_ROTATION_FEED_URL` override or default `spiritfxxxx/buhflipexplode` GitHub raw JSONs: `zzz/sd/sd-versions.json`, `zzz/da/da-versions.json`, `assets/zzz/buffs.json`, and `assets/zzz/enemies.json`) with a 10s timeout. Exits cleanly (`exit 0`) without failing CI if the upstream source is unreachable or unchanged.
@@ -40,7 +40,7 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 
 ### New / Upcoming Agent & Awakened Potential Check
 - **Workflow:** `.github/workflows/new-agent-check.yml`
-- **Schedule:** Wednesdays at `06:00 UTC` (plus manual `workflow_dispatch`)
+- **Schedule:** Wednesdays at `05:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-new-agents.ts`
 - **Behavior:**
   - **New / Upcoming Agents:** Compares structured upstream agent entries (`vars.ZZZ_AGENT_FEED_URL` override or `EnkaNetwork/API-docs` `store/zzz/avatars.json` + `locs.json` + `weapons.json` merged with ZZZ Fandom Wiki `Category:Playable_Agents` fallback) against `data/characters.json` using canonical IDs and full-name aliases (`matchExistingCharacter`). Scaffolds any missing agent as `released: false` with pre-filled rank/attribute/specialty/signature W-Engine metadata, starter `investmentModifiers`, and neutral placeholder weights.
