@@ -33,6 +33,7 @@ export interface UpstreamRotationSlotInput {
   weak?: string[];
   resistant?: string[];
   buffNames?: string[];
+  buffDescriptions?: Record<string, string>;
 }
 
 export interface UpstreamRotationInput {
@@ -40,6 +41,8 @@ export interface UpstreamRotationInput {
   mode: EndgameMode;
   name?: string;
   version?: string;
+  startDate?: string;
+  endDate?: string;
   slots: UpstreamRotationSlotInput[];
   buffOptions?: Array<{ name: string; description?: string }>;
 }
@@ -59,10 +62,452 @@ export interface ReconcileRotationResult {
   prBody: string;
 }
 
+export interface BuhflipPhaseEntry {
+  versionName?: string;
+  versionTime?: string;
+  versionBuffMain?: number;
+  versionBuffIDs?: string[];
+  versionEnemies?: unknown;
+}
+
+export interface SelectedBuhflipPhase {
+  key: string;
+  entry: BuhflipPhaseEntry;
+  startDate: string | null;
+  endDate: string | null;
+}
+
 const VALID_ATTR_SET = new Set<string>(ATTRIBUTES);
+
+const BUHFLIP_BASE_URL =
+  'https://raw.githubusercontent.com/spiritfxxxx/buhflipexplode/main';
+const BUHFLIP_SD_URL = `${BUHFLIP_BASE_URL}/zzz/sd/sd-versions.json`;
+const BUHFLIP_DA_URL = `${BUHFLIP_BASE_URL}/zzz/da/da-versions.json`;
+const BUHFLIP_BUFFS_URL = `${BUHFLIP_BASE_URL}/assets/zzz/buffs.json`;
+const BUHFLIP_ENEMIES_URL = `${BUHFLIP_BASE_URL}/assets/zzz/enemies.json`;
+
+const BUHFLIP_ELEMENTS: readonly Attribute[] = [
+  'Ice',
+  'Fire',
+  'Electric',
+  'Ether',
+  'Physical',
+  'Wind',
+];
+
+const BOSS_NAME_ALIASES: Record<string, string> = {
+  knotofrebirth: 'newbornchain',
+};
 
 function normalizeKey(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function canonicalBossKey(value: string): string {
+  const key = normalizeKey(value);
+  return BOSS_NAME_ALIASES[key] ?? key;
+}
+
+function parseIsoDateUtc(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+function formatIsoDateUtc(dt: Date): string {
+  return dt.toISOString().slice(0, 10);
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const dt = parseIsoDateUtc(iso);
+  if (!dt) return iso;
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return formatIsoDateUtc(dt);
+}
+
+function nextOrSameFridayIso(iso: string): string {
+  const dt = parseIsoDateUtc(iso);
+  if (!dt) return iso;
+  const day = dt.getUTCDay();
+  const delta = (5 - day + 7) % 7;
+  if (delta === 0) return iso;
+  dt.setUTCDate(dt.getUTCDate() + delta);
+  return formatIsoDateUtc(dt);
+}
+
+function parseVersionTimeRange(
+  versionTime: string | undefined
+): { startDate: string; endDate: string } | null {
+  if (typeof versionTime !== 'string') return null;
+  const match =
+    /^\s*(\d{2})\/(\d{2})\/(\d{4})\s*-\s*(\d{2})\/(\d{2})\/(\d{4})\s*$/.exec(
+      versionTime
+    );
+  if (!match) return null;
+  const startDate = `${match[3]}-${match[2]}-${match[1]}`;
+  const endDate = `${match[6]}-${match[5]}-${match[4]}`;
+  if (!parseIsoDateUtc(startDate) || !parseIsoDateUtc(endDate)) return null;
+  return { startDate, endDate };
+}
+
+export function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<\/li>\s*<li>/gi, ' • ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function selectActiveBuhflipPhase(
+  versionsMap: Record<string, BuhflipPhaseEntry>,
+  referenceDateIso: string
+): SelectedBuhflipPhase | null {
+  const entries = Object.entries(versionsMap);
+  if (entries.length === 0) return null;
+
+  let lastEndDate: string | null = null;
+  const resolved: SelectedBuhflipPhase[] = [];
+
+  for (const [key, entry] of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const explicit = parseVersionTimeRange(entry.versionTime);
+    let startDate: string | null = null;
+    let endDate: string | null = null;
+
+    if (explicit) {
+      startDate = explicit.startDate;
+      endDate = explicit.endDate;
+      lastEndDate = endDate;
+    } else if (lastEndDate) {
+      startDate = lastEndDate;
+      const anchorFriday = nextOrSameFridayIso(startDate);
+      endDate = addDaysIso(anchorFriday, 14);
+      lastEndDate = endDate;
+    }
+
+    resolved.push({ key, entry, startDate, endDate });
+  }
+
+  if (resolved.length === 0) return null;
+
+  const active = resolved.find(
+    (item) =>
+      item.startDate !== null &&
+      item.endDate !== null &&
+      item.startDate <= referenceDateIso &&
+      referenceDateIso < item.endDate
+  );
+  if (active) return active;
+
+  const firstDated = resolved.find((item) => item.startDate !== null);
+  if (firstDated && firstDated.startDate && referenceDateIso < firstDated.startDate) {
+    return firstDated;
+  }
+
+  return resolved[resolved.length - 1]!;
+}
+
+function extractWeakResistantFromMults(mults: unknown): {
+  weak: Attribute[];
+  resistant: Attribute[];
+} {
+  if (!Array.isArray(mults)) return { weak: [], resistant: [] };
+  const weak: Attribute[] = [];
+  const resistant: Attribute[] = [];
+  for (let i = 0; i < BUHFLIP_ELEMENTS.length && i < mults.length; i++) {
+    const val = Number(mults[i]);
+    const attr = BUHFLIP_ELEMENTS[i]!;
+    if (!Number.isFinite(val)) continue;
+    if (val < 1) {
+      weak.push(attr);
+    } else if (val > 1) {
+      resistant.push(attr);
+    }
+  }
+  return { weak, resistant };
+}
+
+function extractBuhflipBuffInfo(
+  buffId: string,
+  buffsMap: Record<string, unknown>
+): { name: string; description?: string } | null {
+  const raw = buffsMap[buffId];
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const name = typeof raw[0] === 'string' ? raw[0].trim() : '';
+  if (!name) return null;
+  const last = raw[raw.length - 1];
+  const description =
+    typeof last === 'string' && raw.length >= 2
+      ? stripHtmlToText(last)
+      : undefined;
+  return {
+    name,
+    ...(description ? { description } : {}),
+  };
+}
+
+function pickPrimarySideBoss(
+  side: { waves?: Array<{ enemies?: Array<{ id?: string | number; type?: number }> }> },
+  enemiesMap: Record<string, unknown>
+): string | null {
+  const waves = Array.isArray(side?.waves) ? side.waves : [];
+  let bestName: string | null = null;
+  let bestHp = -1;
+
+  for (const wave of waves) {
+    const enemies = Array.isArray(wave?.enemies) ? wave.enemies : [];
+    for (const enemyRef of enemies) {
+      if (!enemyRef || enemyRef.id === undefined || enemyRef.id === null) continue;
+      const enemyId = String(enemyRef.id);
+      const enemyInfo = enemiesMap[enemyId] as
+        | { name?: unknown; baseHP?: unknown }
+        | undefined;
+      const enemyName =
+        typeof enemyInfo?.name === 'string' && enemyInfo.name.trim()
+          ? enemyInfo.name.trim()
+          : enemyId;
+      const baseHpList = Array.isArray(enemyInfo?.baseHP)
+        ? enemyInfo.baseHP
+        : [];
+      const typeIdx =
+        typeof enemyRef.type === 'number' && enemyRef.type >= 0
+          ? enemyRef.type
+          : 0;
+      const rawHp = Number(baseHpList[typeIdx] ?? baseHpList[0] ?? 0);
+      const hp = Number.isFinite(rawHp) ? rawHp : 0;
+
+      if (hp >= bestHp) {
+        bestHp = hp;
+        bestName = enemyName;
+      }
+    }
+  }
+
+  return bestName;
+}
+
+export function buildBuhflipRotationFeed(input: {
+  sdPayload: unknown;
+  daPayload: unknown;
+  buffsPayload: unknown;
+  enemiesPayload: unknown;
+  referenceDate?: string;
+}): UpstreamRotationFeed | null {
+  const referenceDate =
+    input.referenceDate ?? new Date().toISOString().slice(0, 10);
+  const buffsMap =
+    input.buffsPayload &&
+    typeof input.buffsPayload === 'object' &&
+    !Array.isArray(input.buffsPayload)
+      ? (input.buffsPayload as Record<string, unknown>)
+      : {};
+  const enemiesMap =
+    input.enemiesPayload &&
+    typeof input.enemiesPayload === 'object' &&
+    !Array.isArray(input.enemiesPayload)
+      ? (input.enemiesPayload as Record<string, unknown>)
+      : {};
+
+  const rotations: UpstreamRotationInput[] = [];
+  let sdPhaseKey: string | undefined;
+  let daPhaseKey: string | undefined;
+
+  if (Array.isArray(input.sdPayload) && input.sdPayload.length > 0) {
+    const groups = input.sdPayload as Array<{
+      name?: unknown;
+      versions?: Record<string, BuhflipPhaseEntry>;
+    }>;
+    const criticalGroup =
+      groups.find(
+        (g) => typeof g?.name === 'string' && g.name.trim() === 'Critical Node'
+      ) ?? groups[groups.length - 1];
+
+    if (criticalGroup?.versions && typeof criticalGroup.versions === 'object') {
+      const selectedSd = selectActiveBuhflipPhase(
+        criticalGroup.versions,
+        referenceDate
+      );
+      if (selectedSd) {
+        sdPhaseKey = selectedSd.key;
+        const buffIds = Array.isArray(selectedSd.entry.versionBuffIDs)
+          ? selectedSd.entry.versionBuffIDs.map((id) => String(id))
+          : [];
+        const mainIdx = Math.max(
+          0,
+          (typeof selectedSd.entry.versionBuffMain === 'number'
+            ? selectedSd.entry.versionBuffMain
+            : 1) - 1
+        );
+        const nodesRaw = (
+          selectedSd.entry.versionEnemies as {
+            nodes?: Array<{
+              sides?: Array<{
+                sideElementMult?: unknown;
+                waves?: Array<{
+                  enemies?: Array<{ id?: string | number; type?: number }>;
+                }>;
+              }>;
+            }>;
+          } | undefined
+        )?.nodes;
+
+        const buildShiyuNode = (
+          nodeIndex: number,
+          mode: 'shiyu-frontier-4' | 'shiyu-frontier-5',
+          presetName: string,
+          perSideBuff: boolean
+        ): UpstreamRotationInput | null => {
+          const node = Array.isArray(nodesRaw) ? nodesRaw[nodeIndex] : undefined;
+          const sides = Array.isArray(node?.sides) ? node.sides : [];
+          if (sides.length === 0) return null;
+
+          const slots: UpstreamRotationSlotInput[] = sides.map((side, idx) => {
+            const bossName =
+              pickPrimarySideBoss(side, enemiesMap) ?? `Side ${idx + 1}`;
+            const { weak, resistant } = extractWeakResistantFromMults(
+              side.sideElementMult
+            );
+            const buffId = perSideBuff
+              ? (buffIds[idx] ?? buffIds[mainIdx])
+              : (buffIds[mainIdx] ?? buffIds[0]);
+            const buffInfo = buffId
+              ? extractBuhflipBuffInfo(buffId, buffsMap)
+              : null;
+
+            return {
+              name: bossName,
+              bossName,
+              weak,
+              resistant,
+              buffNames: buffInfo ? [buffInfo.name] : [],
+              ...(buffInfo?.description
+                ? { buffDescriptions: { [buffInfo.name]: buffInfo.description } }
+                : {}),
+            };
+          });
+
+          return {
+            mode,
+            name: presetName,
+            version: selectedSd.key,
+            ...(selectedSd.startDate ? { startDate: selectedSd.startDate } : {}),
+            ...(selectedSd.endDate ? { endDate: selectedSd.endDate } : {}),
+            slots,
+          };
+        };
+
+        const f4 = buildShiyuNode(
+          3,
+          'shiyu-frontier-4',
+          'Shiyu Defense — Frontier 4',
+          false
+        );
+        if (f4) rotations.push(f4);
+
+        const f5 = buildShiyuNode(
+          4,
+          'shiyu-frontier-5',
+          'Shiyu Defense — Frontier 5',
+          true
+        );
+        if (f5) rotations.push(f5);
+      }
+    }
+  }
+
+  if (
+    input.daPayload &&
+    typeof input.daPayload === 'object' &&
+    !Array.isArray(input.daPayload)
+  ) {
+    const selectedDa = selectActiveBuhflipPhase(
+      input.daPayload as Record<string, BuhflipPhaseEntry>,
+      referenceDate
+    );
+    if (selectedDa) {
+      daPhaseKey = selectedDa.key;
+      const rawEnemies = Array.isArray(selectedDa.entry.versionEnemies)
+        ? (selectedDa.entry.versionEnemies as Array<{
+            id?: string | number;
+            customElementMult?: unknown;
+          }>)
+        : [];
+      // Trial Mode always consists of the first 3 bosses; the 4th entry (when present) is Adversity Mode.
+      const trialEnemies = rawEnemies.slice(0, 3);
+      if (trialEnemies.length > 0) {
+        const slots: UpstreamRotationSlotInput[] = trialEnemies.map(
+          (enemyRef, idx) => {
+            const enemyId =
+              enemyRef?.id !== undefined && enemyRef?.id !== null
+                ? String(enemyRef.id)
+                : '';
+            const enemyInfo = enemyId
+              ? (enemiesMap[enemyId] as
+                  | { name?: unknown; elementMult?: unknown }
+                  | undefined)
+              : undefined;
+            const bossName =
+              typeof enemyInfo?.name === 'string' && enemyInfo.name.trim()
+                ? enemyInfo.name.trim()
+                : enemyId || `Boss ${idx + 1}`;
+            const { weak, resistant } = extractWeakResistantFromMults(
+              enemyRef?.customElementMult ?? enemyInfo?.elementMult
+            );
+
+            return {
+              name: bossName,
+              bossName,
+              weak,
+              resistant,
+              buffNames: [],
+            };
+          }
+        );
+
+        const buffIds = Array.isArray(selectedDa.entry.versionBuffIDs)
+          ? selectedDa.entry.versionBuffIDs.map((id) => String(id))
+          : [];
+        const buffOptions = buffIds
+          .map((id) => extractBuhflipBuffInfo(id, buffsMap))
+          .filter((b): b is { name: string; description?: string } => b !== null);
+
+        rotations.push({
+          mode: 'deadly-assault',
+          name: 'Deadly Assault',
+          version: selectedDa.key,
+          ...(selectedDa.startDate ? { startDate: selectedDa.startDate } : {}),
+          ...(selectedDa.endDate ? { endDate: selectedDa.endDate } : {}),
+          slots,
+          ...(buffOptions.length > 0 ? { buffOptions } : {}),
+        });
+      }
+    }
+  }
+
+  if (rotations.length === 0) return null;
+
+  return {
+    version: sdPhaseKey ?? daPhaseKey,
+    updatedAt: referenceDate,
+    rotations,
+  };
 }
 
 function normalizeAttributes(raw: string[] | undefined): Attribute[] {
@@ -83,12 +528,54 @@ function cloneEffectBlocks(blocks: readonly EffectBlock[]): EffectBlock[] {
   return JSON.parse(JSON.stringify(blocks)) as EffectBlock[];
 }
 
+function matchesBuffCandidate(
+  buff: SampleBuffPreset,
+  needle: string,
+  useBossAliases: boolean
+): boolean {
+  const keyFn = useBossAliases ? canonicalBossKey : normalizeKey;
+  return (
+    keyFn(buff.id) === needle ||
+    keyFn(buff.name) === needle ||
+    (Boolean(buff.bossGroup) && keyFn(buff.bossGroup!) === needle)
+  );
+}
+
 function findMatchingSampleBuff(
   rawName: string,
-  sampleBuffs: readonly SampleBuffPreset[]
+  sampleBuffs: readonly SampleBuffPreset[],
+  categoryPreference?: 'stageBuff' | 'bossMechanic'
 ): SampleBuffPreset | null {
-  const needle = normalizeKey(rawName);
+  const useBossAliases = categoryPreference === 'bossMechanic';
+  const needle = useBossAliases ? canonicalBossKey(rawName) : normalizeKey(rawName);
   if (!needle) return null;
+
+  if (categoryPreference === 'bossMechanic') {
+    const mechanicMatch = sampleBuffs.find(
+      (buff) =>
+        buff.category === 'bossMechanic' &&
+        !buff.id.endsWith('-elements') &&
+        buff.effects.some((e) => e.type !== 'elementMod') &&
+        matchesBuffCandidate(buff, needle, true)
+    );
+    if (mechanicMatch) return mechanicMatch;
+
+    const anyBossMatch = sampleBuffs.find(
+      (buff) =>
+        buff.category === 'bossMechanic' &&
+        matchesBuffCandidate(buff, needle, true)
+    );
+    return anyBossMatch ?? null;
+  }
+
+  if (categoryPreference === 'stageBuff') {
+    const stageByIdOrName = sampleBuffs.find(
+      (buff) =>
+        buff.category === 'stageBuff' &&
+        (normalizeKey(buff.id) === needle || normalizeKey(buff.name) === needle)
+    );
+    if (stageByIdOrName) return stageByIdOrName;
+  }
 
   for (const buff of sampleBuffs) {
     if (normalizeKey(buff.id) === needle || normalizeKey(buff.name) === needle) {
@@ -127,6 +614,30 @@ function presetSignature(preset: EndgamePreset): string {
   });
 }
 
+function isAlreadySyncedSeason(
+  existing: EndgamePreset,
+  incoming: UpstreamRotationInput
+): boolean {
+  if (!incoming.startDate) return false;
+  if (existing.slots.length !== incoming.slots.length) return false;
+
+  for (let i = 0; i < incoming.slots.length; i++) {
+    const existingBoss = canonicalBossKey(
+      existing.slots[i]!.bossName ?? existing.slots[i]!.name
+    );
+    const incomingBoss = canonicalBossKey(
+      incoming.slots[i]!.bossName ?? incoming.slots[i]!.name
+    );
+    if (!existingBoss || !incomingBoss || existingBoss !== incomingBoss) {
+      return false;
+    }
+  }
+
+  if (!existing.updatedAt) return false;
+  const graceCutoff = addDaysIso(incoming.startDate, -2);
+  return existing.updatedAt >= graceCutoff;
+}
+
 export function reconcileUpstreamRotations(
   currentCatalog: RotationsCatalog,
   sampleBuffsCatalog: SampleBuffsCatalog,
@@ -154,6 +665,10 @@ export function reconcileUpstreamRotations(
     );
 
     const existing = existingIdx >= 0 ? nextRotations[existingIdx]! : null;
+    if (existing && isAlreadySyncedSeason(existing, incoming)) {
+      continue;
+    }
+
     const mappedSlots: EndgameStageSlot[] = incoming.slots.map((slot, idx) => {
       const weak = normalizeAttributes(slot.weak);
       const resistant = normalizeAttributes(slot.resistant).filter(
@@ -161,18 +676,38 @@ export function reconcileUpstreamRotations(
       );
 
       const effects: EffectBlock[] = [];
-      const buffCandidates = [
-        ...(slot.buffNames ?? []),
-        ...(slot.bossName ? [slot.bossName] : []),
-      ];
 
-      for (const buffName of buffCandidates) {
-        const matched = findMatchingSampleBuff(buffName, sampleBuffsCatalog.buffs);
+      for (const buffName of slot.buffNames ?? []) {
+        const matched = findMatchingSampleBuff(
+          buffName,
+          sampleBuffsCatalog.buffs,
+          'stageBuff'
+        );
         if (matched) {
           effects.push(...cloneEffectBlocks(matched.effects));
         } else {
-          unrecognizedBuffs.push(`${incoming.mode} / ${slot.name}: ${buffName}`);
+          const desc = slot.buffDescriptions?.[buffName];
+          unrecognizedBuffs.push(
+            `${incoming.mode} / ${slot.name}: ${buffName}${desc ? ` — ${desc}` : ''}`
+          );
           effects.push(makeUnrecognizedBuffTodo(buffName, `s${idx + 1}`));
+        }
+      }
+
+      if (incoming.mode === 'deadly-assault' && slot.bossName) {
+        const matchedBoss = findMatchingSampleBuff(
+          slot.bossName,
+          sampleBuffsCatalog.buffs,
+          'bossMechanic'
+        );
+        if (matchedBoss) {
+          const nonElementBlocks = matchedBoss.effects.filter(
+            (e) => e.type !== 'elementMod'
+          );
+          effects.push(...cloneEffectBlocks(nonElementBlocks));
+        } else {
+          unrecognizedBuffs.push(`${incoming.mode} / ${slot.name}: ${slot.bossName}`);
+          effects.push(makeUnrecognizedBuffTodo(slot.bossName, `s${idx + 1}`));
         }
       }
 
@@ -189,9 +724,15 @@ export function reconcileUpstreamRotations(
     const mappedBuffOptions: SelectableBuffOption[] | undefined =
       incoming.buffOptions && incoming.buffOptions.length > 0
         ? incoming.buffOptions.map((opt, idx) => {
-            const matched = findMatchingSampleBuff(opt.name, sampleBuffsCatalog.buffs);
+            const matched = findMatchingSampleBuff(
+              opt.name,
+              sampleBuffsCatalog.buffs,
+              'stageBuff'
+            );
             if (!matched) {
-              unrecognizedBuffs.push(`${incoming.mode} selectable buff: ${opt.name}`);
+              unrecognizedBuffs.push(
+                `${incoming.mode} selectable buff: ${opt.name}${opt.description ? ` — ${opt.description}` : ''}`
+              );
             }
             return {
               id: `buff-${normalizeKey(opt.name) || idx + 1}`,
@@ -211,7 +752,11 @@ export function reconcileUpstreamRotations(
         incoming.name ??
         existing?.name ??
         `Endgame Preset (${incoming.mode})`,
-      version: upstreamFeed.version ?? existing?.version ?? nextVersion,
+      version:
+        incoming.version ??
+        upstreamFeed.version ??
+        existing?.version ??
+        nextVersion,
       updatedAt: today,
       active: true,
       teamCount: mappedSlots.length as 1 | 2 | 3 | 4 | 5,
@@ -275,6 +820,7 @@ export function reconcileUpstreamRotations(
     '### Review Checklist',
     '- [ ] Verify boss Attribute weaknesses & resistances match in-game.',
     '- [ ] Confirm all `TODO` placeholder buffs are authored using Tier 1 `EffectBlock`s calibrated per `.agents/skills/zzz-web-optimizer/SKILL.md`.',
+    '- [ ] Update default `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` if the most recently updated Endgame mode changed.',
     '- [ ] Confirm `npm run validate:data && npm run test:run` pass before marking PR ready for review.',
   ].join('\n');
 
@@ -288,40 +834,100 @@ export function reconcileUpstreamRotations(
   };
 }
 
-async function fetchUpstreamRotationFeed(): Promise<UpstreamRotationFeed | null> {
-  const feedUrl =
-    process.env.ZZZ_ROTATION_FEED_URL?.trim() ||
-    'https://api.hakush.in/zzz/data/shiyu.json';
-
+async function fetchJsonWithTimeout(
+  url: string
+): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   try {
-    const response = await fetch(feedUrl, {
+    const response = await fetch(url, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
+      return { ok: false, error: `HTTP ${response.status}` };
+    }
+    return { ok: true, data: (await response.json()) as unknown };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function fetchUpstreamRotationFeed(
+  referenceDateIso = new Date().toISOString().slice(0, 10)
+): Promise<UpstreamRotationFeed | null> {
+  const customFeedUrl = process.env.ZZZ_ROTATION_FEED_URL?.trim();
+  if (customFeedUrl) {
+    try {
+      const response = await fetch(customFeedUrl, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) {
+        console.log(
+          `[check-rotations] Custom ZZZ_ROTATION_FEED_URL returned HTTP ${response.status}; exiting gracefully without changes.`
+        );
+        return null;
+      }
+      const payload = (await response.json()) as unknown;
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        Array.isArray((payload as UpstreamRotationFeed).rotations)
+      ) {
+        return payload as UpstreamRotationFeed;
+      }
       console.log(
-        `[check-rotations] Upstream endpoint returned HTTP ${response.status}; exiting gracefully without changes.`
+        '[check-rotations] Custom ZZZ_ROTATION_FEED_URL response shape did not match normalized schedule schema; exiting gracefully.'
+      );
+      return null;
+    } catch (err) {
+      console.log(
+        `[check-rotations] Could not reach custom ZZZ_ROTATION_FEED_URL (${err instanceof Error ? err.message : String(err)}); exiting gracefully.`
       );
       return null;
     }
-    const payload = (await response.json()) as unknown;
-    if (
-      payload &&
-      typeof payload === 'object' &&
-      Array.isArray((payload as UpstreamRotationFeed).rotations)
-    ) {
-      return payload as UpstreamRotationFeed;
-    }
+  }
+
+  const [sdRes, daRes, buffsRes, enemiesRes] = await Promise.all([
+    fetchJsonWithTimeout(BUHFLIP_SD_URL),
+    fetchJsonWithTimeout(BUHFLIP_DA_URL),
+    fetchJsonWithTimeout(BUHFLIP_BUFFS_URL),
+    fetchJsonWithTimeout(BUHFLIP_ENEMIES_URL),
+  ]);
+
+  if (!buffsRes.ok || !enemiesRes.ok || (!sdRes.ok && !daRes.ok)) {
+    const errors = [
+      !sdRes.ok ? `sd=${sdRes.error}` : null,
+      !daRes.ok ? `da=${daRes.error}` : null,
+      !buffsRes.ok ? `buffs=${buffsRes.error}` : null,
+      !enemiesRes.ok ? `enemies=${enemiesRes.error}` : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
     console.log(
-      '[check-rotations] Upstream response shape did not match normalized schedule schema; exiting gracefully.'
-    );
-    return null;
-  } catch (err) {
-    console.log(
-      `[check-rotations] Could not reach upstream rotation source (${err instanceof Error ? err.message : String(err)}); exiting gracefully.`
+      `[check-rotations] Could not reach upstream rotation source (${errors}); exiting gracefully.`
     );
     return null;
   }
+
+  const feed = buildBuhflipRotationFeed({
+    sdPayload: sdRes.ok ? sdRes.data : null,
+    daPayload: daRes.ok ? daRes.data : null,
+    buffsPayload: buffsRes.data,
+    enemiesPayload: enemiesRes.data,
+    referenceDate: referenceDateIso,
+  });
+
+  if (!feed) {
+    console.log(
+      '[check-rotations] Upstream rotation payload contained no active rotations; exiting gracefully.'
+    );
+    return null;
+  }
+
+  return feed;
 }
 
 async function runCli(): Promise<void> {
@@ -342,6 +948,15 @@ async function runCli(): Promise<void> {
     prBodyIdx !== -1 && args[prBodyIdx + 1]
       ? path.resolve(args[prBodyIdx + 1]!)
       : null;
+  const dateIdx = args.indexOf('--date');
+  const rawDateArg =
+    dateIdx !== -1 && args[dateIdx + 1] ? args[dateIdx + 1]!.trim() : null;
+  if (rawDateArg && !parseIsoDateUtc(rawDateArg)) {
+    throw new Error(
+      `Invalid --date "${rawDateArg}". Expected YYYY-MM-DD.`
+    );
+  }
+  const referenceDate = rawDateArg ?? new Date().toISOString().slice(0, 10);
 
   const rotationsPath = path.join(rootDir, 'data', 'rotations.json');
   const sampleBuffsPath = path.join(rootDir, 'data', 'sampleBuffs.json');
@@ -363,7 +978,7 @@ async function runCli(): Promise<void> {
       fs.readFileSync(fixturePath, 'utf8')
     ) as UpstreamRotationFeed;
   } else {
-    upstreamFeed = await fetchUpstreamRotationFeed();
+    upstreamFeed = await fetchUpstreamRotationFeed(referenceDate);
   }
 
   if (!upstreamFeed) {
@@ -376,7 +991,7 @@ async function runCli(): Promise<void> {
     currentCatalog,
     sampleBuffsCatalog,
     upstreamFeed,
-    { nextVersion }
+    { date: referenceDate, nextVersion }
   );
 
   if (!result.changed) {

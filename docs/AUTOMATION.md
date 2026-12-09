@@ -30,11 +30,12 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 
 ### Endgame Rotation Sync
 - **Workflow:** `.github/workflows/rotation-check.yml`
-- **Schedule:** Mondays & Fridays at `06:00 UTC` (plus manual `workflow_dispatch`)
+- **Schedule:** Fridays at `06:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-rotations.ts`
 - **Behavior:**
-  - Fetches structured schedule data (`vars.ZZZ_ROTATION_FEED_URL` or fallback endpoint) with a 10s timeout. Exits cleanly (`exit 0`) without failing CI if the upstream source is unreachable or unchanged.
-  - Matches bosses/buffs against `data/sampleBuffs.json`. Unrecognized mechanics emit safe `0`-weight `TODO` placeholder blocks and checklist items in the Draft PR body so CI stays green while alerting the maintainer.
+  - Fetches structured schedule data (`vars.ZZZ_ROTATION_FEED_URL` override or default `spiritfxxxx/buhflipexplode` GitHub raw JSONs: `zzz/sd/sd-versions.json`, `zzz/da/da-versions.json`, `assets/zzz/buffs.json`, and `assets/zzz/enemies.json`) with a 10s timeout. Exits cleanly (`exit 0`) without failing CI if the upstream source is unreachable or unchanged.
+  - Selects active Shiyu Defense (Frontier 4 & 5) and Deadly Assault (3-boss Trial Mode) phases by UTC date, inferring 14-day Friday-aligned windows for trailing phases with placeholder dates, and skips seasons already synced in `data/rotations.json` so hand-calibrated effects are never overwritten.
+  - Matches bosses/buffs against `data/sampleBuffs.json` (preferring `-mechanics` entries and stripping redundant `elementMod` blocks for Deadly Assault bosses). Unrecognized mechanics emit safe `0`-weight `TODO` placeholder blocks and checklist items (with upstream buff descriptions) in the Draft PR body so CI stays green while alerting the maintainer.
   - Updates `data/rotations.json`, prepends a draft entry to `data/changelog.json`, gates PR creation via `npm run validate:data` (so canonical snapshot counts in `src/data/__tests__/canonicalData.test.ts` do not block draft creation before maintainer review), and opens a **Draft PR** (`auto/rotation-YYYY-MM-DD`).
 
 ### New / Upcoming Agent & Awakened Potential Check
@@ -42,7 +43,8 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 - **Schedule:** Wednesdays at `06:00 UTC` (plus manual `workflow_dispatch`)
 - **Script:** `scripts/check-new-agents.ts`
 - **Behavior:**
-  - **New / Upcoming Agents:** Compares structured upstream agent entries (`vars.ZZZ_AGENT_FEED_URL` -> Hakush.in API -> ZZZ Fandom Wiki `Category:Playable_Agents` MediaWiki fallback) against `data/characters.json` using canonical IDs and full-name aliases (`matchExistingCharacter`). Scaffolds any missing agent as `released: false` with pre-filled rank/attribute/specialty metadata, starter `investmentModifiers`, and neutral placeholder weights.
+  - **New / Upcoming Agents:** Compares structured upstream agent entries (`vars.ZZZ_AGENT_FEED_URL` override or `EnkaNetwork/API-docs` `store/zzz/avatars.json` + `locs.json` + `weapons.json` merged with ZZZ Fandom Wiki `Category:Playable_Agents` fallback) against `data/characters.json` using canonical IDs and full-name aliases (`matchExistingCharacter`). Scaffolds any missing agent as `released: false` with pre-filled rank/attribute/specialty/signature W-Engine metadata, starter `investmentModifiers`, and neutral placeholder weights.
+  - **Automatic Release Promotion:** Cross-checks existing `released: false` agents in `data/characters.json` against ZZZ Fandom Wiki `Category:Playable_Agents` (and any `released: true` entries in custom feeds), automatically promoting newly playable agents to `released: true` one-way without ever demoting existing agents or promoting freshly scaffolded stubs in the same run.
   - **Awakened Potential (`P1–P6`):** Independently checks `vars.ZZZ_POTENTIAL_FEED_URL` -> ZZZ Fandom Wiki `Potential_Vision/Skills` (`prop=links`, matching `File:Agent <Name> Icon.png` entries) against existing characters in `data/characters.json`. Agents that already have `investmentModifiers.potentials["1".."6"]` are skipped idempotently; newly detected agents receive schema-valid `0`-weight `P1–P6` `TODO` placeholders, a `data/changelog.json` entry, and a dedicated maintainer review checklist referencing `.agents/skills/zzz-web-optimizer/SKILL.md`.
   - **Pre-PR Validation:** Runs `npm run validate:data` before opening the **Draft PR** (`auto/agents-YYYY-MM-DD`) so strict schema, AST formula lint, and asset checks pass without failing on snapshot assertions (`canonicalData.test.ts`) prior to maintainer finalization.
 
@@ -55,10 +57,11 @@ You can test either automation script safely without writing to `data/`:
 ```bash
 npm run validate:data
 npx tsx scripts/check-rotations.ts --dry-run
+npx tsx scripts/check-rotations.ts --dry-run --date 2026-12-11
 npx tsx scripts/check-new-agents.ts --dry-run
 ```
 
-To simulate a detected update locally with a fixture JSON file (`scripts/check-new-agents.ts --fixture` accepts either a legacy array of agents or `{ "agents": [...], "potentials": [...] }`):
+To simulate a detected update locally with a fixture JSON file (`scripts/check-new-agents.ts --fixture` accepts either a legacy array of agents or `{ "agents": [...], "potentials": [...], "releasedAgents": [...] }`):
 
 ```bash
 npx tsx scripts/check-rotations.ts --dry-run --fixture /path/to/rotations-feed.json

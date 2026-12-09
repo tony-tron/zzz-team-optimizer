@@ -5,6 +5,7 @@ import { formatCharacterKeyOrder } from '../src/schema';
 import {
   ATTRIBUTES,
   SPECIALTIES,
+  type AnomalySubtype,
   type Attribute,
   type ChangelogCatalog,
   type ChangelogEntry,
@@ -15,11 +16,16 @@ import {
   type Specialty,
 } from '../src/types';
 
+const ENKA_AVATARS_URL =
+  'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz/avatars.json';
+const ENKA_LOCS_URL =
+  'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz/locs.json';
+const ENKA_WEAPONS_URL =
+  'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz/weapons.json';
 const FANDOM_PLAYABLE_AGENTS_URL =
   'https://zenless-zone-zero.fandom.com/api.php?action=query&list=categorymembers&cmtitle=Category:Playable_Agents&cmnamespace=0&cmlimit=500&format=json';
 const FANDOM_POTENTIAL_SKILLS_URL =
   'https://zenless-zone-zero.fandom.com/api.php?action=parse&page=Potential_Vision/Skills&prop=links&format=json';
-const HAKUSHIN_CHARACTERS_URL = 'https://api.hakush.in/zzz/data/character.json';
 
 function suggestNextPatchVersion(version: string): string {
   const parts = version
@@ -40,6 +46,9 @@ export interface UpstreamAgentRecord {
   specialty?: string;
   faction?: string;
   assistType?: string;
+  sigWEngineName?: string;
+  released?: boolean;
+  anomalySubtype?: AnomalySubtype;
   hasAwakenedPotential?: boolean;
   awakenedPotentialName?: string;
 }
@@ -51,14 +60,26 @@ export interface UpstreamPotentialRecord {
   patch?: string;
 }
 
+export interface UpstreamAgentSources {
+  agents: UpstreamAgentRecord[];
+  releasedAgents: Array<{ id?: string; name: string }>;
+}
+
 export interface ScaffoldPotentialsResult {
   updatedPotentialCharacterIds: string[];
   updatedPotentialCharacters: Character[];
   updatedCharacters: Character[];
 }
 
+export interface PromoteReleasedResult {
+  promotedCharacterIds: string[];
+  promotedCharacters: Character[];
+  updatedCharacters: Character[];
+}
+
 export interface ScaffoldAgentsResult {
   addedCharacters: Character[];
+  promotedCharacterIds: string[];
   updatedPotentialCharacterIds: string[];
   updatedCharacters: Character[];
   changelogEntry: ChangelogEntry | null;
@@ -102,6 +123,7 @@ const AGENT_NAME_ALIASES: Record<string, string> = {
   gracehoward: 'grace',
   hoshimimiyabi: 'miyabi',
   hugovlad: 'hugo',
+  jane: 'jane-doe',
   koledabelobog: 'koleda',
   komanomanato: 'manato',
   luciaelowen: 'lucia',
@@ -201,10 +223,56 @@ export function matchExistingCharacter(
 
 function mapAttribute(raw?: string): Attribute {
   if (!raw) return 'Physical';
-  const match = ATTRIBUTES.find(
-    (attr) => attr.toLowerCase() === raw.trim().toLowerCase()
-  );
-  return match ?? 'Physical';
+  const normalized = raw.trim().toLowerCase();
+  switch (normalized) {
+    case 'elec':
+    case 'electric':
+      return 'Electric';
+    case 'physics':
+    case 'physical':
+    case 'zhenzhenassault':
+      return 'Physical';
+    case 'fire':
+    case 'genesisflare':
+      return 'Fire';
+    case 'ice':
+    case 'firefrost':
+      return 'Ice';
+    case 'ether':
+    case 'auricether':
+      return 'Ether';
+    case 'wind':
+      return 'Wind';
+    case 'lumen':
+    case 'lumiflux':
+      return 'Lumiflux';
+    default: {
+      const match = ATTRIBUTES.find(
+        (attr) => attr.toLowerCase() === normalized
+      );
+      return match ?? 'Physical';
+    }
+  }
+}
+
+function extractEnkaAnomalySubtype(
+  elementTypes: readonly string[]
+): AnomalySubtype | undefined {
+  for (const elem of elementTypes) {
+    switch (elem.trim().toLowerCase()) {
+      case 'firefrost':
+        return 'frost';
+      case 'auricether':
+        return 'auricInk';
+      case 'zhenzhenassault':
+        return 'honedEdge';
+      case 'genesisflare':
+        return 'genesisFlare';
+      default:
+        break;
+    }
+  }
+  return undefined;
 }
 
 function mapSpecialty(raw?: string): Specialty {
@@ -279,6 +347,9 @@ function createAgentStub(record: UpstreamAgentRecord, usedIds: Set<string>): Cha
         { field: 'specialty', value: specialty },
       ],
     },
+    ...(record.anomalySubtype
+      ? { traits: { anomalySubtype: record.anomalySubtype } }
+      : {}),
     baseStrength: 3,
     tags: [],
     synergyBonus: [],
@@ -329,7 +400,8 @@ function createAgentStub(record: UpstreamAgentRecord, usedIds: Set<string>): Cha
       damageBonus: 0,
     },
     investmentModifiers: {
-      sigWEngineName: 'TODO Signature W-Engine',
+      sigWEngineName:
+        record.sigWEngineName?.trim() || 'TODO Signature W-Engine',
       sigWEngine: {
         summary:
           'TODO: Fill in Signature W-Engine effect vs Standard S-Rank/A-Rank W0 baseline',
@@ -393,6 +465,52 @@ export function scaffoldMissingPotentials(
   };
 }
 
+export function promoteReleasedAgents(
+  existingCharacters: readonly Character[],
+  releasedAgents: readonly { id?: string; name: string }[]
+): PromoteReleasedResult {
+  const updatedCharacters = existingCharacters.map((c) => formatCharacterKeyOrder(c));
+  const indexById = new Map<string, number>();
+  updatedCharacters.forEach((char, idx) => indexById.set(char.id, idx));
+
+  const processedIds = new Set<string>();
+  const promotedCharacterIds: string[] = [];
+  const promotedCharacters: Character[] = [];
+
+  for (const record of releasedAgents) {
+    if (!record || typeof record.name !== 'string') continue;
+    const cleanName = record.name.trim();
+    if (!cleanName || /\(TBD\)$/i.test(cleanName)) continue;
+
+    const matched = matchExistingCharacter(
+      { id: record.id, name: cleanName },
+      updatedCharacters
+    );
+    if (!matched) continue;
+    if (processedIds.has(matched.id)) continue;
+    processedIds.add(matched.id);
+
+    if (matched.released !== false) continue;
+
+    const updatedChar = formatCharacterKeyOrder({
+      ...matched,
+      released: true,
+    });
+    const targetIndex = indexById.get(matched.id);
+    if (targetIndex !== undefined) {
+      updatedCharacters[targetIndex] = updatedChar;
+      promotedCharacterIds.push(updatedChar.id);
+      promotedCharacters.push(updatedChar);
+    }
+  }
+
+  return {
+    promotedCharacterIds,
+    promotedCharacters,
+    updatedCharacters,
+  };
+}
+
 export function scaffoldMissingAgents(
   existingCharacters: readonly Character[],
   upstreamAgents: readonly UpstreamAgentRecord[],
@@ -400,13 +518,36 @@ export function scaffoldMissingAgents(
     date?: string;
     nextVersion?: string;
     upstreamPotentials?: readonly UpstreamPotentialRecord[];
+    releasedAgents?: readonly { id?: string; name: string }[];
   } = {}
 ): ScaffoldAgentsResult {
   const today = options.date ?? new Date().toISOString().slice(0, 10);
   const nextVersion = options.nextVersion ?? '4.2.1';
-  const usedIds = new Set(existingCharacters.map((c) => c.id));
-  const existingNames = new Set(existingCharacters.map((c) => normalizeNameKey(c.name)));
-  const workingRoster = [...existingCharacters];
+
+  const combinedReleasedAgents: Array<{ id?: string; name: string }> = [
+    ...(options.releasedAgents ?? []),
+    ...upstreamAgents
+      .filter(
+        (record) =>
+          record &&
+          typeof record.name === 'string' &&
+          record.released === true
+      )
+      .map((record) => ({ id: record.id, name: record.name })),
+  ];
+
+  // Promote only already-tracked unreleased characters; never promote freshly scaffolded stubs in the same run.
+  const promotionResult = promoteReleasedAgents(
+    existingCharacters,
+    combinedReleasedAgents
+  );
+  const promotedExistingCharacters = promotionResult.updatedCharacters;
+
+  const usedIds = new Set(promotedExistingCharacters.map((c) => c.id));
+  const existingNames = new Set(
+    promotedExistingCharacters.map((c) => normalizeNameKey(c.name))
+  );
+  const workingRoster = [...promotedExistingCharacters];
 
   const addedCharacters: Character[] = [];
   for (const record of upstreamAgents) {
@@ -447,7 +588,7 @@ export function scaffoldMissingAgents(
   ];
 
   const potentialResult = scaffoldMissingPotentials(
-    [...existingCharacters, ...addedCharacters],
+    [...promotedExistingCharacters, ...addedCharacters],
     combinedPotentials
   );
   const updatedById = new Map(
@@ -456,14 +597,19 @@ export function scaffoldMissingAgents(
   const finalAddedCharacters = addedCharacters.map(
     (c) => updatedById.get(c.id) ?? c
   );
+  const finalPromotedCharacters = promotionResult.promotedCharacters.map(
+    (c) => updatedById.get(c.id) ?? c
+  );
   const finalUpdatedCharacters = potentialResult.updatedCharacters;
 
   if (
     finalAddedCharacters.length === 0 &&
+    promotionResult.promotedCharacterIds.length === 0 &&
     potentialResult.updatedPotentialCharacterIds.length === 0
   ) {
     return {
       addedCharacters: [],
+      promotedCharacterIds: [],
       updatedPotentialCharacterIds: [],
       updatedCharacters: [...existingCharacters],
       changelogEntry: null,
@@ -485,6 +631,8 @@ export function scaffoldMissingAgents(
 
   const addedIds = finalAddedCharacters.map((c) => c.id);
   const addedNames = finalAddedCharacters.map((c) => c.name);
+  const promotedIds = promotionResult.promotedCharacterIds;
+  const promotedNames = finalPromotedCharacters.map((c) => c.name);
   const potentialIds = potentialResult.updatedPotentialCharacterIds;
   const potentialNames = potentialResult.updatedPotentialCharacters.map((c) => c.name);
 
@@ -492,17 +640,28 @@ export function scaffoldMissingAgents(
   if (finalAddedCharacters.length > 0) {
     summaryParts.push(`Draft stub(s) for newly detected agent(s): ${addedNames.join(', ')}`);
   }
+  if (finalPromotedCharacters.length > 0) {
+    summaryParts.push(
+      `Promoted newly released agent(s) to released: ${promotedNames.join(', ')}`
+    );
+  }
   if (potentialIds.length > 0) {
     summaryParts.push(
       `Awakened Potential (P1–P6) placeholder(s) for: ${potentialNames.join(', ')}`
     );
   }
 
-  const affectedCharacterIds = Array.from(new Set([...addedIds, ...potentialIds]));
+  const affectedCharacterIds = Array.from(
+    new Set([...addedIds, ...promotedIds, ...potentialIds])
+  );
   const details = [
     ...finalAddedCharacters.map(
       (c) =>
         `Scaffolded unreleased ${c.rank}-Rank ${c.attribute} ${c.specialty} stub for ${c.name} (${c.id}).`
+    ),
+    ...finalPromotedCharacters.map(
+      (c) =>
+        `Promoted ${c.name} (${c.id}) from unreleased (released: false) to released (released: true).`
     ),
     ...potentialResult.updatedPotentialCharacters.map(
       (c) =>
@@ -527,8 +686,27 @@ export function scaffoldMissingAgents(
   if (finalAddedCharacters.length > 0) {
     prSections.push('### Newly Scaffolded Agents (`released: false`)');
     for (const c of finalAddedCharacters) {
+      const sigName = c.investmentModifiers?.sigWEngineName;
+      const sigSuffix =
+        sigName && sigName !== 'TODO Signature W-Engine'
+          ? ` · Sig W-Engine: ${sigName}`
+          : '';
       prSections.push(
-        `- **${c.name}** (\`${c.id}\`) — ${c.rank}-Rank · ${c.attribute} · ${c.specialty} (${c.faction})`
+        `- **${c.name}** (\`${c.id}\`) — ${c.rank}-Rank · ${c.attribute} · ${c.specialty} (${c.faction})${sigSuffix}`
+      );
+    }
+    prSections.push('');
+  }
+
+  if (finalPromotedCharacters.length > 0) {
+    prSections.push('### Promoted to Released (`released: true`)');
+    for (const c of finalPromotedCharacters) {
+      const todoWarn =
+        c.coreStat === 'TODO'
+          ? ' — needs kit calibration (`coreStat: "TODO"`)'
+          : '';
+      prSections.push(
+        `- **${c.name}** (\`${c.id}\`) — ${c.rank}-Rank · ${c.attribute} · ${c.specialty}${todoWarn}`
       );
     }
     prSections.push('');
@@ -552,6 +730,16 @@ export function scaffoldMissingAgents(
   }
 
   prSections.push('### Maintainer Review Checklist (follow `.agents/skills/zzz-web-optimizer/SKILL.md`)');
+  if (finalPromotedCharacters.some((c) => c.coreStat === 'TODO')) {
+    prSections.push(
+      '- [ ] **Finish kit calibration for newly promoted agent(s)** still marked `coreStat: "TODO"` before merging into the live released roster.'
+    );
+  }
+  if (finalPromotedCharacters.length > 0) {
+    prSections.push(
+      '- [ ] Verify newly promoted agent(s) are live in-game and confirm kit stats/weights reflect final release numbers.'
+    );
+  }
   if (finalAddedCharacters.length > 0) {
     prSections.push(
       '- [ ] Replace `TODO` fields on new agent stub(s): `coreStat`, `attackType`, `faction`, `additionalAbility`, `extraSynergy`, and `tags`.'
@@ -587,6 +775,7 @@ export function scaffoldMissingAgents(
 
   return {
     addedCharacters: finalAddedCharacters,
+    promotedCharacterIds: promotedIds,
     updatedPotentialCharacterIds: potentialIds,
     updatedCharacters: finalUpdatedCharacters,
     changelogEntry,
@@ -653,6 +842,127 @@ export function parseFandomPotentialLinks(payload: unknown): UpstreamPotentialRe
   return records;
 }
 
+const BASE_ENKA_ELEMENTS = new Set([
+  'elec',
+  'physics',
+  'fire',
+  'ice',
+  'ether',
+  'wind',
+  'lumen',
+]);
+
+export function parseEnkaAvatars(
+  avatarsPayload: unknown,
+  locsPayload: unknown,
+  weaponsPayload?: unknown
+): UpstreamAgentRecord[] {
+  if (
+    !avatarsPayload ||
+    typeof avatarsPayload !== 'object' ||
+    Array.isArray(avatarsPayload)
+  ) {
+    return [];
+  }
+
+  const enLocsRaw =
+    locsPayload && typeof locsPayload === 'object'
+      ? (locsPayload as { en?: unknown }).en
+      : undefined;
+  const enLocs =
+    enLocsRaw && typeof enLocsRaw === 'object' && !Array.isArray(enLocsRaw)
+      ? (enLocsRaw as Record<string, unknown>)
+      : {};
+  const weaponsMap =
+    weaponsPayload &&
+    typeof weaponsPayload === 'object' &&
+    !Array.isArray(weaponsPayload)
+      ? (weaponsPayload as Record<string, unknown>)
+      : undefined;
+
+  const sortedEntries = Object.entries(
+    avatarsPayload as Record<string, unknown>
+  ).sort(([keyA], [keyB]) => {
+    const numA = Number(keyA);
+    const numB = Number(keyB);
+    if (Number.isFinite(numA) && Number.isFinite(numB)) {
+      return numA - numB;
+    }
+    return keyA.localeCompare(keyB);
+  });
+
+  const records: UpstreamAgentRecord[] = [];
+  for (const [, rawEntry] of sortedEntries) {
+    if (!rawEntry || typeof rawEntry !== 'object') continue;
+    const entry = rawEntry as Record<string, unknown>;
+    const rawNameKey = typeof entry.Name === 'string' ? entry.Name : '';
+    const localized =
+      rawNameKey && typeof enLocs[rawNameKey] === 'string'
+        ? (enLocs[rawNameKey] as string)
+        : rawNameKey;
+    const name = localized.trim();
+
+    if (
+      !name ||
+      /^Avatar_/i.test(name) ||
+      name.toLowerCase().includes('placeholder') ||
+      /\(TBD\)$/i.test(name)
+    ) {
+      continue;
+    }
+
+    const rank =
+      entry.Rarity === 4 || entry.Rarity === 'S'
+        ? 'S'
+        : entry.Rarity === 3 || entry.Rarity === 'A'
+          ? 'A'
+          : undefined;
+
+    const elementTypes = Array.isArray(entry.ElementTypes)
+      ? entry.ElementTypes.filter((e): e is string => typeof e === 'string')
+      : [];
+    const primaryElement =
+      elementTypes.find((e) =>
+        BASE_ENKA_ELEMENTS.has(e.trim().toLowerCase())
+      ) ?? elementTypes[0];
+    const anomalySubtype = extractEnkaAnomalySubtype(elementTypes);
+
+    const specialty =
+      typeof entry.ProfessionType === 'string'
+        ? entry.ProfessionType
+        : undefined;
+
+    let sigWEngineName: string | undefined;
+    if (entry.WeaponId != null && weaponsMap) {
+      const weaponRaw = weaponsMap[String(entry.WeaponId)];
+      if (weaponRaw && typeof weaponRaw === 'object') {
+        const itemNameKey = (weaponRaw as { ItemName?: unknown }).ItemName;
+        if (typeof itemNameKey === 'string') {
+          const localizedWeapon = enLocs[itemNameKey];
+          if (
+            typeof localizedWeapon === 'string' &&
+            localizedWeapon.trim().length > 0 &&
+            !/^Item_/i.test(localizedWeapon.trim())
+          ) {
+            sigWEngineName = localizedWeapon.trim();
+          }
+        }
+      }
+    }
+
+    records.push({
+      name,
+      rank,
+      attribute: primaryElement,
+      specialty,
+      ...(sigWEngineName ? { sigWEngineName } : {}),
+      ...(anomalySubtype ? { anomalySubtype } : {}),
+    });
+  }
+
+  return records;
+}
+
 function parseHakushInCharacterMap(
   payload: Record<string, unknown>
 ): UpstreamAgentRecord[] {
@@ -693,6 +1003,12 @@ function parseHakushInCharacterMap(
             ? entry.specialty
             : undefined,
       faction: typeof entry.camp === 'string' ? entry.camp : undefined,
+      sigWEngineName:
+        typeof entry.sigWEngineName === 'string'
+          ? entry.sigWEngineName
+          : undefined,
+      released:
+        typeof entry.released === 'boolean' ? entry.released : undefined,
       hasAwakenedPotential:
         typeof entry.hasAwakenedPotential === 'boolean'
           ? entry.hasAwakenedPotential
@@ -720,7 +1036,50 @@ function parseConfiguredAgentPayload(payload: unknown): UpstreamAgentRecord[] | 
   return null;
 }
 
-export async function fetchUpstreamAgentRecords(): Promise<UpstreamAgentRecord[] | null> {
+function canonicalAgentDedupKey(name: string): string {
+  const key = normalizeNameKey(name);
+  return AGENT_NAME_ALIASES[key] ?? toKebabCase(name);
+}
+
+function mergeAgentRecords(
+  enkaRecords: readonly UpstreamAgentRecord[],
+  fandomRecords: readonly UpstreamAgentRecord[]
+): UpstreamAgentRecord[] {
+  const merged: UpstreamAgentRecord[] = [...enkaRecords];
+  const seen = new Set<string>(
+    enkaRecords.map((r) => canonicalAgentDedupKey(r.name))
+  );
+  for (const wikiRecord of fandomRecords) {
+    const dedupKey = canonicalAgentDedupKey(wikiRecord.name);
+    if (!dedupKey || seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    merged.push(wikiRecord);
+  }
+  return merged;
+}
+
+async function fetchJsonOptional(
+  url: string,
+  headers: Record<string, string> = { Accept: 'application/json' }
+): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      return { ok: false, error: `HTTP ${response.status}` };
+    }
+    return { ok: true, data: (await response.json()) as unknown };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function fetchUpstreamAgentSources(): Promise<UpstreamAgentSources | null> {
   const customFeedUrl = process.env.ZZZ_AGENT_FEED_URL?.trim();
   if (customFeedUrl) {
     try {
@@ -736,7 +1095,25 @@ export async function fetchUpstreamAgentRecords(): Promise<UpstreamAgentRecord[]
       }
       const payload = (await response.json()) as unknown;
       const parsed = parseConfiguredAgentPayload(payload);
-      if (parsed) return parsed;
+      if (parsed) {
+        const extraReleased =
+          payload &&
+          typeof payload === 'object' &&
+          !Array.isArray(payload) &&
+          Array.isArray((payload as { releasedAgents?: unknown }).releasedAgents)
+            ? ((payload as { releasedAgents: Array<{ id?: string; name: string }> })
+                .releasedAgents)
+            : [];
+        return {
+          agents: parsed,
+          releasedAgents: [
+            ...extraReleased,
+            ...parsed
+              .filter((r) => r.released === true)
+              .map((r) => ({ id: r.id, name: r.name })),
+          ],
+        };
+      }
       console.log(
         '[check-new-agents] Unrecognized ZZZ_AGENT_FEED_URL payload structure; exiting gracefully.'
       );
@@ -749,57 +1126,64 @@ export async function fetchUpstreamAgentRecords(): Promise<UpstreamAgentRecord[]
     }
   }
 
-  try {
-    const response = await fetch(HAKUSHIN_CHARACTERS_URL, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.ok) {
-      const payload = (await response.json()) as unknown;
-      const parsed = parseConfiguredAgentPayload(payload);
-      if (parsed && parsed.length > 0) {
-        return parsed;
-      }
-    } else {
+  const [avatarsRes, locsRes, weaponsRes, fandomRes] = await Promise.all([
+    fetchJsonOptional(ENKA_AVATARS_URL),
+    fetchJsonOptional(ENKA_LOCS_URL),
+    fetchJsonOptional(ENKA_WEAPONS_URL),
+    fetchJsonOptional(FANDOM_PLAYABLE_AGENTS_URL, {
+      Accept: 'application/json',
+      'User-Agent': 'zzz-team-optimizer-bot/1.0',
+    }),
+  ]);
+
+  let enkaRecords: UpstreamAgentRecord[] = [];
+  if (avatarsRes.ok && locsRes.ok) {
+    enkaRecords = parseEnkaAvatars(
+      avatarsRes.data,
+      locsRes.data,
+      weaponsRes.ok ? weaponsRes.data : undefined
+    );
+    if (enkaRecords.length === 0) {
       console.log(
-        `[check-new-agents] Hakush.in endpoint returned HTTP ${response.status}; falling back to ZZZ Fandom Wiki API.`
+        '[check-new-agents] EnkaNetwork returned empty avatars payload; falling back to ZZZ Fandom Wiki API.'
       );
     }
-  } catch (err) {
+  } else {
+    const errReason = !avatarsRes.ok
+      ? avatarsRes.error
+      : !locsRes.ok
+        ? locsRes.error
+        : 'unknown';
     console.log(
-      `[check-new-agents] Hakush.in unreachable (${err instanceof Error ? err.message : String(err)}); falling back to ZZZ Fandom Wiki API.`
+      `[check-new-agents] EnkaNetwork unreachable (${errReason}); falling back to ZZZ Fandom Wiki API.`
     );
   }
 
-  try {
-    const response = await fetch(FANDOM_PLAYABLE_AGENTS_URL, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'zzz-team-optimizer-bot/1.0',
-      },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-      console.log(
-        `[check-new-agents] ZZZ Fandom Wiki playable agents API returned HTTP ${response.status}; exiting gracefully.`
-      );
-      return null;
-    }
-    const payload = (await response.json()) as unknown;
-    const wikiRecords = parseFandomPlayableAgents(payload);
-    if (wikiRecords.length === 0) {
-      console.log(
-        '[check-new-agents] Unrecognized or empty ZZZ Fandom Wiki playable agents payload; exiting gracefully.'
-      );
-      return null;
-    }
-    return wikiRecords;
-  } catch (err) {
+  let fandomRecords: UpstreamAgentRecord[] = [];
+  if (fandomRes.ok) {
+    fandomRecords = parseFandomPlayableAgents(fandomRes.data);
+  } else {
     console.log(
-      `[check-new-agents] Could not fetch ZZZ Fandom Wiki playable agents (${err instanceof Error ? err.message : String(err)}); exiting gracefully.`
+      `[check-new-agents] ZZZ Fandom Wiki playable agents unavailable (${fandomRes.error}).`
+    );
+  }
+
+  if (enkaRecords.length === 0 && fandomRecords.length === 0) {
+    console.log(
+      '[check-new-agents] Both EnkaNetwork and ZZZ Fandom Wiki playable agents APIs failed or returned empty; exiting gracefully.'
     );
     return null;
   }
+
+  return {
+    agents: mergeAgentRecords(enkaRecords, fandomRecords),
+    releasedAgents: fandomRecords.map((r) => ({ name: r.name })),
+  };
+}
+
+export async function fetchUpstreamAgentRecords(): Promise<UpstreamAgentRecord[] | null> {
+  const sources = await fetchUpstreamAgentSources();
+  return sources ? sources.agents : null;
 }
 
 export async function fetchUpstreamPotentialRecords(): Promise<
@@ -887,6 +1271,7 @@ async function runCli(): Promise<void> {
 
   let upstreamAgents: UpstreamAgentRecord[] = [];
   let upstreamPotentials: UpstreamPotentialRecord[] = [];
+  let releasedAgents: Array<{ id?: string; name: string }> = [];
 
   if (fixturePath) {
     const rawFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as unknown;
@@ -896,20 +1281,29 @@ async function runCli(): Promise<void> {
       const obj = rawFixture as {
         agents?: UpstreamAgentRecord[];
         potentials?: UpstreamPotentialRecord[];
+        releasedAgents?: Array<{ id?: string; name: string }>;
       };
       upstreamAgents = Array.isArray(obj.agents) ? obj.agents : [];
       upstreamPotentials = Array.isArray(obj.potentials) ? obj.potentials : [];
+      releasedAgents = Array.isArray(obj.releasedAgents)
+        ? obj.releasedAgents
+        : [];
     }
   } else {
-    const [fetchedAgents, fetchedPotentials] = await Promise.all([
-      fetchUpstreamAgentRecords(),
+    const [fetchedSources, fetchedPotentials] = await Promise.all([
+      fetchUpstreamAgentSources(),
       fetchUpstreamPotentialRecords(),
     ]);
-    upstreamAgents = fetchedAgents ?? [];
+    upstreamAgents = fetchedSources?.agents ?? [];
+    releasedAgents = fetchedSources?.releasedAgents ?? [];
     upstreamPotentials = fetchedPotentials;
   }
 
-  if (upstreamAgents.length === 0 && upstreamPotentials.length === 0) {
+  if (
+    upstreamAgents.length === 0 &&
+    upstreamPotentials.length === 0 &&
+    releasedAgents.length === 0
+  ) {
     console.log(
       '[check-new-agents] No upstream agent or Awakened Potential records available.'
     );
@@ -920,10 +1314,12 @@ async function runCli(): Promise<void> {
   const result = scaffoldMissingAgents(existingCharacters, upstreamAgents, {
     nextVersion,
     upstreamPotentials,
+    releasedAgents,
   });
 
   if (
     result.addedCharacters.length === 0 &&
+    result.promotedCharacterIds.length === 0 &&
     result.updatedPotentialCharacterIds.length === 0
   ) {
     console.log(
@@ -935,6 +1331,11 @@ async function runCli(): Promise<void> {
   if (result.addedCharacters.length > 0) {
     console.log(
       `[check-new-agents] Scaffolded ${result.addedCharacters.length} new agent stub(s): ${result.addedCharacters.map((c) => c.id).join(', ')}`
+    );
+  }
+  if (result.promotedCharacterIds.length > 0) {
+    console.log(
+      `[check-new-agents] Promoted ${result.promotedCharacterIds.length} agent(s) to released: ${result.promotedCharacterIds.join(', ')}`
     );
   }
   if (result.updatedPotentialCharacterIds.length > 0) {

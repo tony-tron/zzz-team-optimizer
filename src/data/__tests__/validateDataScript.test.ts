@@ -10,12 +10,18 @@ import {
 import { validateCharacterSchema } from '@/schema';
 import {
   matchExistingCharacter,
+  parseEnkaAvatars,
   parseFandomPlayableAgents,
   parseFandomPotentialLinks,
+  promoteReleasedAgents,
   scaffoldMissingAgents,
   scaffoldMissingPotentials,
 } from '../../../scripts/check-new-agents';
-import { reconcileUpstreamRotations } from '../../../scripts/check-rotations';
+import {
+  buildBuhflipRotationFeed,
+  reconcileUpstreamRotations,
+  selectActiveBuhflipPhase,
+} from '../../../scripts/check-rotations';
 import { validateRepositoryData } from '../../../scripts/validate-data';
 
 const tempDirs: string[] = [];
@@ -333,7 +339,437 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       upstreamPotentials: parsedPotentials,
     });
     expect(agentRes.addedCharacters).toEqual([]);
+    expect(agentRes.promotedCharacterIds).toEqual([]);
     expect(agentRes.updatedPotentialCharacterIds).toEqual([]);
     expect(agentRes.changelogEntry).toBeNull();
   });
+
+  it('parses EnkaNetwork avatars with Jane alias dedup, weapon names, and FireFrost anomalySubtype', () => {
+    const enkaAvatars = {
+      '1261': {
+        Name: 'Avatar_Jane',
+        Rarity: 4,
+        ProfessionType: 'Anomaly',
+        ElementTypes: ['Physics'],
+        WeaponId: 14126,
+      },
+      '1581': {
+        Name: 'Avatar_Remielle',
+        Rarity: 4,
+        ProfessionType: 'Support',
+        ElementTypes: ['Lumen'],
+      },
+      '1651': {
+        Name: 'Avatar_Female_Size03_Kafka',
+        Rarity: 4,
+        ProfessionType: 'Anomaly',
+        ElementTypes: ['Elec'],
+        WeaponId: 14165,
+      },
+      '1701': {
+        Name: 'Avatar_FrostTest',
+        Rarity: 4,
+        ProfessionType: 'Attack',
+        ElementTypes: ['FireFrost', 'Ice'],
+        WeaponId: 14170,
+      },
+      '1999': {
+        Name: 'Avatar_UnresolvedKey',
+        Rarity: 4,
+        ProfessionType: 'Attack',
+        ElementTypes: ['Fire'],
+      },
+    };
+    const enkaLocs = {
+      en: {
+        Avatar_Jane: 'Jane',
+        Avatar_Remielle: 'Remielle',
+        Avatar_Female_Size03_Kafka: 'Kafka',
+        Avatar_FrostTest: 'Frost Tester',
+        Item_14126: 'Sharpened Stinger',
+        Item_14165: 'Requiem Araneae',
+        Item_14170: 'Glacial Edge',
+      },
+    };
+    const enkaWeapons = {
+      '14126': { ItemName: 'Item_14126' },
+      '14165': { ItemName: 'Item_14165' },
+      '14170': { ItemName: 'Item_14170' },
+    };
+
+    const parsed = parseEnkaAvatars(enkaAvatars, enkaLocs, enkaWeapons);
+    expect(parsed.map((r) => r.name)).toEqual([
+      'Jane',
+      'Remielle',
+      'Kafka',
+      'Frost Tester',
+    ]);
+    expect(parsed[0]).toMatchObject({
+      name: 'Jane',
+      rank: 'S',
+      attribute: 'Physics',
+      specialty: 'Anomaly',
+      sigWEngineName: 'Sharpened Stinger',
+    });
+    expect(parsed[3]).toMatchObject({
+      name: 'Frost Tester',
+      attribute: 'Ice',
+      anomalySubtype: 'frost',
+      sigWEngineName: 'Glacial Edge',
+    });
+
+    // Jane matches jane-doe and Remielle already exists; only Kafka & Frost Tester are added
+    const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, parsed, {
+      date: '2026-12-09',
+      nextVersion: '4.2.3',
+    });
+    expect(res.addedCharacters.map((c) => c.id)).toEqual([
+      'kafka',
+      'frost-tester',
+    ]);
+    const kafka = res.addedCharacters[0]!;
+    expect(kafka.released).toBe(false);
+    expect(kafka.rank).toBe('S');
+    expect(kafka.attribute).toBe('Electric');
+    expect(kafka.specialty).toBe('Anomaly');
+    expect(kafka.investmentModifiers?.sigWEngineName).toBe('Requiem Araneae');
+    expect(validateCharacterSchema(kafka)).toEqual([]);
+
+    const frostTester = res.addedCharacters[1]!;
+    expect(frostTester.attribute).toBe('Ice');
+    expect(frostTester.traits).toEqual({ anomalySubtype: 'frost' });
+    expect(validateCharacterSchema(frostTester)).toEqual([]);
+  });
+
+  it('promotes existing unreleased agents to released: true one-way without promoting fresh stubs in the same run', () => {
+    const initialWithStub = scaffoldMissingAgents(
+      CANONICAL_CHARACTERS,
+      [
+        {
+          name: 'Kafka',
+          rank: 'S',
+          attribute: 'Elec',
+          specialty: 'Anomaly',
+          sigWEngineName: 'Requiem Araneae',
+        },
+      ],
+      {
+        date: '2026-12-09',
+        nextVersion: '4.2.3',
+        // Freshly scaffolded stub must remain released: false in the same run
+        releasedAgents: [{ name: 'Kafka' }],
+      }
+    );
+    expect(initialWithStub.addedCharacters.map((c) => c.id)).toEqual(['kafka']);
+    expect(initialWithStub.promotedCharacterIds).toEqual([]);
+    expect(
+      initialWithStub.updatedCharacters.find((c) => c.id === 'kafka')?.released
+    ).toBe(false);
+
+    // On a later run when Kafka is already in characters.json with released: false,
+    // Fandom Playable_Agents promotes her to released: true (and never demotes others).
+    const promotedRes = scaffoldMissingAgents(
+      initialWithStub.updatedCharacters,
+      [
+        { name: 'Kafka', rank: 'S', attribute: 'Elec', specialty: 'Anomaly' },
+      ],
+      {
+        date: '2026-12-16',
+        nextVersion: '4.2.4',
+        releasedAgents: [{ name: 'Kafka' }, { name: 'Ellen Joe' }],
+      }
+    );
+    expect(promotedRes.addedCharacters).toEqual([]);
+    expect(promotedRes.promotedCharacterIds).toEqual(['kafka']);
+    expect(
+      promotedRes.updatedCharacters.find((c) => c.id === 'kafka')?.released
+    ).toBe(true);
+    expect(
+      promotedRes.updatedCharacters.find((c) => c.id === 'ellen')?.released
+    ).toBe(true);
+    expect(promotedRes.changelogEntry?.affectedCharacterIds).toEqual(['kafka']);
+    expect(promotedRes.prBody).toContain('Promoted to Released');
+    expect(promotedRes.prBody).toContain('coreStat: "TODO"');
+
+    // Re-running once released: true is idempotent and does not demote when omitted from releasedAgents
+    const idempotentRes = promoteReleasedAgents(
+      promotedRes.updatedCharacters,
+      []
+    );
+    expect(idempotentRes.promotedCharacterIds).toEqual([]);
+    expect(
+      idempotentRes.updatedCharacters.find((c) => c.id === 'kafka')?.released
+    ).toBe(true);
+  });
+
+  it('selects active buhflipexplode Shiyu & Deadly Assault phases across explicit and inferred Friday-aligned dates', () => {
+    const sdVersions = {
+      '3.3.3': {
+        versionName: '3.3 Phase 3',
+        versionTime: '27/11/2026 - 11/12/2026',
+        versionBuffMain: 1,
+        versionBuffIDs: ['62000091', '62000092', '62000093'],
+        versionEnemies: {
+          nodes: [
+            { sides: [] },
+            { sides: [] },
+            { sides: [] },
+            {
+              sides: [
+                {
+                  sideElementMult: [0.8, 0.8, 1.2, 1, 1, 1],
+                  waves: [{ enemies: [{ id: '33500', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [0.8, 1, 1, 1.2, 1.2, 0.8],
+                  waves: [
+                    { enemies: [{ id: '100', type: 0 }] },
+                    { enemies: [{ id: '33501', type: 0 }] },
+                  ],
+                },
+              ],
+            },
+            {
+              sides: [
+                {
+                  sideElementMult: [1, 1, 0.8, 1, 1.2, 0.8],
+                  waves: [{ enemies: [{ id: '33502', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [1, 0.8, 0.8, 1.2, 1.2, 1],
+                  waves: [{ enemies: [{ id: '33503', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [1.2, 1, 1.2, 0.8, 1, 0.8],
+                  waves: [{ enemies: [{ id: '33504', type: 0 }] }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      '3.4.1': {
+        versionName: '3.4 Phase 1',
+        versionTime: 'xx/xx/20xx - xx/xx/20xx',
+        versionBuffMain: 1,
+        versionBuffIDs: ['62000094', '62000095', '62000096'],
+        versionEnemies: {
+          nodes: [
+            { sides: [] },
+            { sides: [] },
+            { sides: [] },
+            {
+              sides: [
+                {
+                  sideElementMult: [0.8, 0.8, 1.2, 1, 1, 1],
+                  waves: [{ enemies: [{ id: '33500', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [1.2, 1, 0.8, 1, 1, 1],
+                  waves: [
+                    { enemies: [{ id: '100', type: 0 }] },
+                    { enemies: [{ id: '33505', type: 0 }] },
+                  ],
+                },
+              ],
+            },
+            {
+              sides: [
+                {
+                  sideElementMult: [1.2, 0.8, 0.8, 1, 1, 1],
+                  waves: [{ enemies: [{ id: '33506', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [1.2, 0.8, 1.2, 0.8, 1, 1],
+                  waves: [{ enemies: [{ id: '33507', type: 0 }] }],
+                },
+                {
+                  sideElementMult: [0.8, 1, 1, 1.2, 1.2, 0.8],
+                  waves: [{ enemies: [{ id: '33501', type: 0 }] }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+
+    const daVersions = {
+      '3.3.3': {
+        versionName: '3.3 Phase 3',
+        versionTime: '20/11/2026 - 01/12/2026',
+        versionBuffIDs: ['69000085', '69000086', '69000087'],
+        versionEnemies: [],
+      },
+      '3.4.1': {
+        versionName: '3.4 Phase 1',
+        versionTime: 'xx/xx/20xx - xx/xx/20xx',
+        versionBuffIDs: ['69000088', '69000089', '69000090'],
+        versionEnemies: [
+          { id: '34300', customElementMult: [1.4, 0.8, 1, 1, 1, 1] },
+          { id: '28300' },
+          { id: '33300' },
+          { id: '34400' }, // Adversity Mode 4th boss (excluded from 3-team Trial feed)
+        ],
+      },
+      '3.4.2': {
+        versionName: '3.4 Phase 2',
+        versionTime: 'xx/xx/20xx - xx/xx/20xx',
+        versionBuffIDs: ['69000091', '69000092', '69000093'],
+        versionEnemies: [
+          { id: '34300', customElementMult: [1.4, 0.8, 1, 1, 1, 1] },
+          { id: '29300' },
+          { id: '27300' },
+          { id: '34400' },
+        ],
+      },
+    };
+
+    const buffsPayload = {
+      '62000091': ['Rending Gale', '<li>Attack Wind DMG +30%.</li>'],
+      '62000092': ['Thunderfire Starburn', '<li>Armorer DEF +15%.</li>'],
+      '62000093': ['Spirit Realm Wallbreaker', '<li>AP +30.</li>'],
+      '62000094': [
+        'Molten Edge: Armor Inferno',
+        '<li>DEF +15%, Sharp DMG +20%.</li><li>Ignore 20% Fire RES.</li>',
+      ],
+      '62000095': ['Burning Embers Chain', '<li>Fire Anomaly +10%.</li>'],
+      '62000096': ['Gale Wind Formation Breaker', '<li>Wind DMG +30%.</li>'],
+      '69000088': ['Temper', '006', '<li>Armorer DEF +15%.</li>'],
+      '69000089': ['Encircle', '003', '<li>Anomaly ATK +15%.</li>'],
+      '69000090': ['Blazing Oblivion', '003', '<li>Fire DMG +20%.</li>'],
+      '69000091': ['ATK Bian Stone', '006', '<li>Sharp DMG +25%.</li>'],
+      '69000092': ['Ruinfall', '003', '<li>Rupture Sheer DMG +15%.</li>'],
+      '69000093': ['Counter Surge', '003', '<li>Counter DMG +30%.</li>'],
+    };
+
+    const enemiesPayload = {
+      '100': { name: 'Minor Guardboo', baseHP: [2000] },
+      '33500': { name: 'Haytor', baseHP: [30200] },
+      '33501': { name: 'Airspace Sentinel', baseHP: [42528] },
+      '33502': { name: 'Conqueror', baseHP: [32717] },
+      '33503': { name: 'Miasmic - Terror Raptor', baseHP: [25914] },
+      '33504': { name: 'Miasmic - Thracian', baseHP: [29194] },
+      '33505': { name: 'Lumberjack', baseHP: [20134] },
+      '33506': { name: 'Metamorphosed: Tepes', baseHP: [29786] },
+      '33507': { name: 'Miasma Ravager: Avarus', baseHP: [29959] },
+      '34300': { name: 'Knot of Rebirth', elementMult: [1.4, 0.8, 1, 1, 1, 1] },
+      '28300': {
+        name: 'Phaethon of the Scorched Horizon',
+        elementMult: [0.8, 1, 1, 1, 1.4, 0.8],
+      },
+      '33300': {
+        name: 'Etheric Other: Truvia',
+        elementMult: [1.4, 0.8, 1, 1, 1, 1],
+      },
+      '34400': { name: 'Integrated: Kusarikku', elementMult: [1, 0.8, 1, 1, 1, 1] },
+      '29300': {
+        name: 'Ye Shiyuan the Thrall',
+        elementMult: [0.8, 1, 1.4, 1, 0.8, 0.8],
+      },
+      '27300': { name: 'Girtablullu', elementMult: [1, 1, 1, 1, 1, 0.8] },
+    };
+
+    expect(selectActiveBuhflipPhase(sdVersions, '2026-12-08')?.key).toBe('3.3.3');
+    expect(selectActiveBuhflipPhase(sdVersions, '2026-12-11')?.key).toBe('3.4.1');
+    expect(selectActiveBuhflipPhase(daVersions, '2026-12-08')?.key).toBe('3.4.1');
+    expect(selectActiveBuhflipPhase(daVersions, '2026-12-11')?.key).toBe('3.4.1');
+    expect(selectActiveBuhflipPhase(daVersions, '2026-12-18')?.key).toBe('3.4.2');
+
+    // On 2026-12-08 (today), canonical rotations are already up to date (0 changes)
+    const feedDec8 = buildBuhflipRotationFeed({
+      sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
+      daPayload: daVersions,
+      buffsPayload,
+      enemiesPayload,
+      referenceDate: '2026-12-08',
+    })!;
+    expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault')?.slots).toHaveLength(3);
+    const resDec8 = reconcileUpstreamRotations(
+      CANONICAL_ROTATIONS,
+      CANONICAL_SAMPLE_BUFFS,
+      feedDec8,
+      { date: '2026-12-08', nextVersion: '4.2.3' }
+    );
+    expect(resDec8.changed).toBe(false);
+
+    // On 2026-12-11 (Friday), Shiyu Defense shifts to 3.4.1 while Deadly Assault stays untouched
+    const feedDec11 = buildBuhflipRotationFeed({
+      sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
+      daPayload: daVersions,
+      buffsPayload,
+      enemiesPayload,
+      referenceDate: '2026-12-11',
+    })!;
+    const resDec11 = reconcileUpstreamRotations(
+      CANONICAL_ROTATIONS,
+      CANONICAL_SAMPLE_BUFFS,
+      feedDec11,
+      { date: '2026-12-11', nextVersion: '4.2.3' }
+    );
+    expect(resDec11.changed).toBe(true);
+    expect(resDec11.summaryLines).toHaveLength(2);
+    expect(
+      resDec11.updatedCatalog.rotations.find((r) => r.mode === 'shiyu-frontier-4')?.slots.map((s) => s.name)
+    ).toEqual(['Haytor', 'Lumberjack']);
+    expect(
+      resDec11.updatedCatalog.rotations.find((r) => r.mode === 'shiyu-frontier-5')?.slots.map((s) => s.name)
+    ).toEqual(['Metamorphosed: Tepes', 'Miasma Ravager: Avarus', 'Airspace Sentinel']);
+    expect(
+      resDec11.updatedCatalog.rotations.find((r) => r.mode === 'deadly-assault')?.updatedAt
+    ).toBe('2026-12-05');
+    expect(resDec11.prBody).toContain('DEF +15%, Sharp DMG +20%. • Ignore 20% Fire RES.');
+
+    // Validate updated Shiyu rotation + changelog pass strict repository checks
+    const tmp = createTempRepoCopy();
+    fs.writeFileSync(
+      path.join(tmp, 'data', 'rotations.json'),
+      `${JSON.stringify(resDec11.updatedCatalog, null, 2)}\n`
+    );
+    const prevChangelog = JSON.parse(
+      fs.readFileSync(path.join(tmp, 'data', 'changelog.json'), 'utf8')
+    ) as { schemaVersion: number; latestVersion: string; entries: Array<Record<string, unknown>> };
+    fs.writeFileSync(
+      path.join(tmp, 'data', 'changelog.json'),
+      `${JSON.stringify(
+        {
+          schemaVersion: 1,
+          latestVersion: resDec11.changelogEntry!.version,
+          entries: [resDec11.changelogEntry!, ...prevChangelog.entries],
+        },
+        null,
+        2
+      )}\n`
+    );
+    expect(validateRepositoryData(tmp).errors).toEqual([]);
+
+    // On 2026-12-18, Deadly Assault transitions to 3.4.2 and resolves boss aliases to -mechanics (never -elements)
+    const feedDec18 = buildBuhflipRotationFeed({
+      sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
+      daPayload: daVersions,
+      buffsPayload,
+      enemiesPayload,
+      referenceDate: '2026-12-18',
+    })!;
+    const resDec18 = reconcileUpstreamRotations(
+      resDec11.updatedCatalog,
+      CANONICAL_SAMPLE_BUFFS,
+      feedDec18,
+      { date: '2026-12-18', nextVersion: '4.2.4' }
+    );
+    expect(resDec18.changed).toBe(true);
+    const daDec18 = resDec18.updatedCatalog.rotations.find(
+      (r) => r.mode === 'deadly-assault'
+    )!;
+    expect(daDec18.slots.map((s) => s.name)).toEqual([
+      'Knot of Rebirth',
+      'Ye Shiyuan the Thrall',
+      'Girtablullu',
+    ]);
+    // Knot of Rebirth matched newborn-chain-mechanics (not newborn-chain-elements or TODO)
+    expect(daDec18.slots[0]!.effects.some((e) => e.type === 'formula')).toBe(true);
+    expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
+    expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth/i.test(u))).toBe(false);
+  });
 });
+
