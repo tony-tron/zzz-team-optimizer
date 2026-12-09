@@ -214,7 +214,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
   it('detects new Awakened Potential via alias matching, scaffolds schema-valid P1-P6 placeholders, and passes validateRepositoryData', () => {
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-10',
-      nextVersion: '4.2.4',
+      nextVersion: '4.2.5',
       upstreamPotentials: [
         { name: 'Zhu Yuan' },
         { name: 'Tsukishiro Yanagi', patch: '3.5', potentialName: 'Thunderous Edge' },
@@ -363,7 +363,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
         ElementTypes: ['Lumen'],
       },
       '1651': {
-        Name: 'Avatar_Female_Size03_Kafka',
+        Name: 'Avatar_Female_Size03_TestAraneae',
         Rarity: 4,
         ProfessionType: 'Anomaly',
         ElementTypes: ['Elec'],
@@ -387,7 +387,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       en: {
         Avatar_Jane: 'Jane',
         Avatar_Remielle: 'Remielle',
-        Avatar_Female_Size03_Kafka: 'Kafka',
+        Avatar_Female_Size03_TestAraneae: 'Test Araneae',
         Avatar_FrostTest: 'Frost Tester',
         Item_14126: 'Sharpened Stinger',
         Item_14165: 'Requiem Araneae',
@@ -404,7 +404,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     expect(parsed.map((r) => r.name)).toEqual([
       'Jane',
       'Remielle',
-      'Kafka',
+      'Test Araneae',
       'Frost Tester',
     ]);
     expect(parsed[0]).toMatchObject({
@@ -421,22 +421,22 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       sigWEngineName: 'Glacial Edge',
     });
 
-    // Jane matches jane-doe and Remielle already exists; only Kafka & Frost Tester are added
+    // Jane matches jane-doe and Remielle already exists; only Test Araneae & Frost Tester are added
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, parsed, {
       date: '2026-12-09',
-      nextVersion: '4.2.3',
+      nextVersion: '4.2.5',
     });
     expect(res.addedCharacters.map((c) => c.id)).toEqual([
-      'kafka',
+      'test-araneae',
       'frost-tester',
     ]);
-    const kafka = res.addedCharacters[0]!;
-    expect(kafka.released).toBe(false);
-    expect(kafka.rank).toBe('S');
-    expect(kafka.attribute).toBe('Electric');
-    expect(kafka.specialty).toBe('Anomaly');
-    expect(kafka.investmentModifiers?.sigWEngineName).toBe('Requiem Araneae');
-    expect(validateCharacterSchema(kafka)).toEqual([]);
+    const testAraneae = res.addedCharacters[0]!;
+    expect(testAraneae.released).toBe(false);
+    expect(testAraneae.rank).toBe('S');
+    expect(testAraneae.attribute).toBe('Electric');
+    expect(testAraneae.specialty).toBe('Anomaly');
+    expect(testAraneae.investmentModifiers?.sigWEngineName).toBe('Requiem Araneae');
+    expect(validateCharacterSchema(testAraneae)).toEqual([]);
 
     const frostTester = res.addedCharacters[1]!;
     expect(frostTester.attribute).toBe('Ice');
@@ -449,7 +449,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       CANONICAL_CHARACTERS,
       [
         {
-          name: 'Kafka',
+          name: 'Test Araneae',
           rank: 'S',
           attribute: 'Elec',
           specialty: 'Anomaly',
@@ -458,39 +458,39 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       ],
       {
         date: '2026-12-09',
-        nextVersion: '4.2.3',
+        nextVersion: '4.2.5',
         // Freshly scaffolded stub must remain released: false in the same run
-        releasedAgents: [{ name: 'Kafka' }],
+        releasedAgents: [{ name: 'Test Araneae' }],
       }
     );
-    expect(initialWithStub.addedCharacters.map((c) => c.id)).toEqual(['kafka']);
+    expect(initialWithStub.addedCharacters.map((c) => c.id)).toEqual(['test-araneae']);
     expect(initialWithStub.promotedCharacterIds).toEqual([]);
     expect(
-      initialWithStub.updatedCharacters.find((c) => c.id === 'kafka')?.released
+      initialWithStub.updatedCharacters.find((c) => c.id === 'test-araneae')?.released
     ).toBe(false);
 
-    // On a later run when Kafka is already in characters.json with released: false,
+    // On a later run when Test Araneae is already in characters.json with released: false,
     // Fandom Playable_Agents promotes her to released: true (and never demotes others).
     const promotedRes = scaffoldMissingAgents(
       initialWithStub.updatedCharacters,
       [
-        { name: 'Kafka', rank: 'S', attribute: 'Elec', specialty: 'Anomaly' },
+        { name: 'Test Araneae', rank: 'S', attribute: 'Elec', specialty: 'Anomaly' },
       ],
       {
         date: '2026-12-16',
-        nextVersion: '4.2.4',
-        releasedAgents: [{ name: 'Kafka' }, { name: 'Ellen Joe' }],
+        nextVersion: '4.2.6',
+        releasedAgents: [{ name: 'Test Araneae' }, { name: 'Ellen Joe' }],
       }
     );
     expect(promotedRes.addedCharacters).toEqual([]);
-    expect(promotedRes.promotedCharacterIds).toEqual(['kafka']);
+    expect(promotedRes.promotedCharacterIds).toEqual(['test-araneae']);
     expect(
-      promotedRes.updatedCharacters.find((c) => c.id === 'kafka')?.released
+      promotedRes.updatedCharacters.find((c) => c.id === 'test-araneae')?.released
     ).toBe(true);
     expect(
       promotedRes.updatedCharacters.find((c) => c.id === 'ellen')?.released
     ).toBe(true);
-    expect(promotedRes.changelogEntry?.affectedCharacterIds).toEqual(['kafka']);
+    expect(promotedRes.changelogEntry?.affectedCharacterIds).toEqual(['test-araneae']);
     expect(promotedRes.prBody).toContain('Promoted to Released');
     expect(promotedRes.prBody).toContain('coreStat: "TODO"');
 
@@ -501,7 +501,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     );
     expect(idempotentRes.promotedCharacterIds).toEqual([]);
     expect(
-      idempotentRes.updatedCharacters.find((c) => c.id === 'kafka')?.released
+      idempotentRes.updatedCharacters.find((c) => c.id === 'test-araneae')?.released
     ).toBe(true);
   });
 
@@ -708,7 +708,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       CANONICAL_ROTATIONS,
       CANONICAL_SAMPLE_BUFFS,
       feedDec11,
-      { date: '2026-12-11', nextVersion: '4.2.4' }
+      { date: '2026-12-11', nextVersion: '4.2.5' }
     );
     expect(resDec11.changed).toBe(true);
     expect(resDec11.summaryLines).toHaveLength(2);
@@ -758,7 +758,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       resDec11.updatedCatalog,
       CANONICAL_SAMPLE_BUFFS,
       feedDec18,
-      { date: '2026-12-18', nextVersion: '4.2.5' }
+      { date: '2026-12-18', nextVersion: '4.2.6' }
     );
     expect(resDec18.changed).toBe(true);
     const daDec18 = resDec18.updatedCatalog.rotations.find(
@@ -878,7 +878,7 @@ describe('Active S-Rank UP Banner Syncing', () => {
 
     const rotated = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-16',
-      nextVersion: '4.2.4',
+      nextVersion: '4.2.5',
       bannerAgents: [
         { name: 'Sunbringer' },
         { name: 'Hoshimi Miyabi' },

@@ -1,7 +1,23 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.3",
+  "latestVersion": "4.2.4",
   "entries": [
+    {
+      "version": "4.2.4",
+      "date": "2026-12-09",
+      "categories": [
+        "characters"
+      ],
+      "summary": "Added & calibrated unreleased agent Kafka (v3.4 beta, tentative).",
+      "details": [
+        "Added unreleased S-Rank Electric Anomaly agent Kafka (kafka) with Unknown Realm faction, Anomaly Proficiency core stat, and Support/Anomaly Additional Ability.",
+        "Calibrated Kafka combat profile (PolarDisorder tag, Disorder-focused Tier 1 statEffect and Tier 2 Polarity Disorder / Lightning Surge synergies).",
+        "Added tentative beta modifiers for Signature W-Engine Requiem Araneae (W1-W5) and Mindscapes (M1-M6)."
+      ],
+      "affectedCharacterIds": [
+        "kafka"
+      ]
+    },
     {
       "version": "4.2.3",
       "date": "2026-12-08",

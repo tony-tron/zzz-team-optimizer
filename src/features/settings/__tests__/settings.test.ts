@@ -21,10 +21,10 @@ import {
 } from '../index';
 
 describe('MaintainerToolsPanel helpers & schema validation', () => {
-  it('validates all 64 canonical characters with zero errors and flags schema violations', () => {
+  it('validates all 65 canonical characters with zero errors and flags schema violations', () => {
     const cleanReport = buildMaintainerSchemaReport(CANONICAL_CHARACTERS);
-    expect(cleanReport.totalCount).toBe(64);
-    expect(cleanReport.validCount).toBe(64);
+    expect(cleanReport.totalCount).toBe(65);
+    expect(cleanReport.validCount).toBe(65);
     expect(cleanReport.invalidItems).toHaveLength(0);
 
     const broken = {
@@ -36,7 +36,7 @@ describe('MaintainerToolsPanel helpers & schema validation', () => {
       broken,
       ...CANONICAL_CHARACTERS.slice(1),
     ]);
-    expect(brokenReport.validCount).toBe(63);
+    expect(brokenReport.validCount).toBe(64);
     expect(brokenReport.invalidItems).toHaveLength(1);
     expect(
       brokenReport.invalidItems[0]?.errors.some((e) => e.includes('0.25 increments'))
@@ -193,7 +193,7 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(maintainerHtml).toContain('maintainer-tools-panel');
     expect(maintainerHtml).toContain('Export Overrides Patch JSON');
     expect(maintainerHtml).toContain('Export Merged Characters JSON');
-    expect(maintainerHtml).toContain('Schema: 64/64 Valid');
+    expect(maintainerHtml).toContain('Schema: 65/65 Valid');
     expect(maintainerHtml).not.toContain('`');
     expect(maintainerHtml).not.toContain('lab-panel');
   });

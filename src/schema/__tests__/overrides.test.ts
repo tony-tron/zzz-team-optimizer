@@ -253,7 +253,7 @@ describe('JSON Export & Import Helpers', () => {
 
     // Full canonical export parses back cleanly
     const fullExport = exportMergedCanonicalCharactersJson(CANONICAL_CHARACTERS);
-    expect(JSON.parse(fullExport)).toHaveLength(64);
+    expect(JSON.parse(fullExport)).toHaveLength(65);
 
     // Corrupted JSON falls back cleanly without throwing
     const corrupted = importUserProfileJson('{not valid json');
