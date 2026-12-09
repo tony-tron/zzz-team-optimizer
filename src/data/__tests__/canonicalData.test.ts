@@ -179,12 +179,21 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.2.2 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.2');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(55);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.2');
+  it('loads changelog history starting at v4.2.3 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.3');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(56);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.3');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
+  });
+
+  it('marks only featured S-Rank agents with onBanner: true', () => {
+    const onBannerChars = CANONICAL_CHARACTERS.filter((c) => c.onBanner === true);
+    expect(onBannerChars.map((c) => c.id)).toEqual(['sunbringer', 'robin']);
+    for (const char of onBannerChars) {
+      expect(char.rank).toBe('S');
+      expect(char.released).toBe(true);
+    }
   });
 
   it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 64 canonical characters', () => {

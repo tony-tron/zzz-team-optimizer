@@ -45,6 +45,7 @@ Checks enforced on every pull request and push to `main` (in `.github/workflows/
 - **Behavior:**
   - **New / Upcoming Agents:** Compares structured upstream agent entries (`vars.ZZZ_AGENT_FEED_URL` override or `EnkaNetwork/API-docs` `store/zzz/avatars.json` + `locs.json` + `weapons.json` merged with ZZZ Fandom Wiki `Category:Playable_Agents` fallback) against `data/characters.json` using canonical IDs and full-name aliases (`matchExistingCharacter`). Scaffolds any missing agent as `released: false` with pre-filled rank/attribute/specialty/signature W-Engine metadata, starter `investmentModifiers`, and neutral placeholder weights.
   - **Automatic Release Promotion:** Cross-checks existing `released: false` agents in `data/characters.json` against ZZZ Fandom Wiki `Category:Playable_Agents` (and any `released: true` entries in custom feeds), automatically promoting newly playable agents to `released: true` one-way without ever demoting existing agents or promoting freshly scaffolded stubs in the same run.
+  - **Active S-Rank UP Banners (`onBanner: true`):** Syncs currently rate-up S-Rank agents (covering the featured agent, their Mindscapes, and their Signature W-Engine; A-Ranks and free Awakened Potentials excluded) from ZZZ Fandom Wiki `Exclusive_Channel` and `Exclusive_Rescreening` (`Current Event Run` -> `{{Signal Search Pool}}` `agent_S_F`, with optional `vars.ZZZ_BANNER_FEED_URL` override). Fails safe without clearing existing `onBanner` flags if the feed is unavailable or matches no known S-Rank, and adds a rerun/UP calibration reminder to the Draft PR review checklist whenever new `onBanner: true` agents are added.
   - **Awakened Potential (`P1–P6`):** Independently checks `vars.ZZZ_POTENTIAL_FEED_URL` -> ZZZ Fandom Wiki `Potential_Vision/Skills` (`prop=links`, matching `File:Agent <Name> Icon.png` entries) against existing characters in `data/characters.json`. Agents that already have `investmentModifiers.potentials["1".."6"]` are skipped idempotently; newly detected agents receive schema-valid `0`-weight `P1–P6` `TODO` placeholders, a `data/changelog.json` entry, and a dedicated maintainer review checklist referencing `.agents/skills/zzz-web-optimizer/SKILL.md`.
   - **Pre-PR Validation:** Runs `npm run validate:data` before opening the **Draft PR** (`auto/agents-YYYY-MM-DD`) so strict schema, AST formula lint, and asset checks pass without failing on snapshot assertions (`canonicalData.test.ts`) prior to maintainer finalization.
 
@@ -61,7 +62,7 @@ npx tsx scripts/check-rotations.ts --dry-run --date 2026-12-11
 npx tsx scripts/check-new-agents.ts --dry-run
 ```
 
-To simulate a detected update locally with a fixture JSON file (`scripts/check-new-agents.ts --fixture` accepts either a legacy array of agents or `{ "agents": [...], "potentials": [...], "releasedAgents": [...] }`):
+To simulate a detected update locally with a fixture JSON file (`scripts/check-new-agents.ts --fixture` accepts either a legacy array of agents or `{ "agents": [...], "potentials": [...], "releasedAgents": [...], "bannerAgents": [...] }`):
 
 ```bash
 npx tsx scripts/check-rotations.ts --dry-run --fixture /path/to/rotations-feed.json

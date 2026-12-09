@@ -26,6 +26,14 @@ const FANDOM_PLAYABLE_AGENTS_URL =
   'https://zenless-zone-zero.fandom.com/api.php?action=query&list=categorymembers&cmtitle=Category:Playable_Agents&cmnamespace=0&cmlimit=500&format=json';
 const FANDOM_POTENTIAL_SKILLS_URL =
   'https://zenless-zone-zero.fandom.com/api.php?action=parse&page=Potential_Vision/Skills&prop=links&format=json';
+const FANDOM_EXCLUSIVE_CHANNEL_URL =
+  'https://zenless-zone-zero.fandom.com/api.php?action=parse&page=Exclusive_Channel&prop=text&format=json';
+const FANDOM_RESCREENING_URL =
+  'https://zenless-zone-zero.fandom.com/api.php?action=parse&page=Exclusive_Rescreening&prop=text&format=json';
+
+function buildFandomWikitextUrl(pageTitle: string): string {
+  return `https://zenless-zone-zero.fandom.com/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=wikitext&format=json`;
+}
 
 function suggestNextPatchVersion(version: string): string {
   const parts = version
@@ -77,9 +85,18 @@ export interface PromoteReleasedResult {
   updatedCharacters: Character[];
 }
 
+export interface SyncBannerResult {
+  changed: boolean;
+  addedBannerCharacterIds: string[];
+  removedBannerCharacterIds: string[];
+  updatedCharacters: Character[];
+}
+
 export interface ScaffoldAgentsResult {
   addedCharacters: Character[];
   promotedCharacterIds: string[];
+  addedBannerCharacterIds: string[];
+  removedBannerCharacterIds: string[];
   updatedPotentialCharacterIds: string[];
   updatedCharacters: Character[];
   changelogEntry: ChangelogEntry | null;
@@ -511,6 +528,77 @@ export function promoteReleasedAgents(
   };
 }
 
+export function syncBannerAgents(
+  existingCharacters: readonly Character[],
+  bannerAgents: readonly { id?: string; name: string }[]
+): SyncBannerResult {
+  if (!Array.isArray(bannerAgents) || bannerAgents.length === 0) {
+    return {
+      changed: false,
+      addedBannerCharacterIds: [],
+      removedBannerCharacterIds: [],
+      updatedCharacters: [...existingCharacters],
+    };
+  }
+
+  const activeBannerIds = new Set<string>();
+  for (const record of bannerAgents) {
+    if (!record || typeof record.name !== 'string') continue;
+    const cleanName = record.name.trim();
+    if (!cleanName || /\(TBD\)$/i.test(cleanName)) continue;
+
+    const matched = matchExistingCharacter(
+      { id: record.id, name: cleanName },
+      existingCharacters
+    );
+    if (!matched || matched.rank !== 'S') continue;
+    activeBannerIds.add(matched.id);
+  }
+
+  // Fail-safe: never clear existing onBanner flags if none of the upstream entries matched.
+  if (activeBannerIds.size === 0) {
+    return {
+      changed: false,
+      addedBannerCharacterIds: [],
+      removedBannerCharacterIds: [],
+      updatedCharacters: [...existingCharacters],
+    };
+  }
+
+  const addedBannerCharacterIds: string[] = [];
+  const removedBannerCharacterIds: string[] = [];
+  const updatedCharacters: Character[] = existingCharacters.map((char) => {
+    const shouldBeOnBanner = activeBannerIds.has(char.id);
+    if (shouldBeOnBanner) {
+      if (char.onBanner !== true) {
+        addedBannerCharacterIds.push(char.id);
+        return formatCharacterKeyOrder({ ...char, onBanner: true });
+      }
+      return formatCharacterKeyOrder(char);
+    }
+
+    if (char.onBanner !== undefined) {
+      if (char.onBanner === true) {
+        removedBannerCharacterIds.push(char.id);
+      }
+      const { onBanner: _omitted, ...rest } = char;
+      return formatCharacterKeyOrder(rest as Character);
+    }
+
+    return formatCharacterKeyOrder(char);
+  });
+
+  const changed =
+    addedBannerCharacterIds.length > 0 || removedBannerCharacterIds.length > 0;
+
+  return {
+    changed,
+    addedBannerCharacterIds,
+    removedBannerCharacterIds,
+    updatedCharacters: changed ? updatedCharacters : [...existingCharacters],
+  };
+}
+
 export function scaffoldMissingAgents(
   existingCharacters: readonly Character[],
   upstreamAgents: readonly UpstreamAgentRecord[],
@@ -519,6 +607,7 @@ export function scaffoldMissingAgents(
     nextVersion?: string;
     upstreamPotentials?: readonly UpstreamPotentialRecord[];
     releasedAgents?: readonly { id?: string; name: string }[];
+    bannerAgents?: readonly { id?: string; name: string }[];
   } = {}
 ): ScaffoldAgentsResult {
   const today = options.date ?? new Date().toISOString().slice(0, 10);
@@ -591,8 +680,14 @@ export function scaffoldMissingAgents(
     [...promotedExistingCharacters, ...addedCharacters],
     combinedPotentials
   );
+  const bannerResult = syncBannerAgents(
+    potentialResult.updatedCharacters,
+    options.bannerAgents ?? []
+  );
+
+  const finalUpdatedCharacters = bannerResult.updatedCharacters;
   const updatedById = new Map(
-    potentialResult.updatedCharacters.map((c) => [c.id, c])
+    finalUpdatedCharacters.map((c) => [c.id, c])
   );
   const finalAddedCharacters = addedCharacters.map(
     (c) => updatedById.get(c.id) ?? c
@@ -600,30 +695,32 @@ export function scaffoldMissingAgents(
   const finalPromotedCharacters = promotionResult.promotedCharacters.map(
     (c) => updatedById.get(c.id) ?? c
   );
-  const finalUpdatedCharacters = potentialResult.updatedCharacters;
+  const finalPotentialCharacters = potentialResult.updatedPotentialCharacters.map(
+    (c) => updatedById.get(c.id) ?? c
+  );
 
   if (
     finalAddedCharacters.length === 0 &&
     promotionResult.promotedCharacterIds.length === 0 &&
-    potentialResult.updatedPotentialCharacterIds.length === 0
+    potentialResult.updatedPotentialCharacterIds.length === 0 &&
+    !bannerResult.changed
   ) {
     return {
       addedCharacters: [],
       promotedCharacterIds: [],
+      addedBannerCharacterIds: [],
+      removedBannerCharacterIds: [],
       updatedPotentialCharacterIds: [],
       updatedCharacters: [...existingCharacters],
       changelogEntry: null,
-      prBody: `## Automated New Agent & Awakened Potential Check (${today})\n\nNo missing agents or Awakened Potentials detected.`,
+      prBody: `## Automated New Agent & Awakened Potential Check (${today})\n\nNo missing agents, banner changes, or Awakened Potentials detected.`,
     };
   }
 
   const potentialRecordMetaByCharId = new Map<string, UpstreamPotentialRecord>();
   for (const rec of combinedPotentials) {
     if (!rec || typeof rec.name !== 'string') continue;
-    const matched = matchExistingCharacter(
-      rec,
-      potentialResult.updatedPotentialCharacters
-    );
+    const matched = matchExistingCharacter(rec, finalPotentialCharacters);
     if (matched && !potentialRecordMetaByCharId.has(matched.id)) {
       potentialRecordMetaByCharId.set(matched.id, rec);
     }
@@ -633,8 +730,16 @@ export function scaffoldMissingAgents(
   const addedNames = finalAddedCharacters.map((c) => c.name);
   const promotedIds = promotionResult.promotedCharacterIds;
   const promotedNames = finalPromotedCharacters.map((c) => c.name);
+  const addedBannerIds = bannerResult.addedBannerCharacterIds;
+  const removedBannerIds = bannerResult.removedBannerCharacterIds;
+  const addedBannerCharacters = addedBannerIds
+    .map((id) => updatedById.get(id))
+    .filter((c): c is Character => Boolean(c));
+  const removedBannerCharacters = removedBannerIds
+    .map((id) => updatedById.get(id))
+    .filter((c): c is Character => Boolean(c));
   const potentialIds = potentialResult.updatedPotentialCharacterIds;
-  const potentialNames = potentialResult.updatedPotentialCharacters.map((c) => c.name);
+  const potentialNames = finalPotentialCharacters.map((c) => c.name);
 
   const summaryParts: string[] = [];
   if (finalAddedCharacters.length > 0) {
@@ -645,6 +750,14 @@ export function scaffoldMissingAgents(
       `Promoted newly released agent(s) to released: ${promotedNames.join(', ')}`
     );
   }
+  if (bannerResult.changed) {
+    const activeBannerNames = finalUpdatedCharacters
+      .filter((c) => c.rank === 'S' && c.onBanner === true)
+      .map((c) => c.name);
+    summaryParts.push(
+      `Synced active S-Rank UP banners (${activeBannerNames.join(', ') || 'updated'})`
+    );
+  }
   if (potentialIds.length > 0) {
     summaryParts.push(
       `Awakened Potential (P1–P6) placeholder(s) for: ${potentialNames.join(', ')}`
@@ -652,7 +765,13 @@ export function scaffoldMissingAgents(
   }
 
   const affectedCharacterIds = Array.from(
-    new Set([...addedIds, ...promotedIds, ...potentialIds])
+    new Set([
+      ...addedIds,
+      ...promotedIds,
+      ...addedBannerIds,
+      ...removedBannerIds,
+      ...potentialIds,
+    ])
   );
   const details = [
     ...finalAddedCharacters.map(
@@ -663,7 +782,13 @@ export function scaffoldMissingAgents(
       (c) =>
         `Promoted ${c.name} (${c.id}) from unreleased (released: false) to released (released: true).`
     ),
-    ...potentialResult.updatedPotentialCharacters.map(
+    ...addedBannerCharacters.map(
+      (c) => `Marked ${c.name} (${c.id}) as onBanner: true (active UP banner).`
+    ),
+    ...removedBannerCharacters.map(
+      (c) => `Cleared onBanner flag from ${c.name} (${c.id}) (banner ended).`
+    ),
+    ...finalPotentialCharacters.map(
       (c) =>
         `Scaffolded neutral P1–P6 Awakened Potential TODO placeholders for ${c.name} (${c.id}).`
     ),
@@ -712,9 +837,29 @@ export function scaffoldMissingAgents(
     prSections.push('');
   }
 
-  if (potentialResult.updatedPotentialCharacters.length > 0) {
+  if (bannerResult.changed) {
+    prSections.push('### Active S-Rank UP Banners Updated (`onBanner: true`)');
+    for (const c of addedBannerCharacters) {
+      const sigName = c.investmentModifiers?.sigWEngineName;
+      const sigSuffix =
+        sigName && sigName !== 'TODO Signature W-Engine'
+          ? ` · Sig W-Engine: ${sigName}`
+          : '';
+      prSections.push(
+        `- **${c.name}** (\`${c.id}\`) — Added \`onBanner: true\`${sigSuffix}`
+      );
+    }
+    for (const c of removedBannerCharacters) {
+      prSections.push(
+        `- **${c.name}** (\`${c.id}\`) — Cleared \`onBanner\` (banner ended)`
+      );
+    }
+    prSections.push('');
+  }
+
+  if (finalPotentialCharacters.length > 0) {
     prSections.push('### Newly Detected Awakened Potentials (`P1–P6` Placeholders)');
-    for (const c of potentialResult.updatedPotentialCharacters) {
+    for (const c of finalPotentialCharacters) {
       const meta = potentialRecordMetaByCharId.get(c.id);
       const metaSuffix = [
         meta?.potentialName ? meta.potentialName : null,
@@ -740,6 +885,11 @@ export function scaffoldMissingAgents(
       '- [ ] Verify newly promoted agent(s) are live in-game and confirm kit stats/weights reflect final release numbers.'
     );
   }
+  if (addedBannerCharacters.length > 0) {
+    prSections.push(
+      '- [ ] **Review newly featured UP / rerun S-Rank agent(s) & Signature W-Engines** for kit/meta calibration accuracy before merging.'
+    );
+  }
   if (finalAddedCharacters.length > 0) {
     prSections.push(
       '- [ ] Replace `TODO` fields on new agent stub(s): `coreStat`, `attackType`, `faction`, `additionalAbility`, `extraSynergy`, and `tags`.'
@@ -754,7 +904,7 @@ export function scaffoldMissingAgents(
       '- [ ] Populate Mindscape (`M1–M6`) & Signature W-Engine (`investmentModifiers`, calibrating `W1` against Standard S-Rank/A-Rank `W0` baselines).'
     );
   }
-  if (potentialResult.updatedPotentialCharacters.length > 0) {
+  if (finalPotentialCharacters.length > 0) {
     prSections.push(
       '- [ ] Update canonical kit stats/weights on Awakened Potential agent(s) to reflect the post-Potential (`P6 = 0.00` baseline) state.'
     );
@@ -776,6 +926,8 @@ export function scaffoldMissingAgents(
   return {
     addedCharacters: finalAddedCharacters,
     promotedCharacterIds: promotedIds,
+    addedBannerCharacterIds: addedBannerIds,
+    removedBannerCharacterIds: removedBannerIds,
     updatedPotentialCharacterIds: potentialIds,
     updatedCharacters: finalUpdatedCharacters,
     changelogEntry,
@@ -1240,6 +1392,271 @@ export async function fetchUpstreamPotentialRecords(): Promise<
   }
 }
 
+export function parseFandomCurrentBannerPages(htmlPayload: unknown): string[] {
+  let html = '';
+  if (typeof htmlPayload === 'string') {
+    html = htmlPayload;
+  } else if (htmlPayload && typeof htmlPayload === 'object') {
+    const obj = htmlPayload as {
+      html?: unknown;
+      parse?: { text?: unknown };
+    };
+    if (typeof obj.parse?.text === 'string') {
+      html = obj.parse.text;
+    } else if (
+      obj.parse?.text &&
+      typeof obj.parse.text === 'object' &&
+      typeof (obj.parse.text as Record<string, unknown>)['*'] === 'string'
+    ) {
+      html = (obj.parse.text as Record<string, string>)['*']!;
+    } else if (typeof obj.html === 'string') {
+      html = obj.html;
+    }
+  }
+
+  if (!html) {
+    return [];
+  }
+
+  const currentMatch = /Current Event Run/i.exec(html);
+  if (!currentMatch) {
+    return [];
+  }
+
+  const afterCurrent = html.slice(currentMatch.index + currentMatch[0].length);
+  const boundaryOffsets = [
+    afterCurrent.search(/Upcoming Event Run/i),
+    afterCurrent.search(/Previous Event Run/i),
+    afterCurrent.search(/<h2\b/i),
+  ].filter((offset) => offset >= 0);
+
+  const sectionHtml =
+    boundaryOffsets.length > 0
+      ? afterCurrent.slice(0, Math.min(...boundaryOffsets))
+      : afterCurrent;
+
+  const pages: string[] = [];
+  const seen = new Set<string>();
+  const linkPattern = /Main article:\s*<a[^>]*href=["']\/wiki\/([^"'#?]+)["']/gi;
+
+  for (const match of sectionHtml.matchAll(linkPattern)) {
+    const rawSlug = match[1]?.trim();
+    if (!rawSlug) {
+      continue;
+    }
+    let decoded = rawSlug;
+    try {
+      decoded = decodeURIComponent(rawSlug);
+    } catch {
+      decoded = rawSlug;
+    }
+    const cleanTitle = decoded.trim();
+    if (cleanTitle && !seen.has(cleanTitle)) {
+      seen.add(cleanTitle);
+      pages.push(cleanTitle);
+    }
+  }
+
+  return pages;
+}
+
+export function parseFandomBannerFeaturedSRanks(wikitextPayload: unknown): string[] {
+  let wikitext = '';
+  if (typeof wikitextPayload === 'string') {
+    wikitext = wikitextPayload;
+  } else if (wikitextPayload && typeof wikitextPayload === 'object') {
+    const obj = wikitextPayload as {
+      wikitext?: unknown;
+      parse?: { wikitext?: unknown };
+      query?: { pages?: unknown };
+    };
+    if (typeof obj.parse?.wikitext === 'string') {
+      wikitext = obj.parse.wikitext;
+    } else if (
+      obj.parse?.wikitext &&
+      typeof obj.parse.wikitext === 'object' &&
+      typeof (obj.parse.wikitext as Record<string, unknown>)['*'] === 'string'
+    ) {
+      wikitext = (obj.parse.wikitext as Record<string, string>)['*']!;
+    } else if (typeof obj.wikitext === 'string') {
+      wikitext = obj.wikitext;
+    } else if (obj.query?.pages) {
+      const pageList = Array.isArray(obj.query.pages)
+        ? obj.query.pages
+        : Object.values(obj.query.pages as Record<string, unknown>);
+      const firstPage = pageList[0] as
+        | {
+            revisions?: Array<{
+              '*'?: string;
+              content?: string;
+              slots?: { main?: { content?: string; '*'?: string } };
+            }>;
+          }
+        | undefined;
+      const rev = firstPage?.revisions?.[0];
+      wikitext =
+        rev?.slots?.main?.content ??
+        rev?.slots?.main?.['*'] ??
+        rev?.content ??
+        rev?.['*'] ??
+        '';
+    }
+  }
+
+  if (!wikitext) {
+    return [];
+  }
+
+  const stripped = wikitext
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '')
+    .replace(/<ref[^/]*\/>/gi, '');
+
+  const names: string[] = [];
+  const seen = new Set<string>();
+  const sRankPattern = /\|\s*agent_S_F\s*=\s*((?:(?:\[\[[^\]]*\]\])|[^\n|\r])*)/gi;
+
+  for (const match of stripped.matchAll(sRankPattern)) {
+    const rawValue = match[1]?.trim();
+    if (!rawValue) {
+      continue;
+    }
+    for (const part of rawValue.split(/[;,]/)) {
+      const cleaned = part
+        .replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, '$1')
+        .replace(/^'+|'+$/g, '')
+        .trim();
+      if (
+        !cleaned ||
+        /^(?:none|n\/a|tbd|unknown|-+)$/i.test(cleaned) ||
+        cleaned.startsWith('{') ||
+        cleaned.startsWith('}')
+      ) {
+        continue;
+      }
+      const key = normalizeNameKey(cleaned);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        names.push(cleaned);
+      }
+    }
+  }
+
+  return names;
+}
+
+export async function fetchUpstreamBannerAgents(): Promise<
+  Array<{ id?: string; name: string }>
+> {
+  const customFeedUrl = process.env.ZZZ_BANNER_FEED_URL?.trim();
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'zzz-team-optimizer-bot/1.0',
+  };
+
+  if (customFeedUrl) {
+    const res = await fetchJsonOptional(customFeedUrl, headers);
+    if (!res.ok) {
+      console.log(
+        `[check-new-agents] Custom banner feed unavailable (${res.error}); skipping banner sync cleanly.`
+      );
+      return [];
+    }
+
+    const payload = res.data;
+    const rawEntries = Array.isArray(payload)
+      ? payload
+      : payload &&
+          typeof payload === 'object' &&
+          Array.isArray((payload as { bannerAgents?: unknown }).bannerAgents)
+        ? (payload as { bannerAgents: unknown[] }).bannerAgents
+        : payload &&
+            typeof payload === 'object' &&
+            Array.isArray((payload as { agents?: unknown }).agents)
+          ? (payload as { agents: unknown[] }).agents
+          : null;
+
+    if (!rawEntries) {
+      console.log(
+        '[check-new-agents] Unrecognized ZZZ_BANNER_FEED_URL payload structure; skipping banner sync cleanly.'
+      );
+      return [];
+    }
+
+    const parsed: Array<{ id?: string; name: string }> = [];
+    for (const entry of rawEntries) {
+      if (typeof entry === 'string' && entry.trim()) {
+        parsed.push({ name: entry.trim() });
+      } else if (entry && typeof entry === 'object') {
+        const obj = entry as { id?: unknown; name?: unknown };
+        const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : undefined;
+        const name =
+          typeof obj.name === 'string' && obj.name.trim()
+            ? obj.name.trim()
+            : id ?? '';
+        if (name) {
+          parsed.push(id ? { id, name } : { name });
+        }
+      }
+    }
+    return parsed;
+  }
+
+  const [exclusiveRes, rescreeningRes] = await Promise.all([
+    fetchJsonOptional(FANDOM_EXCLUSIVE_CHANNEL_URL, headers),
+    fetchJsonOptional(FANDOM_RESCREENING_URL, headers),
+  ]);
+
+  if (!exclusiveRes.ok && !rescreeningRes.ok) {
+    console.log(
+      `[check-new-agents] ZZZ Fandom Wiki banner pages unavailable (Exclusive: ${exclusiveRes.error}; Rescreening: ${rescreeningRes.error}); skipping banner sync cleanly.`
+    );
+    return [];
+  }
+
+  const pageTitles: string[] = [];
+  const seenPages = new Set<string>();
+  for (const res of [exclusiveRes, rescreeningRes]) {
+    if (!res.ok) {
+      continue;
+    }
+    for (const title of parseFandomCurrentBannerPages(res.data)) {
+      if (!seenPages.has(title)) {
+        seenPages.add(title);
+        pageTitles.push(title);
+      }
+    }
+  }
+
+  if (pageTitles.length === 0) {
+    console.log(
+      '[check-new-agents] No active banner pages parsed from ZZZ Fandom Wiki; skipping banner sync cleanly.'
+    );
+    return [];
+  }
+
+  const bannerResults = await Promise.all(
+    pageTitles.map((title) => fetchJsonOptional(buildFandomWikitextUrl(title), headers))
+  );
+
+  const agents: Array<{ name: string }> = [];
+  const seenAgents = new Set<string>();
+  for (const res of bannerResults) {
+    if (!res.ok) {
+      continue;
+    }
+    for (const name of parseFandomBannerFeaturedSRanks(res.data)) {
+      const key = normalizeNameKey(name);
+      if (key && !seenAgents.has(key)) {
+        seenAgents.add(key);
+        agents.push({ name });
+      }
+    }
+  }
+
+  return agents;
+}
+
 async function runCli(): Promise<void> {
   const args = process.argv.slice(2);
   const dryRun = args.includes('--dry-run');
@@ -1272,6 +1689,7 @@ async function runCli(): Promise<void> {
   let upstreamAgents: UpstreamAgentRecord[] = [];
   let upstreamPotentials: UpstreamPotentialRecord[] = [];
   let releasedAgents: Array<{ id?: string; name: string }> = [];
+  let bannerAgents: Array<{ id?: string; name: string }> = [];
 
   if (fixturePath) {
     const rawFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as unknown;
@@ -1282,30 +1700,35 @@ async function runCli(): Promise<void> {
         agents?: UpstreamAgentRecord[];
         potentials?: UpstreamPotentialRecord[];
         releasedAgents?: Array<{ id?: string; name: string }>;
+        bannerAgents?: Array<{ id?: string; name: string }>;
       };
       upstreamAgents = Array.isArray(obj.agents) ? obj.agents : [];
       upstreamPotentials = Array.isArray(obj.potentials) ? obj.potentials : [];
       releasedAgents = Array.isArray(obj.releasedAgents)
         ? obj.releasedAgents
         : [];
+      bannerAgents = Array.isArray(obj.bannerAgents) ? obj.bannerAgents : [];
     }
   } else {
-    const [fetchedSources, fetchedPotentials] = await Promise.all([
+    const [fetchedSources, fetchedPotentials, fetchedBanners] = await Promise.all([
       fetchUpstreamAgentSources(),
       fetchUpstreamPotentialRecords(),
+      fetchUpstreamBannerAgents(),
     ]);
     upstreamAgents = fetchedSources?.agents ?? [];
     releasedAgents = fetchedSources?.releasedAgents ?? [];
     upstreamPotentials = fetchedPotentials;
+    bannerAgents = fetchedBanners;
   }
 
   if (
     upstreamAgents.length === 0 &&
     upstreamPotentials.length === 0 &&
-    releasedAgents.length === 0
+    releasedAgents.length === 0 &&
+    bannerAgents.length === 0
   ) {
     console.log(
-      '[check-new-agents] No upstream agent or Awakened Potential records available.'
+      '[check-new-agents] No upstream agent, Awakened Potential, or banner records available.'
     );
     return;
   }
@@ -1315,15 +1738,18 @@ async function runCli(): Promise<void> {
     nextVersion,
     upstreamPotentials,
     releasedAgents,
+    bannerAgents,
   });
 
   if (
     result.addedCharacters.length === 0 &&
     result.promotedCharacterIds.length === 0 &&
-    result.updatedPotentialCharacterIds.length === 0
+    result.updatedPotentialCharacterIds.length === 0 &&
+    result.addedBannerCharacterIds.length === 0 &&
+    result.removedBannerCharacterIds.length === 0
   ) {
     console.log(
-      '[check-new-agents] All upstream agents and Awakened Potentials are already tracked in data/characters.json.'
+      '[check-new-agents] All upstream agents, Awakened Potentials, and active S-Rank banners are already tracked in data/characters.json.'
     );
     return;
   }
@@ -1336,6 +1762,16 @@ async function runCli(): Promise<void> {
   if (result.promotedCharacterIds.length > 0) {
     console.log(
       `[check-new-agents] Promoted ${result.promotedCharacterIds.length} agent(s) to released: ${result.promotedCharacterIds.join(', ')}`
+    );
+  }
+  if (result.addedBannerCharacterIds.length > 0) {
+    console.log(
+      `[check-new-agents] Added onBanner: true to ${result.addedBannerCharacterIds.join(', ')}`
+    );
+  }
+  if (result.removedBannerCharacterIds.length > 0) {
+    console.log(
+      `[check-new-agents] Cleared onBanner from ${result.removedBannerCharacterIds.join(', ')}`
     );
   }
   if (result.updatedPotentialCharacterIds.length > 0) {

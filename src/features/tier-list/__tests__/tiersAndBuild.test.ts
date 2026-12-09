@@ -57,6 +57,7 @@ import {
   filterWhoToBuildRecommendations,
   formatPullUpgradeBadgeLabel,
   getUnbuiltCandidateIds,
+  isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
   pruneBuiltCandidateIds,
   toggleWhatIfCandidate,
@@ -1575,6 +1576,342 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     );
     expect(lycaonTileHtml).toContain('>M2W1<');
     expect(pyroisTileHtml).toContain('>M6W5<');
+  });
+});
+
+describe('On Banner (UP) S-Rank Filtering & Badges', () => {
+  it('identifies featured S-Rank pull options only (excluding A-Ranks and free Potentials)', () => {
+    const sunbringer = CHARS_BY_ID.get('sunbringer')!;
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+    const anby = CHARS_BY_ID.get('anby')!;
+
+    expect(isOnBannerPullOption(sunbringer, 'newAgent')).toBe(true);
+    expect(isOnBannerPullOption(sunbringer, 'sigWEngine')).toBe(true);
+    expect(isOnBannerPullOption(sunbringer, 'mindscape')).toBe(true);
+    expect(isOnBannerPullOption(sunbringer, 'comboUpgrade')).toBe(true);
+    expect(isOnBannerPullOption(sunbringer, 'potential')).toBe(false);
+    expect(isOnBannerPullOption(miyabi, 'newAgent')).toBe(false);
+    expect(
+      isOnBannerPullOption({ rank: anby.rank, onBanner: true }, 'newAgent')
+    ).toBe(false);
+    expect(
+      isOnBannerPullOption({ rank: anby.rank, onBanner: true }, 'mindscape')
+    ).toBe(false);
+  });
+
+  it('filters General Meta and Endgame Impact recommendations strictly by onlyOnBanner for S-Ranks only', () => {
+    const sunbringer = CHARS_BY_ID.get('sunbringer')!;
+    const robinBase = CHARS_BY_ID.get('robin')!;
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+    const anbyBase = CHARS_BY_ID.get('anby')!;
+
+    // Synthetic potential on banner S-Rank & tagged A-Rank confirm both exclusions hold in filters.
+    const robinWithPotential: Character = {
+      ...robinBase,
+      investmentModifiers: {
+        ...robinBase.investmentModifiers,
+        potentials: {
+          1: { summary: 'P1 Test UP Potential', baseStrengthDelta: 0.2 },
+          6: { summary: 'P6 Test UP Potential', baseStrengthDelta: 0.5 },
+        },
+      },
+    };
+    const taggedAnby: Character = { ...anbyBase, onBanner: true };
+
+    const baseBuilt = CANONICAL_CHARACTERS.filter(
+      (c) =>
+        c.id !== sunbringer.id &&
+        c.id !== robinBase.id &&
+        c.id !== miyabi.id &&
+        c.id !== anbyBase.id
+    ).slice(0, 9);
+    const pool: Character[] = [
+      ...baseBuilt,
+      robinWithPotential,
+      sunbringer,
+      miyabi,
+      taggedAnby,
+    ];
+    const poolMap = new Map(pool.map((c) => [c.id, c]));
+    const builtIds = [...baseBuilt.map((c) => c.id), robinWithPotential.id];
+    const builtSet = new Set(builtIds);
+
+    const engine = createOptimizerEngine();
+    engine.init(pool, builtIds);
+
+    const wtbRes = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      [sunbringer.id, miyabi.id, taggedAnby.id]
+    );
+    const filteredRecs = filterWhoToBuildRecommendations(
+      wtbRes.recommendations,
+      poolMap,
+      builtSet,
+      {
+        onlyReleased: false,
+        onlyOnBanner: true,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(filteredRecs.map((item) => item.character.id)).toEqual([
+      sunbringer.id,
+    ]);
+
+    const generalRes = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+    });
+    const generalHoriz = filterAndSortGeneralPullOptions(
+      generalRes.options,
+      poolMap,
+      {
+        scope: 'horizontal',
+        includeTwoPulls: false,
+        onlyReleased: false,
+        onlyOnBanner: true,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(generalHoriz.map((item) => item.character.id)).toEqual([
+      sunbringer.id,
+    ]);
+
+    const generalVert = filterAndSortGeneralPullOptions(
+      generalRes.options,
+      poolMap,
+      {
+        scope: 'vertical',
+        includeTwoPulls: false,
+        onlyReleased: false,
+        onlyOnBanner: true,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(generalVert.length).toBeGreaterThan(0);
+    expect(
+      generalVert.every(
+        (item) =>
+          item.character.id === robinWithPotential.id &&
+          item.option.upgradeKind !== 'potential'
+      )
+    ).toBe(true);
+
+    const sd5 = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.active && r.mode === 'shiyu-frontier-5'
+    )!;
+    const endgameRes = computeEndgameWhoToBuild(engine, {
+      presetId: sd5.id,
+      presetName: sd5.name,
+      request: {
+        slots: sd5.slots,
+        buffOptions: sd5.buffOptions,
+        allowDuplicateBuffOptions: sd5.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      includeVerticalUpgrades: true,
+    });
+    const endgameBannerOnly = mergeAndSortEndgamePullOptions(
+      endgameRes.recommendations,
+      endgameRes.verticalRecommendations,
+      poolMap,
+      {
+        scope: 'all',
+        sortBy: 'deltaSortScore',
+        includeTwoPulls: false,
+        onlyOnBanner: true,
+      }
+    );
+    expect(endgameBannerOnly.length).toBeGreaterThan(0);
+    expect(
+      endgameBannerOnly.every(
+        (item) =>
+          (item.characterId === sunbringer.id ||
+            item.characterId === robinWithPotential.id) &&
+          item.upgradeKind !== 'potential'
+      )
+    ).toBe(true);
+  });
+
+  it('renders On Banner (UP) toggle in WhoToBuildView and UP badges on featured S-Rank tiles/pull cards only', () => {
+    const profile = createDefaultUserProfile('2026-12-08T00:00:00.000Z');
+    profile.builtIds = SAMPLE_CHARS.slice(0, 9).map((c) => c.id);
+
+    const wtbHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+    expect(wtbHtml).toContain('data-testid="wtb-on-banner-toggle"');
+    expect(wtbHtml).toContain('On Banner (UP) (2)');
+
+    const sunbringer = CHARS_BY_ID.get('sunbringer')!;
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+    const robin = CHARS_BY_ID.get('robin')!;
+    const tierChars = [
+      ...SAMPLE_CHARS.slice(0, 4),
+      sunbringer,
+      miyabi,
+      robin,
+    ];
+    const tierIds = tierChars.map((c) => c.id);
+    const tierEngine = createOptimizerEngine();
+    tierEngine.init(tierChars, tierIds);
+    const tierResult = computeTierList(tierEngine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+    });
+    const tierEntries = buildTierListDisplayEntries(
+      tierResult,
+      CHARS_BY_ID,
+      new Set(tierIds),
+      {},
+      { searchQuery: '', attributes: [], specialties: [] }
+    );
+    const sunbringerEntry = tierEntries.find(
+      (entry) => entry.character.id === sunbringer.id
+    )!;
+    const miyabiEntry = tierEntries.find(
+      (entry) => entry.character.id === miyabi.id
+    )!;
+
+    const sunbringerTileHtml = renderToStaticMarkup(
+      createElement(TierBoardTile, {
+        item: sunbringerEntry,
+        charactersById: CHARS_BY_ID,
+        investmentBadge: null,
+        onOpenDetail: () => {},
+        onJumpTeam: () => {},
+      })
+    );
+    const miyabiTileHtml = renderToStaticMarkup(
+      createElement(TierBoardTile, {
+        item: miyabiEntry,
+        charactersById: CHARS_BY_ID,
+        investmentBadge: null,
+        onOpenDetail: () => {},
+        onJumpTeam: () => {},
+      })
+    );
+    expect(sunbringerTileHtml).toContain('data-testid="on-banner-badge"');
+    expect(sunbringerTileHtml).toContain('>UP<');
+    expect(miyabiTileHtml).not.toContain('data-testid="on-banner-badge"');
+
+    const sharedOptionBase = {
+      characterId: robin.id,
+      pullCost: 1,
+      costLabel: '1 Pull',
+      fromInvestment: {
+        mindscape: 0 as const,
+        wEnginePhase: 0 as const,
+        hasSigWEngine: false,
+      },
+      toInvestment: {
+        mindscape: 0 as const,
+        wEnginePhase: 1 as const,
+        hasSigWEngine: true,
+      },
+      baselineTop3Strength: 45,
+      newTop3Strength: 46,
+      deltaTop3Strength: 1,
+      deltaTop3PerPull: 1,
+      baselineSlotCount: 3,
+      evaluatedSlotCount: 3,
+      unlockedNewSquadSlot: false,
+      baselinePeakStrength: 16,
+      newPeakStrength: 17,
+      deltaPeakStrength: 1,
+      baselineMetaTeamsCount: 20,
+      newMetaTeamsCount: 25,
+      deltaMetaTeamsCount: 5,
+      newTop3Lineup: null,
+      topImprovedTeams: [],
+      baselineTier: 'Tier 0' as const,
+      baselineTierScore: 0.9,
+      newTier: 'Tier 0' as const,
+      newTierScore: 0.95,
+      deltaTierScore: 0.05,
+      deltaTierScorePct: 5.5,
+      deltaTierScorePctPerPull: 5.5,
+      charMaxTeamStrengthBefore: 16,
+      charMaxTeamStrengthAfter: 17,
+      charDeltaMaxTeamStrength: 1,
+      charMetaTeamsBefore: 20,
+      charMetaTeamsAfter: 25,
+      charDeltaMetaTeams: 5,
+    };
+
+    const sigCardHtml = renderToStaticMarkup(
+      createElement(PullUpgradeOptionCard, {
+        item: {
+          rank: 1,
+          character: robin,
+          option: {
+            ...sharedOptionBase,
+            id: 'ver:robin:sigWEngine',
+            category: 'vertical',
+            upgradeKind: 'sigWEngine',
+            label: '+W1',
+          },
+        },
+        builtIdSet: new Set([robin.id]),
+        charactersById: CHARS_BY_ID,
+        inSim: false,
+        expanded: false,
+        onToggleExpand: () => {},
+        onMarkBuilt: () => {},
+        onApplyUpgrade: () => {},
+        onToggleSim: () => {},
+        onOpenDetail: () => {},
+        onJumpToTeam: () => {},
+      })
+    );
+    const potentialCardHtml = renderToStaticMarkup(
+      createElement(PullUpgradeOptionCard, {
+        item: {
+          rank: 2,
+          character: robin,
+          option: {
+            ...sharedOptionBase,
+            id: 'ver:robin:P0->P6',
+            category: 'vertical',
+            upgradeKind: 'potential',
+            label: 'P0→P6',
+            pullCost: 0,
+            costLabel: 'Free (Potential)',
+          },
+        },
+        builtIdSet: new Set([robin.id]),
+        charactersById: CHARS_BY_ID,
+        inSim: false,
+        expanded: false,
+        onToggleExpand: () => {},
+        onMarkBuilt: () => {},
+        onApplyUpgrade: () => {},
+        onToggleSim: () => {},
+        onOpenDetail: () => {},
+        onJumpToTeam: () => {},
+      })
+    );
+    expect(sigCardHtml).toContain('data-testid="on-banner-badge"');
+    expect(sigCardHtml).toContain('>UP<');
+    expect(potentialCardHtml).not.toContain('data-testid="on-banner-badge"');
   });
 });
 

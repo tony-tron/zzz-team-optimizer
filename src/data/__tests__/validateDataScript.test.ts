@@ -11,11 +11,14 @@ import { validateCharacterSchema } from '@/schema';
 import {
   matchExistingCharacter,
   parseEnkaAvatars,
+  parseFandomBannerFeaturedSRanks,
+  parseFandomCurrentBannerPages,
   parseFandomPlayableAgents,
   parseFandomPotentialLinks,
   promoteReleasedAgents,
   scaffoldMissingAgents,
   scaffoldMissingPotentials,
+  syncBannerAgents,
 } from '../../../scripts/check-new-agents';
 import {
   buildBuhflipRotationFeed,
@@ -211,7 +214,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
   it('detects new Awakened Potential via alias matching, scaffolds schema-valid P1-P6 placeholders, and passes validateRepositoryData', () => {
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-10',
-      nextVersion: '4.2.3',
+      nextVersion: '4.2.4',
       upstreamPotentials: [
         { name: 'Zhu Yuan' },
         { name: 'Tsukishiro Yanagi', patch: '3.5', potentialName: 'Thunderous Edge' },
@@ -705,7 +708,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       CANONICAL_ROTATIONS,
       CANONICAL_SAMPLE_BUFFS,
       feedDec11,
-      { date: '2026-12-11', nextVersion: '4.2.3' }
+      { date: '2026-12-11', nextVersion: '4.2.4' }
     );
     expect(resDec11.changed).toBe(true);
     expect(resDec11.summaryLines).toHaveLength(2);
@@ -755,7 +758,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       resDec11.updatedCatalog,
       CANONICAL_SAMPLE_BUFFS,
       feedDec18,
-      { date: '2026-12-18', nextVersion: '4.2.4' }
+      { date: '2026-12-18', nextVersion: '4.2.5' }
     );
     expect(resDec18.changed).toBe(true);
     const daDec18 = resDec18.updatedCatalog.rotations.find(
@@ -770,6 +773,153 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     expect(daDec18.slots[0]!.effects.some((e) => e.type === 'formula')).toBe(true);
     expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
     expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth/i.test(u))).toBe(false);
+  });
+});
+
+describe('Active S-Rank UP Banner Syncing', () => {
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop()!;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('extracts only Current Event Run banner pages from Fandom Wiki HTML and ignores empty sections', () => {
+    const channelHtmlPayload = {
+      parse: {
+        text: {
+          '*': `
+            <h2><span class="mw-headline" id="Current_Event_Run">Current Event Run</span></h2>
+            <div role="note" class="hatnote">Main article: <a href="/wiki/Burning_Night_Into_Day/2026-12-02" title="Burning Night Into Day">Burning Night Into Day</a></div>
+            <div role="note" class="hatnote">Main article: <a href="/wiki/Final_Act%27s_Nocturne/2027-01-01" title="Final Act&#39;s Nocturne">Final Act's Nocturne</a></div>
+            <h2><span class="mw-headline" id="Upcoming_Event_Run">Upcoming Event Run</span></h2>
+            <div role="note" class="hatnote">Main article: <a href="/wiki/Sworn_to_Noble_Courage/2027-01-01">Sworn to Noble Courage</a></div>
+            <h2><span class="mw-headline" id="Previous_Event_Run">Previous Event Run</span></h2>
+            <div role="note" class="hatnote">Main article: <a href="/wiki/Older_Banner/2026-10-01">Older Banner</a></div>
+          `,
+        },
+      },
+    };
+
+    expect(parseFandomCurrentBannerPages(channelHtmlPayload)).toEqual([
+      'Burning_Night_Into_Day/2026-12-02',
+      "Final_Act's_Nocturne/2027-01-01",
+    ]);
+
+    const rescreeningEmptyPayload = {
+      parse: {
+        text: {
+          '*': '<h2><span id="Previous_Event_Run">Previous Event Run</span></h2>',
+        },
+      },
+    };
+    expect(parseFandomCurrentBannerPages(rescreeningEmptyPayload)).toEqual([]);
+  });
+
+  it('parses featured S-Rank agents from Signal Search Pool wikitext and ignores A-Ranks and placeholders', () => {
+    const parseWikitextPayload = {
+      parse: {
+        wikitext: {
+          '*': [
+            '{{Signal Search Pool',
+            '|agent_S_F    = Sunbringer<!-- featured -->',
+            '|agent_A_F    = Luciana de Montefio;Ben Bigger',
+            '|wengine_S_F  = Sig W-Engine',
+            '}}',
+          ].join('\n'),
+        },
+      },
+    };
+    expect(parseFandomBannerFeaturedSRanks(parseWikitextPayload)).toEqual([
+      'Sunbringer',
+    ]);
+
+    const queryWikitextPayload = {
+      query: {
+        pages: {
+          '1234': {
+            revisions: [
+              {
+                slots: {
+                  main: {
+                    content: [
+                      '{{Signal Search Pool',
+                      '|agent_S_F = [[Hoshimi Miyabi|Hoshimi Miyabi]]; TBD; None',
+                      '|agent_A_F = Anby Demara;Billy Kid',
+                      '}}',
+                    ].join('\n'),
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    expect(parseFandomBannerFeaturedSRanks(queryWikitextPayload)).toEqual([
+      'Hoshimi Miyabi',
+    ]);
+  });
+
+  it('syncs onBanner only on matched S-Rank agents, clears ended banners, fails safe on empty feeds, and passes validateRepositoryData', () => {
+    const emptySafe = syncBannerAgents(CANONICAL_CHARACTERS, []);
+    expect(emptySafe.changed).toBe(false);
+    expect(emptySafe.addedBannerCharacterIds).toEqual([]);
+    expect(emptySafe.removedBannerCharacterIds).toEqual([]);
+
+    const aRankOnlySafe = syncBannerAgents(CANONICAL_CHARACTERS, [
+      { name: 'Anby Demara' },
+      { name: 'Unknown Banner Agent XYZ' },
+    ]);
+    expect(aRankOnlySafe.changed).toBe(false);
+    expect(
+      aRankOnlySafe.updatedCharacters.filter((c) => c.onBanner === true).map((c) => c.id)
+    ).toEqual(['sunbringer', 'robin']);
+
+    const rotated = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
+      date: '2026-12-16',
+      nextVersion: '4.2.4',
+      bannerAgents: [
+        { name: 'Sunbringer' },
+        { name: 'Hoshimi Miyabi' },
+        { name: 'Anby Demara' },
+      ],
+    });
+
+    expect(rotated.addedBannerCharacterIds).toEqual(['miyabi']);
+    expect(rotated.removedBannerCharacterIds).toEqual(['robin']);
+
+    const byId = new Map(rotated.updatedCharacters.map((c) => [c.id, c]));
+    expect(byId.get('sunbringer')?.onBanner).toBe(true);
+    expect(byId.get('miyabi')?.onBanner).toBe(true);
+    expect(byId.get('robin')?.onBanner).toBeUndefined();
+    expect(byId.get('anby')?.onBanner).toBeUndefined();
+    expect(rotated.prBody).toContain('Active S-Rank UP Banners Updated (`onBanner: true`)');
+    expect(rotated.prBody).toContain(
+      'Review newly featured UP / rerun S-Rank agent(s) & Signature W-Engines'
+    );
+
+    const tmp = createTempRepoCopy();
+    const prevChangelog = JSON.parse(
+      fs.readFileSync(path.join(tmp, 'data', 'changelog.json'), 'utf8')
+    ) as { entries: unknown[] };
+    fs.writeFileSync(
+      path.join(tmp, 'data', 'characters.json'),
+      `${JSON.stringify(rotated.updatedCharacters, null, 2)}\n`
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'data', 'changelog.json'),
+      `${JSON.stringify(
+        {
+          schemaVersion: 1,
+          latestVersion: rotated.changelogEntry!.version,
+          entries: [rotated.changelogEntry!, ...prevChangelog.entries],
+        },
+        null,
+        2
+      )}\n`
+    );
+    expect(validateRepositoryData(tmp).errors).toEqual([]);
   });
 });
 

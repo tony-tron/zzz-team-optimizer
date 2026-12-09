@@ -289,6 +289,17 @@ export function TierBoardTile({
                 <span>Built</span>
               </span>
             ) : null}
+            {character.rank === 'S' && character.onBanner ? (
+              <Badge
+                variant="warning"
+                size="sm"
+                dot
+                data-testid="on-banner-badge"
+                title="Currently rate-up on Exclusive & W-Engine Signal Search"
+              >
+                UP
+              </Badge>
+            ) : null}
             {!character.released ? (
               <Badge variant="secondary" size="sm">
                 Upcoming
@@ -1034,6 +1045,17 @@ export function TierListView(): JSX.Element {
                           Built
                         </Badge>
                       ) : null}
+                      {character.rank === 'S' && character.onBanner ? (
+                        <Badge
+                          variant="warning"
+                          size="sm"
+                          dot
+                          data-testid="on-banner-badge"
+                          title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                        >
+                          UP
+                        </Badge>
+                      ) : null}
                       {!character.released ? (
                         <Badge variant="secondary" size="sm">
                           Upcoming
@@ -1243,6 +1265,17 @@ export function TierListView(): JSX.Element {
                             {isBuilt ? (
                               <Badge variant="success" size="sm">
                                 Built
+                              </Badge>
+                            ) : null}
+                            {character.rank === 'S' && character.onBanner ? (
+                              <Badge
+                                variant="warning"
+                                size="sm"
+                                dot
+                                data-testid="on-banner-badge"
+                                title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                              >
+                                UP
                               </Badge>
                             ) : null}
                             {!character.released ? (
