@@ -21,14 +21,14 @@ import type {
 } from '@/types';
 
 describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
-  it('evaluates all 64 CANONICAL_CHARACTERS (41,664 teams) and filters in <2ms', () => {
+  it('evaluates all 65 CANONICAL_CHARACTERS (43,680 teams) and filters in <2ms', () => {
     const engine = createOptimizerEngine();
     const builtIds = CANONICAL_CHARACTERS.slice(0, 18).map((c) => c.id);
     const stats = engine.init(CANONICAL_CHARACTERS, builtIds);
 
-    expect(stats.totalCharacters).toBe(64);
-    expect(stats.totalCombinations).toBe(41_664);
-    expect(stats.validTeamsCount).toBe(41_664);
+    expect(stats.totalCharacters).toBe(65);
+    expect(stats.totalCombinations).toBe(43_680);
+    expect(stats.validTeamsCount).toBe(43_680);
 
     // Warm V8 JIT, then measure bitset filtering latency
     const warmQuery = {
@@ -386,7 +386,7 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
       presets,
     });
 
-    expect(first.entries).toHaveLength(64);
+    expect(first.entries).toHaveLength(65);
     expect(first.presetNames).toEqual([sd5.name, da.name]);
     expect(first.maxNumMetaTeams).toBeGreaterThan(0);
     expect(first.maxTeamStrength).toBeGreaterThan(10);

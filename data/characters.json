@@ -21054,15 +21054,15 @@
     "rank": "S",
     "specialty": "Anomaly",
     "attribute": "Electric",
-    "coreStat": "TODO",
+    "coreStat": "Anomaly Proficiency",
     "attackType": "Slash",
-    "faction": "TODO Faction",
+    "faction": "Unknown Realm",
     "assistType": "Defensive",
     "additionalAbility": {
       "any": [
         {
-          "field": "attribute",
-          "value": "Electric"
+          "field": "specialty",
+          "value": "Support"
         },
         {
           "field": "specialty",
@@ -21070,24 +21070,60 @@
         }
       ]
     },
-    "baseStrength": 3,
-    "tags": [],
-    "synergyBonus": [],
-    "teamSynergy": [],
-    "fieldTime": 1,
+    "baseStrength": 2.5,
+    "tags": [
+      "PolarDisorder"
+    ],
+    "synergyBonus": [
+      {
+        "type": "statEffect",
+        "scope": "self",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "anomalyBuildupPct",
+        "amount": 28,
+        "label": "AA: Initial ER -> +80–140 Anomaly Mastery Conversion"
+      },
+      {
+        "type": "flat",
+        "value": 0.3,
+        "label": "AA: +3s Shock Duration & 13s Discordant Echo Extension Cap"
+      }
+    ],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "uptime",
+          "source": "disorder",
+          "durationSec": 15
+        },
+        "stat": "anomalyDmgPct",
+        "amount": 15,
+        "label": "Core Passive: Squad Disorder +35% Special Stun DMG Multiplier (outside Stun)"
+      },
+      {
+        "type": "formula",
+        "expression": "DisorderFocus * 0.9",
+        "label": "Polarity Disorder (Discordant Echo / Ult) & Bouncing Lightning Surge"
+      }
+    ],
+    "fieldTime": 2,
     "stunBuildup": 0,
     "stunExtension": 0,
-    "anomalyBuildup": 0,
+    "anomalyBuildup": 2.5,
     "damageBreakdown": {
-      "basicAttack": 1,
+      "basicAttack": 0.3,
       "dashAttack": 0,
       "dodgeCounter": 0,
       "assistFollowup": 0,
       "specialAttack": 0,
-      "exSpecialAttack": 0,
+      "exSpecialAttack": 0.3,
       "chainAttack": 0,
-      "ultimate": 0,
-      "anomalyDamage": 0,
+      "ultimate": 0.15,
+      "anomalyDamage": 1.25,
       "otherDamage": 0
     },
     "focus": {
@@ -21097,8 +21133,8 @@
       "chain": 0,
       "chainEnablement": 0,
       "aftershock": 0,
-      "exSpecial": 0,
-      "ultimate": 0,
+      "exSpecial": 0.75,
+      "ultimate": 1,
       "ultimateEnablement": 0,
       "critRate": 0,
       "etherVeil": 0,
@@ -21108,22 +21144,335 @@
     },
     "benefits": {
       "hp": 0,
-      "atk": 0,
+      "atk": 0.5,
       "def": 0,
-      "resShred": 0,
-      "defShred": 0,
+      "resShred": 1,
+      "defShred": 1,
       "impact": 0,
       "critRate": 0,
       "critDamage": 0,
-      "energyRegen": 0,
-      "sharpnessRegen": 0,
-      "damageBonus": 0
+      "energyRegen": 0.65,
+      "sharpnessRegen": 0
     },
     "investmentModifiers": {
       "sigWEngineName": "Requiem Araneae",
       "sigWEngine": {
-        "summary": "TODO: Fill in Signature W-Engine effect vs Standard S-Rank/A-Rank W0 baseline",
-        "effects": []
+        "summary": "60% ER sub-stat caps AA (+140 AM); EX stacks +90 AP (30x3), +35% Electric DMG & +15% Disorder DMG at 3 stacks (net over W0 A/S baseline; tentative beta).",
+        "effects": [
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "trigger": {
+              "kind": "always"
+            },
+            "stat": "anomalyProficiency",
+            "amount": 28,
+            "label": "Requiem Araneae Net +90 AP Over W0 Anomaly Baseline"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "trigger": {
+              "kind": "always"
+            },
+            "stat": "dmgBonusPct",
+            "amount": 16,
+            "label": "Requiem Araneae 3-Stack +35% Electric DMG (Net Over W0)"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "trigger": {
+              "kind": "always"
+            },
+            "stat": "anomalyDmgPct",
+            "amount": 14,
+            "label": "Requiem Araneae 3-Stack +15% Disorder DMG"
+          },
+          {
+            "type": "flat",
+            "value": 0.2,
+            "label": "Requiem Araneae 60% ER -> 2.88 ER Cap (+60 AM via AA)"
+          }
+        ]
+      },
+      "wEnginePhases": {
+        "2": {
+          "summary": "W2 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W1",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 4.2,
+              "label": "Requiem Araneae W2 Overclock (+4.2 net AP)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.4,
+              "label": "Requiem Araneae W2 Overclock (+2.4% Electric DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 2.1,
+              "label": "Requiem Araneae W2 Overclock (+2.1% Disorder DMG)"
+            }
+          ]
+        },
+        "3": {
+          "summary": "W3 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W2",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 4.2,
+              "label": "Requiem Araneae W3 Overclock (+4.2 net AP)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.4,
+              "label": "Requiem Araneae W3 Overclock (+2.4% Electric DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 2.1,
+              "label": "Requiem Araneae W3 Overclock (+2.1% Disorder DMG)"
+            }
+          ]
+        },
+        "4": {
+          "summary": "W4 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W3",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 4.2,
+              "label": "Requiem Araneae W4 Overclock (+4.2 net AP)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.4,
+              "label": "Requiem Araneae W4 Overclock (+2.4% Electric DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 2.1,
+              "label": "Requiem Araneae W4 Overclock (+2.1% Disorder DMG)"
+            }
+          ]
+        },
+        "5": {
+          "summary": "W5 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W4",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 4.2,
+              "label": "Requiem Araneae W5 Overclock (+4.2 net AP)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 2.4,
+              "label": "Requiem Araneae W5 Overclock (+2.4% Electric DMG)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 2.1,
+              "label": "Requiem Araneae W5 Overclock (+2.1% Disorder DMG)"
+            }
+          ]
+        }
+      },
+      "mindscapes": {
+        "1": {
+          "summary": "Squad Disorder DMG +25%, Lightning Surge ignores 15% All RES, Ult refunds +10 Energy (tentative beta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "disorder",
+                "durationSec": 15
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 18,
+              "label": "M1 Squad Disorder DMG +25%"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "resShredPct",
+              "amount": 10,
+              "label": "M1 Lightning Surge 15% All-RES Ignore (weighted)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "energyRegen",
+              "amount": 0.08,
+              "label": "M1 Ultimate +10 Energy Refund"
+            }
+          ]
+        },
+        "2": {
+          "summary": "+35 Anomaly Proficiency & +25% DMG (tentative beta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 35,
+              "label": "M2 +35 Anomaly Proficiency"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 25,
+              "label": "M2 +25% DMG"
+            }
+          ]
+        },
+        "3": {
+          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2 (tentative beta).",
+          "effects": [
+            {
+              "type": "flat",
+              "value": 0.1,
+              "label": "M3 Skill Levels +2"
+            }
+          ]
+        },
+        "4": {
+          "summary": "Chain Attack heavy hit on Stunned Anomaly target triggers 60% Disorder Lightning Surge once per Stun (tentative beta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "uptime",
+                "source": "chain",
+                "durationSec": 30
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 24,
+              "label": "M4 Chain Stun-Window 60% Disorder Surge"
+            },
+            {
+              "type": "flat",
+              "value": 0.1,
+              "label": "M4 Bonus Chain Disorder Proc Value"
+            }
+          ]
+        },
+        "5": {
+          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2 (tentative beta).",
+          "effects": [
+            {
+              "type": "flat",
+              "value": 0.1,
+              "label": "M5 Skill Levels +2"
+            }
+          ]
+        },
+        "6": {
+          "summary": "6 EXs per Overture; Recitative & Surge ignore 30% DEF; Ult halves next 6 EX Energy cost & +45% Recitative Buildup Rate (tentative beta).",
+          "effects": [
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "defShredPct",
+              "amount": 20,
+              "label": "M6 Recitative & Lightning Surge 30% DEF Ignore (weighted)"
+            },
+            {
+              "type": "statEffect",
+              "scope": "self",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 20,
+              "label": "M6 +45% Recitative Anomaly Buildup Rate (weighted)"
+            },
+            {
+              "type": "flat",
+              "value": 0.35,
+              "label": "M6 Half-Cost 6-EX Overture Loops"
+            }
+          ]
+        }
       }
     }
   }

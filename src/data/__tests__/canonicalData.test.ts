@@ -51,9 +51,9 @@ function collectFormulaExpressions(): Array<{ source: string; expression: string
 }
 
 describe('Canonical Characters Data', () => {
-  it('loads all 64 characters with unique kebab-case IDs and valid enums', () => {
-    expect(CANONICAL_CHARACTERS).toHaveLength(64);
-    expect(CHARACTERS_BY_ID.size).toBe(64);
+  it('loads all 65 characters with unique kebab-case IDs and valid enums', () => {
+    expect(CANONICAL_CHARACTERS).toHaveLength(65);
+    expect(CHARACTERS_BY_ID.size).toBe(65);
 
     const seenIds = new Set<string>();
     for (const char of CANONICAL_CHARACTERS) {
@@ -179,10 +179,10 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.2.3 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.3');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(56);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.3');
+  it('loads changelog history starting at v4.2.4 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.4');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(57);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.4');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
@@ -196,7 +196,7 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 64 canonical characters', () => {
+  it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 65 canonical characters', () => {
     const aRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'A');
     const sRanks = CANONICAL_CHARACTERS.filter((c) => c.rank === 'S');
     expect(aRanks).toHaveLength(13);

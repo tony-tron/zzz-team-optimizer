@@ -8,9 +8,11 @@
       "categories": [
         "characters"
       ],
-      "summary": "Draft stub(s) for newly detected agent(s): Kafka.",
+      "summary": "Added & calibrated unreleased agent Kafka (v3.4 beta, tentative).",
       "details": [
-        "Scaffolded unreleased S-Rank Electric Anomaly stub for Kafka (kafka)."
+        "Added unreleased S-Rank Electric Anomaly agent Kafka (kafka) with Unknown Realm faction, Anomaly Proficiency core stat, and Support/Anomaly Additional Ability.",
+        "Calibrated Kafka combat profile (PolarDisorder tag, Disorder-focused Tier 1 statEffect and Tier 2 Polarity Disorder / Lightning Surge synergies).",
+        "Added tentative beta modifiers for Signature W-Engine Requiem Araneae (W1-W5) and Mindscapes (M1-M6)."
       ],
       "affectedCharacterIds": [
         "kafka"
