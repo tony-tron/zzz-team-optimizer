@@ -860,6 +860,7 @@ function summarizeValueShort(value: unknown): string {
 const SCALAR_TOP_FIELDS: readonly (keyof Character)[] = [
   'name',
   'released',
+  'onBanner',
   'rank',
   'specialty',
   'attribute',
@@ -1070,6 +1071,9 @@ export function validateCharacterSchema(char: Character): string[] {
   }
   if (typeof char.released !== 'boolean') {
     errors.push('released must be a boolean.');
+  }
+  if (char.onBanner !== undefined && typeof char.onBanner !== 'boolean') {
+    errors.push('onBanner must be a boolean when defined.');
   }
   if (char.rank !== 'S' && char.rank !== 'A') {
     errors.push(`rank "${String(char.rank)}" must be "S" or "A".`);

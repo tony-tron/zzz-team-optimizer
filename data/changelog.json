@@ -1,7 +1,25 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.2",
+  "latestVersion": "4.2.3",
   "entries": [
+    {
+      "version": "4.2.3",
+      "date": "2026-12-08",
+      "categories": [
+        "characters",
+        "ui"
+      ],
+      "summary": "Added live S-Rank UP banner tracking (onBanner) for Sunbringer and Robin, UP chips across Roster/Tier List/Who To Build, a 1-tap On Banner (UP) filter (covering featured S-Rank agents, Mindscapes, and Signature W-Engines), and automated Fandom Wiki banner syncing.",
+      "details": [
+        "Added optional onBanner?: boolean field on S-Rank Character entries and schema validation (marked true for current Exclusive Channel rate-ups Sunbringer and Robin).",
+        "Added golden UP chips across Roster, Character Details, Tier List, and Who To Build cards, plus a 1-tap On Banner (UP) filter in General Meta & Endgame Impact Who To Build views (including Mindscapes and Signature W-Engines).",
+        "Extended scripts/check-new-agents.ts to automatically sync current S-Rank Exclusive Channel & Exclusive Rescreening banners from the ZZZ Fandom Wiki with 0-token determinism."
+      ],
+      "affectedCharacterIds": [
+        "sunbringer",
+        "robin"
+      ]
+    },
     {
       "version": "4.2.2",
       "date": "2026-12-08",

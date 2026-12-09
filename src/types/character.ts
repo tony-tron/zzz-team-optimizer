@@ -188,6 +188,7 @@ export interface Character {
   id: string;
   name: string;
   released: boolean;
+  onBanner?: boolean;
   rank: AgentRank;
   specialty: Specialty;
   attribute: Attribute;

@@ -216,6 +216,16 @@ export function AgentShortlistPicker({
                           className="text-[var(--text-secondary)]"
                         />
                         <span className="truncate font-medium">{char.name}</span>
+                        {char.rank === 'S' && char.onBanner ? (
+                          <Badge
+                            variant="warning"
+                            size="sm"
+                            dot
+                            title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                          >
+                            UP
+                          </Badge>
+                        ) : null}
                       </span>
                       <PlusIcon
                         size={12}
@@ -252,6 +262,11 @@ export function AgentShortlistPicker({
                   <AttributeIcon attribute={char.attribute} size={13} />
                 ) : null}
                 <span>{label}</span>
+                {char?.rank === 'S' && char.onBanner ? (
+                  <Badge variant="warning" size="sm">
+                    UP
+                  </Badge>
+                ) : null}
                 <CloseIcon size={12} />
               </button>
             );

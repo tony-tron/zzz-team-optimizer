@@ -40,6 +40,7 @@ export const COMBINED_SD5_DA_PRESET_NAME =
 
 export interface WhoToBuildFilterState {
   onlyReleased: boolean;
+  onlyOnBanner?: boolean;
   searchQuery: string;
   attributes: readonly Attribute[];
   specialties: readonly Specialty[];
@@ -82,6 +83,7 @@ export interface GeneralPullAdvisorFilterState {
   scope: GeneralPullTab;
   includeTwoPulls: boolean;
   onlyReleased: boolean;
+  onlyOnBanner?: boolean;
   searchQuery: string;
   attributes: readonly Attribute[];
   specialties: readonly Specialty[];
@@ -127,6 +129,7 @@ export interface EndgamePullFilterState {
   scope: PullAdvisorScope;
   sortBy: EndgamePullSortBy;
   includeTwoPulls: boolean;
+  onlyOnBanner?: boolean;
   agentIds?: readonly string[];
   currentInvestments?: Readonly<Record<string, AgentInvestment>>;
   applyInvestments?: boolean;
@@ -422,6 +425,15 @@ export function filterWhatIfPoolCharacters(
   });
 }
 
+export function isOnBannerPullOption(
+  character: Pick<Character, 'rank' | 'onBanner'>,
+  upgradeKind?: PullUpgradeKind
+): boolean {
+  if (character.rank !== 'S' || character.onBanner !== true) return false;
+  if (upgradeKind === 'potential') return false;
+  return true;
+}
+
 export function filterWhoToBuildRecommendations(
   recommendations: readonly WhoToBuildRecommendation[],
   charactersById: ReadonlyMap<string, Character>,
@@ -453,6 +465,7 @@ export function filterWhoToBuildRecommendations(
   const items: RankedWhoToBuildItem[] = [];
   for (let i = 0; i < visiblePool.length; i += 1) {
     const { rec, char } = visiblePool[i]!;
+    if (filters.onlyOnBanner && !isOnBannerPullOption(char, 'newAgent')) continue;
     if (agentIdSet && !agentIdSet.has(char.id)) continue;
     if (attrSet && !attrSet.has(char.attribute)) continue;
     if (specSet && !specSet.has(char.specialty)) continue;
@@ -538,6 +551,12 @@ export function filterAndSortGeneralPullOptions(
   const ranked: RankedPullUpgradeItem[] = [];
   for (let i = 0; i < eligible.length; i += 1) {
     const { option, character } = eligible[i]!;
+    if (
+      filters.onlyOnBanner &&
+      !isOnBannerPullOption(character, option.upgradeKind)
+    ) {
+      continue;
+    }
     if (agentIdSet && !agentIdSet.has(character.id)) continue;
     if (attrSet && !attrSet.has(character.attribute)) continue;
     if (specSet && !specSet.has(character.specialty)) continue;
@@ -738,10 +757,15 @@ export function mergeAndSortEndgamePullOptions(
     rank: idx + 1,
   }));
 
-  if (!agentIdSet) {
+  if (!agentIdSet && !filters.onlyOnBanner) {
     return ranked;
   }
-  return ranked.filter((item) => agentIdSet.has(item.characterId));
+  return ranked.filter(
+    (item) =>
+      (!agentIdSet || agentIdSet.has(item.characterId)) &&
+      (!filters.onlyOnBanner ||
+        isOnBannerPullOption(item.character, item.upgradeKind))
+  );
 }
 
 export function buildBaselineRecommendationsFromTierList(

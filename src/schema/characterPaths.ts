@@ -195,6 +195,7 @@ const DYNAMIC_ATTRIBUTE_MODE_SET: ReadonlySet<string> = new Set(DYNAMIC_ATTRIBUT
 const ACTION_DAMAGE_TYPE_SET: ReadonlySet<string> = new Set(ACTION_DAMAGE_TYPES);
 
 const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
+  'onBanner',
   'extraSynergy',
   'traits',
   'traits.anomalySubtype',
@@ -232,6 +233,7 @@ const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
 export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'name',
   'released',
+  'onBanner',
   'rank',
   'specialty',
   'attribute',
@@ -843,6 +845,7 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
         ? []
         : ['name must be a non-empty string.'];
     case 'released':
+    case 'onBanner':
     case 'traits.forceLeadSlot':
     case 'traits.ignoreStunWindowForMultiplier':
       if (fieldPath !== 'released' && (value === undefined || value === null)) return [];
@@ -1011,6 +1014,7 @@ export function formatCharacterKeyOrder(character: Character): Character {
     'id',
     'name',
     'released',
+    'onBanner',
     'rank',
     'specialty',
     'attribute',

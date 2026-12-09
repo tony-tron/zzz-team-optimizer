@@ -523,6 +523,17 @@ export function CharacterDetailPanel({
               <h3 className="font-display text-lg font-bold tracking-wide text-[var(--text-primary)]">
                 {character.name}
               </h3>
+              {character.rank === 'S' && character.onBanner ? (
+                <Badge
+                  variant="warning"
+                  size="sm"
+                  dot
+                  data-testid="on-banner-badge"
+                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                >
+                  UP
+                </Badge>
+              ) : null}
               {!character.released ? (
                 <Badge variant="warning" size="sm">
                   Unreleased

@@ -28,6 +28,7 @@ import {
   PlusIcon,
   ResetIcon,
   RosterIcon,
+  SparklesIcon,
   SpecialtyIcon,
   TeamsIcon,
   WhoToBuildIcon,
@@ -60,6 +61,7 @@ import {
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
   getUnbuiltCandidateIds,
+  isOnBannerPullOption,
   toggleWhatIfCandidate,
   type GeneralPullTab,
   type RankedPullUpgradeItem,
@@ -122,6 +124,17 @@ function RecommendationCard({
               >
                 {character.name}
               </button>
+              {isOnBannerPullOption(character, 'newAgent') ? (
+                <Badge
+                  variant="warning"
+                  size="sm"
+                  dot
+                  data-testid="on-banner-badge"
+                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                >
+                  UP
+                </Badge>
+              ) : null}
               {!character.released ? (
                 <Badge variant="secondary" size="sm">
                   Upcoming
@@ -398,6 +411,17 @@ export function PullUpgradeOptionCard({
                   }
                 >
                   {opt.costLabel}
+                </Badge>
+              ) : null}
+              {isOnBannerPullOption(character, opt.upgradeKind) ? (
+                <Badge
+                  variant="warning"
+                  size="sm"
+                  dot
+                  data-testid="on-banner-badge"
+                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                >
+                  UP
                 </Badge>
               ) : null}
               {!character.released ? (
@@ -747,8 +771,15 @@ export function WhoToBuildView(): JSX.Element {
   const [onlyReleased, setOnlyReleased] = useState<boolean>(
     tierListParams.onlyIncludeReleased
   );
+  const [onlyOnBanner, setOnlyOnBanner] = useState<boolean>(false);
   const [generalTab, setGeneralTab] = useState<GeneralPullTab>('horizontal');
   const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
+
+  const onBannerCount = useMemo(
+    () =>
+      characters.filter((c) => c.rank === 'S' && c.onBanner === true).length,
+    [characters]
+  );
 
   // Lifted investment-aware What-If state (shared across General Meta & Endgame Impact).
   // Built agents are intentionally retained so users can simulate vertical Mindscape/W1 upgrades.
@@ -1181,6 +1212,7 @@ export function WhoToBuildView(): JSX.Element {
           scope: generalTab,
           includeTwoPulls,
           onlyReleased,
+          onlyOnBanner,
           searchQuery,
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
@@ -1193,6 +1225,7 @@ export function WhoToBuildView(): JSX.Element {
       generalTab,
       includeTwoPulls,
       onlyReleased,
+      onlyOnBanner,
       searchQuery,
       selectedAttributes,
       selectedSpecialties,
@@ -1218,6 +1251,7 @@ export function WhoToBuildView(): JSX.Element {
         builtIdSet,
         {
           onlyReleased,
+          onlyOnBanner,
           searchQuery,
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
@@ -1230,6 +1264,7 @@ export function WhoToBuildView(): JSX.Element {
       charactersById,
       builtIdSet,
       onlyReleased,
+      onlyOnBanner,
       searchQuery,
       selectedAttributes,
       selectedSpecialties,
@@ -1277,12 +1312,14 @@ export function WhoToBuildView(): JSX.Element {
   };
 
   const hasFilters =
+    onlyOnBanner ||
     searchQuery.trim().length > 0 ||
     selectedAttributes.length > 0 ||
     selectedSpecialties.length > 0 ||
     selectedFilterAgentIds.length > 0;
 
   const resetFilters = () => {
+    setOnlyOnBanner(false);
     setSearchQuery('');
     setSelectedAttributes([]);
     setSelectedSpecialties([]);
@@ -1290,6 +1327,7 @@ export function WhoToBuildView(): JSX.Element {
   };
 
   const activeFilterCount =
+    (onlyOnBanner ? 1 : 0) +
     selectedAttributes.length +
     selectedSpecialties.length +
     selectedFilterAgentIds.length;
@@ -1434,6 +1472,25 @@ export function WhoToBuildView(): JSX.Element {
                   >
                     <CheckIcon size={13} />
                     <span>Only Released</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="wtb-on-banner-toggle"
+                    aria-pressed={onlyOnBanner}
+                    onClick={() => setOnlyOnBanner((v) => !v)}
+                    title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
+                    className={[
+                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                      onlyOnBanner
+                        ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
+                  >
+                    <SparklesIcon size={13} />
+                    <span>
+                      On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
+                    </span>
                   </button>
 
                   {isPhone ? (
@@ -1585,6 +1642,9 @@ export function WhoToBuildView(): JSX.Element {
           onToggleIncludeUnreleased={(includeUnreleased) =>
             setOnlyReleased(!includeUnreleased)
           }
+          onlyOnBanner={onlyOnBanner}
+          onToggleOnlyOnBanner={() => setOnlyOnBanner((v) => !v)}
+          onBannerCount={onBannerCount}
           selectedFilterAgentIds={selectedFilterAgentIds}
           onClearFilterAgents={handleClearFilterAgents}
         />

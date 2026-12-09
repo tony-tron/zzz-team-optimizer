@@ -24,6 +24,7 @@ export {
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
   getUnbuiltCandidateIds,
+  isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
   pruneBuiltCandidateIds,
   toggleWhatIfCandidate,

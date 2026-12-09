@@ -667,6 +667,17 @@ export function RosterView(): JSX.Element {
                       </Badge>
                     );
                   })()}
+                  {char.rank === 'S' && char.onBanner ? (
+                    <Badge
+                      variant="warning"
+                      size="sm"
+                      dot
+                      data-testid="on-banner-badge"
+                      title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                    >
+                      UP
+                    </Badge>
+                  ) : null}
                   {!char.released ? (
                     <Badge variant="warning" size="sm">
                       Unreleased

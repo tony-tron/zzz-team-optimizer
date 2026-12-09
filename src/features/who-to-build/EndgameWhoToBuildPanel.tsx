@@ -53,6 +53,7 @@ import {
   formatEndgamePresetShortTag,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
+  isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
   type EndgamePullSortBy,
   type PullAdvisorScope,
@@ -76,6 +77,9 @@ export interface EndgameWhoToBuildPanelProps {
   onClearWhatIf: () => void;
   includeUnreleased: boolean;
   onToggleIncludeUnreleased: (val: boolean) => void;
+  onlyOnBanner?: boolean;
+  onToggleOnlyOnBanner?: () => void;
+  onBannerCount?: number;
   selectedFilterAgentIds?: readonly string[];
   onClearFilterAgents?: () => void;
 }
@@ -221,6 +225,9 @@ export function EndgameWhoToBuildPanel({
   onClearWhatIf,
   includeUnreleased,
   onToggleIncludeUnreleased,
+  onlyOnBanner = false,
+  onToggleOnlyOnBanner,
+  onBannerCount = 0,
   selectedFilterAgentIds = [],
   onClearFilterAgents,
 }: EndgameWhoToBuildPanelProps): JSX.Element {
@@ -414,6 +421,7 @@ export function EndgameWhoToBuildPanel({
           scope: pullScope,
           sortBy: effectiveSortBy,
           includeTwoPulls,
+          onlyOnBanner,
           agentIds: selectedFilterAgentIds,
           currentInvestments: investments,
           applyInvestments,
@@ -429,6 +437,7 @@ export function EndgameWhoToBuildPanel({
       pullScope,
       effectiveSortBy,
       includeTwoPulls,
+      onlyOnBanner,
       selectedFilterAgentIds,
       investments,
       applyInvestments,
@@ -679,6 +688,27 @@ export function EndgameWhoToBuildPanel({
                 <CheckIcon size={12} />
                 <span>Include 2-Pull</span>
               </button>
+
+              {onToggleOnlyOnBanner ? (
+                <button
+                  type="button"
+                  data-testid="wtb-on-banner-toggle"
+                  aria-pressed={onlyOnBanner}
+                  onClick={onToggleOnlyOnBanner}
+                  title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
+                  className={[
+                    'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                    onlyOnBanner
+                      ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                  ].join(' ')}
+                >
+                  <SparklesIcon size={12} />
+                  <span>
+                    On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
+                  </span>
+                </button>
+              ) : null}
             </div>
 
             {pullScope !== 'horizontal' || includeTwoPulls ? (
@@ -1134,25 +1164,39 @@ export function EndgameWhoToBuildPanel({
           <Card>
             <CardContent className="space-y-2.5 py-8 text-center text-xs text-[var(--text-muted)]">
               <p>
-                {selectedFilterAgentIds.length > 0
-                  ? 'No endgame pull or upgrade options match your active agent shortlist in this scope.'
-                  : pullScope === 'vertical'
-                    ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
-                    : builtIdSet.size === characters.length &&
-                        pullScope === 'horizontal'
-                      ? 'All canonical agents are already marked Built!'
-                      : 'No pull or upgrade options match the current filter.'}
+                {onlyOnBanner
+                  ? 'No currently featured UP banner pulls or upgrades match this scope.'
+                  : selectedFilterAgentIds.length > 0
+                    ? 'No endgame pull or upgrade options match your active agent shortlist in this scope.'
+                    : pullScope === 'vertical'
+                      ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
+                      : builtIdSet.size === characters.length &&
+                          pullScope === 'horizontal'
+                        ? 'All canonical agents are already marked Built!'
+                        : 'No pull or upgrade options match the current filter.'}
               </p>
-              {selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<ResetIcon size={12} />}
-                  onClick={onClearFilterAgents}
-                >
-                  Clear Agents
-                </Button>
-              ) : null}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {onlyOnBanner && onToggleOnlyOnBanner ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<ResetIcon size={12} />}
+                    onClick={onToggleOnlyOnBanner}
+                  >
+                    Show All Agents
+                  </Button>
+                ) : null}
+                {selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<ResetIcon size={12} />}
+                    onClick={onClearFilterAgents}
+                  >
+                    Clear Agents
+                  </Button>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -1255,6 +1299,17 @@ export function EndgameWhoToBuildPanel({
                         size="sm"
                         shortLabel
                       />
+                      {isOnBannerPullOption(char, item.upgradeKind) ? (
+                        <Badge
+                          variant="warning"
+                          size="sm"
+                          dot
+                          data-testid="on-banner-badge"
+                          title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                        >
+                          UP
+                        </Badge>
+                      ) : null}
                       {!char.released ? (
                         <Badge variant="warning" size="sm">
                           Upcoming
