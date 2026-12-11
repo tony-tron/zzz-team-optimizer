@@ -427,7 +427,7 @@ export function TeamsExplorerView(): JSX.Element {
   const selectedRank = useMemo(() => {
     if (selectedTeamId === null) return null;
     const idx = loadedTeams.findIndex((t) => t.teamId === selectedTeamId);
-    return idx >= 0 ? idx + 1 : null;
+    return idx >= 0 ? (loadedTeams[idx]!.overallRank ?? idx + 1) : null;
   }, [loadedTeams, selectedTeamId]);
 
   const selectedTeamSummary = useMemo(() => {
@@ -851,7 +851,7 @@ export function TeamsExplorerView(): JSX.Element {
                 const team = loadedTeams[virtualRow.index];
                 if (!team) return null;
 
-                const rank = virtualRow.index + 1;
+                const rank = team.overallRank ?? virtualRow.index + 1;
                 const isSelected = selectedTeamId === team.teamId;
                 const isMeta =
                   team.totalStrength >= queryMeta.metaStrengthThreshold;

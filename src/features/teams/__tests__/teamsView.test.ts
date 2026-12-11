@@ -286,6 +286,19 @@ describe('Engine Integration & SSR Smoke Render', () => {
     expect(res.totalMatchingTeams).toBeGreaterThan(100);
     expect(res.teams[0]?.characterIds).toContain('miyabi');
 
+    // Pinning an agent preserves each team's original overall ranking number
+    const unfiltered = engine.queryTeams({
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+      offset: 0,
+      limit: 200,
+    });
+    const expectedOverallRank =
+      unfiltered.teams.findIndex((t) => t.teamId === res.teams[0]!.teamId) + 1;
+    expect(expectedOverallRank).toBeGreaterThan(0);
+    expect(res.teams[0]?.overallRank).toBe(expectedOverallRank);
+    expect(res.teams[1]!.overallRank!).toBeGreaterThan(res.teams[0]!.overallRank!);
+
     const topTeamId = res.teams[0]!.teamId;
     const breakdown = engine.getTeamBreakdown(topTeamId, true, ['miyabi']);
     expect(breakdown).not.toBeNull();
