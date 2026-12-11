@@ -19,6 +19,7 @@ export interface EffectBlockListEditorProps {
   onPreviewBlock?: (block: EffectBlock) => CompiledEffectPreview;
   symbolDocs?: readonly FormulaSymbolDoc[];
   allowedTypes?: readonly EffectBlock['type'][];
+  allowSelfScope?: boolean;
   readOnly?: boolean;
   showCompiledMathToggle?: boolean;
   defaultCompiledMath?: boolean;
@@ -62,6 +63,7 @@ export function EffectBlockListEditor({
   onPreviewBlock,
   symbolDocs,
   allowedTypes = ['statEffect', 'formula', 'elementMod', 'flat'],
+  allowSelfScope = false,
   readOnly = false,
   showCompiledMathToggle = true,
   defaultCompiledMath = false,
@@ -218,6 +220,7 @@ export function EffectBlockListEditor({
                 onPreviewBlock={onPreviewBlock}
                 symbolDocs={symbolDocs}
                 allowedTypes={allowedTypes}
+                allowSelfScope={allowSelfScope}
                 readOnly={readOnly}
                 showCompiledMath={compiledValue}
                 onToggleCompiledMath={(next) =>

@@ -341,7 +341,7 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     const stageBuffs = filterSampleBuffs(all, { category: 'stageBuff' });
     const bossMechs = filterSampleBuffs(all, { category: 'bossMechanic' });
 
-    expect(stageBuffs.length).toBe(80);
+    expect(stageBuffs.length).toBe(86);
     expect(bossMechs.length).toBe(53);
 
     const butcher = filterSampleBuffs(all, {
@@ -452,6 +452,19 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
     );
     expect(cardHtml).toContain('compiled-math-panel');
     expect(cardHtml).toContain('AttackBenefit * 0.5');
+    expect(cardHtml).toContain('Field-Time Distributed');
+    expect(cardHtml).not.toContain('Self Only');
+
+    const charCardHtml = renderToStaticMarkup(
+      createElement(EffectBlockCard, {
+        block: blocks[0]!,
+        onChange: () => {},
+        allowSelfScope: true,
+        formulaScope: 'team' as FormulaScope,
+      })
+    );
+    expect(charCardHtml).toContain('Field-Time Distributed');
+    expect(charCardHtml).toContain('Self Only');
   });
 
   it('renders ElementWeaknessBar with all 7 attributes in split and compact modes', () => {
@@ -486,7 +499,7 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
         onApplyEffects: () => {},
       })
     );
-    expect(html).toContain('Stage Buffs (80)');
+    expect(html).toContain('Stage Buffs (86)');
     expect(html).toContain('Boss Mechanics (53)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
   });

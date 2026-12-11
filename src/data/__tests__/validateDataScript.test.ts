@@ -214,7 +214,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
   it('detects new Awakened Potential via alias matching, scaffolds schema-valid P1-P6 placeholders, and passes validateRepositoryData', () => {
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-10',
-      nextVersion: '4.2.5',
+      nextVersion: '4.2.6',
       upstreamPotentials: [
         { name: 'Zhu Yuan' },
         { name: 'Tsukishiro Yanagi', patch: '3.5', potentialName: 'Thunderous Edge' },
@@ -424,7 +424,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     // Jane matches jane-doe and Remielle already exists; only Test Araneae & Frost Tester are added
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, parsed, {
       date: '2026-12-09',
-      nextVersion: '4.2.5',
+      nextVersion: '4.2.6',
     });
     expect(res.addedCharacters.map((c) => c.id)).toEqual([
       'test-araneae',
@@ -458,7 +458,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       ],
       {
         date: '2026-12-09',
-        nextVersion: '4.2.5',
+        nextVersion: '4.2.6',
         // Freshly scaffolded stub must remain released: false in the same run
         releasedAgents: [{ name: 'Test Araneae' }],
       }
@@ -478,7 +478,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       ],
       {
         date: '2026-12-16',
-        nextVersion: '4.2.6',
+        nextVersion: '4.2.7',
         releasedAgents: [{ name: 'Test Araneae' }, { name: 'Ellen Joe' }],
       }
     );
@@ -679,7 +679,16 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     expect(selectActiveBuhflipPhase(daVersions, '2026-12-11')?.key).toBe('3.4.1');
     expect(selectActiveBuhflipPhase(daVersions, '2026-12-18')?.key).toBe('3.4.2');
 
-    // On 2026-12-08 (today), canonical rotations are already up to date (0 changes)
+    // Simulate pre-3.4.1 baseline (2026-12-08) when Shiyu was on 3.3.3 and 3.4.1 buffs were not yet in sampleBuffs
+    const pre341BuffIds = new Set([
+      'molten-edge-armor-inferno',
+      'burning-embers-chain',
+      'gale-wind-formation-breaker',
+    ]);
+    const pre341SampleBuffs = {
+      ...CANONICAL_SAMPLE_BUFFS,
+      buffs: CANONICAL_SAMPLE_BUFFS.buffs.filter((b) => !pre341BuffIds.has(b.id)),
+    };
     const feedDec8 = buildBuhflipRotationFeed({
       sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
       daPayload: daVersions,
@@ -688,15 +697,50 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       referenceDate: '2026-12-08',
     })!;
     expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault')?.slots).toHaveLength(3);
+    const seedDa = CANONICAL_ROTATIONS.rotations.find((r) => r.mode === 'deadly-assault')!;
+    const pre341Rotations = {
+      ...CANONICAL_ROTATIONS,
+      updatedAt: '2026-12-05',
+      rotations: [
+        {
+          id: 'shiyu-f4-current',
+          mode: 'shiyu-frontier-4' as const,
+          name: 'Shiyu Defense — Frontier 4',
+          version: '3.2.11',
+          updatedAt: '2026-12-05',
+          active: true,
+          teamCount: 2 as const,
+          slots: [
+            { id: 'slot-1', name: 'Haytor', bossName: 'Haytor', weak: ['Ice' as const, 'Fire' as const], resistant: ['Electric' as const], effects: [] },
+            { id: 'slot-2', name: 'Airspace Sentinel', bossName: 'Airspace Sentinel', weak: ['Ice' as const, 'Wind' as const], resistant: ['Ether' as const], effects: [] },
+          ],
+        },
+        {
+          id: 'shiyu-f5-current',
+          mode: 'shiyu-frontier-5' as const,
+          name: 'Shiyu Defense — Frontier 5',
+          version: '3.2.11',
+          updatedAt: '2026-12-05',
+          active: true,
+          teamCount: 3 as const,
+          slots: [
+            { id: 'slot-1', name: 'Conqueror', bossName: 'Conqueror', weak: ['Electric' as const, 'Wind' as const], resistant: ['Physical' as const], effects: [] },
+            { id: 'slot-2', name: 'Miasmic - Terror Raptor', bossName: 'Miasmic - Terror Raptor', weak: ['Fire' as const, 'Electric' as const], resistant: ['Ether' as const], effects: [] },
+            { id: 'slot-3', name: 'Miasmic - Thracian', bossName: 'Miasmic - Thracian', weak: ['Ether' as const, 'Wind' as const], resistant: ['Electric' as const], effects: [] },
+          ],
+        },
+        seedDa,
+      ],
+    };
     const resDec8 = reconcileUpstreamRotations(
-      CANONICAL_ROTATIONS,
-      CANONICAL_SAMPLE_BUFFS,
+      pre341Rotations,
+      pre341SampleBuffs,
       feedDec8,
       { date: '2026-12-08', nextVersion: '4.2.3' }
     );
     expect(resDec8.changed).toBe(false);
 
-    // On 2026-12-11 (Friday), Shiyu Defense shifts to 3.4.1 while Deadly Assault stays untouched
+    // On 2026-12-11 (Friday), Shiyu Defense shifts from 3.3.3 to 3.4.1 while Deadly Assault stays untouched
     const feedDec11 = buildBuhflipRotationFeed({
       sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
       daPayload: daVersions,
@@ -705,10 +749,10 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       referenceDate: '2026-12-11',
     })!;
     const resDec11 = reconcileUpstreamRotations(
-      CANONICAL_ROTATIONS,
-      CANONICAL_SAMPLE_BUFFS,
+      pre341Rotations,
+      pre341SampleBuffs,
       feedDec11,
-      { date: '2026-12-11', nextVersion: '4.2.5' }
+      { date: '2026-12-11', nextVersion: '4.2.6' }
     );
     expect(resDec11.changed).toBe(true);
     expect(resDec11.summaryLines).toHaveLength(2);
@@ -722,6 +766,15 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       resDec11.updatedCatalog.rotations.find((r) => r.mode === 'deadly-assault')?.updatedAt
     ).toBe('2026-12-05');
     expect(resDec11.prBody).toContain('DEF +15%, Sharp DMG +20%. • Ignore 20% Fire RES.');
+
+    // Canonical rotations + sampleBuffs on 2026-12-11 are already synced (0 changes)
+    const resDec11Canonical = reconcileUpstreamRotations(
+      CANONICAL_ROTATIONS,
+      CANONICAL_SAMPLE_BUFFS,
+      feedDec11,
+      { date: '2026-12-11', nextVersion: '4.2.6' }
+    );
+    expect(resDec11Canonical.changed).toBe(false);
 
     // Validate updated Shiyu rotation + changelog pass strict repository checks
     const tmp = createTempRepoCopy();
@@ -755,10 +808,10 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       referenceDate: '2026-12-18',
     })!;
     const resDec18 = reconcileUpstreamRotations(
-      resDec11.updatedCatalog,
+      CANONICAL_ROTATIONS,
       CANONICAL_SAMPLE_BUFFS,
       feedDec18,
-      { date: '2026-12-18', nextVersion: '4.2.6' }
+      { date: '2026-12-18', nextVersion: '4.2.7' }
     );
     expect(resDec18.changed).toBe(true);
     const daDec18 = resDec18.updatedCatalog.rotations.find(
@@ -878,7 +931,7 @@ describe('Active S-Rank UP Banner Syncing', () => {
 
     const rotated = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-16',
-      nextVersion: '4.2.5',
+      nextVersion: '4.2.6',
       bannerAgents: [
         { name: 'Sunbringer' },
         { name: 'Hoshimi Miyabi' },

@@ -7,6 +7,7 @@ export interface StatCalibrationSpec {
   readonly multiplier: number;
   readonly teamVar: string | null;
   readonly perCharVar: string | null;
+  readonly crowdedByDamage: boolean;
 }
 
 export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSpec>> = {
@@ -17,6 +18,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 0.025,
     teamVar: 'AttackBenefit',
     perCharVar: 'atkBenefit',
+    crowdedByDamage: true,
   },
   defPct: {
     key: 'defPct',
@@ -25,6 +27,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 0.025,
     teamVar: 'DefenseBenefit',
     perCharVar: 'defBenefit',
+    crowdedByDamage: true,
   },
   hpPct: {
     key: 'hpPct',
@@ -33,6 +36,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 0.02,
     teamVar: 'HPBenefit',
     perCharVar: 'hpBenefit',
+    crowdedByDamage: true,
   },
   flatAtk: {
     key: 'flatAtk',
@@ -41,6 +45,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 1000,
     teamVar: 'AttackBenefit',
     perCharVar: 'atkBenefit',
+    crowdedByDamage: true,
   },
   dmgBonusPct: {
     key: 'dmgBonusPct',
@@ -49,6 +54,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'DamageBonusBenefit',
     perCharVar: 'damageBonusBenefit',
+    crowdedByDamage: true,
   },
   critRatePct: {
     key: 'critRatePct',
@@ -57,6 +63,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'CritRateBenefit',
     perCharVar: 'critRateBenefit',
+    crowdedByDamage: true,
   },
   critDmgPct: {
     key: 'critDmgPct',
@@ -65,6 +72,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'CritDamageBenefit',
     perCharVar: 'critDamageBenefit',
+    crowdedByDamage: true,
   },
   defShredPct: {
     key: 'defShredPct',
@@ -73,6 +81,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'DefenseShredBenefit',
     perCharVar: 'defShredBenefit',
+    crowdedByDamage: true,
   },
   resShredPct: {
     key: 'resShredPct',
@@ -81,6 +90,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'ResistanceShredBenefit',
     perCharVar: 'resShredBenefit',
+    crowdedByDamage: true,
   },
   sheerDmgPct: {
     key: 'sheerDmgPct',
@@ -89,6 +99,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'SheerDamage',
     perCharVar: 'sheerDamage',
+    crowdedByDamage: true,
   },
   anomalyDmgPct: {
     key: 'anomalyDmgPct',
@@ -97,6 +108,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'TotalAnomalyDamage',
     perCharVar: 'anomalyDamage',
+    crowdedByDamage: true,
   },
   anomalyProficiency: {
     key: 'anomalyProficiency',
@@ -105,6 +117,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 300,
     teamVar: 'TotalAnomalyDamage',
     perCharVar: 'anomalyDamage',
+    crowdedByDamage: true,
   },
   anomalyBuildupPct: {
     key: 'anomalyBuildupPct',
@@ -113,6 +126,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'TotalAnomalyBuildup',
     perCharVar: 'anomalyBuildup',
+    crowdedByDamage: false,
   },
   abloomDmgPct: {
     key: 'abloomDmgPct',
@@ -121,6 +135,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'AbloomDamage',
     perCharVar: 'abloomDamage',
+    crowdedByDamage: true,
   },
   stunDmgMultPct: {
     key: 'stunDmgMultPct',
@@ -129,6 +144,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'StunDamageMultiplier',
     perCharVar: 'damageFocus',
+    crowdedByDamage: true,
   },
   stunRecoveryReductionPct: {
     key: 'stunRecoveryReductionPct',
@@ -137,6 +153,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'StunUptime',
     perCharVar: 'stunBuildup',
+    crowdedByDamage: false,
   },
   stunBuildupPct: {
     key: 'stunBuildupPct',
@@ -145,6 +162,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'StunBuildup',
     perCharVar: 'stunBuildup',
+    crowdedByDamage: false,
   },
   decibels: {
     key: 'decibels',
@@ -153,6 +171,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 3000,
     teamVar: 'UltimateFocus',
     perCharVar: 'ultimateFocus',
+    crowdedByDamage: false,
   },
   energyRegen: {
     key: 'energyRegen',
@@ -161,6 +180,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1,
     teamVar: 'EnergyRegenBenefit',
     perCharVar: 'energyRegenBenefit',
+    crowdedByDamage: false,
   },
   lacerationDmgPct: {
     key: 'lacerationDmgPct',
@@ -169,6 +189,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'LacerationDamageBonusBenefit',
     perCharVar: 'lacerationDamageBonusBenefit',
+    crowdedByDamage: true,
   },
   sharpDmgPct: {
     key: 'sharpDmgPct',
@@ -177,6 +198,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1 / 100,
     teamVar: 'SharpDamageBonusBenefit',
     perCharVar: 'sharpDamageBonusBenefit',
+    crowdedByDamage: true,
   },
   flatScore: {
     key: 'flatScore',
@@ -185,6 +207,7 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     multiplier: 1,
     teamVar: null,
     perCharVar: null,
+    crowdedByDamage: false,
   },
 };
 

@@ -1133,6 +1133,7 @@ export function CharacterDetailPanel({
             onSetOverride(character.id, 'synergyBonus', nextBlocks)
           }
           formulaScope="team"
+          allowSelfScope
           onLintFormula={lintFormula}
           onPreviewBlock={handlePreviewBlock}
           symbolDocs={FORMULA_SYMBOL_DOCS}
@@ -1157,6 +1158,7 @@ export function CharacterDetailPanel({
             onSetOverride(character.id, 'teamSynergy', nextBlocks)
           }
           formulaScope="team"
+          allowSelfScope
           onLintFormula={lintFormula}
           onPreviewBlock={handlePreviewBlock}
           symbolDocs={FORMULA_SYMBOL_DOCS}

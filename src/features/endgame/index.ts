@@ -32,6 +32,7 @@ export {
   findCrossStagePinConflicts,
   formatSignedNumber,
   getCanonicalPresetForMode,
+  getLatestEndgameMode,
   getThresholdSimulationPreset,
   isPresetModified,
   isStageSlotModified,

@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.4",
+  "latestVersion": "4.2.5",
   "entries": [
+    {
+      "version": "4.2.5",
+      "date": "2026-12-11",
+      "categories": [
+        "rotations",
+        "balance"
+      ],
+      "summary": "Updated Shiyu Defense 3.4.1 rotations (Frontiers 4–5) and calibrated active Shiyu & Deadly Assault buffs with Tier 1 EffectBlocks.",
+      "details": [
+        "Updated Shiyu Defense — Frontier 4 (Haytor / Lumberjack) with Tier 1 EffectBlocks for Molten Edge: Armor Inferno (DEF +15%, Sharp DMG +20%, Armorer Fire RES Ignore 20%, Defensive Assist +5% Daze).",
+        "Updated Shiyu Defense — Frontier 5 (Metamorphosed: Tepes / Miasma Ravager: Avarus / Airspace Sentinel) with calibrated Tier 1 EffectBlocks for Molten Edge: Armor Inferno and Gale Wind Formation Breaker, plus hybrid Tier 1 + Tier 2 CritAnomaly calibration for Burning Embers Chain.",
+        "Added Molten Edge: Armor Inferno, Burning Embers Chain, Gale Wind Formation Breaker, Temper, Encircle, and Blazing Oblivion to data/sampleBuffs.json, and synced active Deadly Assault boss mechanics (Newborn Chain - ???, Phaethon of the Scorched Horizon, Etheric Other - Truvia) and selectable buffs to Tier 1 EffectBlocks."
+      ]
+    },
     {
       "version": "4.2.4",
       "date": "2026-12-09",

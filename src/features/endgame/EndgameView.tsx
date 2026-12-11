@@ -37,6 +37,7 @@ import {
   createDefaultCustomPreset,
   findCrossStagePinConflicts,
   getCanonicalPresetForMode,
+  getLatestEndgameMode,
   getThresholdSimulationPreset,
   isPresetModified,
   resizePresetSlots,
@@ -56,7 +57,9 @@ export function EndgameView(): JSX.Element {
   } = useUserProfile();
   const { ready } = useOptimizer();
 
-  const [activeMode, setActiveMode] = useState<EndgameMode>('deadly-assault');
+  const [activeMode, setActiveMode] = useState<EndgameMode>(() =>
+    getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)
+  );
 
   const canonicalByMode = useMemo<Record<Exclude<EndgameMode, 'custom'>, EndgamePreset>>(
     () => ({

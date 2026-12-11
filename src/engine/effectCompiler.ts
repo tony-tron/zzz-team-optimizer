@@ -218,6 +218,16 @@ function wrapWithTrigger(coreExpr: string, triggerExpr: string | null): string {
   return `${triggerExpr} * ${coreExpr}`;
 }
 
+function buildFieldTimeDivisor(
+  ftParts: readonly string[],
+  crowdedByDamage: boolean
+): string {
+  const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
+  return crowdedByDamage
+    ? `Max(1, (${ftRatio}) * DamageCrowdingFactor)`
+    : `(${ftRatio})`;
+}
+
 export function buildStatEffectFormula(
   block: StatEffectBlock,
   options?: CompileEffectOptions
@@ -272,7 +282,11 @@ export function buildStatEffectFormula(
     const stunMultPrefix = outsideWindow
       ? null
       : `StunUptime * ${includeRecovery ? '0.11' : '0.1'}`;
-    const combinedCore = `${wrapper}('${innerParts.join(' * ')}')`;
+    let combinedCore = `${wrapper}('${innerParts.join(' * ')}')`;
+    if (block.scope === 'fieldTimeDistributed') {
+      const ftParts = [...filterParts, `((${actionExpr}) > 0)`, 'Max(0, fieldTime)'];
+      combinedCore = `${combinedCore} / ${buildFieldTimeDivisor(ftParts, true)}`;
+    }
     const withStun = wrapWithTrigger(combinedCore, stunMultPrefix);
     return wrapWithTrigger(withStun, triggerExpr);
   }
@@ -295,7 +309,12 @@ export function buildStatEffectFormula(
     }
     const wrapper = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
     const innerParts = [...filterParts, calibratedStr];
-    return wrapWithTrigger(`${wrapper}('${innerParts.join(' * ')}')`, triggerExpr);
+    let core = `${wrapper}('${innerParts.join(' * ')}')`;
+    if (block.scope === 'fieldTimeDistributed') {
+      const ftParts = [...filterParts, 'Max(0, fieldTime)'];
+      core = `${core} / ${buildFieldTimeDivisor(ftParts, false)}`;
+    }
+    return wrapWithTrigger(core, triggerExpr);
   }
 
   const spec = STAT_CALIBRATIONS[block.stat];
@@ -335,11 +354,12 @@ export function buildStatEffectFormula(
     }
   }
 
-  // PerChar / MaxChar / filtered scope
+  // PerChar / MaxChar / Field-Time Distributed / filtered scope
   const wrapper = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
   const filterParts = buildPerCharFilterParts(filter, selfName);
   const actions = filter?.actions ?? [];
   const innerParts: string[] = [...filterParts];
+  const matchCheckParts: string[] = [...filterParts];
 
   if (actions.length > 0) {
     const actionTerms = actions.map((a) => ACTION_CHAR_VAR_MAP[a]);
@@ -347,16 +367,27 @@ export function buildStatEffectFormula(
       actionTerms.length === 1 ? actionTerms[0]! : `(${actionTerms.join(' + ')})`;
     if (block.stat === 'dmgBonusPct') {
       innerParts.push(actionExpr);
+      matchCheckParts.push(`(${actionExpr} > 0)`);
     } else {
       innerParts.push(actionExpr);
-      if (spec.perCharVar) innerParts.push(spec.perCharVar);
+      if (spec.perCharVar) {
+        innerParts.push(spec.perCharVar);
+        matchCheckParts.push(`(${actionExpr} * ${spec.perCharVar} > 0)`);
+      } else {
+        matchCheckParts.push(`(${actionExpr} > 0)`);
+      }
     }
   } else if (spec.perCharVar) {
     innerParts.push(spec.perCharVar);
+    matchCheckParts.push(`(${spec.perCharVar} > 0)`);
   }
 
   innerParts.push(calibratedStr);
-  const core = `${wrapper}('${innerParts.join(' * ')}')`;
+  let core = `${wrapper}('${innerParts.join(' * ')}')`;
+  if (block.scope === 'fieldTimeDistributed') {
+    matchCheckParts.push('Max(0, fieldTime)');
+    core = `${core} / ${buildFieldTimeDivisor(matchCheckParts, spec.crowdedByDamage)}`;
+  }
   return wrapWithTrigger(core, triggerExpr);
 }
 

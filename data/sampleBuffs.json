@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-11",
   "buffs": [
     {
       "id": "aberration",
@@ -58,6 +58,48 @@
       ]
     },
     {
+      "id": "blazing-oblivion",
+      "name": "Blazing Oblivion",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Fire DMG +20%",
+          "scope": "team",
+          "filter": {
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Fire Anomaly Buildup +10%",
+          "scope": "team",
+          "filter": {
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 10
+        },
+        {
+          "type": "formula",
+          "expression": "Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20)",
+          "label": "Anomaly CRIT: Squad Anomaly DMG +20% (15s)"
+        }
+      ]
+    },
+    {
       "id": "blazing-radiance",
       "name": "Blazing Radiance",
       "category": "stageBuff",
@@ -98,6 +140,54 @@
         {
           "type": "formula",
           "expression": "SheerDamage*0.15 + NumRupture*0.15 + Tags.includes('EtherVeil')*(EtherDamage*0.25 + StunDamageMultiplierOutsideWindow(0.25))"
+        }
+      ]
+    },
+    {
+      "id": "burning-embers-chain",
+      "name": "Burning Embers Chain",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Fire Anomaly Buildup +10%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ],
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Fire Anomaly DMG +10%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ],
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 10
+        },
+        {
+          "type": "formula",
+          "expression": "Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20 + EnergyRegenBenefit * 0.80)",
+          "label": "Anomaly CRIT: +20 Energy (20s CD) & +60 AP (20s)"
         }
       ]
     },
@@ -234,6 +324,67 @@
       ]
     },
     {
+      "id": "encircle",
+      "name": "Encircle",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Anomaly · ATK +15%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "atkPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Ice & Ether DMG +30%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ],
+            "attributes": [
+              "Ice",
+              "Ether"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Abloom DMG +20%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "abloomDmgPct",
+          "amount": 20
+        },
+        {
+          "type": "formula",
+          "expression": "DisorderFocus * 0.35",
+          "label": "Anomaly · Disorder DMG +35%"
+        }
+      ]
+    },
+    {
       "id": "fiery-assault",
       "name": "Fiery Assault",
       "category": "stageBuff",
@@ -329,6 +480,80 @@
         {
           "type": "formula",
           "expression": "(ElectricDamage + IceDamage) * 0.25 + PerChar('(basicAttack + dodgeCounter + dashAttack) * (0.4 + defShredBenefit * 0.15)')"
+        }
+      ]
+    },
+    {
+      "id": "gale-wind-formation-breaker",
+      "name": "Gale Wind Formation Breaker",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Attack · Wind DMG +30%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Attack"
+            ],
+            "attributes": [
+              "Wind"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Attack · ATK +10%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Attack"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "atkPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "EX Special: Ignore 20% Wind RES (15s)",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "attributes": [
+              "Wind"
+            ]
+          },
+          "trigger": {
+            "kind": "uptime",
+            "source": "exSpecial",
+            "durationSec": 15
+          },
+          "stat": "resShredPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "EX Special: Basic Attack DMG +40% (15s)",
+          "scope": "team",
+          "filter": {
+            "actions": [
+              "basicAttack"
+            ]
+          },
+          "trigger": {
+            "kind": "uptime",
+            "source": "exSpecial",
+            "durationSec": 15
+          },
+          "stat": "dmgBonusPct",
+          "amount": 40
         }
       ]
     },
@@ -483,6 +708,66 @@
         {
           "type": "formula",
           "expression": "(FireAnomalyBuildup + EtherAnomalyBuildup) * 0.1 + TotalAnomalyDamage * 0.5"
+        }
+      ]
+    },
+    {
+      "id": "molten-edge-armor-inferno",
+      "name": "Molten Edge: Armor Inferno",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "DEF +15%",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "defPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "Sharp DMG +20%",
+          "scope": "fieldTimeDistributed",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sharpDmgPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer: Ignore 20% Fire RES",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ],
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "resShredPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist: +5% Daze",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "assistTypes": [
+              "Defensive"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "flatScore",
+          "amount": 0.08
         }
       ]
     },
@@ -817,6 +1102,51 @@
       ]
     },
     {
+      "id": "temper",
+      "name": "Temper",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Armorer · DEF +7.5%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "defPct",
+          "amount": 7.5
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer · Fire DMG +35%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ],
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 35
+        },
+        {
+          "type": "formula",
+          "expression": "Min(1, CritRateFocus) * PerChar('lacerationDamageBonusBenefit * 0.1') / Max(1, (Max(2, PerChar('(lacerationDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2) * DamageCrowdingFactor)",
+          "label": "CRIT Hit: Laceration DMG +10% (5s)"
+        }
+      ]
+    },
+    {
       "id": "tempering-body",
       "name": "Tempering Body",
       "category": "stageBuff",
@@ -971,8 +1301,50 @@
           ]
         },
         {
-          "type": "formula",
-          "expression": "TotalAnomalyBuildup * 0.10 + Min(1, AnomalyBuffUptime(10) + StunBuffUptime(20)) * (TotalAnomalyDamage * 0.30 + TotalAnomalyBuildup * 0.05)"
+          "type": "statEffect",
+          "label": "Anomaly Buildup +10%",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly (10s) / Stun (20s): Anomaly DMG +30%",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 10,
+            "additionalSources": [
+              {
+                "source": "stun",
+                "durationSec": 20
+              }
+            ]
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly (10s) / Stun (20s): Anomaly Buildup +5%",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 10,
+            "additionalSources": [
+              {
+                "source": "stun",
+                "durationSec": 20
+              }
+            ]
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 5
         }
       ],
       "subtitle": "Element Modifiers + Mechanics",
@@ -1289,8 +1661,32 @@
       "category": "bossMechanic",
       "effects": [
         {
+          "type": "statEffect",
+          "label": "Anti-CRIT Boss Mechanic (CRIT DMG -125%)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "critDmgPct",
+          "amount": -125
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        },
+        {
           "type": "formula",
-          "expression": "-CritDamageBenefit * 1.25 + (NumDefensiveAssist >= 2) * 0.5 + Tags.includes('CounterAssist') * 0.5"
+          "expression": "Tags.includes('CounterAssist') * 0.5",
+          "label": "Counter Assist Mechanic Bonus"
         }
       ],
       "subtitle": "Boss Mechanics",
@@ -1382,8 +1778,66 @@
       "category": "bossMechanic",
       "effects": [
         {
-          "type": "formula",
-          "expression": "AnomalyBuffUptime(15/3)*(AbloomDamage*0.1 + CritDamageBenefit*0.25 + 0.25)*3 - CritDamageBenefit*1.25 + (NumDefensiveAssist >= 2)"
+          "type": "statEffect",
+          "label": "Anti-CRIT Boss Mechanic (CRIT DMG -125%)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "critDmgPct",
+          "amount": -125
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 1
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly Stack: Abloom DMG +10% (5s ×3 stacks)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 5,
+            "stacks": 3
+          },
+          "stat": "abloomDmgPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly Stack: CRIT DMG +25% (5s ×3 stacks)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 5,
+            "stacks": 3
+          },
+          "stat": "critDmgPct",
+          "amount": 25
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly Stack: Boss Mechanic Bonus (5s ×3 stacks)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 5,
+            "stacks": 3
+          },
+          "stat": "flatScore",
+          "amount": 0.25
         }
       ],
       "subtitle": "Boss Mechanics",
