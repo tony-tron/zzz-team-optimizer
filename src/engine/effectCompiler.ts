@@ -218,6 +218,16 @@ function wrapWithTrigger(coreExpr: string, triggerExpr: string | null): string {
   return `${triggerExpr} * ${coreExpr}`;
 }
 
+function buildFieldTimeDivisor(
+  ftParts: readonly string[],
+  crowdedByDamage: boolean
+): string {
+  const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
+  return crowdedByDamage
+    ? `Max(1, (${ftRatio}) * DamageCrowdingFactor)`
+    : `(${ftRatio})`;
+}
+
 export function buildStatEffectFormula(
   block: StatEffectBlock,
   options?: CompileEffectOptions
@@ -275,7 +285,7 @@ export function buildStatEffectFormula(
     let combinedCore = `${wrapper}('${innerParts.join(' * ')}')`;
     if (block.scope === 'fieldTimeDistributed') {
       const ftParts = [...filterParts, `((${actionExpr}) > 0)`, 'Max(0, fieldTime)'];
-      combinedCore = `${combinedCore} / (Max(2, PerChar('${ftParts.join(' * ')}')) / 2)`;
+      combinedCore = `${combinedCore} / ${buildFieldTimeDivisor(ftParts, true)}`;
     }
     const withStun = wrapWithTrigger(combinedCore, stunMultPrefix);
     return wrapWithTrigger(withStun, triggerExpr);
@@ -302,7 +312,7 @@ export function buildStatEffectFormula(
     let core = `${wrapper}('${innerParts.join(' * ')}')`;
     if (block.scope === 'fieldTimeDistributed') {
       const ftParts = [...filterParts, 'Max(0, fieldTime)'];
-      core = `${core} / (Max(2, PerChar('${ftParts.join(' * ')}')) / 2)`;
+      core = `${core} / ${buildFieldTimeDivisor(ftParts, false)}`;
     }
     return wrapWithTrigger(core, triggerExpr);
   }
@@ -376,7 +386,7 @@ export function buildStatEffectFormula(
   let core = `${wrapper}('${innerParts.join(' * ')}')`;
   if (block.scope === 'fieldTimeDistributed') {
     matchCheckParts.push('Max(0, fieldTime)');
-    core = `${core} / (Max(2, PerChar('${matchCheckParts.join(' * ')}')) / 2)`;
+    core = `${core} / ${buildFieldTimeDivisor(matchCheckParts, spec.crowdedByDamage)}`;
   }
   return wrapWithTrigger(core, triggerExpr);
 }

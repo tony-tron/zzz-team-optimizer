@@ -461,28 +461,84 @@ describe('Unit Calibration & Effect Compiler', () => {
 
     const preview = previewEffectBlock(sharpBlock);
     expect(preview.compiledFormula).toBe(
-      "PerChar('sharpDamageBonusBenefit * 0.2') / (Max(2, PerChar('(sharpDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2)"
+      "PerChar('sharpDamageBonusBenefit * 0.2') / Max(1, (Max(2, PerChar('(sharpDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2) * DamageCrowdingFactor)"
     );
     expect(preview.diagnostics).toEqual([]);
 
     const compiled = compileEffectBlock(sharpBlock);
 
-    // 1. Single on-field Armorer (ft=2, df=2 -> sharp=3.0): divisor = Max(2, 2)/2 = 1 -> 3.0 * 0.2 = 0.60
+    // 1. Single on-field Armorer (ft=2, df=2 -> sharp=3.0): divisor = Max(1, 1 * 1) = 1 -> 3.0 * 0.2 = 0.60
     expect(compiled.evaluate(createTeam([armorerOn1, support1, support2]))).toBeCloseTo(
       0.6,
       6
     );
 
-    // 2. Double on-field Armorer (ft=2+2=4, crowded 0.75 -> sharp=2.25+2.25=4.5): divisor = Max(2, 4)/2 = 2 -> 4.5 * 0.2 / 2 = 0.45
+    // 2. Double on-field Armorer (ft=2+2=4, crowded 0.75 -> sharp=4.5): divisor = Max(1, 2 * 0.75) = 1.5 -> 4.5 * 0.2 / 1.5 = 0.60 (1.0x, no double-penalty)
     expect(compiled.evaluate(createTeam([armorerOn1, armorerOn2, support1]))).toBeCloseTo(
-      0.45,
+      0.6,
       6
     );
 
-    // 3. On-field Armorer (ft=2, sharp=3.0) + Off-field Armorer (ft=0, sharp=1.5): divisor = Max(2, 2)/2 = 1 -> 4.5 * 0.2 = 0.90
+    // 3. On-field Armorer (ft=2, sharp=3.0) + Off-field Armorer (ft=0, sharp=1.5): divisor = Max(1, 1 * 1) = 1 -> 4.5 * 0.2 = 0.90
     expect(compiled.evaluate(createTeam([armorerOn1, armorerOff, support1]))).toBeCloseTo(
       0.9,
       6
     );
+
+    // 4. On-field Armorer (ft=2, df=2) + On-field Attack (ft=2, df=2, crowded 0.75): divisor = Max(1, 1 * 0.75) = 1 -> 2.25 * 0.2 = 0.45
+    const attackOn = buildCharRuntimeParams(
+      makeChar({
+        id: 'atk-on',
+        name: 'AtkOn',
+        specialty: 'Attack',
+        attribute: 'Ice',
+        fieldTime: 2,
+      }),
+      5
+    );
+    expect(compiled.evaluate(createTeam([armorerOn1, attackOn, support1]))).toBeCloseTo(
+      0.45,
+      6
+    );
+
+    // 5. Non-damage stat (stunBuildupPct, crowdedByDamage = false): does NOT multiply divisor by DamageCrowdingFactor
+    const stunBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'fieldTimeDistributed',
+      stat: 'stunBuildupPct',
+      amount: 20,
+    };
+    const stunPreview = previewEffectBlock(stunBlock);
+    expect(stunPreview.compiledFormula).toBe(
+      "PerChar('stunBuildup * 0.2') / (Max(2, PerChar('(stunBuildup > 0) * Max(0, fieldTime)')) / 2)"
+    );
+    expect(stunPreview.diagnostics).toEqual([]);
+
+    const stunner1 = buildCharRuntimeParams(
+      makeChar({
+        id: 'stun-1',
+        name: 'Stun1',
+        specialty: 'Stun',
+        fieldTime: 2,
+        stunBuildup: 1,
+        damageBreakdown: { ...emptyDamage, basicAttack: 1 },
+      }),
+      6
+    );
+    const stunner2 = buildCharRuntimeParams(
+      makeChar({
+        id: 'stun-2',
+        name: 'Stun2',
+        specialty: 'Stun',
+        fieldTime: 2,
+        stunBuildup: 1,
+        damageBreakdown: { ...emptyDamage, basicAttack: 1 },
+      }),
+      7
+    );
+    // rawOnFieldDamage = 1 + 1 + 2 = 4 (crowding=0.75), but stunBuildup is NOT crowded -> (1 + 1) * 0.2 / (4 / 2) = 0.20
+    expect(
+      compileEffectBlock(stunBlock).evaluate(createTeam([stunner1, stunner2, attackOn]))
+    ).toBeCloseTo(0.2, 6);
   });
 });

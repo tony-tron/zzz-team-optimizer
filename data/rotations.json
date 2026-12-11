@@ -588,7 +588,7 @@
             },
             {
               "type": "formula",
-              "expression": "Min(1, CritRateFocus) * LacerationDamageBonusBenefit * 0.10",
+              "expression": "Min(1, CritRateFocus) * PerChar('lacerationDamageBonusBenefit * 0.1') / Max(1, (Max(2, PerChar('(lacerationDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2) * DamageCrowdingFactor)",
               "label": "CRIT Hit: Laceration DMG +10% (5s)"
             }
           ]

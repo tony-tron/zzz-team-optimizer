@@ -939,7 +939,17 @@ export function buildCompiledEffectPreviewFallback(
       scopedExpr = `${aggFn}('${perCharBody}')`;
       if (block.scope === 'fieldTimeDistributed') {
         const ftParts = [...filterParts, `((${coreExpr}) > 0)`, 'Max(0, fieldTime)'];
-        scopedExpr = `${scopedExpr} / (Max(2, PerChar('${ftParts.join(' * ')}')) / 2)`;
+        const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
+        const nonCrowded =
+          block.stat === 'anomalyBuildupPct' ||
+          block.stat === 'stunRecoveryReductionPct' ||
+          block.stat === 'stunBuildupPct' ||
+          block.stat === 'decibels' ||
+          block.stat === 'energyRegen' ||
+          block.stat === 'flatScore';
+        scopedExpr = nonCrowded
+          ? `${scopedExpr} / (${ftRatio})`
+          : `${scopedExpr} / Max(1, (${ftRatio}) * DamageCrowdingFactor)`;
       }
     }
 
