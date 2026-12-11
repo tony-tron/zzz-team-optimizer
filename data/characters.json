@@ -6588,15 +6588,30 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 1.75,
     "tags": [],
     "synergyBonus": [
       {
-        "type": "flat",
-        "value": 1
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 25
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "fieldTimeDistributed",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "flatAtk",
+        "amount": 1000
+      }
+    ],
     "fieldTime": 0,
     "stunBuildup": 0.5,
     "stunExtension": 0,

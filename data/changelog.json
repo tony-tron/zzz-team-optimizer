@@ -9,12 +9,14 @@
         "balance",
         "characters"
       ],
-      "summary": "Tuned Burnice to scale with VortexFocus alongside DisorderFocus so Remielle + Burnice + Velina stays properly calibrated.",
+      "summary": "Tuned Burnice for VortexFocus synergy and replaced Caesar's flat stat stick with kit-accurate Tier 1 EffectBlocks.",
       "details": [
-        "Burnice: raised baseStrength (2 -> 2.25) and updated teamSynergy to (DisorderFocus + VortexFocus) * 0.35 so off-field Fire buildup contributes to Wind/Vortex comps (like Remielle + Burnice + Velina) as well as Disorder comps."
+        "Burnice: raised baseStrength (2 -> 2.25) and updated teamSynergy to (DisorderFocus + VortexFocus) * 0.35 so off-field Fire buildup contributes to Wind/Vortex comps (like Remielle + Burnice + Velina) as well as Disorder comps.",
+        "Caesar: lowered baseStrength (3 -> 1.75) and replaced flat +1 with Tier 1 EffectBlocks matching her real kit (+25% team DMG Taken in synergyBonus; +1,000 flat ATK fieldTimeDistributed in teamSynergy)."
       ],
       "affectedCharacterIds": [
-        "burnice"
+        "burnice",
+        "caesar"
       ]
     },
     {
