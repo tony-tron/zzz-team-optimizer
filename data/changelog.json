@@ -1,7 +1,19 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.4",
+  "latestVersion": "4.2.5",
   "entries": [
+    {
+      "version": "4.2.5",
+      "date": "2026-12-11",
+      "categories": [
+        "rotations"
+      ],
+      "summary": "Updated endgame rotation presets (2 presets).",
+      "details": [
+        "Updated Shiyu Defense — Frontier 4 (Haytor / Lumberjack)",
+        "Updated Shiyu Defense — Frontier 5 (Metamorphosed: Tepes / Miasma Ravager: Avarus / Airspace Sentinel)"
+      ]
+    },
     {
       "version": "4.2.4",
       "date": "2026-12-09",

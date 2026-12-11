@@ -1,19 +1,20 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-11",
   "rotations": [
     {
       "id": "shiyu-f4-current",
       "mode": "shiyu-frontier-4",
       "name": "Shiyu Defense — Frontier 4",
-      "version": "3.2.11",
-      "updatedAt": "2026-12-05",
+      "version": "3.4.1",
+      "updatedAt": "2026-12-11",
       "active": true,
       "teamCount": 2,
       "slots": [
         {
           "id": "slot-1",
           "name": "Haytor",
+          "bossName": "Haytor",
           "weak": [
             "Ice",
             "Fire"
@@ -23,121 +24,31 @@
           ],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Attack · Wind DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ],
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "Attack · CRIT DMG +40%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "critDmgPct",
-              "amount": 40
-            },
-            {
-              "type": "statEffect",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
-              },
-              "stat": "resShredPct",
-              "amount": 20,
-              "label": "EX Special: Ignore 20% Wind RES (15s)"
+              "type": "flat",
+              "id": "todo-moltenedgearmorinferno-s1",
+              "label": "TODO Unrecognized Buff (Molten Edge: Armor Inferno) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
-          ],
-          "bossName": "Haytor"
+          ]
         },
         {
           "id": "slot-2",
-          "name": "Airspace Sentinel",
+          "name": "Lumberjack",
+          "bossName": "Lumberjack",
           "weak": [
-            "Ice",
-            "Wind"
+            "Electric"
           ],
           "resistant": [
-            "Ether"
+            "Ice"
           ],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Attack · Wind DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ],
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "Attack · CRIT DMG +40%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "critDmgPct",
-              "amount": 40
-            },
-            {
-              "type": "statEffect",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
-              },
-              "stat": "resShredPct",
-              "amount": 20,
-              "label": "EX Special: Ignore 20% Wind RES (15s)"
+              "type": "flat",
+              "id": "todo-moltenedgearmorinferno-s2",
+              "label": "TODO Unrecognized Buff (Molten Edge: Armor Inferno) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
-          ],
-          "bossName": "Airspace Sentinel"
+          ]
         }
       ]
     },
@@ -145,175 +56,72 @@
       "id": "shiyu-f5-current",
       "mode": "shiyu-frontier-5",
       "name": "Shiyu Defense — Frontier 5",
-      "version": "3.2.11",
-      "updatedAt": "2026-12-05",
+      "version": "3.4.1",
+      "updatedAt": "2026-12-11",
       "active": true,
       "teamCount": 3,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Conqueror",
-          "weak": [
-            "Electric",
-            "Wind"
-          ],
-          "resistant": [
-            "Physical"
-          ],
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "Attack · Wind DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ],
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "Attack · CRIT DMG +40%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "critDmgPct",
-              "amount": 40
-            },
-            {
-              "type": "statEffect",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
-              },
-              "stat": "resShredPct",
-              "amount": 20,
-              "label": "EX Special: Ignore 20% Wind RES (15s)"
-            }
-          ],
-          "bossName": "Conqueror"
-        },
-        {
-          "id": "slot-2",
-          "name": "Miasmic - Terror Raptor",
+          "name": "Metamorphosed: Tepes",
+          "bossName": "Metamorphosed: Tepes",
           "weak": [
             "Fire",
             "Electric"
           ],
           "resistant": [
-            "Ether"
+            "Ice"
           ],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Armorer DEF +15%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer Sharp DMG +15%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "attributes": [
-                  "Fire",
-                  "Electric"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 10,
-              "label": "Ignore 10% Fire & Electric RES"
+              "type": "flat",
+              "id": "todo-moltenedgearmorinferno-s1",
+              "label": "TODO Unrecognized Buff (Molten Edge: Armor Inferno) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
-          ],
-          "bossName": "Miasmic - Terror Raptor"
+          ]
         },
         {
-          "id": "slot-3",
-          "name": "Miasmic - Thracian",
+          "id": "slot-2",
+          "name": "Miasma Ravager: Avarus",
+          "bossName": "Miasma Ravager: Avarus",
           "weak": [
-            "Ether",
-            "Wind"
+            "Fire",
+            "Ether"
           ],
           "resistant": [
+            "Ice",
             "Electric"
           ],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Anomaly Proficiency +30",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyProficiency",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "stun",
-                "durationSec": 15
-              },
-              "stat": "stunRecoveryReductionPct",
-              "amount": 10,
-              "label": "Stun: -10% Stun Recovery Speed (15s)"
-            },
-            {
-              "type": "formula",
-              "expression": "EtherVeilFocus * (AttackBenefit * 0.375 + PerChar('ether * resShredBenefit * 0.20'))",
-              "label": "Ether Veil: ATK +15% & Ignore 20% Ether RES"
+              "type": "flat",
+              "id": "todo-burningemberschain-s2",
+              "label": "TODO Unrecognized Buff (Burning Embers Chain) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
+          ]
+        },
+        {
+          "id": "slot-3",
+          "name": "Airspace Sentinel",
+          "bossName": "Airspace Sentinel",
+          "weak": [
+            "Ice",
+            "Wind"
           ],
-          "bossName": "Miasmic - Thracian"
+          "resistant": [
+            "Ether",
+            "Physical"
+          ],
+          "effects": [
+            {
+              "type": "flat",
+              "id": "todo-galewindformationbreaker-s3",
+              "label": "TODO Unrecognized Buff (Gale Wind Formation Breaker) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
+            }
+          ]
         }
       ]
     },
@@ -567,7 +375,7 @@
             },
             {
               "type": "flat",
-              "value": -1.0,
+              "value": -1,
               "label": "Final Boss"
             }
           ],
