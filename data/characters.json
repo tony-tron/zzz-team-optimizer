@@ -6868,7 +6868,7 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 2,
     "tags": [
       "Abloom"
     ],
@@ -6878,7 +6878,12 @@
         "value": 1
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DisorderFocus * 0.35"
+      }
+    ],
     "fieldTime": 0,
     "stunBuildup": 0,
     "stunExtension": 0,
@@ -10593,7 +10598,7 @@
         }
       ]
     },
-    "baseStrength": -3,
+    "baseStrength": -3.5,
     "tags": [
       "Abloom"
     ],
@@ -10606,7 +10611,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "Min(3.5, TotalAnomalyBuildup - 2) * 0.25 + Min(1.5, TotalAnomalyDamage - 1.5) * 2 + EXSpecialFocus + DisorderFocus * 0.5"
+        "expression": "Min(3.5, TotalAnomalyBuildup - 2) * 0.25 + Min(1.5, TotalAnomalyDamage - 1.25) * 1.5 + EXSpecialFocus + DisorderFocus * 0.5"
       }
     ],
     "fieldTime": 0,
@@ -10622,7 +10627,7 @@
       "exSpecialAttack": 0,
       "chainAttack": 0,
       "ultimate": 0,
-      "anomalyDamage": 1.5,
+      "anomalyDamage": 1.25,
       "otherDamage": 0
     },
     "focus": {
@@ -19818,7 +19823,7 @@
         }
       ]
     },
-    "baseStrength": 2.5,
+    "baseStrength": 2.75,
     "tags": [
       "Abloom",
       "CritAnomaly"
@@ -19837,7 +19842,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "TotalAnomalyDamage * 0.25 + VortexFocus"
+        "expression": "TotalAnomalyDamage * 0.35 + VortexFocus * 0.75"
       }
     ],
     "fieldTime": 1,
