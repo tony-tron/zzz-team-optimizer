@@ -1,4 +1,8 @@
-import type { StatEffectKey } from '@/types';
+import type {
+  EngineConstantKey,
+  EngineOverrides,
+  StatEffectKey,
+} from '@/types';
 
 export interface StatCalibrationSpec {
   readonly key: StatEffectKey;
@@ -231,4 +235,114 @@ export function formatCalibratedNumber(value: number): string {
   if (!Number.isFinite(value)) return '0';
   const rounded = Number(value.toFixed(8));
   return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+export interface EngineConstantSpec {
+  readonly key: EngineConstantKey;
+  readonly label: string;
+  readonly defaultValue: number;
+  readonly step: number;
+  readonly min: number;
+  readonly max: number;
+  readonly description: string;
+}
+
+export const ENGINE_CONSTANT_SPECS: Readonly<
+  Record<EngineConstantKey, EngineConstantSpec>
+> = {
+  lacerationMultiplier: {
+    key: 'lacerationMultiplier',
+    label: 'Armorer Laceration Multiplier',
+    defaultValue: 3,
+    step: 0.25,
+    min: 0,
+    max: 10,
+    description:
+      'Multiplier on Armorer damageBonusBenefit for LacerationDamageBonusBenefit (also feeds StunDamageMultiplier).',
+  },
+  sharpMultiplier: {
+    key: 'sharpMultiplier',
+    label: 'Armorer Sharp Multiplier',
+    defaultValue: 1.5,
+    step: 0.25,
+    min: 0,
+    max: 10,
+    description:
+      'Multiplier on Armorer damageBonusBenefit for SharpDamageBonusBenefit.',
+  },
+  damageCrowdingThreshold: {
+    key: 'damageCrowdingThreshold',
+    label: 'Damage Crowding Threshold',
+    defaultValue: 3,
+    step: 0.25,
+    min: 0.5,
+    max: 10,
+    description:
+      'Max uncrowded on-field damage focus before DamageCrowdingFactor scales on-field stats.',
+  },
+  stunWindowFactor: {
+    key: 'stunWindowFactor',
+    label: 'Stun Window Multiplier Factor',
+    defaultValue: 0.1,
+    step: 0.01,
+    min: 0,
+    max: 1,
+    description:
+      'Base factor multiplying StunUptime inside StunDamageMultiplier and StunDamageMultiplierOutsideWindow.',
+  },
+  elementalModWeight: {
+    key: 'elementalModWeight',
+    label: 'Elemental Weak/Resist Weight',
+    defaultValue: 0.2,
+    step: 0.05,
+    min: 0,
+    max: 2,
+    description:
+      'Multiplier on (damageFocus + stunBuildup + anomalyBuildup) for Buff() and Nerf() elemental modifiers.',
+  },
+  fieldTimePenaltyIntercept: {
+    key: 'fieldTimePenaltyIntercept',
+    label: 'Field-Time Penalty Intercept',
+    defaultValue: 3,
+    step: 0.25,
+    min: 0,
+    max: 10,
+    description:
+      'Intercept in Min(0, intercept - totalFieldTime * slope) for Sum 5 field-time crowding.',
+  },
+  fieldTimePenaltySlope: {
+    key: 'fieldTimePenaltySlope',
+    label: 'Field-Time Penalty Slope',
+    defaultValue: 1.25,
+    step: 0.05,
+    min: 0,
+    max: 5,
+    description:
+      'Slope in Min(0, intercept - totalFieldTime * slope) for Sum 5 field-time crowding.',
+  },
+  damageFocusPenaltyFloor: {
+    key: 'damageFocusPenaltyFloor',
+    label: 'Damage Focus Penalty Floor',
+    defaultValue: 2,
+    step: 0.25,
+    min: 0,
+    max: 10,
+    description:
+      'Minimum totalDamageFocus before Sum 5 applies Min(0, totalDamageFocus - floor).',
+  },
+};
+
+export const ENGINE_CONSTANT_KEYS: readonly EngineConstantKey[] = Object.keys(
+  ENGINE_CONSTANT_SPECS
+) as EngineConstantKey[];
+
+export function resolveEngineConstant(
+  key: EngineConstantKey,
+  overrides?: EngineOverrides
+): number {
+  const overrideVal = overrides?.[key];
+  if (overrideVal !== undefined && Number.isFinite(overrideVal)) {
+    return overrideVal;
+  }
+  return ENGINE_CONSTANT_SPECS[key].defaultValue;
 }

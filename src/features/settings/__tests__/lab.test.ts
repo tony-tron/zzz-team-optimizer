@@ -40,6 +40,7 @@ import {
   serializeLabDraftJson,
   setLabCalibrationOverride,
   setLabDraftCharacterField,
+  setLabEngineOverride,
   setLabMode,
   unitMultiplierFromReferenceStrength,
   updateAbDiffSession,
@@ -506,6 +507,10 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
         dmgBonusPct: 0.012,
         atkPct: 0.03,
       },
+      engineOverrides: {
+        lacerationMultiplier: 2,
+        damageCrowdingThreshold: 2.5,
+      },
     });
 
     const parsed = parseLabDraftImportJson(exported, CHARACTERS_BY_ID);
@@ -514,6 +519,7 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
     expect(parsed.scenarioId).toBe('s-rank-m2w1');
     expect(parsed.appliedPatchCount).toBe(4);
     expect(parsed.appliedCalibrationCount).toBe(2);
+    expect(parsed.appliedEngineCount).toBe(2);
     expect(parsed.draftPatches.miyabi?.baseStrength).toBe(
       miyabi.baseStrength + 0.5
     );
@@ -522,6 +528,8 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
     );
     expect(parsed.calibrationOverrides.dmgBonusPct).toBe(0.012);
     expect(parsed.calibrationOverrides.atkPct).toBe(0.03);
+    expect(parsed.engineOverrides.lacerationMultiplier).toBe(2);
+    expect(parsed.engineOverrides.damageCrowdingThreshold).toBe(2.5);
   });
 
   it('accepts nested partial objects and Maintainer Overrides Patch JSON while rejecting malformed inputs cleanly', () => {
@@ -641,6 +649,7 @@ describe('Theorycrafting Lab: Session Persistence Across Tab & Section Switches'
     }));
     setLabDraftCharacterField('miyabi', 'baseStrength', miyabi.baseStrength + 0.5, miyabi);
     setLabCalibrationOverride('dmgBonusPct', 0.012);
+    setLabEngineOverride('lacerationMultiplier', 2);
 
     expect(window.sessionStorage.getItem(LAB_SESSION_STORAGE_KEY)).not.toBeNull();
 
@@ -662,6 +671,7 @@ describe('Theorycrafting Lab: Session Persistence Across Tab & Section Switches'
       miyabi.baseStrength + 0.5
     );
     expect(rehydrated.abDiff.calibrationOverrides.dmgBonusPct).toBe(0.012);
+    expect(rehydrated.abDiff.engineOverrides.lacerationMultiplier).toBe(2);
 
     // Independent resets clear only their respective sections
     resetSandboxSession(null);
@@ -672,7 +682,27 @@ describe('Theorycrafting Lab: Session Persistence Across Tab & Section Switches'
     resetAllAbDiffDrafts();
     expect(getLabSessionState().abDiff.draftPatches).toEqual({});
     expect(getLabSessionState().abDiff.calibrationOverrides).toEqual({});
+    expect(getLabSessionState().abDiff.engineOverrides).toEqual({});
     expect(getLabSessionState().abDiff.scenarioId).toBe('custom');
+  });
+
+  it('applies draftEngineOverrides (e.g. lacerationMultiplier) in isolated runAbBalanceDiff', () => {
+    const baselineEngine = createOptimizerEngine();
+    baselineEngine.init(CANONICAL_CHARACTERS, [], [], 12, {
+      applyInvestments: false,
+    });
+
+    const diff = runAbBalanceDiff(baselineEngine, {
+      draftCharacters: CANONICAL_CHARACTERS,
+      draftEngineOverrides: { lacerationMultiplier: 1.5 },
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+    });
+
+    const sunbringerMover = diff.tierMovers.find((m) => m.characterId === 'sunbringer');
+    expect(sunbringerMover).toBeDefined();
+    expect(sunbringerMover!.deltaTierScore).toBeLessThan(0);
   });
 });
 
@@ -698,6 +728,8 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
     expect(html).toContain('data-testid="lab-character-draft-editor"');
     expect(html).toContain('data-testid="ab-comparison-scenarios"');
     expect(html).toContain('data-testid="ab-calibration-weights"');
+    expect(html).toContain('data-testid="ab-engine-constants"');
+    expect(html).toContain('Armorer Laceration Multiplier');
 
     // Empty default sandbox effects (zero hardcoded Sample Squad DMG +25% active on load)
     expect(html).toContain('Clean baseline (0 active sandbox buffs)');
