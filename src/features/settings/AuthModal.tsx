@@ -233,13 +233,13 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps): JSX.Element {
           </div>
         </div>
 
-        {errorMessage ? (
+        {errorMessage || (authSync.isGuest ? authSync.syncError : null) ? (
           <div
             role="alert"
             className="flex items-start gap-2 rounded-sm border border-[color-mix(in_srgb,var(--status-danger)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] p-3 text-xs text-[var(--status-danger)]"
           >
             <WarningIcon size={16} className="mt-0.5 shrink-0" />
-            <span>{errorMessage}</span>
+            <span>{errorMessage ?? authSync.syncError}</span>
           </div>
         ) : null}
 

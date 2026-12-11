@@ -468,9 +468,17 @@ describe('Firebase Auth Flows (Google, Email Link, Phone SMS)', () => {
     });
   });
 
-  it('supports Google Sign-In via popup and automatically falls back to redirect when popup is blocked', async () => {
+  it('supports Google Sign-In via popup, falls back to redirect when blocked, and resolves same-origin authDomain on Firebase Hosting', async () => {
     const { signInWithGoogle, completeGoogleRedirectSignIn } = await import('@/services/auth');
+    const { resolveAuthDomain } = await import('@/services/firebase');
     const mockAuth = { app: {} } as never;
+
+    expect(resolveAuthDomain('zzz-team-optimizer.web.app')).toBe('zzz-team-optimizer.web.app');
+    expect(resolveAuthDomain('zzz-team-optimizer.firebaseapp.com')).toBe(
+      'zzz-team-optimizer.firebaseapp.com'
+    );
+    expect(resolveAuthDomain('localhost')).toBe('zzz-team-optimizer.firebaseapp.com');
+    expect(resolveAuthDomain(undefined)).toBe('zzz-team-optimizer.firebaseapp.com');
 
     const fakeCred = { user: { uid: 'g-1' } } as never;
     firebaseAuthMocks.signInWithPopup.mockResolvedValueOnce(fakeCred);
@@ -484,6 +492,12 @@ describe('Firebase Auth Flows (Google, Email Link, Phone SMS)', () => {
     const res2 = await signInWithGoogle({ auth: mockAuth });
     expect(res2).toBeNull();
     expect(firebaseAuthMocks.signInWithRedirect).toHaveBeenCalledTimes(1);
+
+    // Explicit forceRedirect -> skips popup
+    firebaseAuthMocks.signInWithRedirect.mockResolvedValueOnce(undefined);
+    const res3 = await signInWithGoogle({ auth: mockAuth, forceRedirect: true });
+    expect(res3).toBeNull();
+    expect(firebaseAuthMocks.signInWithRedirect).toHaveBeenCalledTimes(2);
 
     firebaseAuthMocks.getRedirectResult.mockResolvedValueOnce(fakeCred);
     expect(await completeGoogleRedirectSignIn(mockAuth)).toBe(fakeCred);

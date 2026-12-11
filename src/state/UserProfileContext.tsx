@@ -453,13 +453,22 @@ export function UserProfileProvider({
     }
 
     let unmounted = false;
+    let redirectError: string | null = null;
 
-    void completeGoogleRedirectSignIn().catch((err) => {
-      if (!unmounted) {
-        const message = err instanceof Error ? err.message : String(err);
-        setSyncError(message);
-      }
-    });
+    void completeGoogleRedirectSignIn()
+      .then((cred) => {
+        if (!unmounted && cred?.user) {
+          redirectError = null;
+          setSyncError(null);
+        }
+      })
+      .catch((err) => {
+        if (!unmounted) {
+          const message = err instanceof Error ? err.message : String(err);
+          redirectError = message;
+          setSyncError(message);
+        }
+      });
 
     const unsubscribeAuth = subscribeToAuthState((nextUser) => {
       if (unmounted) return;
@@ -470,10 +479,12 @@ export function UserProfileProvider({
       syncControllerRef.current = null;
 
       if (!nextUser) {
-        setSyncStatus('guest');
-        setSyncError(null);
+        setSyncStatus(redirectError ? 'error' : 'guest');
+        setSyncError(redirectError);
         return;
       }
+
+      redirectError = null;
 
       const controller = createFirestoreSyncController(nextUser.uid, {
         getLocalProfile: () => profileRef.current,
