@@ -16212,13 +16212,13 @@
     "synergyBonus": [
       {
         "type": "formula",
-        "expression": "EtherVeilFocus*0.75 + EtherAnomalyBuildup*0.1"
+        "expression": "PerChar('tags.includes(\"EtherVeilDelusion\") * etherVeilFocus')*0.75 + EtherAnomalyBuildup*0.1"
       }
     ],
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "StunUptime*0.2 + TotalAnomalyBuildup*0.25"
+        "expression": "StunUptime*0.15 + TotalAnomalyBuildup*0.2"
       }
     ],
     "fieldTime": 2,
