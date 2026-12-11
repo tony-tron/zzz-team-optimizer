@@ -169,20 +169,20 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     expect(da?.buffOptions).toHaveLength(3);
   });
 
-  it('loads all 133 Sample Buffs with unique IDs and valid categories', () => {
-    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(133);
+  it('loads all 139 Sample Buffs with unique IDs and valid categories', () => {
+    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(139);
     const ids = new Set(CANONICAL_SAMPLE_BUFFS.buffs.map((b) => b.id));
-    expect(ids.size).toBe(133);
+    expect(ids.size).toBe(139);
     for (const buff of CANONICAL_SAMPLE_BUFFS.buffs) {
       expect(['stageBuff', 'bossMechanic']).toContain(buff.category);
       expect(buff.effects.length).toBeGreaterThan(0);
     }
   });
 
-  it('loads changelog history starting at v4.2.4 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.4');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(57);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.4');
+  it('loads changelog history starting at v4.2.5 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.5');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(58);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.5');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
