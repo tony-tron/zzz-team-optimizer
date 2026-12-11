@@ -16,6 +16,7 @@ export {
   buildEndgameTierListPresetInputs,
   buildTierListDisplayEntries,
   formatEndgamePresetShortTag,
+  formatTopTeamLabel,
   formatTopXPercentLabel,
   getActiveEndgameThreeTeamRotations,
   getBreakpointThresholdMap,

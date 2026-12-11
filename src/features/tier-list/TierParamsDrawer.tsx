@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { AdaptiveDrawer, Badge, Button, TierStamp } from '@/components/ui';
 import { DEFAULT_TIER_LIST_PARAMS } from '@/data';
-import { resolveEffectiveMetaMode } from '@/engine';
+import { resolveEffectiveMetaMode, resolveEffectiveTopTeamMode } from '@/engine';
 import { PlusIcon, ResetIcon, TrashIcon, WarningIcon } from '@/icons';
-import type { TierListBreakpoint, TierListParams } from '@/types';
+import type {
+  TierListBreakpoint,
+  TierListParams,
+  TopTeamSelectionMode,
+} from '@/types';
 import { MetaThresholdFields } from './MetaThresholdControl';
 import {
   sortBreakpointsDescending,
@@ -59,6 +63,12 @@ export function TierParamsDrawer({
   const [weightStr, setWeightStr] = useState<string>(() =>
     String(params.tierScoreStrongerWeight)
   );
+  const [topTeamMode, setTopTeamMode] = useState<TopTeamSelectionMode>(() =>
+    resolveEffectiveTopTeamMode(params)
+  );
+  const [topTeamRankStr, setTopTeamRankStr] = useState<string>(() =>
+    String(params.topTeamRank ?? DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3)
+  );
   const [topXPctStr, setTopXPctStr] = useState<string>(() =>
     String(Number((params.topXPercentStrongestTeam * 100).toFixed(3)))
   );
@@ -75,6 +85,10 @@ export function TierParamsDrawer({
     );
     setThresholdStr(String(params.metaStrengthThreshold));
     setWeightStr(String(params.tierScoreStrongerWeight));
+    setTopTeamMode(resolveEffectiveTopTeamMode(params));
+    setTopTeamRankStr(
+      String(params.topTeamRank ?? DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3)
+    );
     setTopXPctStr(
       String(Number((params.topXPercentStrongestTeam * 100).toFixed(3)))
     );
@@ -86,6 +100,8 @@ export function TierParamsDrawer({
       thresholdStr.trim() === '' ? Number.NaN : Number(thresholdStr);
     const parsedWeight =
       weightStr.trim() === '' ? Number.NaN : Number(weightStr);
+    const parsedTopRank =
+      topTeamRankStr.trim() === '' ? Number.NaN : Number(topTeamRankStr);
     const parsedTopXPct =
       topXPctStr.trim() === '' ? Number.NaN : Number(topXPctStr);
 
@@ -94,6 +110,8 @@ export function TierParamsDrawer({
       metaThresholdMode: metaMode,
       metaAutoTopPercent,
       tierScoreStrongerWeight: parsedWeight,
+      topTeamMode,
+      topTeamRank: parsedTopRank,
       topXPercentStrongestTeam: Number.isFinite(parsedTopXPct)
         ? parsedTopXPct / 100
         : Number.NaN,
@@ -109,6 +127,8 @@ export function TierParamsDrawer({
     metaAutoTopPercent,
     thresholdStr,
     weightStr,
+    topTeamMode,
+    topTeamRankStr,
     topXPctStr,
     breakpointRows,
     params.onlyIncludeBuilt,
@@ -164,6 +184,8 @@ export function TierParamsDrawer({
     setMetaAutoTopPercent(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05);
     setThresholdStr(String(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold));
     setWeightStr(String(DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight));
+    setTopTeamMode(DEFAULT_TIER_LIST_PARAMS.topTeamMode ?? 'rank');
+    setTopTeamRankStr(String(DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3));
     setTopXPctStr(
       String(
         Number((DEFAULT_TIER_LIST_PARAMS.topXPercentStrongestTeam * 100).toFixed(3))
@@ -178,7 +200,7 @@ export function TierParamsDrawer({
       onClose={onClose}
       size="lg"
       title="Customize Weights & Breakpoints"
-      subtitle="Tune meta strength threshold, Tier Score weighting, Top X% percentile, and tier cutoffs"
+      subtitle="Tune meta strength threshold, Tier Score weighting, Top N team rank / percentile, and tier cutoffs"
       headerExtra={
         isCustomized ? (
           <Badge variant="accent" dot>
@@ -302,66 +324,146 @@ export function TierParamsDrawer({
           </div>
         </section>
 
-        {/* 3. Top X% Strongest Team */}
+        {/* 3. Representative Strongest Team (Top N Rank / Top X% Percentile) */}
         <section className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
-              htmlFor="tier-topx-percent"
+              htmlFor={
+                topTeamMode === 'rank' ? 'tier-topx-rank' : 'tier-topx-percent'
+              }
               className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]"
             >
-              Top X% Strongest Team Percentile
+              Representative Strongest Team
             </label>
             <span className="font-mono-num text-xs text-[var(--text-muted)]">
-              Default:{' '}
-              {Number(
-                (DEFAULT_TIER_LIST_PARAMS.topXPercentStrongestTeam * 100).toFixed(2)
-              )}
-              %
+              Default: Top #{DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3}
             </span>
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Picks the team at rank{' '}
-            <code className="font-mono-num">round(N_teams × X%)</code> for each
-            agent (0% = absolute peak single team; 0.5% = default consistency
-            check).
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex items-center">
-              <input
-                id="tier-topx-percent"
-                type="number"
-                min={0}
-                max={100}
-                step={0.1}
-                value={topXPctStr}
-                onChange={(e) => setTopXPctStr(e.target.value)}
-                className="st-touch-adaptive font-mono-num w-28 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] py-1.5 pr-7 pl-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-              />
-              <span className="pointer-events-none absolute right-2.5 text-xs font-semibold text-[var(--text-muted)]">
-                %
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {[0, 0.5, 1, 2, 5].map((pct) => {
-                const active = Math.abs(Number(topXPctStr) - pct) < 1e-6;
-                return (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => setTopXPctStr(String(pct))}
-                    className={[
-                      'st-touch-adaptive font-mono-num rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
-                      active
-                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                    ].join(' ')}
-                  >
-                    {pct === 0 ? 'Peak (0%)' : `${pct}%`}
-                  </button>
-                );
-              })}
-            </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Representative team selection mode"
+            className="grid grid-cols-2 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1"
+          >
+            {(
+              [
+                { mode: 'rank', label: 'Top N Rank' },
+                { mode: 'percent', label: 'Top X% Percentile' },
+              ] as const
+            ).map(({ mode, label }) => {
+              const active = topTeamMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setTopTeamMode(mode)}
+                  className={[
+                    'st-touch-adaptive rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                    active
+                      ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  ].join(' ')}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
+
+          {topTeamMode === 'rank' ? (
+            <>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Picks each agent&apos;s <strong className="text-[var(--text-primary)]">Nth strongest team</strong>{' '}
+                (<code className="font-mono-num">#1</code> = absolute peak single team;{' '}
+                <code className="font-mono-num">#3</code> = default consistency check that stays
+                stable as the roster grows).
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-2.5 text-xs font-semibold text-[var(--text-muted)]">
+                    #
+                  </span>
+                  <input
+                    id="tier-topx-rank"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    value={topTeamRankStr}
+                    onChange={(e) => setTopTeamRankStr(e.target.value)}
+                    className="st-touch-adaptive font-mono-num w-24 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] py-1.5 pr-3 pl-6 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[1, 2, 3, 5, 10].map((rank) => {
+                    const active = Number(topTeamRankStr) === rank;
+                    return (
+                      <button
+                        key={rank}
+                        type="button"
+                        onClick={() => setTopTeamRankStr(String(rank))}
+                        className={[
+                          'st-touch-adaptive font-mono-num rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
+                          active
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        {rank === 1 ? 'Peak (#1)' : `#${rank}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Picks the team at rank{' '}
+                <code className="font-mono-num">round(N_teams × X%)</code> for each
+                agent (0% = absolute peak single team; 0.5% = legacy percentile).
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex items-center">
+                  <input
+                    id="tier-topx-percent"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    value={topXPctStr}
+                    onChange={(e) => setTopXPctStr(e.target.value)}
+                    className="st-touch-adaptive font-mono-num w-28 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] py-1.5 pr-7 pl-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  />
+                  <span className="pointer-events-none absolute right-2.5 text-xs font-semibold text-[var(--text-muted)]">
+                    %
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 0.1, 0.5, 1, 2, 5].map((pct) => {
+                    const active = Math.abs(Number(topXPctStr) - pct) < 1e-6;
+                    return (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setTopXPctStr(String(pct))}
+                        className={[
+                          'st-touch-adaptive font-mono-num rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
+                          active
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        {pct === 0 ? 'Peak (0%)' : `${pct}%`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </section>
 
         {/* 4. Tier Breakpoints */}

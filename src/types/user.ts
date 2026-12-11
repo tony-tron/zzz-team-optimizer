@@ -13,12 +13,16 @@ export interface TierListBreakpoint {
 }
 
 export type MetaThresholdMode = 'auto' | 'custom';
+export type TopTeamSelectionMode = 'rank' | 'percent';
 
 export interface TierListParams {
   metaStrengthThreshold: number;
   metaThresholdMode?: MetaThresholdMode;
   metaAutoTopPercent?: number;
   tierScoreStrongerWeight: number;
+  topTeamMode?: TopTeamSelectionMode;
+  /** 1-indexed team rank when topTeamMode === 'rank' (e.g. 1 = peak team, 3 = 3rd strongest team). */
+  topTeamRank?: number;
   topXPercentStrongestTeam: number;
   onlyIncludeBuilt: boolean;
   onlyIncludeReleased: boolean;

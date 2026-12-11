@@ -191,8 +191,33 @@ export function validateTierListParams(
     fieldErrors.tierScoreStrongerWeight = msg;
   }
 
+  const topTeamMode =
+    draft.topTeamMode === 'rank' || draft.topTeamMode === 'percent'
+      ? draft.topTeamMode
+      : draft.topTeamRank !== undefined
+        ? 'rank'
+        : 'percent';
+
+  const topTeamRank = Number(
+    draft.topTeamRank ?? DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3
+  );
+  if (
+    topTeamMode === 'rank' &&
+    (!Number.isFinite(topTeamRank) ||
+      !Number.isInteger(topTeamRank) ||
+      topTeamRank < 1 ||
+      topTeamRank > 100)
+  ) {
+    const msg = 'Top N team rank must be a whole number between 1 and 100.';
+    errors.push(msg);
+    fieldErrors.topTeamRank = msg;
+  }
+
   const topX = Number(draft.topXPercentStrongestTeam);
-  if (!Number.isFinite(topX) || topX < 0 || topX > 1) {
+  if (
+    topTeamMode === 'percent' &&
+    (!Number.isFinite(topX) || topX < 0 || topX > 1)
+  ) {
     const msg = 'Top X% parameter must be between 0% and 100% (0 to 1).';
     errors.push(msg);
     fieldErrors.topXPercentStrongestTeam = msg;
@@ -271,6 +296,10 @@ export function validateTierListParams(
     tierScoreStrongerWeight: Number.isFinite(weight)
       ? Math.max(0, Math.min(1, weight))
       : DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight,
+    topTeamMode,
+    topTeamRank: Number.isFinite(topTeamRank)
+      ? Math.max(1, Math.min(100, Math.round(topTeamRank)))
+      : DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3,
     topXPercentStrongestTeam: Number.isFinite(topX)
       ? Math.max(0, Math.min(1, topX))
       : DEFAULT_TIER_LIST_PARAMS.topXPercentStrongestTeam,
@@ -445,4 +474,23 @@ export function formatTopXPercentLabel(topXPercentStrongestTeam: number): string
   if (pct <= 0) return 'Peak (0%)';
   if (pct >= 1) return `Top ${Number(pct.toFixed(2))}%`;
   return `Top ${Number(pct.toFixed(2))}%`;
+}
+
+export function formatTopTeamLabel(
+  params: Pick<
+    TierListParams,
+    'topTeamMode' | 'topTeamRank' | 'topXPercentStrongestTeam'
+  >
+): string {
+  const mode =
+    params.topTeamMode === 'rank' || params.topTeamMode === 'percent'
+      ? params.topTeamMode
+      : params.topTeamRank !== undefined
+        ? 'rank'
+        : 'percent';
+  if (mode === 'rank') {
+    const rank = Math.max(1, Math.round(params.topTeamRank ?? 3));
+    return rank <= 1 ? 'Peak (#1)' : `Top #${rank}`;
+  }
+  return formatTopXPercentLabel(params.topXPercentStrongestTeam);
 }

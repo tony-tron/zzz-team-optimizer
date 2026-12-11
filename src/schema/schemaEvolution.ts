@@ -229,6 +229,21 @@ function sanitizeTierListParamsOverride(
     ) {
       return false;
     }
+    if (
+      candidate.topTeamMode !== undefined &&
+      candidate.topTeamMode !== 'rank' &&
+      candidate.topTeamMode !== 'percent'
+    ) {
+      return false;
+    }
+    if (
+      candidate.topTeamRank !== undefined &&
+      (!isFiniteNumber(candidate.topTeamRank) ||
+        candidate.topTeamRank < 1 ||
+        candidate.topTeamRank > 100)
+    ) {
+      return false;
+    }
     return candidate.breakpoints.every(
       (bp): bp is TierListBreakpoint =>
         isPlainObject(bp) &&
@@ -246,6 +261,14 @@ function sanitizeTierListParamsOverride(
         cloned.metaAutoTopPercent = cloned.metaAutoTopPercent ?? 0.05;
       } else {
         cloned.metaThresholdMode = 'custom';
+      }
+    }
+    if (cloned.topTeamMode === undefined) {
+      if (cloned.topXPercentStrongestTeam === 0.005) {
+        cloned.topTeamMode = 'rank';
+        cloned.topTeamRank = cloned.topTeamRank ?? 3;
+      } else {
+        cloned.topTeamMode = 'percent';
       }
     }
     return cloned;
