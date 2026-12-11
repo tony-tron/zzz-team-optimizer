@@ -179,10 +179,10 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.2.6 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.6');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(59);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.6');
+  it('loads changelog history starting at v4.2.7 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.7');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(60);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.7');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });

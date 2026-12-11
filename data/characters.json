@@ -6868,7 +6868,7 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 2.25,
     "tags": [
       "Abloom"
     ],
@@ -6881,7 +6881,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "DisorderFocus * 0.35"
+        "expression": "(DisorderFocus + VortexFocus) * 0.35"
       }
     ],
     "fieldTime": 0,

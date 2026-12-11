@@ -1,7 +1,22 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.6",
+  "latestVersion": "4.2.7",
   "entries": [
+    {
+      "version": "4.2.7",
+      "date": "2026-12-11",
+      "categories": [
+        "balance",
+        "characters"
+      ],
+      "summary": "Tuned Burnice to scale with VortexFocus alongside DisorderFocus so Remielle + Burnice + Velina stays properly calibrated.",
+      "details": [
+        "Burnice: raised baseStrength (2 -> 2.25) and updated teamSynergy to (DisorderFocus + VortexFocus) * 0.35 so off-field Fire buildup contributes to Wind/Vortex comps (like Remielle + Burnice + Velina) as well as Disorder comps."
+      ],
+      "affectedCharacterIds": [
+        "burnice"
+      ]
+    },
     {
       "version": "4.2.6",
       "date": "2026-12-11",
