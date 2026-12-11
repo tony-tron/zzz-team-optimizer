@@ -112,8 +112,8 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
     const anby = CHARACTERS_BY_ID.get('anby')!;
     const miyabi = CHARACTERS_BY_ID.get('miyabi')!;
 
-    // Latest changelog touching vivian is 3.2.11; anby is 3.1.1; miyabi is not in affectedCharacterIds -> LATEST_DATA_VERSION
-    expect(resolveUpstreamChangelogVersion('vivian')).toBe('3.2.11');
+    // Latest changelog touching vivian is 4.2.6; anby is 3.1.1; miyabi is not in affectedCharacterIds -> LATEST_DATA_VERSION
+    expect(resolveUpstreamChangelogVersion('vivian')).toBe('4.2.6');
     expect(resolveUpstreamChangelogVersion('anby')).toBe('3.1.1');
     expect(resolveUpstreamChangelogVersion('miyabi')).toBe(LATEST_DATA_VERSION);
 
@@ -121,7 +121,7 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
       vivian: {
         baseStrength: {
           value: -2.0,
-          baseAtEdit: -3.5, // differs from current canonical -3
+          baseAtEdit: -3, // differs from current canonical -3.5
           editedAt: '2026-11-01T00:00:00.000Z',
         },
       },
@@ -163,9 +163,9 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
       characterId: 'vivian',
       fieldPath: 'baseStrength',
       userValue: -2.0,
-      baseAtEdit: -3.5,
+      baseAtEdit: -3,
       currentCanonicalBase: vivian.baseStrength,
-      upstreamVersion: '3.2.11',
+      upstreamVersion: '4.2.6',
     });
 
     expect(applied.conflictsByChar.anby).toHaveLength(1);

@@ -65,6 +65,7 @@ import {
   kthLargestInFloat64Range,
   resolveEffectiveMetaMode,
   resolveEffectiveMetaThreshold,
+  resolveRepresentativeTeamIndex,
 } from './tierList';
 
 export const EXPECTED_PULLS_LIMITED_CHARACTER = 93.45; // 0.6% base, soft pity 74, hard 90, 50/50
@@ -850,7 +851,6 @@ export function computeGeneralPullAdvisor(
     (a, b) => b.minScore - a.minScore
   );
   const tierWeight = req.tierListParams.tierScoreStrongerWeight;
-  const topX = req.tierListParams.topXPercentStrongestTeam;
 
   const horizontalOptions: PullUpgradeOption[] = [];
   const verticalOptions: PullUpgradeOption[] = [];
@@ -1121,9 +1121,9 @@ export function computeGeneralPullAdvisor(
             : candMetaCount;
           const numMetaScore =
             maxMetaInTemp > 0 ? effMetaCount / maxMetaInTemp : 0;
-          const repIdx = Math.min(
-            candTeams.length - 1,
-            Math.max(0, Math.round(candTeams.length * topX))
+          const repIdx = resolveRepresentativeTeamIndex(
+            candTeams.length,
+            req.tierListParams
           );
           const repStrength = candTeams[repIdx]!.strength;
           const maxStrScore =
@@ -1349,9 +1349,9 @@ export function computeGeneralPullAdvisor(
           }
 
           // Fixed-denominator Tier Score delta against baseline Built Tier List
-          const repIdx = Math.min(
-            afterCharStrengths.length - 1,
-            Math.max(0, Math.round(afterCharStrengths.length * topX))
+          const repIdx = resolveRepresentativeTeamIndex(
+            afterCharStrengths.length,
+            req.tierListParams
           );
           const afterRepStrength = kthLargestInFloat64Range(
             afterCharStrengths,
@@ -3062,7 +3062,6 @@ export function computeCharacterInvestmentBreakdown(
     return { metaThreshold, maxStrength, maxMeta };
   };
 
-  const topX = request.tierListParams.topXPercentStrongestTeam;
   const tierWeight = request.tierListParams.tierScoreStrongerWeight;
 
   const scoreFromCharStrengths = (
@@ -3071,9 +3070,9 @@ export function computeCharacterInvestmentBreakdown(
   ): number => {
     if (arr.length === 0) return 0;
     const copy = new Float64Array(arr);
-    const repIdx = Math.min(
-      copy.length - 1,
-      Math.max(0, Math.round(copy.length * topX))
+    const repIdx = resolveRepresentativeTeamIndex(
+      copy.length,
+      request.tierListParams
     );
     const repStrength = kthLargestInFloat64Range(copy, 0, copy.length, repIdx);
 

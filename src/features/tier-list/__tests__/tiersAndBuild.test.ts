@@ -17,6 +17,7 @@ import {
   computeWhoToBuild,
   createOptimizerEngine,
   resolveEffectiveMetaThreshold,
+  resolveRepresentativeTeamIndex,
 } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
@@ -28,6 +29,7 @@ import {
   buildEndgameTierListPresetInputs,
   buildTierListDisplayEntries,
   formatEndgamePresetShortTag,
+  formatTopTeamLabel,
   formatTopXPercentLabel,
   getActiveEndgameThreeTeamRotations,
   getBreakpointThresholdMap,
@@ -120,6 +122,7 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
       ...DEFAULT_TIER_LIST_PARAMS,
       metaStrengthThreshold: -2,
       tierScoreStrongerWeight: 1.5,
+      topTeamMode: 'percent',
       topXPercentStrongestTeam: -0.1,
       breakpoints: [
         { tier: 'Tier 0', minScore: 0.9 },
@@ -135,12 +138,66 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
     expect(invalidRes.fieldErrors['breakpoint.1.tier']).toBeDefined();
     expect(invalidRes.fieldErrors['breakpoint.1.minScore']).toBeDefined();
     expect(invalidRes.fieldErrors['breakpoint.2.tier']).toBeDefined();
+
+    const invalidRankRes = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      topTeamMode: 'rank',
+      topTeamRank: 0,
+    });
+    expect(invalidRankRes.valid).toBe(false);
+    expect(invalidRankRes.fieldErrors.topTeamRank).toBeDefined();
   });
 
-  it('formats Top X% labels cleanly', () => {
+  it('formats Top X% and Top N Rank labels cleanly and resolves representative team indices', () => {
     expect(formatTopXPercentLabel(0)).toBe('Peak (0%)');
     expect(formatTopXPercentLabel(0.005)).toBe('Top 0.5%');
     expect(formatTopXPercentLabel(0.02)).toBe('Top 2%');
+
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'rank',
+        topTeamRank: 1,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Peak (#1)');
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'rank',
+        topTeamRank: 3,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Top #3');
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'percent',
+        topTeamRank: 3,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Top 0.5%');
+
+    // Rank mode: 1-indexed rank -> 0-indexed array position, clamped to teamCount - 1
+    expect(
+      resolveRepresentativeTeamIndex(2016, {
+        topTeamMode: 'rank',
+        topTeamRank: 3,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe(2);
+    expect(
+      resolveRepresentativeTeamIndex(2, {
+        topTeamMode: 'rank',
+        topTeamRank: 5,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe(1);
+    // Percent mode: round(teamCount * topX)
+    expect(
+      resolveRepresentativeTeamIndex(2016, {
+        topTeamMode: 'percent',
+        topTeamRank: 3,
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe(10);
   });
 });
 
@@ -421,7 +478,9 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     );
     expect(drawerHtml).toContain('Meta Team Strength Threshold');
     expect(drawerHtml).toContain('Tier Score Weight');
-    expect(drawerHtml).toContain('Top X% Strongest Team Percentile');
+    expect(drawerHtml).toContain('Representative Strongest Team');
+    expect(drawerHtml).toContain('Top N Rank');
+    expect(drawerHtml).toContain('Top X% Percentile');
     expect(drawerHtml).toContain('Tier Breakpoints');
     expect(drawerHtml).toContain('Reset to Defaults');
   });

@@ -214,7 +214,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
   it('detects new Awakened Potential via alias matching, scaffolds schema-valid P1-P6 placeholders, and passes validateRepositoryData', () => {
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-10',
-      nextVersion: '4.2.6',
+      nextVersion: '4.2.7',
       upstreamPotentials: [
         { name: 'Zhu Yuan' },
         { name: 'Tsukishiro Yanagi', patch: '3.5', potentialName: 'Thunderous Edge' },
@@ -424,7 +424,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     // Jane matches jane-doe and Remielle already exists; only Test Araneae & Frost Tester are added
     const res = scaffoldMissingAgents(CANONICAL_CHARACTERS, parsed, {
       date: '2026-12-09',
-      nextVersion: '4.2.6',
+      nextVersion: '4.2.7',
     });
     expect(res.addedCharacters.map((c) => c.id)).toEqual([
       'test-araneae',
@@ -458,7 +458,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       ],
       {
         date: '2026-12-09',
-        nextVersion: '4.2.6',
+        nextVersion: '4.2.7',
         // Freshly scaffolded stub must remain released: false in the same run
         releasedAgents: [{ name: 'Test Araneae' }],
       }
@@ -752,7 +752,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       pre341Rotations,
       pre341SampleBuffs,
       feedDec11,
-      { date: '2026-12-11', nextVersion: '4.2.6' }
+      { date: '2026-12-11', nextVersion: '4.2.7' }
     );
     expect(resDec11.changed).toBe(true);
     expect(resDec11.summaryLines).toHaveLength(2);
@@ -772,7 +772,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       CANONICAL_ROTATIONS,
       CANONICAL_SAMPLE_BUFFS,
       feedDec11,
-      { date: '2026-12-11', nextVersion: '4.2.6' }
+      { date: '2026-12-11', nextVersion: '4.2.7' }
     );
     expect(resDec11Canonical.changed).toBe(false);
 
@@ -931,7 +931,7 @@ describe('Active S-Rank UP Banner Syncing', () => {
 
     const rotated = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-16',
-      nextVersion: '4.2.6',
+      nextVersion: '4.2.7',
       bannerAgents: [
         { name: 'Sunbringer' },
         { name: 'Hoshimi Miyabi' },

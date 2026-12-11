@@ -26,6 +26,8 @@ export const DEFAULT_TIER_LIST_PARAMS: TierListParams = {
   metaThresholdMode: 'auto',
   metaAutoTopPercent: 0.05,
   tierScoreStrongerWeight: 0.9,
+  topTeamMode: 'rank',
+  topTeamRank: 3,
   topXPercentStrongestTeam: 0.005,
   onlyIncludeBuilt: false,
   onlyIncludeReleased: false,

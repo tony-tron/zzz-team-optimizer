@@ -58,7 +58,7 @@ import {
   buildEndgameTierListPresetInputs,
   buildTierListDisplayEntries,
   formatEndgamePresetShortTag,
-  formatTopXPercentLabel,
+  formatTopTeamLabel,
   getActiveEndgameThreeTeamRotations,
   groupEntriesByTier,
   sortTierListDisplayEntries,
@@ -540,9 +540,7 @@ export function TierListView(): JSX.Element {
     selectedAttributes.length > 0 ||
     selectedSpecialties.length > 0;
 
-  const topXHeaderLabel = formatTopXPercentLabel(
-    tierListParams.topXPercentStrongestTeam
-  );
+  const topXHeaderLabel = formatTopTeamLabel(tierListParams);
 
   const toggleAttribute = (attr: Attribute) => {
     setSelectedAttributes((prev) =>

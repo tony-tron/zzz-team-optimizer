@@ -7,6 +7,7 @@ import type {
   TierListBreakpoint,
   TierListParams,
   TierListResult,
+  TopTeamSelectionMode,
 } from '@/types';
 import { precomputeEndgameSlotCache } from './distinctTeams';
 import { roundToCent, type OptimizerEngine } from './scoring';
@@ -80,6 +81,36 @@ export function resolveEffectiveMetaMode(
   return (
     params.metaThresholdMode ??
     (params.metaStrengthThreshold === 12 ? 'auto' : 'custom')
+  );
+}
+
+export function resolveEffectiveTopTeamMode(
+  params: Pick<
+    TierListParams,
+    'topTeamMode' | 'topTeamRank' | 'topXPercentStrongestTeam'
+  >
+): TopTeamSelectionMode {
+  if (params.topTeamMode === 'rank' || params.topTeamMode === 'percent') {
+    return params.topTeamMode;
+  }
+  return params.topTeamRank !== undefined ? 'rank' : 'percent';
+}
+
+export function resolveRepresentativeTeamIndex(
+  teamCount: number,
+  params: Pick<
+    TierListParams,
+    'topTeamMode' | 'topTeamRank' | 'topXPercentStrongestTeam'
+  >
+): number {
+  if (teamCount <= 0) return 0;
+  if (resolveEffectiveTopTeamMode(params) === 'rank') {
+    const rank = Math.max(1, Math.round(params.topTeamRank ?? 3));
+    return Math.min(teamCount - 1, rank - 1);
+  }
+  return Math.min(
+    teamCount - 1,
+    Math.max(0, Math.round(teamCount * params.topXPercentStrongestTeam))
   );
 }
 
@@ -248,7 +279,6 @@ export function computeTierList(
   );
 
   const weight = params.tierScoreStrongerWeight;
-  const topX = params.topXPercentStrongestTeam;
   const entries: CharacterTierEntry[] = [];
 
   for (let i = 0; i < n; i++) {
@@ -259,10 +289,7 @@ export function computeTierList(
     const numMetaTeamsTierScore =
       maxNumMetaTeams > 0 ? metaCount / maxNumMetaTeams : 0;
 
-    const topIdx = Math.min(
-      charStrengths.length - 1,
-      Math.max(0, Math.round(charStrengths.length * topX))
-    );
+    const topIdx = resolveRepresentativeTeamIndex(charStrengths.length, params);
     const repStrength = charStrengths[topIdx]!;
     const maxTeamStrengthTierScore =
       maxTeamStrength > 0 ? repStrength / maxTeamStrength : 0;
@@ -416,8 +443,6 @@ export function computeEndgameTierList(
 
   let totalSlotsEvaluated = 0;
   let sumSlotMetaThresholds = 0;
-
-  const topX = tierListParams.topXPercentStrongestTeam;
   const charHasAnyTeam = new Uint8Array(n);
   const charTotalMetaCount = new Int32Array(n);
   const charSumBestRep = new Float64Array(n);
@@ -604,7 +629,7 @@ export function computeEndgameTierList(
         }
         charTotalMetaCount[ci]! += slotMeta;
 
-        const topIdx = Math.min(cnt - 1, Math.max(0, Math.round(cnt * topX)));
+        const topIdx = resolveRepresentativeTeamIndex(cnt, tierListParams);
         const repStrength = kthLargestInFloat64Range(
           charSlotEffs,
           off,

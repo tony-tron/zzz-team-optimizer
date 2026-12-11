@@ -338,16 +338,17 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
     expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
 
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.5')).toBe(0);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.4')).toBe(1);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.3')).toBe(2);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.2')).toBe(3);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.1')).toBe(4);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2')).toBe(5);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(6);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(7);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(8);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(10);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.6')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.5')).toBe(1);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.4')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.3')).toBe(3);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.2')).toBe(4);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.1')).toBe(5);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2')).toBe(6);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(7);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(8);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(9);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(11);
     expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
       CANONICAL_CHANGELOG.entries.length
     );

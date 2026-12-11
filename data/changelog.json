@@ -1,7 +1,28 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.5",
+  "latestVersion": "4.2.6",
   "entries": [
+    {
+      "version": "4.2.6",
+      "date": "2026-12-11",
+      "categories": [
+        "balance",
+        "characters",
+        "ui"
+      ],
+      "summary": "Rebalanced Burnice, Phoenix, and Vivian, and added a roster-size-independent Top N team rank option (default Top #3) for Tier List ratings.",
+      "details": [
+        "Burnice: lowered baseStrength (3 -> 2) and added DisorderFocus * 0.35 teamSynergy so she scales with Anomaly/Disorder teams instead of acting as an unconditional 4.0 off-field plug-in.",
+        "Phoenix: raised baseStrength (2.5 -> 2.75) and adjusted teamSynergy (TotalAnomalyDamage * 0.35 + VortexFocus * 0.75) to broaden team-wide Anomaly CRIT value while preserving her top Vortex ceiling.",
+        "Vivian: lowered baseStrength (-3 -> -3.5), trimmed off-field anomalyDamage (1.5 -> 1.25), and softened teamSynergy TotalAnomalyDamage scaling (2.0 -> 1.5) to prevent over-scaling under Abloom/Anomaly endgame buffs.",
+        "Tier List Ratings: added a Top N Rank option alongside Top X% Percentile and defaulted ratings to Top #3 strongest team (preventing quadratic roster-size drift from penalizing specialists like Robin and Phoenix)."
+      ],
+      "affectedCharacterIds": [
+        "burnice",
+        "vivian",
+        "phoenix"
+      ]
+    },
     {
       "version": "4.2.5",
       "date": "2026-12-11",

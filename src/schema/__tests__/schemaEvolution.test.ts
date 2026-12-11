@@ -189,6 +189,10 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
     expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.metaAutoTopPercent).toBe(
       0.05
     );
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.topTeamMode).toBe(
+      'rank'
+    );
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.topTeamRank).toBe(3);
   });
 });
 
