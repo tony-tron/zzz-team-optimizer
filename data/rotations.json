@@ -36,7 +36,7 @@
             {
               "type": "statEffect",
               "label": "Sharp DMG +20%",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "trigger": {
                 "kind": "always"
               },
@@ -102,7 +102,7 @@
             {
               "type": "statEffect",
               "label": "Sharp DMG +20%",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "trigger": {
                 "kind": "always"
               },
@@ -180,7 +180,7 @@
             {
               "type": "statEffect",
               "label": "Sharp DMG +20%",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "trigger": {
                 "kind": "always"
               },

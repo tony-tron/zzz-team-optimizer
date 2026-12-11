@@ -5,7 +5,12 @@ import type {
   Specialty,
 } from './enums';
 
-export type EffectScope = 'team' | 'perMatchingAgent' | 'bestMatchingAgent' | 'self';
+export type EffectScope =
+  | 'team'
+  | 'perMatchingAgent'
+  | 'bestMatchingAgent'
+  | 'fieldTimeDistributed'
+  | 'self';
 
 export interface EffectFilter {
   specialties?: Specialty[];

@@ -17,6 +17,16 @@ Always author new buffs, endgame stages, and agent synergy rules using **Tier 1 
 - **Use `flat`** for unconditional constant strength bonuses/penalties.
 - **Use `formula` (Tier 2)** only for genuinely bespoke ~10–15% mechanics that cannot be represented cleanly by `statEffect` (e.g., `Tags.includes('CounterAssist') * 0.5`, `EtherVeilFocus * (...)`, `VortexFocus`, or custom nonlinear expressions). Always use clean built-ins (`Max`, `Min`, `Sqrt`, `Abs`, `Round` — not `Math.*`) and parenthesize comparisons/ternaries inside sums (e.g., `+ (NumDefensiveAssist >= 2)`).
 
+### Target Scope Guidelines (`statEffect.scope`)
+- **`team`**: Unfiltered squad-wide stats (`DEF +15%`, `ATK +15%`, general DMG/Anomaly) where `applyDamageCrowding` already handles standard carry scaling.
+- **`perMatchingAgent`**: Filtered buffs where every matching agent benefits independently (e.g., `Armorer + Fire` RES Shred, `Attack + Wind` DMG, `Defensive Assist` Daze).
+- **`bestMatchingAgent` (`MaxChar`)**: Strictly single-agent buffs where only the single highest-scoring matching agent can benefit.
+- **`fieldTimeDistributed`**: Compiles to `PerChar(...) / (Max(2, PerChar('<match> * (stat > 0) * Max(0, fieldTime)')) / 2)`. Use when two competing on-fielders (`fieldTime = 2 + 2`) split a shared enemy-state proc or on-field slot instead of multiplying it, while off-field agents (`fieldTime = 0`) can still contribute without crowding:
+  - `sharpDmgPct` (Armorer Sharp DMG / Maim) and `lacerationDmgPct` (Armorer Laceration / Gash)
+  - `stunBuildupPct` (shared enemy Daze bar — competing on-field stunners split field time while off-field Aftershock stunners add Daze freely)
+  - Active / on-field-character-only carry buffs (`"the active character on field gains +X%"`)
+- **`self`**: Character-only scope (`name == selfCharacterName`) for Mindscapes, Sig W-Engines, Awakened Potentials, and agent synergies. Never use in endgame rotations or `data/sampleBuffs.json` (hidden in non-character editors).
+
 ---
 
 ## 2. Centralized In-Game Unit Calibration (`src/engine/calibration.ts`)
@@ -82,7 +92,7 @@ Every agent in `data/characters.json` defines `investmentModifiers` with a non-e
 
 ## 5. Endgame Rotations (`data/rotations.json`)
 
-- **Sync default Endgame tab & date:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, update that rotation's `updatedAt` (`YYYY-MM-DD`) and also update the initial `useState<EndgameMode>(...)` in `src/features/endgame/EndgameView.tsx` to match that mode (`'shiyu'` when updating Shiyu Defense, `'deadly-assault'` when updating Deadly Assault).
+- **Auto-highlight latest Endgame mode via `updatedAt`:** Whenever updating a **Shiyu Defense** or **Deadly Assault** rotation in `data/rotations.json`, update that rotation's `updatedAt` (`YYYY-MM-DD`). `src/features/endgame/EndgameView.tsx` automatically initializes its default tab via `getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)`, selecting `'shiyu-frontier-5'` when Shiyu F5 has a newer `updatedAt` than Deadly Assault and `'deadly-assault'` otherwise — no manual edit to `EndgameView.tsx` is needed.
 
 ---
 

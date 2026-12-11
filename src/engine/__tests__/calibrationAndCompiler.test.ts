@@ -383,4 +383,106 @@ describe('Unit Calibration & Effect Compiler', () => {
     });
     expect(fullRes.evaluate(team)).toBeCloseTo(-2.0, 6);
   });
+
+  it('compiles and evaluates fieldTimeDistributed scope across single on-field, double on-field, and off-field teams', () => {
+    const emptyDamage = {
+      basicAttack: 0,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+
+    const armorerOn1 = buildCharRuntimeParams(
+      makeChar({
+        id: 'arm-on-1',
+        name: 'ArmOn1',
+        specialty: 'Armorer',
+        attribute: 'Fire',
+        fieldTime: 2,
+      }),
+      0
+    );
+    const armorerOn2 = buildCharRuntimeParams(
+      makeChar({
+        id: 'arm-on-2',
+        name: 'ArmOn2',
+        specialty: 'Armorer',
+        attribute: 'Electric',
+        fieldTime: 2,
+      }),
+      1
+    );
+    const armorerOff = buildCharRuntimeParams(
+      makeChar({
+        id: 'arm-off',
+        name: 'ArmOff',
+        specialty: 'Armorer',
+        attribute: 'Ice',
+        fieldTime: 0,
+        damageBreakdown: { ...emptyDamage, basicAttack: 1 },
+      }),
+      2
+    );
+    const support1 = buildCharRuntimeParams(
+      makeChar({
+        id: 'sup-1',
+        name: 'Sup1',
+        specialty: 'Support',
+        attribute: 'Ether',
+        fieldTime: 0,
+        damageBreakdown: emptyDamage,
+      }),
+      3
+    );
+    const support2 = buildCharRuntimeParams(
+      makeChar({
+        id: 'sup-2',
+        name: 'Sup2',
+        specialty: 'Support',
+        attribute: 'Physical',
+        fieldTime: -0.5,
+        damageBreakdown: emptyDamage,
+      }),
+      4
+    );
+
+    const sharpBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'fieldTimeDistributed',
+      stat: 'sharpDmgPct',
+      amount: 20,
+    };
+
+    const preview = previewEffectBlock(sharpBlock);
+    expect(preview.compiledFormula).toBe(
+      "PerChar('sharpDamageBonusBenefit * 0.2') / (Max(2, PerChar('(sharpDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2)"
+    );
+    expect(preview.diagnostics).toEqual([]);
+
+    const compiled = compileEffectBlock(sharpBlock);
+
+    // 1. Single on-field Armorer (ft=2, df=2 -> sharp=3.0): divisor = Max(2, 2)/2 = 1 -> 3.0 * 0.2 = 0.60
+    expect(compiled.evaluate(createTeam([armorerOn1, support1, support2]))).toBeCloseTo(
+      0.6,
+      6
+    );
+
+    // 2. Double on-field Armorer (ft=2+2=4, crowded 0.75 -> sharp=2.25+2.25=4.5): divisor = Max(2, 4)/2 = 2 -> 4.5 * 0.2 / 2 = 0.45
+    expect(compiled.evaluate(createTeam([armorerOn1, armorerOn2, support1]))).toBeCloseTo(
+      0.45,
+      6
+    );
+
+    // 3. On-field Armorer (ft=2, sharp=3.0) + Off-field Armorer (ft=0, sharp=1.5): divisor = Max(2, 2)/2 = 1 -> 4.5 * 0.2 = 0.90
+    expect(compiled.evaluate(createTeam([armorerOn1, armorerOff, support1]))).toBeCloseTo(
+      0.9,
+      6
+    );
+  });
 });

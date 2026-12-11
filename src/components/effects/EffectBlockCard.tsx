@@ -115,6 +115,7 @@ export interface EffectBlockCardProps {
   onPreviewBlock?: (block: EffectBlock) => CompiledEffectPreview;
   symbolDocs?: readonly FormulaSymbolDoc[];
   allowedTypes?: readonly EffectBlock['type'][];
+  allowSelfScope?: boolean;
   showCompiledMath?: boolean;
   onToggleCompiledMath?: (next: boolean) => void;
   defaultCompiledMath?: boolean;
@@ -188,6 +189,7 @@ export function EffectBlockCard({
   onPreviewBlock,
   symbolDocs,
   allowedTypes = ['statEffect', 'formula', 'elementMod', 'flat'],
+  allowSelfScope = false,
   showCompiledMath,
   onToggleCompiledMath,
   defaultCompiledMath = false,
@@ -533,11 +535,13 @@ export function EffectBlockCard({
                   }
                   className="min-h-[44px] sm:min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 >
-                  {(Object.keys(EFFECT_SCOPE_META) as EffectScope[]).map((sc) => (
-                    <option key={sc} value={sc}>
-                      {EFFECT_SCOPE_META[sc].label}
-                    </option>
-                  ))}
+                  {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
+                    .filter((sc) => sc !== 'self' || allowSelfScope || block.scope === 'self')
+                    .map((sc) => (
+                      <option key={sc} value={sc}>
+                        {EFFECT_SCOPE_META[sc].label}
+                      </option>
+                    ))}
                 </select>
               </label>
             </div>

@@ -969,6 +969,7 @@ export function LabCharacterDraftEditor({
             blocks={draftCharacter.synergyBonus}
             onChange={(nextBlocks) => onSetField('synergyBonus', nextBlocks)}
             formulaScope="team"
+            allowSelfScope
             onLintFormula={lintFormula}
             onPreviewBlock={handlePreviewBlock}
             symbolDocs={FORMULA_SYMBOL_DOCS}
@@ -988,6 +989,7 @@ export function LabCharacterDraftEditor({
             blocks={draftCharacter.teamSynergy}
             onChange={(nextBlocks) => onSetField('teamSynergy', nextBlocks)}
             formulaScope="team"
+            allowSelfScope
             onLintFormula={lintFormula}
             onPreviewBlock={handlePreviewBlock}
             symbolDocs={FORMULA_SYMBOL_DOCS}
@@ -1240,6 +1242,7 @@ export function LabCharacterDraftEditor({
                 commitTierModifier({ ...activeTierMod, effects: nextEffects })
               }
               formulaScope="team"
+              allowSelfScope
               onLintFormula={lintFormula}
               onPreviewBlock={handlePreviewBlock}
               symbolDocs={FORMULA_SYMBOL_DOCS}

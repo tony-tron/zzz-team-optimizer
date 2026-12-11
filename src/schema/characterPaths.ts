@@ -124,6 +124,7 @@ const EFFECT_SCOPES: ReadonlySet<EffectScope> = new Set<EffectScope>([
   'team',
   'perMatchingAgent',
   'bestMatchingAgent',
+  'fieldTimeDistributed',
   'self',
 ]);
 

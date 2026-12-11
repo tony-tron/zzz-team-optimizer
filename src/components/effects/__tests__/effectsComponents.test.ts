@@ -452,6 +452,19 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
     );
     expect(cardHtml).toContain('compiled-math-panel');
     expect(cardHtml).toContain('AttackBenefit * 0.5');
+    expect(cardHtml).toContain('Field-Time Distributed');
+    expect(cardHtml).not.toContain('Self Only');
+
+    const charCardHtml = renderToStaticMarkup(
+      createElement(EffectBlockCard, {
+        block: blocks[0]!,
+        onChange: () => {},
+        allowSelfScope: true,
+        formulaScope: 'team' as FormulaScope,
+      })
+    );
+    expect(charCardHtml).toContain('Field-Time Distributed');
+    expect(charCardHtml).toContain('Self Only');
   });
 
   it('renders ElementWeaknessBar with all 7 attributes in split and compact modes', () => {

@@ -193,6 +193,25 @@ export function getCanonicalPresetForMode(
   };
 }
 
+export function getLatestEndgameMode(
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): 'shiyu-frontier-5' | 'deadly-assault' {
+  const shiyuF5 =
+    rotations.find((r) => r.mode === 'shiyu-frontier-5' && r.active) ??
+    rotations.find((r) => r.mode === 'shiyu-frontier-5');
+  const deadly =
+    rotations.find((r) => r.mode === 'deadly-assault' && r.active) ??
+    rotations.find((r) => r.mode === 'deadly-assault');
+
+  const shiyuDate = shiyuF5?.updatedAt ?? '';
+  const deadlyDate = deadly?.updatedAt ?? '';
+
+  if (shiyuDate && (!deadlyDate || shiyuDate > deadlyDate)) {
+    return 'shiyu-frontier-5';
+  }
+  return 'deadly-assault';
+}
+
 export function getThresholdSimulationPreset(
   rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
 ): EndgamePreset {

@@ -23,6 +23,7 @@ import {
   diagnoseEmptySolveResult,
   findCrossStagePinConflicts,
   getCanonicalPresetForMode,
+  getLatestEndgameMode,
   getThresholdSimulationPreset,
   isPresetModified,
   isStageSlotModified,
@@ -301,6 +302,9 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       })
     );
 
+    const latestMode = getLatestEndgameMode(CANONICAL_ROTATIONS.rotations);
+    const latestPreset = getCanonicalPresetForMode(latestMode);
+
     expect(html).toContain('endgame-view');
     expect(html).toContain('Shiyu Frontier 4');
     expect(html).toContain('Shiyu Frontier 5');
@@ -309,13 +313,42 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(html).toContain('Only Built (5)');
     expect(html).toContain('Min Team Strength');
     expect(html).toContain('Max Combinations');
-    expect(html).toContain('Selectable Buff Options');
-    expect(html).toContain('Temper');
-    expect(html).toContain('Encircle');
-    expect(html).toContain('Blazing Oblivion');
+    for (const slot of latestPreset.slots) {
+      expect(html).toContain(slot.name);
+    }
+    if (latestMode === 'deadly-assault') {
+      expect(html).toContain('Selectable Buff Options');
+      for (const opt of latestPreset.buffOptions ?? []) {
+        expect(html).toContain(opt.name);
+      }
+    }
     expect(html).toContain('Apply Boss / Stage Preset');
     expect(html).toContain('Pin Agents');
     expect(html).toContain('Ban Agents');
+  });
+
+  it('selects the most recently updated endgame mode (Shiyu F5 vs Deadly Assault)', () => {
+    const shiyu5 = getCanonicalPresetForMode('shiyu-frontier-5');
+    const deadly = getCanonicalPresetForMode('deadly-assault');
+
+    expect(
+      getLatestEndgameMode([
+        { ...shiyu5, updatedAt: '2026-12-11' },
+        { ...deadly, updatedAt: '2026-12-05' },
+      ])
+    ).toBe('shiyu-frontier-5');
+
+    expect(
+      getLatestEndgameMode([
+        { ...shiyu5, updatedAt: '2026-12-11' },
+        { ...deadly, updatedAt: '2026-12-18' },
+      ])
+    ).toBe('deadly-assault');
+
+    // Current 3.4.1 canonical dataset has Shiyu F5 updated on 2026-12-11 vs DA on 2026-12-05
+    expect(getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)).toBe(
+      'shiyu-frontier-5'
+    );
   });
 
   it('renders expanded StageSlotCard and BuffOptionsEditor with FormulaChipBar & Compiled Math', () => {

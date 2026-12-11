@@ -1124,6 +1124,7 @@ export function CharacterInvestmentSection({
                   })
                 }
                 formulaScope="team"
+                allowSelfScope
                 onPreviewBlock={onPreviewBlock}
                 showCompiledMathToggle
                 emptyMessage="No effect blocks for this tier yet."

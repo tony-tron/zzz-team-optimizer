@@ -233,6 +233,11 @@ export const EFFECT_SCOPE_META: Record<
     label: 'Best Matching Agent',
     description: 'Takes the single highest-scoring matching agent.',
   },
+  fieldTimeDistributed: {
+    label: 'Field-Time Distributed',
+    description:
+      'Sums matching agents and divides by Max(2, matching on-field time) / 2 so competing on-fielders share the buff without penalizing off-fielders.',
+  },
   self: {
     label: 'Self Only',
     description: 'Applies only to the source agent.',
@@ -907,6 +912,7 @@ export function buildCompiledEffectPreviewFallback(
   const needsPerChar =
     block.scope === 'perMatchingAgent' ||
     block.scope === 'bestMatchingAgent' ||
+    block.scope === 'fieldTimeDistributed' ||
     block.scope === 'self' ||
     filterParts.length > 0;
 
@@ -931,6 +937,10 @@ export function buildCompiledEffectPreviewFallback(
     if (needsPerChar) {
       const aggFn = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
       scopedExpr = `${aggFn}('${perCharBody}')`;
+      if (block.scope === 'fieldTimeDistributed') {
+        const ftParts = [...filterParts, `((${coreExpr}) > 0)`, 'Max(0, fieldTime)'];
+        scopedExpr = `${scopedExpr} / (Max(2, PerChar('${ftParts.join(' * ')}')) / 2)`;
+      }
     }
 
     const triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
