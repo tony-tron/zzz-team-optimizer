@@ -10,6 +10,7 @@ import {
   type Character,
   type DynamicAttributeMode,
   type EffectBlock,
+  type EngineOverrides,
   type InvestmentEntryKey,
   type InvestmentModifiers,
   type InvestmentTierModifier,
@@ -23,7 +24,10 @@ import {
   type WEngineRefinementEntryKey,
   type WEngineTierKey,
 } from '@/types';
-import type { CalibrationOverrides } from './calibration';
+import {
+  resolveEngineConstant,
+  type CalibrationOverrides,
+} from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
 import {
   attributeListToBitmask,
@@ -580,8 +584,6 @@ export function resolveActiveInvestmentModifiers(
   };
 }
 
-const DAMAGE_CROWDING_THRESHOLD = 3;
-
 export interface FormulaCacheContext {
   perCharValCache: Map<string, Float64Array>;
   maxCharValCache: Map<string, Float64Array>;
@@ -691,6 +693,7 @@ export interface BuildCharRuntimeParamsOptions {
   investment?: AgentInvestment;
   applyInvestments?: boolean;
   calibrationOverrides?: CalibrationOverrides;
+  engineOverrides?: EngineOverrides;
 }
 
 export function buildCharRuntimeParams(
@@ -728,6 +731,18 @@ export function buildCharRuntimeParams(
   const subtype = character.traits?.anomalySubtype;
   const damageBonusBenefit = getEffectiveDamageBonusBenefit(character);
   const isArmorer = specialty === 'Armorer' ? 1 : 0;
+  const lacerationMultiplier = resolveEngineConstant(
+    'lacerationMultiplier',
+    options?.engineOverrides
+  );
+  const sharpMultiplier = resolveEngineConstant(
+    'sharpMultiplier',
+    options?.engineOverrides
+  );
+  const elementalModWeight = resolveEngineConstant(
+    'elementalModWeight',
+    options?.engineOverrides
+  );
 
   const compileOpts = {
     selfCharacterName: character.name,
@@ -812,7 +827,7 @@ export function buildCharRuntimeParams(
     _isLumiflux: attrLower === 'lumiflux',
     hasActiveInvestment,
     resolvedInvestment,
-    _buffVal: damageFocus * 0.2 + stunBuildup * 0.2 + anomalyBuildup * 0.2,
+    _buffVal: (damageFocus + stunBuildup + anomalyBuildup) * elementalModWeight,
 
     name: character.name,
     specialty,
@@ -912,8 +927,9 @@ export function buildCharRuntimeParams(
     resShredBenefit: Number(character.benefits.resShred || 0),
     defShredBenefit: Number(character.benefits.defShred || 0),
     damageBonusBenefit,
-    lacerationDamageBonusBenefit: isArmorer * damageBonusBenefit * 3,
-    sharpDamageBonusBenefit: isArmorer * damageBonusBenefit * 1.5,
+    lacerationDamageBonusBenefit:
+      isArmorer * damageBonusBenefit * lacerationMultiplier,
+    sharpDamageBonusBenefit: isArmorer * damageBonusBenefit * sharpMultiplier,
     impactBenefit: Number(character.benefits.impact || 0),
     critRateBenefit: Number(character.benefits.critRate || 0),
     critDamageBenefit: Number(character.benefits.critDamage || 0),
@@ -938,7 +954,8 @@ function cloneCharRuntimeParams(p: CharRuntimeParams): CharRuntimeParams {
 
 export function applyDamageCrowding(
   charParams: CharRuntimeParams,
-  factor: number
+  factor: number,
+  elementalModWeight = 0.2
 ): CharRuntimeParams {
   if (factor >= 1 || charParams.onFieldDamage <= 0) {
     return charParams;
@@ -989,7 +1006,8 @@ export function applyDamageCrowding(
   p.critRateBenefit *= factor;
   p.critDamageBenefit *= factor;
 
-  p._buffVal = p.damageFocus * 0.2 + p.stunBuildup * 0.2 + p.anomalyBuildup * 0.2;
+  p._buffVal =
+    (p.damageFocus + p.stunBuildup + p.anomalyBuildup) * elementalModWeight;
 
   return p;
 }
@@ -1117,13 +1135,15 @@ export class TeamInstance implements TeamRuntimeContext {
 
   private readonly cacheCtx: FormulaCacheContext;
   private readonly rosterSize: number;
+  private readonly stunWindowFactor: number;
 
   constructor(
     globalP1: CharRuntimeParams,
     globalP2: CharRuntimeParams,
     globalP3: CharRuntimeParams,
     cacheCtx: FormulaCacheContext,
-    rosterSize: number
+    rosterSize: number,
+    engineOverrides?: EngineOverrides
   ) {
     this.cacheCtx = cacheCtx;
     this.rosterSize = Math.max(
@@ -1132,12 +1152,25 @@ export class TeamInstance implements TeamRuntimeContext {
       globalP2._cid + 1,
       globalP3._cid + 1
     );
+    this.stunWindowFactor = resolveEngineConstant(
+      'stunWindowFactor',
+      engineOverrides
+    );
+
+    const damageCrowdingThreshold = resolveEngineConstant(
+      'damageCrowdingThreshold',
+      engineOverrides
+    );
+    const elementalModWeight = resolveEngineConstant(
+      'elementalModWeight',
+      engineOverrides
+    );
 
     const rawOnFieldDamage =
       globalP1.onFieldDamage + globalP2.onFieldDamage + globalP3.onFieldDamage;
     const damageCrowdingFactor =
-      rawOnFieldDamage > DAMAGE_CROWDING_THRESHOLD
-        ? DAMAGE_CROWDING_THRESHOLD / rawOnFieldDamage
+      rawOnFieldDamage > damageCrowdingThreshold
+        ? damageCrowdingThreshold / rawOnFieldDamage
         : 1;
     this.DamageCrowdingFactor = damageCrowdingFactor;
 
@@ -1152,9 +1185,9 @@ export class TeamInstance implements TeamRuntimeContext {
       : globalP3;
 
     if (damageCrowdingFactor < 1) {
-      p1 = applyDamageCrowding(p1, damageCrowdingFactor);
-      p2 = applyDamageCrowding(p2, damageCrowdingFactor);
-      p3 = applyDamageCrowding(p3, damageCrowdingFactor);
+      p1 = applyDamageCrowding(p1, damageCrowdingFactor, elementalModWeight);
+      p2 = applyDamageCrowding(p2, damageCrowdingFactor, elementalModWeight);
+      p3 = applyDamageCrowding(p3, damageCrowdingFactor, elementalModWeight);
     }
 
     this.p1 = p1;
@@ -1514,7 +1547,7 @@ export class TeamInstance implements TeamRuntimeContext {
   }
 
   StunDamageMultiplierOutsideWindow(multiplier: number): number {
-    const stunFactor = this.StunUptime * 0.1;
+    const stunFactor = this.StunUptime * this.stunWindowFactor;
     const p1 = this.p1;
     const p2 = this.p2;
     const p3 = this.p3;
@@ -1536,7 +1569,7 @@ export class TeamInstance implements TeamRuntimeContext {
   StunDamageMultiplier(multiplier: number): number {
     return (
       this.StunUptime *
-      0.1 *
+      this.stunWindowFactor *
       (this.TotalDamageFocus + this.LacerationDamageBonusBenefit) *
       multiplier
     );
@@ -2079,9 +2112,17 @@ function updateTeamForYuzuha(
 export function createTeam(
   chars: readonly [CharRuntimeParams, CharRuntimeParams, CharRuntimeParams],
   cacheCtx: FormulaCacheContext = createFormulaCacheContext(),
-  rosterSize = 3
+  rosterSize = 3,
+  engineOverrides?: EngineOverrides
 ): TeamInstance {
-  return new TeamInstance(chars[0], chars[1], chars[2], cacheCtx, rosterSize);
+  return new TeamInstance(
+    chars[0],
+    chars[1],
+    chars[2],
+    cacheCtx,
+    rosterSize,
+    engineOverrides
+  );
 }
 
 const PERM_3: ReadonlyArray<readonly [number, number, number]> = [

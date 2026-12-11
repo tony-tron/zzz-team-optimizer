@@ -7,6 +7,7 @@ import type {
 import type {
   CalibrationOverrides,
   EffectBlock,
+  EngineOverrides,
   LintDiagnostic,
 } from './effects';
 import type { AgentRank, Attribute, Specialty } from './enums';
@@ -441,6 +442,7 @@ export interface SandboxTeamRequest {
   slotInvestments?: Partial<Record<string, AgentInvestment>>;
   applyInvestments?: boolean;
   calibrationOverrides?: CalibrationOverrides;
+  engineOverrides?: EngineOverrides;
   preserveSlotOrder?: boolean;
 }
 
@@ -478,6 +480,7 @@ export interface SandboxTeamResult {
 export interface AbBalanceDiffRequest {
   draftCharacters: Character[];
   draftCalibrationOverrides?: CalibrationOverrides;
+  draftEngineOverrides?: EngineOverrides;
   draftInvestments?: Record<string, AgentInvestment>;
   draftApplyInvestments?: boolean;
   baselineInvestments?: Record<string, AgentInvestment>;

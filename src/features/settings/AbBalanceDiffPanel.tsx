@@ -10,13 +10,18 @@ import {
 import { Badge, Button, Card, CardContent } from '@/components/ui';
 import { useOptimizer } from '@/context';
 import { CANONICAL_ROTATIONS } from '@/data';
-import { STAT_CALIBRATIONS } from '@/engine';
+import {
+  ENGINE_CONSTANT_KEYS,
+  ENGINE_CONSTANT_SPECS,
+  STAT_CALIBRATIONS,
+} from '@/engine';
 import { ResetIcon } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
 import type {
   AbBalanceDiffResult,
   Character,
   EndgamePreset,
+  EngineConstantKey,
   StatEffectKey,
 } from '@/types';
 import { LabCharacterDraftEditor } from './LabCharacterDraftEditor';
@@ -37,11 +42,14 @@ import {
 import {
   resetAllAbDiffDrafts,
   resetAllLabCalibrationOverrides,
+  resetAllLabEngineOverrides,
   resetLabCalibrationOverride,
   resetLabDraftCharacter,
   resetLabDraftCharacterField,
+  resetLabEngineOverride,
   setLabCalibrationOverride,
   setLabDraftCharacterField,
+  setLabEngineOverride,
   updateAbDiffSession,
   useLabSessionState,
 } from './labSessionStore';
@@ -145,6 +153,7 @@ export function AbBalanceDiffPanel({
   const {
     draftPatches,
     calibrationOverrides,
+    engineOverrides,
     scenarioId,
     activeEditorTab,
   } = abDiff;
@@ -204,6 +213,7 @@ export function AbBalanceDiffPanel({
   );
 
   const draftCalibCount = Object.keys(calibrationOverrides).length;
+  const draftEngineCount = Object.keys(engineOverrides).length;
   const draftCharCount = Object.keys(draftPatches).length;
   const totalDraftFieldEdits = useMemo(
     () =>
@@ -239,6 +249,8 @@ export function AbBalanceDiffPanel({
         draftCharacters,
         draftCalibrationOverrides:
           draftCalibCount > 0 ? calibrationOverrides : undefined,
+        draftEngineOverrides:
+          draftEngineCount > 0 ? engineOverrides : undefined,
         ...scenarioInv,
         tierListParams,
         onlyIncludeBuilt,
@@ -278,6 +290,8 @@ export function AbBalanceDiffPanel({
       investments,
       draftCalibCount,
       calibrationOverrides,
+      draftEngineCount,
+      engineOverrides,
       tierListParams,
       onlyIncludeBuilt,
       onlyIncludeReleased,
@@ -305,9 +319,10 @@ export function AbBalanceDiffPanel({
       serializeLabDraftJson({
         draftPatches,
         calibrationOverrides,
+        engineOverrides,
         scenarioId,
       }),
-    [draftPatches, calibrationOverrides, scenarioId]
+    [draftPatches, calibrationOverrides, engineOverrides, scenarioId]
   );
 
   const handleCopyDraftJson = async () => {
@@ -343,6 +358,7 @@ export function AbBalanceDiffPanel({
           ...prev,
           draftPatches: parsed.draftPatches,
           calibrationOverrides: parsed.calibrationOverrides,
+          engineOverrides: parsed.engineOverrides,
           scenarioId: parsed.scenarioId ?? prev.scenarioId,
           selectedCharId:
             Object.keys(parsed.draftPatches)[0] ?? prev.selectedCharId,
@@ -363,6 +379,10 @@ export function AbBalanceDiffPanel({
           ...prev.calibrationOverrides,
           ...parsed.calibrationOverrides,
         },
+        engineOverrides: {
+          ...prev.engineOverrides,
+          ...parsed.engineOverrides,
+        },
         scenarioId: parsed.scenarioId ?? prev.scenarioId,
         selectedCharId:
           Object.keys(parsed.draftPatches)[0] ?? prev.selectedCharId,
@@ -371,7 +391,7 @@ export function AbBalanceDiffPanel({
 
     setImportFeedback({
       type: 'success',
-      message: `Loaded ${parsed.appliedPatchCount} agent field edit(s) and ${parsed.appliedCalibrationCount} calibration override(s) (${mode}). Click Run A/B Diff to evaluate.`,
+      message: `Loaded ${parsed.appliedPatchCount} agent field edit(s), ${parsed.appliedCalibrationCount} calibration override(s), and ${parsed.appliedEngineCount} engine constant(s) (${mode}). Click Run A/B Diff to evaluate.`,
       warnings: parsed.warnings,
     });
   };
@@ -398,7 +418,10 @@ export function AbBalanceDiffPanel({
   };
 
   const hasAnyDraftChanges =
-    draftCharCount > 0 || draftCalibCount > 0 || scenarioId !== 'custom';
+    draftCharCount > 0 ||
+    draftCalibCount > 0 ||
+    draftEngineCount > 0 ||
+    scenarioId !== 'custom';
 
   return (
     <div className="space-y-4" data-testid="ab-balance-diff-panel">
@@ -417,7 +440,7 @@ export function AbBalanceDiffPanel({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default" mono>
                 {draftCharCount} agent(s) ({totalDraftFieldEdits} edits) ·{' '}
-                {draftCalibCount} calib
+                {draftCalibCount} calib · {draftEngineCount} engine
               </Badge>
               {hasAnyDraftChanges ? (
                 <Button
@@ -696,6 +719,127 @@ export function AbBalanceDiffPanel({
                         {entry.teamVar ? (
                           <span className="truncate">{entry.teamVar}</span>
                         ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </details>
+
+          {/* Global Engine Constants (Advanced) */}
+          <details
+            className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
+            data-testid="ab-engine-constants"
+          >
+            <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--text-primary)]">
+              <span>Global Engine Constants (Advanced)</span>
+              <Badge
+                variant={draftEngineCount > 0 ? 'accent' : 'default'}
+                size="sm"
+                mono
+              >
+                {draftEngineCount > 0
+                  ? `${draftEngineCount} overridden`
+                  : 'All Default'}
+              </Badge>
+            </summary>
+
+            <div className="mt-2.5 space-y-2.5 border-t border-[var(--border-default)] pt-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <span>
+                  Overrides core engine multipliers and crowding/penalty thresholds in the isolated A/B worker (Laceration, Sharp, Damage Crowding, Stun Window, Elemental Mod, Sum 5 penalties).
+                </span>
+                {draftEngineCount > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<ResetIcon size={12} />}
+                    onClick={resetAllLabEngineOverrides}
+                  >
+                    Reset Engine Constants
+                  </Button>
+                ) : null}
+              </div>
+
+              <div className="grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                {ENGINE_CONSTANT_KEYS.map((key: EngineConstantKey) => {
+                  const spec = ENGINE_CONSTANT_SPECS[key];
+                  const overrideVal = engineOverrides[key];
+                  const currentVal = overrideVal ?? spec.defaultValue;
+                  const isChanged =
+                    overrideVal !== undefined &&
+                    Math.abs(overrideVal - spec.defaultValue) >= 1e-9;
+                  const delta = currentVal - spec.defaultValue;
+                  const deltaLabel = isChanged
+                    ? `${delta >= 0 ? '+' : ''}${formatUnitMultiplier(delta)}`
+                    : 'Default';
+
+                  return (
+                    <div
+                      key={key}
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        isChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className="truncate font-semibold text-[var(--text-primary)]"
+                          title={spec.description}
+                        >
+                          {spec.label}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className={[
+                              'font-mono-num rounded-sm px-1.5 py-0.5 text-[11px] font-bold',
+                              !isChanged
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                                : delta > 0
+                                  ? 'bg-[color-mix(in_srgb,var(--status-success)_16%,transparent)] text-[var(--status-success)]'
+                                  : 'bg-[color-mix(in_srgb,var(--status-danger)_16%,transparent)] text-[var(--status-danger)]',
+                            ].join(' ')}
+                          >
+                            {deltaLabel}
+                          </span>
+                          {isChanged ? (
+                            <button
+                              type="button"
+                              onClick={() => resetLabEngineOverride(key)}
+                              aria-label={`Reset ${spec.label}`}
+                              className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                            >
+                              Reset
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                          Value:
+                        </span>
+                        <CalibrationWeightInput
+                          ariaLabel={spec.label}
+                          step={spec.step}
+                          value={currentVal}
+                          onCommit={(val) =>
+                            setLabEngineOverride(
+                              key,
+                              Math.min(spec.max, Math.max(spec.min, val))
+                            )
+                          }
+                        />
+                      </label>
+
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-mono-num text-[11px] text-[var(--text-muted)]">
+                        <span>
+                          Default {formatUnitMultiplier(spec.defaultValue)}
+                        </span>
+                        <span className="truncate">{spec.key}</span>
                       </div>
                     </div>
                   );

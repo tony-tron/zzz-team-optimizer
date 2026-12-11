@@ -1,5 +1,6 @@
 import {
   defaultInvestmentForCharacter,
+  ENGINE_CONSTANT_SPECS,
   hasAwakenedPotential,
   STAT_CALIBRATIONS,
 } from '@/engine';
@@ -17,6 +18,8 @@ import type {
   CalibrationOverrides,
   Character,
   EffectBlock,
+  EngineConstantKey,
+  EngineOverrides,
   MindscapeLevel,
   StatEffectKey,
   WEnginePhase,
@@ -542,11 +545,13 @@ export interface LabDraftExportPayload {
   scenarioId?: AbDiffScenarioId;
   draftCharacterPatches: LabDraftCharacterPatches;
   draftCalibrationOverrides: CalibrationOverrides;
+  draftEngineOverrides?: EngineOverrides;
 }
 
 export function serializeLabDraftJson(params: {
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
+  engineOverrides?: EngineOverrides;
   scenarioId?: AbDiffScenarioId;
 }): string {
   const payload: LabDraftExportPayload = {
@@ -556,6 +561,9 @@ export function serializeLabDraftJson(params: {
       : {}),
     draftCharacterPatches: params.draftPatches,
     draftCalibrationOverrides: params.calibrationOverrides,
+    ...(params.engineOverrides && Object.keys(params.engineOverrides).length > 0
+      ? { draftEngineOverrides: params.engineOverrides }
+      : {}),
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -563,9 +571,11 @@ export function serializeLabDraftJson(params: {
 export interface ParseLabDraftImportResult {
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
+  engineOverrides: EngineOverrides;
   scenarioId?: AbDiffScenarioId;
   appliedPatchCount: number;
   appliedCalibrationCount: number;
+  appliedEngineCount: number;
   warnings: string[];
   error?: string;
 }
@@ -764,8 +774,10 @@ export function parseLabDraftImportJson(
   const empty: ParseLabDraftImportResult = {
     draftPatches: {},
     calibrationOverrides: {},
+    engineOverrides: {},
     appliedPatchCount: 0,
     appliedCalibrationCount: 0,
+    appliedEngineCount: 0,
     warnings: [],
   };
 
@@ -791,6 +803,7 @@ export function parseLabDraftImportJson(
   const warnings: string[] = [];
   const draftPatches: LabDraftCharacterPatches = {};
   const calibrationOverrides: CalibrationOverrides = {};
+  const engineOverrides: EngineOverrides = {};
   let scenarioId: AbDiffScenarioId | undefined;
 
   if (typeof parsed.scenarioId === 'string') {
@@ -804,6 +817,7 @@ export function parseLabDraftImportJson(
   const hasEnvelope =
     Object.hasOwn(parsed, 'draftCharacterPatches') ||
     Object.hasOwn(parsed, 'draftCalibrationOverrides') ||
+    Object.hasOwn(parsed, 'draftEngineOverrides') ||
     Object.hasOwn(parsed, 'overrides') ||
     Object.hasOwn(parsed, 'characters') ||
     Object.hasOwn(parsed, 'scenarioId');
@@ -878,25 +892,49 @@ export function parseLabDraftImportJson(
     }
   }
 
+  let appliedEngineCount = 0;
+  const rawEngine = parsed.draftEngineOverrides;
+  if (isPlainRecord(rawEngine)) {
+    for (const [engKey, rawVal] of Object.entries(rawEngine)) {
+      if (!Object.hasOwn(ENGINE_CONSTANT_SPECS, engKey)) {
+        warnings.push(`Ignored unknown engine constant key "${engKey}".`);
+        continue;
+      }
+      if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) {
+        warnings.push(`Ignored non-numeric engine constant value for "${engKey}".`);
+        continue;
+      }
+      const typedKey = engKey as EngineConstantKey;
+      const defaultVal = ENGINE_CONSTANT_SPECS[typedKey].defaultValue;
+      if (Math.abs(rawVal - defaultVal) >= 1e-9) {
+        engineOverrides[typedKey] = rawVal;
+        appliedEngineCount += 1;
+      }
+    }
+  }
+
   if (
     !hasEnvelope &&
     appliedPatchCount === 0 &&
     appliedCalibrationCount === 0 &&
+    appliedEngineCount === 0 &&
     warnings.length === 0
   ) {
     return {
       ...empty,
       error:
-        'Unrecognized Draft JSON structure. Expected draftCharacterPatches, draftCalibrationOverrides, or character IDs.',
+        'Unrecognized Draft JSON structure. Expected draftCharacterPatches, draftCalibrationOverrides, draftEngineOverrides, or character IDs.',
     };
   }
 
   return {
     draftPatches,
     calibrationOverrides,
+    engineOverrides,
     ...(scenarioId ? { scenarioId } : {}),
     appliedPatchCount,
     appliedCalibrationCount,
+    appliedEngineCount,
     warnings,
   };
 }

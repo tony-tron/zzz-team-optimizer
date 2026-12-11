@@ -5,6 +5,7 @@ import type {
   CompactTeamSummary,
   EffectBlock,
   EngineComputeStats,
+  EngineOverrides,
   Specialty,
   TeamAgentInvestmentBreakdown,
   TeamFilterQuery,
@@ -21,7 +22,10 @@ import {
   setBit,
   wordsForCount,
 } from './bitset';
-import type { CalibrationOverrides } from './calibration';
+import {
+  resolveEngineConstant,
+  type CalibrationOverrides,
+} from './calibration';
 import { compileEffectBlocks } from './effectCompiler';
 import {
   buildCharRuntimeParams,
@@ -69,17 +73,34 @@ export function evaluateExtraSynergy(
 
 export function computeSum5Penalties(
   totalDamageFocus: number,
-  totalFieldTime: number
+  totalFieldTime: number,
+  engineOverrides?: EngineOverrides
 ): {
   damageFocusPenalty: number;
   fieldTimePenalty: number;
   sum5Penalties: number;
 } {
-  const damageFocusPenalty = roundToCent(Math.min(0, totalDamageFocus - 2));
+  const damageFocusFloor = resolveEngineConstant(
+    'damageFocusPenaltyFloor',
+    engineOverrides
+  );
+  const fieldTimeIntercept = resolveEngineConstant(
+    'fieldTimePenaltyIntercept',
+    engineOverrides
+  );
+  const fieldTimeSlope = resolveEngineConstant(
+    'fieldTimePenaltySlope',
+    engineOverrides
+  );
+  const damageFocusPenalty = roundToCent(
+    Math.min(0, totalDamageFocus - damageFocusFloor)
+  );
   const fieldTimePenalty =
     totalFieldTime <= 0
       ? -1
-      : roundToCent(Math.min(0, 3 - totalFieldTime * 1.25));
+      : roundToCent(
+          Math.min(0, fieldTimeIntercept - totalFieldTime * fieldTimeSlope)
+        );
   return {
     damageFocusPenalty,
     fieldTimePenalty,
@@ -98,6 +119,7 @@ export function computeTeamScoreBreakdown(
     includeTeamStats?: boolean;
     universalEvaluator?: (team: TeamInstance) => number;
     calibrationOverrides?: CalibrationOverrides;
+    engineOverrides?: EngineOverrides;
   }
 ): TeamScoreBreakdown {
   const cacheCtx = options?.cacheCtx ?? createFormulaCacheContext();
@@ -107,7 +129,8 @@ export function computeTeamScoreBreakdown(
     trio[1],
     trio[2],
     cacheCtx,
-    rosterSize
+    rosterSize,
+    options?.engineOverrides
   );
 
   const c0 = trio[0].character;
@@ -179,7 +202,11 @@ export function computeTeamScoreBreakdown(
   const totalFieldTime =
     trio[0].fieldTime + trio[1].fieldTime + trio[2].fieldTime;
   const { damageFocusPenalty, fieldTimePenalty, sum5Penalties } =
-    computeSum5Penalties(totalDamageFocus, totalFieldTime);
+    computeSum5Penalties(
+      totalDamageFocus,
+      totalFieldTime,
+      options?.engineOverrides
+    );
 
   // Sum 6: Mindscapes & Signature W-Engines (roundToCent per agent & total)
   const sumInvestmentByAgent: [number, number, number] = [
@@ -295,6 +322,7 @@ export interface OptimizerEngineInitOptions {
   investments?: Readonly<Record<string, AgentInvestment>>;
   applyInvestments?: boolean;
   calibrationOverrides?: CalibrationOverrides;
+  engineOverrides?: EngineOverrides;
 }
 
 export class OptimizerEngine {
@@ -316,6 +344,7 @@ export class OptimizerEngine {
   private investments: Readonly<Record<string, AgentInvestment>> = {};
   private applyInvestments = true;
   private calibrationOverrides?: CalibrationOverrides;
+  private engineOverrides?: EngineOverrides;
 
   private readonly cacheCtx: FormulaCacheContext = createFormulaCacheContext();
   private mutationVersion = 0;
@@ -346,6 +375,7 @@ export class OptimizerEngine {
     this.investments = options?.investments ? { ...options.investments } : {};
     this.applyInvestments = options?.applyInvestments ?? true;
     this.calibrationOverrides = options?.calibrationOverrides;
+    this.engineOverrides = options?.engineOverrides;
 
     this.charIndexById.clear();
     this.charParams = new Array(n);
@@ -357,6 +387,7 @@ export class OptimizerEngine {
         investment: this.investments[char.id],
         applyInvestments: this.applyInvestments,
         calibrationOverrides: this.calibrationOverrides,
+        engineOverrides: this.engineOverrides,
       });
       this.searchHaystacks[i] = `${char.name.toLowerCase()} ${char.id.toLowerCase()}`;
     }
@@ -451,7 +482,8 @@ export class OptimizerEngine {
       p1,
       p2,
       this.cacheCtx,
-      this.characters.length
+      this.characters.length,
+      this.engineOverrides
     );
     return this.computeFastStrengthForTeam(team, p0, p1, p2);
   }
@@ -500,12 +532,11 @@ export class OptimizerEngine {
 
     const totalDamageFocus = p0.damageFocus + p1.damageFocus + p2.damageFocus;
     const totalFieldTime = p0.fieldTime + p1.fieldTime + p2.fieldTime;
-    const dmgPenalty = roundToCent(Math.min(0, totalDamageFocus - 2));
-    const ftPenalty =
-      totalFieldTime <= 0
-        ? -1
-        : roundToCent(Math.min(0, 3 - totalFieldTime * 1.25));
-    const sum5 = roundToCent(dmgPenalty + ftPenalty);
+    const { sum5Penalties: sum5 } = computeSum5Penalties(
+      totalDamageFocus,
+      totalFieldTime,
+      this.engineOverrides
+    );
 
     let sumInv = 0;
     if (
@@ -769,6 +800,10 @@ export class OptimizerEngine {
     return this.calibrationOverrides;
   }
 
+  getEngineOverrides(): EngineOverrides | undefined {
+    return this.engineOverrides;
+  }
+
   getUniversalEffects(): readonly EffectBlock[] {
     return this.universalEffects;
   }
@@ -837,6 +872,7 @@ export class OptimizerEngine {
         includeTeamStats,
         universalEvaluator: this.universalEvaluator,
         calibrationOverrides: this.calibrationOverrides,
+        engineOverrides: this.engineOverrides,
       }
     );
   }
@@ -1323,7 +1359,8 @@ export class OptimizerEngine {
       p1,
       p2,
       localCacheCtx,
-      this.characters.length
+      this.characters.length,
+      this.engineOverrides
     );
     const strength = this.computeFastStrengthForTeam(team, p0, p1, p2);
     return { strength, team };
@@ -1382,7 +1419,8 @@ export class OptimizerEngine {
       this.charParams[this.teamCharIndices[off + 1]!]!,
       this.charParams[this.teamCharIndices[off + 2]!]!,
       this.cacheCtx,
-      this.characters.length
+      this.characters.length,
+      this.engineOverrides
     );
   }
 

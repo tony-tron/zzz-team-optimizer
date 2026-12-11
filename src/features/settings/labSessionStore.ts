@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { STAT_CALIBRATIONS } from '@/engine';
+import { ENGINE_CONSTANT_SPECS, STAT_CALIBRATIONS } from '@/engine';
 import type {
   AgentInvestment,
   CalibrationOverrides,
   Character,
   EffectBlock,
+  EngineConstantKey,
+  EngineOverrides,
   StatEffectKey,
 } from '@/types';
 import {
@@ -32,6 +34,7 @@ export interface AbBalanceDiffSessionState {
   activeEditorTab: LabCharEditorTab;
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
+  engineOverrides: EngineOverrides;
   scenarioId: AbDiffScenarioId;
   onlyIncludeBuilt: boolean | null;
   onlyIncludeReleased: boolean | null;
@@ -70,6 +73,7 @@ export function createDefaultLabSessionState(): LabSessionState {
       activeEditorTab: 'core',
       draftPatches: {},
       calibrationOverrides: {},
+      engineOverrides: {},
       scenarioId: 'custom',
       onlyIncludeBuilt: null,
       onlyIncludeReleased: null,
@@ -146,6 +150,19 @@ function sanitizeStoredState(raw: unknown): LabSessionState {
     }
   }
 
+  const engineOverrides: EngineOverrides = {};
+  if (isPlainRecord(rawAb.engineOverrides)) {
+    for (const [k, v] of Object.entries(rawAb.engineOverrides)) {
+      if (
+        Object.hasOwn(ENGINE_CONSTANT_SPECS, k) &&
+        typeof v === 'number' &&
+        Number.isFinite(v)
+      ) {
+        engineOverrides[k as EngineConstantKey] = v;
+      }
+    }
+  }
+
   const scenarioId: AbDiffScenarioId =
     typeof rawAb.scenarioId === 'string' &&
     AB_DIFF_SCENARIO_IDS.has(rawAb.scenarioId as AbDiffScenarioId)
@@ -175,6 +192,7 @@ function sanitizeStoredState(raw: unknown): LabSessionState {
       activeEditorTab,
       draftPatches,
       calibrationOverrides,
+      engineOverrides,
       scenarioId,
       onlyIncludeBuilt:
         typeof rawAb.onlyIncludeBuilt === 'boolean' ? rawAb.onlyIncludeBuilt : null,
@@ -377,11 +395,51 @@ export function resetAllLabCalibrationOverrides(): void {
   });
 }
 
+export function setLabEngineOverride(
+  key: EngineConstantKey,
+  value: number
+): void {
+  if (!Number.isFinite(value)) return;
+  const defaultVal = ENGINE_CONSTANT_SPECS[key].defaultValue;
+  updateAbDiffSession((prev) => {
+    if (Math.abs(value - defaultVal) < 1e-9) {
+      if (!Object.hasOwn(prev.engineOverrides, key)) return prev;
+      const next = { ...prev.engineOverrides };
+      delete next[key];
+      return { ...prev, engineOverrides: next };
+    }
+    return {
+      ...prev,
+      engineOverrides: {
+        ...prev.engineOverrides,
+        [key]: value,
+      },
+    };
+  });
+}
+
+export function resetLabEngineOverride(key: EngineConstantKey): void {
+  updateAbDiffSession((prev) => {
+    if (!Object.hasOwn(prev.engineOverrides, key)) return prev;
+    const next = { ...prev.engineOverrides };
+    delete next[key];
+    return { ...prev, engineOverrides: next };
+  });
+}
+
+export function resetAllLabEngineOverrides(): void {
+  updateAbDiffSession((prev) => {
+    if (Object.keys(prev.engineOverrides).length === 0) return prev;
+    return { ...prev, engineOverrides: {} };
+  });
+}
+
 export function resetAllAbDiffDrafts(): void {
   updateAbDiffSession((prev) => ({
     ...prev,
     draftPatches: {},
     calibrationOverrides: {},
+    engineOverrides: {},
     scenarioId: 'custom',
   }));
 }

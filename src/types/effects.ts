@@ -187,3 +187,15 @@ export interface FormulaSymbolDoc {
 }
 
 export type CalibrationOverrides = Partial<Record<StatEffectKey, number>>;
+
+export type EngineConstantKey =
+  | 'lacerationMultiplier'
+  | 'sharpMultiplier'
+  | 'damageCrowdingThreshold'
+  | 'stunWindowFactor'
+  | 'elementalModWeight'
+  | 'fieldTimePenaltyIntercept'
+  | 'fieldTimePenaltySlope'
+  | 'damageFocusPenaltyFloor';
+
+export type EngineOverrides = Partial<Record<EngineConstantKey, number>>;

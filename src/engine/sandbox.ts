@@ -116,6 +116,8 @@ export function evaluateSandboxTeam(
   const baseInvestments = engine.getInvestments();
   const calibrationOverrides =
     request.calibrationOverrides ?? engine.getCalibrationOverrides();
+  const engineOverrides =
+    request.engineOverrides ?? engine.getEngineOverrides();
 
   const rawParams: [CharRuntimeParams, CharRuntimeParams, CharRuntimeParams] = [
     (() => {
@@ -126,6 +128,7 @@ export function evaluateSandboxTeam(
         investment: request.slotInvestments?.[id] ?? baseInvestments[id],
         applyInvestments,
         calibrationOverrides,
+        engineOverrides,
       });
     })(),
     (() => {
@@ -136,6 +139,7 @@ export function evaluateSandboxTeam(
         investment: request.slotInvestments?.[id] ?? baseInvestments[id],
         applyInvestments,
         calibrationOverrides,
+        engineOverrides,
       });
     })(),
     (() => {
@@ -146,6 +150,7 @@ export function evaluateSandboxTeam(
         investment: request.slotInvestments?.[id] ?? baseInvestments[id],
         applyInvestments,
         calibrationOverrides,
+        engineOverrides,
       });
     })(),
   ];
@@ -165,9 +170,17 @@ export function evaluateSandboxTeam(
     rosterSize: 3,
     includeTeamStats: true,
     calibrationOverrides,
+    engineOverrides,
   });
 
-  const team = new TeamInstance(trio[0], trio[1], trio[2], cacheCtx, 3);
+  const team = new TeamInstance(
+    trio[0],
+    trio[1],
+    trio[2],
+    cacheCtx,
+    3,
+    engineOverrides
+  );
 
   const effectEvaluations: SandboxEffectEvaluation[] = request.effects.map(
     (block, index) => {
@@ -254,6 +267,7 @@ export function runAbBalanceDiff(
           investments: baseInvestments,
           applyInvestments: baseApply,
           calibrationOverrides: baselineEngine.getCalibrationOverrides(),
+          engineOverrides: baselineEngine.getEngineOverrides(),
         }
       );
     }
@@ -268,6 +282,8 @@ export function runAbBalanceDiff(
     request.draftInvestments ?? baselineEngine.getInvestments();
   const draftCalibrationOverrides =
     request.draftCalibrationOverrides ?? baselineEngine.getCalibrationOverrides();
+  const draftEngineOverrides =
+    request.draftEngineOverrides ?? baselineEngine.getEngineOverrides();
 
   const draftEngine = new OptimizerEngine();
   draftEngine.init(
@@ -279,6 +295,7 @@ export function runAbBalanceDiff(
       investments: draftInvestments,
       applyInvestments: draftApply,
       calibrationOverrides: draftCalibrationOverrides,
+      engineOverrides: draftEngineOverrides,
     }
   );
 
