@@ -70,17 +70,6 @@ function getFirebaseErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-function isLikelyMobileOrStandaloneBrowser(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent ?? '';
-  const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-  const isStandalone =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(display-mode: standalone)').matches;
-  return isMobileUa && isStandalone;
-}
-
 export function getPendingEmailForSignIn(): string | null {
   const storage = getSafeLocalStorage();
   if (!storage) return null;
@@ -114,7 +103,7 @@ export function clearPendingEmailForSignIn(): void {
 
 /**
  * Signs in with Google via `signInWithPopup`, automatically falling back to
- * `signInWithRedirect` on popup-blocked or mobile standalone PWA environments.
+ * `signInWithRedirect` when popups are blocked/unsupported or `forceRedirect` is set.
  * Returns `null` when a redirect flow has been initiated.
  */
 export async function signInWithGoogle(
@@ -124,7 +113,7 @@ export async function signInWithGoogle(
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  if (options.forceRedirect || isLikelyMobileOrStandaloneBrowser()) {
+  if (options.forceRedirect) {
     await signInWithRedirect(auth, provider);
     return null;
   }

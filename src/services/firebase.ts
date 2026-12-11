@@ -3,9 +3,26 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
+const DEFAULT_AUTH_DOMAIN = 'zzz-team-optimizer.firebaseapp.com';
+const FIREBASE_HOSTING_DOMAINS = new Set([
+  'zzz-team-optimizer.web.app',
+  'zzz-team-optimizer.firebaseapp.com',
+]);
+
+export function resolveAuthDomain(
+  hostname: string | undefined = typeof window !== 'undefined'
+    ? window.location?.hostname
+    : undefined
+): string {
+  if (hostname && FIREBASE_HOSTING_DOMAINS.has(hostname)) {
+    return hostname;
+  }
+  return DEFAULT_AUTH_DOMAIN;
+}
+
 export const firebaseConfig = {
   apiKey: 'AIzaSyA0p_ZzASmTosK2ataBO2CLJHnA9G6Bz6s',
-  authDomain: 'zzz-team-optimizer.firebaseapp.com',
+  authDomain: resolveAuthDomain(),
   projectId: 'zzz-team-optimizer',
   storageBucket: 'zzz-team-optimizer.firebasestorage.app',
   messagingSenderId: '402395536518',
