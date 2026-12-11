@@ -16204,7 +16204,7 @@
         }
       ]
     },
-    "baseStrength": 2.5,
+    "baseStrength": 2.25,
     "tags": [
       "Abloom",
       "EtherVeilDelusion"
@@ -16212,13 +16212,13 @@
     "synergyBonus": [
       {
         "type": "formula",
-        "expression": "PerChar('tags.includes(\"EtherVeilDelusion\") * etherVeilFocus')*0.75 + EtherAnomalyBuildup*0.1"
+        "expression": "EtherVeilFocus*0.75 + EtherAnomalyBuildup*0.1"
       }
     ],
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "StunUptime*0.15 + TotalAnomalyBuildup*0.2"
+        "expression": "StunUptime*0.2 + TotalAnomalyBuildup*0.25"
       }
     ],
     "fieldTime": 2,

@@ -10,14 +10,11 @@
         "characters",
         "ui"
       ],
-      "summary": "Roster-wide balance calibration for Caesar, Zhao, Orphie & Magus, Grace, Koleda, Banyue, Nangong Yu, Severian, Sigrid, Jane Doe, Aria, and Burnice, plus preserved overall ranks when pinning/filtering teams.",
+      "summary": "Balance calibration for Caesar, Aria, Burnice and 9 other outliers, plus preserved overall rank when pinning teams.",
       "details": [
-        "Caesar: lowered baseStrength (3 -> 1.75) and replaced flat +1 with Tier 1 EffectBlocks matching her kit (+25% team DMG Taken in synergyBonus; +1,000 flat ATK fieldTimeDistributed in teamSynergy).",
-        "Overtuned trims: lowered Zhao (baseStrength 2 -> 1.75, AttackBenefit 0.85 -> 0.8), shifted Orphie & Magus into Aftershock synergy (baseStrength 2 -> 1.25, atkPct 20% -> 15%, aftershockFocus DEF shred 0.25 -> 0.5), replaced Grace's flat +1 with Electric Anomaly DMG +36% Tier 1 EffectBlock + (DisorderFocus + VortexFocus) * 0.3 (baseStrength 2.5 -> 2), and lowered Koleda baseStrength (2.25 -> 1.5).",
-        "Undertuned boosts: added Stun-window Rupture scaling to Banyue (baseStrength 3 -> 3.5, flat 0.3 -> 0.75, Sqrt(StunUptime) * 0.6), raised Nangong Yu baseStrength (0 -> 0.75), raised T0 Attack carries Severian (3.25 -> 3.75), Sigrid (3 -> 3.5), and Ye Shunguang (4.25 -> 4.75), and added Disorder/Abloom synergy to Jane Doe (baseStrength 3 -> 3.25, DisorderFocus * 0.4 + AbloomFocus * 0.25).",
-        "Aria: Ether Veil synergy now only credits Delusion partners (PerChar(tags.includes(\"EtherVeilDelusion\") * etherVeilFocus) * 0.75, e.g. Nangong Yu / Sunna) instead of any Ether Veil teammate, and generic teamSynergy trimmed (StunUptime 0.2 -> 0.15, TotalAnomalyBuildup 0.25 -> 0.2) so she no longer slots into non-synergistic Crit teams like Sunna + Ye Shunguang + Aria.",
-        "Teams Explorer: pinning or filtering teams now preserves each team's original overall ranking number within the active roster pool (All / Released / Built) instead of renumbering from #1.",
-        "Footnote — Burnice: raised baseStrength (2 -> 2.25) and updated teamSynergy to (DisorderFocus + VortexFocus) * 0.35 so Remielle + Burnice + Velina properly credits Vortex."
+        "Lowered overtuned: Caesar (3 -> 1.75, now Tier 1 team DMG Taken + flat ATK effects), Zhao, Orphie & Magus, Grace, Koleda, Aria (2.5 -> 2.25), Burnice Vortex credit.",
+        "Raised undertuned: Banyue, Nangong Yu, Severian, Sigrid, Ye Shunguang, Jane Doe.",
+        "Teams Explorer: pinning or filtering teams now keeps each team's overall rank instead of renumbering from #1."
       ],
       "affectedCharacterIds": [
         "caesar",
