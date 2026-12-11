@@ -15281,7 +15281,7 @@
       "anomalySubtype": "honedEdge",
       "ignoreStunWindowForMultiplier": true
     },
-    "baseStrength": 4.25,
+    "baseStrength": 4.5,
     "tags": [
       "EtherVeilVerdict"
     ],
@@ -15598,7 +15598,7 @@
         }
       ]
     },
-    "baseStrength": 1.25,
+    "baseStrength": 1.5,
     "tags": [
       "EtherVeilWellspring"
     ],
@@ -15616,7 +15616,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.7"
+        "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.75"
       }
     ],
     "fieldTime": 0,
