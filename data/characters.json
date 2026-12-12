@@ -13496,7 +13496,7 @@
         }
       ]
     },
-    "baseStrength": 1.25,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
@@ -13512,7 +13512,7 @@
           "kind": "always"
         },
         "stat": "atkPct",
-        "amount": 15
+        "amount": 20
       }
     ],
     "fieldTime": 0,

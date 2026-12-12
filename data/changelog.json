@@ -12,9 +12,10 @@
       ],
       "summary": "Balance calibration for Caesar, Aria, Burnice and 9 other outliers, plus preserved overall rank when pinning teams.",
       "details": [
-        "Lowered overtuned: Caesar (3 -> 1.75, now Tier 1 team DMG Taken + flat ATK effects), Zhao, Orphie & Magus, Grace, Koleda, Aria (2.5 -> 2.25), Burnice Vortex credit.",
+        "Lowered overtuned: Caesar (3 -> 1.75, now Tier 1 team DMG Taken + flat ATK effects), Zhao, Orphie & Magus (2 -> 1.5, Aftershock-focused), Grace, Koleda, Aria (2.5 -> 2.25), Burnice Vortex credit.",
         "Raised undertuned: Banyue, Nangong Yu, Severian, Sigrid, Ye Shunguang, Jane Doe.",
-        "Teams Explorer: pinning or filtering teams now keeps each team's overall rank instead of renumbering from #1."
+        "Teams Explorer: pinning or filtering teams now keeps each team's overall rank instead of renumbering from #1.",
+        "Roster: opening an agent from another tab (e.g. Tier List) now lands on the Roster list with the agent highlighted before the sheet opens, since the sheet always reflects your roster."
       ],
       "affectedCharacterIds": [
         "caesar",
