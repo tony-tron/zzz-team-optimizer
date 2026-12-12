@@ -26,6 +26,8 @@ export interface CompactTeamSummary {
   characterIds: [string, string, string];
   totalStrength: number;
   highlightedCount?: number;
+  /** 1-indexed rank within the active roster pool (All / Released / Built) before Pin/Ban/Search/Attr/Spec filters. */
+  overallRank?: number;
 }
 
 export interface TeamAgentInvestmentEntryBreakdown {

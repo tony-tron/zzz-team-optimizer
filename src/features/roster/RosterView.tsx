@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+} from 'react';
 import {
   AttributeBadge,
   Badge,
@@ -11,7 +18,7 @@ import {
   TierStamp,
   type FilterPillOption,
 } from '@/components/ui';
-import { useActionFeedback, useOptimizer } from '@/context';
+import { useActionFeedback, useOptimizer, useTabActive } from '@/context';
 import { CHARACTERS_BY_ID } from '@/data';
 import { defaultInvestmentForCharacter } from '@/engine';
 import {
@@ -47,6 +54,9 @@ import {
   type RosterSortKey,
   type RosterStatusFilter,
 } from './rosterHelpers';
+
+/** Delay (ms) between landing on the Roster tab and opening the agent sheet when arriving from another tab. */
+const ARRIVAL_REVEAL_DELAY_MS = 450;
 
 export function RosterView(): JSX.Element {
   const {
@@ -306,9 +316,31 @@ export function RosterView(): JSX.Element {
     });
   };
 
-  const selectedCharacter: Character | null = selectedCharacterId
-    ? charactersById.get(selectedCharacterId) ?? null
-    : null;
+  // When another tab (e.g. Tier List) opens an agent here, show the roster list
+  // with that agent highlighted first, then open the sheet, so it's clear the
+  // sheet reflects *your* roster rather than the tab you came from.
+  const isTabActive = useTabActive();
+  const wasTabActiveRef = useRef(isTabActive);
+  const [isArriving, setIsArriving] = useState(false);
+  useLayoutEffect(() => {
+    const wasActive = wasTabActiveRef.current;
+    wasTabActiveRef.current = isTabActive;
+    if (!isTabActive || wasActive || !selectedCharacterId) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    setIsArriving(true);
+    const timer = window.setTimeout(() => setIsArriving(false), ARRIVAL_REVEAL_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [isTabActive, selectedCharacterId]);
+
+  const selectedCharacter: Character | null =
+    selectedCharacterId && !isArriving
+      ? charactersById.get(selectedCharacterId) ?? null
+      : null;
 
   const statusCountForOption = (value: RosterStatusFilter): number | undefined => {
     switch (value) {
@@ -864,7 +896,11 @@ export function RosterView(): JSX.Element {
 
   return (
     <MasterDetailLayout
-      master={masterPane}
+      master={
+        <div className={isArriving ? 'st-animate-slide-left' : undefined}>
+          {masterPane}
+        </div>
+      }
       detail={detailPane}
       hasSelection={Boolean(selectedCharacter)}
       onCloseDetail={closeCharacterDetail}

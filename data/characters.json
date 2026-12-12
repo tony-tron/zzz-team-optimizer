@@ -2350,7 +2350,7 @@
         }
       ]
     },
-    "baseStrength": 2.25,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
@@ -3074,17 +3074,32 @@
         }
       ]
     },
-    "baseStrength": 2.5,
+    "baseStrength": 2,
     "tags": [
       "Abloom"
     ],
     "synergyBonus": [
       {
-        "type": "flat",
-        "value": 1
+        "type": "statEffect",
+        "scope": "perMatchingAgent",
+        "filter": {
+          "attributes": [
+            "Electric"
+          ]
+        },
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "anomalyDmgPct",
+        "amount": 36
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "(DisorderFocus + VortexFocus) * 0.3"
+      }
+    ],
     "fieldTime": 0,
     "stunBuildup": 0,
     "stunExtension": 0,
@@ -5863,7 +5878,7 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 3.25,
     "tags": [],
     "synergyBonus": [
       {
@@ -5871,7 +5886,12 @@
         "value": 1
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "DisorderFocus * 0.4 + AbloomFocus * 0.25"
+      }
+    ],
     "fieldTime": 2,
     "stunBuildup": 0,
     "stunExtension": 0,
@@ -6588,15 +6608,30 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 1.75,
     "tags": [],
     "synergyBonus": [
       {
-        "type": "flat",
-        "value": 1
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 25
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "statEffect",
+        "scope": "fieldTimeDistributed",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "flatAtk",
+        "amount": 1000
+      }
+    ],
     "fieldTime": 0,
     "stunBuildup": 0.5,
     "stunExtension": 0,
@@ -6868,7 +6903,7 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 2.25,
     "tags": [
       "Abloom"
     ],
@@ -6881,7 +6916,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "DisorderFocus * 0.35"
+        "expression": "(DisorderFocus + VortexFocus) * 0.35"
       }
     ],
     "fieldTime": 0,
@@ -13461,12 +13496,12 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
         "type": "formula",
-        "expression": "PerChar('aftershockFocus * defShredBenefit * 0.25')"
+        "expression": "PerChar('aftershockFocus * defShredBenefit * 0.5')"
       }
     ],
     "teamSynergy": [
@@ -14929,15 +14964,20 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 3.5,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 0.3
+        "value": 0.75
       }
     ],
-    "teamSynergy": [],
+    "teamSynergy": [
+      {
+        "type": "formula",
+        "expression": "Sqrt(StunUptime) * 0.6"
+      }
+    ],
     "fieldTime": 2,
     "stunBuildup": 0,
     "stunExtension": 0,
@@ -15241,7 +15281,7 @@
       "anomalySubtype": "honedEdge",
       "ignoreStunWindowForMultiplier": true
     },
-    "baseStrength": 4.25,
+    "baseStrength": 4.75,
     "tags": [
       "EtherVeilVerdict"
     ],
@@ -15558,7 +15598,7 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 1.75,
     "tags": [
       "EtherVeilWellspring"
     ],
@@ -15576,7 +15616,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.85"
+        "expression": "HPBenefit * 0.2 / PerChar('tags.includes(\"EtherVeilWellspring\")') + AttackBenefit * 0.8"
       }
     ],
     "fieldTime": 0,
@@ -16164,7 +16204,7 @@
         }
       ]
     },
-    "baseStrength": 2.5,
+    "baseStrength": 2.25,
     "tags": [
       "Abloom",
       "EtherVeilDelusion"
@@ -16499,7 +16539,7 @@
         }
       ]
     },
-    "baseStrength": 0,
+    "baseStrength": 0.75,
     "tags": [
       "EtherVeilDelusion",
       "PolarDisorder",
@@ -18879,7 +18919,7 @@
         }
       ]
     },
-    "baseStrength": 3,
+    "baseStrength": 3.5,
     "tags": [],
     "synergyBonus": [
       {
@@ -20139,7 +20179,7 @@
         }
       ]
     },
-    "baseStrength": 3.25,
+    "baseStrength": 3.75,
     "tags": [],
     "synergyBonus": [
       {

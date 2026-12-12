@@ -881,17 +881,18 @@ export class OptimizerEngine {
     const t0 = performance.now();
     const metaThreshold = this.metaStrengthThreshold;
 
-    const allowedMask = cloneMask(this.allMask);
+    const poolMask = cloneMask(this.allMask);
     if (query.onlyIncludeBuilt) {
       for (let w = 0; w < this.wordCount; w++) {
-        allowedMask[w]! &= this.builtMask[w]!;
+        poolMask[w]! &= this.builtMask[w]!;
       }
     }
     if (query.onlyIncludeReleased) {
       for (let w = 0; w < this.wordCount; w++) {
-        allowedMask[w]! &= this.releasedMask[w]!;
+        poolMask[w]! &= this.releasedMask[w]!;
       }
     }
+    const allowedMask = cloneMask(poolMask);
     if (query.excludeCharacterIds && query.excludeCharacterIds.length > 0) {
       for (let i = 0; i < query.excludeCharacterIds.length; i++) {
         const idx = this.charIndexById.get(query.excludeCharacterIds[i]!);
@@ -1058,14 +1059,16 @@ export class OptimizerEngine {
 
     const directPage: CompactTeamSummary[] = [];
     const buckets: [number[], number[], number[], number[]] = [[], [], [], []];
+    const bucketRanks: [number[], number[], number[], number[]] = [[], [], [], []];
     const bucketCounts = [0, 0, 0, 0];
 
-    const recordMatch = (pos: number, hlCount: number): void => {
+    const recordMatch = (pos: number, hlCount: number, overallRank: number): void => {
       if (pos < metaEndPos) metaTeamsCount++;
       if (sortHighlighted) {
         bucketCounts[hlCount]!++;
         if (buckets[hlCount]!.length < pageCap) {
           buckets[hlCount]!.push(pos);
+          bucketRanks[hlCount]!.push(overallRank);
         }
       } else if (totalMatchingTeams >= offset && directPage.length < limit) {
         const cOff = pos * 3;
@@ -1077,6 +1080,7 @@ export class OptimizerEngine {
             this.characters[teamChars[cOff + 2]!]!.id,
           ],
           totalStrength: strengths[pos]!,
+          overallRank,
           ...(highlightMask !== null ? { highlightedCount: hlCount } : {}),
         });
       }
@@ -1088,6 +1092,7 @@ export class OptimizerEngine {
         endPos,
         metaEndPos,
         masksFlat,
+        poolMask,
         allowedMask,
         includeMask,
         attrMask,
@@ -1099,6 +1104,7 @@ export class OptimizerEngine {
         limit,
         pageCap,
         buckets,
+        bucketRanks,
         bucketCounts,
         directPage,
         validIds,
@@ -1109,6 +1115,7 @@ export class OptimizerEngine {
       totalMatchingTeams = counts.total;
       metaTeamsCount = counts.meta;
     } else if (wordCount === 1) {
+      const pool0 = poolMask[0]!;
       const allow0 = allowedMask[0]!;
       const hasInc = includeMask !== null;
       const inc0 = hasInc ? includeMask![0]! : 0;
@@ -1119,9 +1126,12 @@ export class OptimizerEngine {
       const hasSearch = searchMasks !== null;
       const hasHl = highlightMask !== null;
       const hl0 = hasHl ? highlightMask![0]! : 0;
+      let poolRank = 0;
 
       for (let pos = 0; pos < endPos; pos++) {
         const m0 = masksFlat[pos]!;
+        if ((m0 & ~pool0) !== 0) continue;
+        poolRank++;
         if ((m0 & ~allow0) !== 0) continue;
         if (hasInc && (inc0 & ~m0) !== 0) continue;
         if (hasAttr && (m0 & attr0) === 0) continue;
@@ -1146,11 +1156,23 @@ export class OptimizerEngine {
             hlCount++;
           }
         }
-        recordMatch(pos, hlCount);
+        recordMatch(pos, hlCount, poolRank);
       }
     } else {
+      let poolRank = 0;
       for (let pos = 0; pos < endPos; pos++) {
         const mOffset = pos * wordCount;
+        let inPool = true;
+        for (let w = 0; w < wordCount; w++) {
+          const mw = masksFlat[mOffset + w]!;
+          if (mw !== 0 && (mw & ~poolMask[w]!) !== 0) {
+            inPool = false;
+            break;
+          }
+        }
+        if (!inPool) continue;
+        poolRank++;
+
         let allowed = true;
         for (let w = 0; w < wordCount; w++) {
           const mw = masksFlat[mOffset + w]!;
@@ -1221,7 +1243,7 @@ export class OptimizerEngine {
           if (hasBit(highlightMask, teamChars[cOff + 1]!)) hlCount++;
           if (hasBit(highlightMask, teamChars[cOff + 2]!)) hlCount++;
         }
-        recordMatch(pos, hlCount);
+        recordMatch(pos, hlCount, poolRank);
       }
     }
 
@@ -1241,6 +1263,7 @@ export class OptimizerEngine {
     for (let h = 3; h >= 0 && pagedTeams.length < limit; h--) {
       const bucketCount = bucketCounts[h]!;
       const bucket = buckets[h]!;
+      const ranks = bucketRanks[h]!;
       if (skipped + bucketCount <= offset) {
         skipped += bucketCount;
         continue;
@@ -1262,6 +1285,7 @@ export class OptimizerEngine {
             this.characters[teamChars[cOff + 2]!]!.id,
           ],
           totalStrength: strengths[pos]!,
+          overallRank: ranks[b]!,
           highlightedCount: h,
         });
       }
@@ -1456,6 +1480,7 @@ function scanWord2(
   endPos: number,
   metaEndPos: number,
   masksFlat: Uint32Array,
+  poolMask: Uint32Array,
   allowedMask: Uint32Array,
   includeMask: Uint32Array | null,
   attrMask: Uint32Array | null,
@@ -1467,6 +1492,7 @@ function scanWord2(
   limit: number,
   pageCap: number,
   buckets: [number[], number[], number[], number[]],
+  bucketRanks: [number[], number[], number[], number[]],
   bucketCounts: number[],
   directPage: CompactTeamSummary[],
   validIds: Int32Array,
@@ -1474,6 +1500,8 @@ function scanWord2(
   strengths: Float64Array,
   characters: readonly Character[]
 ): { total: number; meta: number } {
+  const pool0 = poolMask[0]!;
+  const pool1 = poolMask[1]!;
   const allow0 = allowedMask[0]!;
   const allow1 = allowedMask[1]!;
   const hasInc = includeMask !== null;
@@ -1491,6 +1519,7 @@ function scanWord2(
   const hl0 = hasHl ? highlightMask[0]! : 0;
   const hl1 = hasHl ? highlightMask[1]! : 0;
 
+  let poolRank = 0;
   let total = 0;
   let meta = 0;
 
@@ -1499,6 +1528,8 @@ function scanWord2(
     const m0 = masksFlat[p2]!;
     const m1 = masksFlat[p2 + 1]!;
 
+    if ((m0 & ~pool0) !== 0 || (m1 & ~pool1) !== 0) continue;
+    poolRank++;
     if ((m0 & ~allow0) !== 0 || (m1 & ~allow1) !== 0) continue;
     if (hasInc && ((inc0 & ~m0) !== 0 || (inc1 & ~m1) !== 0)) continue;
     if (hasAttr && (m0 & attr0) === 0 && (m1 & attr1) === 0) continue;
@@ -1538,6 +1569,7 @@ function scanWord2(
       bucketCounts[hlCount]!++;
       if (buckets[hlCount]!.length < pageCap) {
         buckets[hlCount]!.push(pos);
+        bucketRanks[hlCount]!.push(poolRank);
       }
     } else if (total >= offset && directPage.length < limit) {
       const cOff = pos * 3;
@@ -1549,6 +1581,7 @@ function scanWord2(
           characters[teamChars[cOff + 2]!]!.id,
         ],
         totalStrength: strengths[pos]!,
+        overallRank: poolRank,
         ...(hasHl ? { highlightedCount: hlCount } : {}),
       });
     }
