@@ -8,6 +8,7 @@ import type {
   CharacterInvestmentBreakdownResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameBreakdownContext,
   EndgameTierListRequest,
   EndgameTierListResult,
   EndgameWhoToBuildRequest,
@@ -205,12 +206,14 @@ export class OptimizerClient {
 
   getTeamBreakdown(
     teamId: number,
-    includeTeamStats = false
+    includeTeamStats = false,
+    stageContext?: EndgameBreakdownContext
   ): Promise<TeamScoreBreakdown | null> {
     return this.request({
       type: 'GET_TEAM_BREAKDOWN',
       teamId,
       includeTeamStats,
+      ...(stageContext ? { stageContext } : {}),
     });
   }
 

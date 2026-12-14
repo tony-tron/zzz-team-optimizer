@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.7",
+  "latestVersion": "4.2.8",
   "entries": [
+    {
+      "version": "4.2.8",
+      "date": "2026-12-14",
+      "categories": [
+        "engine",
+        "ui"
+      ],
+      "summary": "Extended Endgame Score Breakdown to include stage buffs & matchups, and aligned Roster & Who To Build investment percentages.",
+      "details": [
+        "Endgame: generalized the 6-Sum Breakdown into a unified Score Breakdown showing elemental Weak/Resist contributions, per-effect stage buffs & boss mechanics (with an optional compiled math toggle), selectable stage buff breakdowns & squad comparisons, and base Sums 1–6.",
+        "Roster: anchored all per-tier Mindscape, Sig W-Engine, and Potential % chips to each agent's default baseline so before/after percentages stay consistent when toggling tiers and sum cleanly to the top Investment Delta.",
+        "Who To Build: preserved current-roster ranking order on Vertical Upgrades while adding a 'from M0W0/M2W1 baseline' subtext whenever an agent's baseline-anchored % differs, matching the Roster sheet 1:1."
+      ]
+    },
     {
       "version": "4.2.7",
       "date": "2026-12-11",

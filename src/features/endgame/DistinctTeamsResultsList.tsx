@@ -70,8 +70,10 @@ export function DistinctTeamsResultsList({
   const [result, setResult] = useState<DistinctTeamsResult | null>(null);
   const [solving, setSolving] = useState<boolean>(false);
   const [solveError, setSolveError] = useState<string | null>(null);
-  const [selectedAssignment, setSelectedAssignment] =
-    useState<DistinctTeamsSlotAssignment | null>(null);
+  const [selectedBreakdownTarget, setSelectedBreakdownTarget] = useState<{
+    assignment: DistinctTeamsSlotAssignment;
+    slotIndex: number;
+  } | null>(null);
 
   const solveSeqRef = useRef<number>(0);
 
@@ -455,7 +457,7 @@ export function DistinctTeamsResultsList({
                           </div>
                         </div>
 
-                        {/* Right: Equation Readout + 6-Sum Breakdown Button */}
+                        {/* Right: Equation Readout + Breakdown Button */}
                         <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
                           <div
                             className="font-mono-num flex flex-wrap items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
@@ -503,9 +505,14 @@ export function DistinctTeamsResultsList({
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => setSelectedAssignment(assignment)}
+                            onClick={() =>
+                              setSelectedBreakdownTarget({
+                                assignment,
+                                slotIndex: sIdx,
+                              })
+                            }
                           >
-                            6-Sum Breakdown
+                            Breakdown
                           </Button>
                         </div>
                       </div>
@@ -518,12 +525,22 @@ export function DistinctTeamsResultsList({
         </div>
       ) : null}
 
-      {/* 6-Sum Team Breakdown Adaptive Drawer */}
+      {/* Endgame Stage & Team Score Breakdown Adaptive Drawer */}
       <TeamBreakdownDrawer
-        assignment={selectedAssignment}
+        assignment={selectedBreakdownTarget?.assignment ?? null}
+        slot={
+          selectedBreakdownTarget
+            ? (slots[selectedBreakdownTarget.slotIndex] ??
+              slots.find(
+                (s) => s.id === selectedBreakdownTarget.assignment.slotId
+              ) ??
+              null)
+            : null
+        }
+        buffOptions={buffOptions}
         charactersById={charactersById}
         builtIdSet={builtIdSet}
-        onClose={() => setSelectedAssignment(null)}
+        onClose={() => setSelectedBreakdownTarget(null)}
       />
     </section>
   );

@@ -8,14 +8,17 @@ import {
   CANONICAL_ROTATIONS,
   CANONICAL_SAMPLE_BUFFS,
 } from '@/data';
+import { OptimizerEngine, solveDistinctTeams } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
 import type { EndgameStageSlot, UserProfile } from '@/types';
+import { OptimizerClient } from '@/worker/optimizerClient';
 import {
   BuffOptionsEditor,
   EndgameView,
   MAX_PINS_PER_STAGE,
   StageSlotCard,
+  TeamBreakdownDrawer,
   applySampleBuffToSlot,
   cloneEndgamePreset,
   createBuffOptionFromApplyMeta,
@@ -385,5 +388,153 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(buffHtml).toContain('buff-options-editor');
     expect(buffHtml).toContain('Allow Duplicate Buffs: ON');
     expect(buffHtml).toContain('Temper');
+  });
+
+  it('evaluates Endgame stage & selectable buff breakdowns with exact solver parity and renders TeamBreakdownDrawer cleanly', async () => {
+    const allIds = CANONICAL_CHARACTERS.map((c) => c.id);
+    const charsById = new Map(CANONICAL_CHARACTERS.map((c) => [c.id, c]));
+    const builtSet = new Set(allIds);
+    const engine = new OptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, allIds);
+
+    // 1. Shiyu Frontier 5 parity & SSR (stage buffs + weak/resist, no selectable buff options)
+    const shiyu5 = getCanonicalPresetForMode('shiyu-frontier-5');
+    const shiyuSolve = solveDistinctTeams(engine, {
+      slots: shiyu5.slots,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      maxOptions: 5,
+    });
+    expect(shiyuSolve.combinations.length).toBeGreaterThan(0);
+    const shiyuCombo = shiyuSolve.combinations[0]!;
+
+    shiyuCombo.assignments.forEach((assignment, sIdx) => {
+      const slot = shiyu5.slots[sIdx]!;
+      const bd = engine.getTeamBreakdown(assignment.teamId, true, undefined, {
+        slot,
+      });
+      expect(bd).not.toBeNull();
+      expect(bd!.totalStrength).toBe(assignment.baseStrength);
+      expect(bd!.endgameStage).toBeDefined();
+      const stageBd = bd!.endgameStage!;
+      expect(stageBd.slotBonus).toBe(assignment.slotBonus);
+      expect(stageBd.chosenBuffBonus).toBe(0);
+      expect(stageBd.effectiveStrength).toBe(assignment.effectiveStrength);
+      expect(stageBd.stageEffects).toHaveLength(slot.effects.length);
+      expect(
+        Math.round((stageBd.weakBonus + stageBd.resistantPenalty) * 1000) / 1000
+      ).toBeCloseTo(stageBd.elementMatchupTotal, 2);
+    });
+
+    const shiyuAssignment0 = shiyuCombo.assignments[0]!;
+    const shiyuSlot0 = shiyu5.slots[0]!;
+    const shiyuBd0 = engine.getTeamBreakdown(
+      shiyuAssignment0.teamId,
+      true,
+      undefined,
+      { slot: shiyuSlot0 }
+    )!;
+
+    const shiyuDrawerHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: createDefaultUserProfile(),
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'endgame',
+          forceInThread: true,
+          children: createElement(TeamBreakdownDrawer, {
+            assignment: shiyuAssignment0,
+            slot: shiyuSlot0,
+            charactersById: charsById,
+            builtIdSet: builtSet,
+            initialBreakdown: shiyuBd0,
+            onClose: () => {},
+          }),
+        }),
+      })
+    );
+
+    expect(shiyuDrawerHtml).toContain(`Score Breakdown — ${shiyuSlot0.name}`);
+    expect(shiyuDrawerHtml).toContain('endgame-stage-breakdown');
+    expect(shiyuDrawerHtml).toContain('Elemental Matchup (Weak / Resistant)');
+    expect(shiyuDrawerHtml).toContain('Stage Buffs &amp; Boss Mechanics');
+    for (const eff of shiyuSlot0.effects) {
+      if (eff.label) {
+        expect(shiyuDrawerHtml).toContain(eff.label);
+      }
+    }
+    expect(shiyuDrawerHtml).not.toContain('endgame-selectable-buff-breakdown');
+    expect(shiyuDrawerHtml).toContain('Base Team Score Breakdown');
+
+    // 2. Deadly Assault parity, client worker round-trip, & SSR (with selectable buffOptions)
+    const deadly = getCanonicalPresetForMode('deadly-assault');
+    const deadlySolve = solveDistinctTeams(engine, {
+      slots: deadly.slots,
+      buffOptions: deadly.buffOptions,
+      allowDuplicateBuffOptions: deadly.allowDuplicateBuffOptions !== false,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      maxOptions: 5,
+    });
+    expect(deadlySolve.combinations.length).toBeGreaterThan(0);
+    const deadlyCombo = deadlySolve.combinations[0]!;
+
+    const client = new OptimizerClient({ forceInThread: true });
+    await client.initEngine(CANONICAL_CHARACTERS, allIds);
+
+    for (let sIdx = 0; sIdx < deadlyCombo.assignments.length; sIdx++) {
+      const assignment = deadlyCombo.assignments[sIdx]!;
+      const slot = deadly.slots[sIdx]!;
+      const bd = await client.getTeamBreakdown(assignment.teamId, true, {
+        slot,
+        buffOptions: deadly.buffOptions,
+        chosenBuffOptionId: assignment.chosenBuffOptionId,
+      });
+      expect(bd).not.toBeNull();
+      const stageBd = bd!.endgameStage!;
+      expect(stageBd.slotBonus).toBe(assignment.slotBonus);
+      expect(stageBd.chosenBuffBonus).toBe(assignment.chosenBuffBonus);
+      expect(stageBd.effectiveStrength).toBe(assignment.effectiveStrength);
+      expect(stageBd.buffOptions).toHaveLength(
+        (deadly.buffOptions ?? []).length
+      );
+    }
+
+    const daAssignment0 = deadlyCombo.assignments[0]!;
+    const daSlot0 = deadly.slots[0]!;
+    const daBd0 = await client.getTeamBreakdown(daAssignment0.teamId, true, {
+      slot: daSlot0,
+      buffOptions: deadly.buffOptions,
+      chosenBuffOptionId: daAssignment0.chosenBuffOptionId,
+    });
+    client.dispose();
+
+    const daDrawerHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: createDefaultUserProfile(),
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'endgame',
+          forceInThread: true,
+          children: createElement(TeamBreakdownDrawer, {
+            assignment: daAssignment0,
+            slot: daSlot0,
+            buffOptions: deadly.buffOptions,
+            charactersById: charsById,
+            builtIdSet: builtSet,
+            initialBreakdown: daBd0,
+            onClose: () => {},
+          }),
+        }),
+      })
+    );
+
+    expect(daDrawerHtml).toContain(`Score Breakdown — ${daSlot0.name}`);
+    expect(daDrawerHtml).toContain('endgame-stage-breakdown');
+    expect(daDrawerHtml).toContain('endgame-selectable-buff-breakdown');
+    expect(daDrawerHtml).toContain('All Selectable Buff Options on This Squad');
+    for (const opt of deadly.buffOptions ?? []) {
+      expect(daDrawerHtml).toContain(opt.name);
+    }
   });
 });

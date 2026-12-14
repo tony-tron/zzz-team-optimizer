@@ -469,6 +469,17 @@ export function PullUpgradeOptionCard({
                     </span>
                   ) : null}
                 </div>
+                {opt.deltaTierScoreBaselinePct !== undefined &&
+                opt.baselineInvestmentLabel &&
+                Math.abs(opt.deltaTierScoreBaselinePct - deltaTierPct) >= 0.05 ? (
+                  <span
+                    className="font-mono-num text-[11px] text-[var(--text-muted)]"
+                    title="Incremental % relative to this agent's default baseline (matches Roster sheet)"
+                  >
+                    {formatSignedPercent(opt.deltaTierScoreBaselinePct, 1)} from{' '}
+                    {opt.baselineInvestmentLabel} baseline
+                  </span>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {hasTierShift ? (
                     <Badge

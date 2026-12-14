@@ -88,6 +88,53 @@ export interface CharacterInvestmentBreakdownResult {
   computeTimeMs: number;
 }
 
+export interface EndgameEffectEvaluation {
+  index: number;
+  id?: string;
+  label?: string;
+  type: EffectBlock['type'];
+  enabled: boolean;
+  rawScore: number;
+  score: number;
+  compiledFormula: string;
+  summary: string;
+}
+
+export interface EndgameBuffOptionEvaluation {
+  id: string;
+  name: string;
+  description?: string;
+  isChosen: boolean;
+  rawScore: number;
+  clampedScore: number;
+  effects: EndgameEffectEvaluation[];
+}
+
+export interface EndgameStageBreakdown {
+  slotId: string;
+  slotName: string;
+  bossName?: string;
+  weak: Attribute[];
+  resistant: Attribute[];
+  weakBonus: number;
+  resistantPenalty: number;
+  elementMatchupTotal: number;
+  stageEffects: EndgameEffectEvaluation[];
+  stageEffectsTotal: number;
+  slotBonus: number;
+  chosenBuffOptionId?: string;
+  chosenBuffOptionName?: string;
+  chosenBuffBonus: number;
+  buffOptions: EndgameBuffOptionEvaluation[];
+  effectiveStrength: number;
+}
+
+export interface EndgameBreakdownContext {
+  slot: EndgameStageSlot;
+  buffOptions?: SelectableBuffOption[];
+  chosenBuffOptionId?: string;
+}
+
 export interface TeamScoreBreakdown {
   teamId: number;
   characterIds: [string, string, string];
@@ -125,6 +172,7 @@ export interface TeamScoreBreakdown {
   damageCrowdingFactor: number;
   highlightedCount: number;
 
+  endgameStage?: EndgameStageBreakdown;
   teamStats?: Record<string, number | boolean | string>;
 }
 
@@ -318,6 +366,8 @@ export interface PullUpgradeOption {
   deltaTierScore?: number;
   deltaTierScorePct?: number;
   deltaTierScorePctPerPull?: number;
+  deltaTierScoreBaselinePct?: number;
+  baselineInvestmentLabel?: string;
   charMaxTeamStrengthBefore?: number;
   charMaxTeamStrengthAfter?: number;
   charDeltaMaxTeamStrength?: number;

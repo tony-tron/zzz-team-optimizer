@@ -2289,12 +2289,97 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       investments: { rina: { mindscape: 0, hasSigWEngine: false } },
       applyInvestments: true,
     });
-    expect(rinaW1.deltaTierScorePct).toBe(
+    expect(rinaW1.deltaTierScoreBaselinePct).toBe(
       -bd.tiers.sigWEngine!.deltaTierScorePct!
     );
-    expect(rinaW1.newTierScore).toBeCloseTo(
-      bd.tiers.sigWEngine!.fromTierScore,
-      8
+    expect(rinaW1.baselineInvestmentLabel).toBe('M2W1');
+    expect(rinaW1.deltaTierScorePct).toBeGreaterThan(0);
+  });
+
+  it('keeps Roster before/after % invariant and equal to Summary, while WhoToBuild exposes matching deltaTierScoreBaselinePct subtext', () => {
+    const builtIds = [
+      'sunbringer',
+      'miyabi',
+      'astra-yao',
+      'yuzuha',
+      'trigger',
+      'yixuan',
+      'sunna',
+      'nicole',
+      'lucy',
+      'soukaku',
+      'sigrid',
+      'roxy',
+    ];
+    const params = {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeBuilt: true,
+      onlyIncludeReleased: false,
+    };
+
+    const eBase = createOptimizerEngine();
+    eBase.init(CANONICAL_CHARACTERS, builtIds);
+    const bdBeforeW1 = computeCharacterInvestmentBreakdown(eBase, {
+      characterId: 'sunbringer',
+      builtCharacterIds: builtIds,
+      tierListParams: params,
+      investments: {},
+      applyInvestments: true,
+    });
+
+    const invW1: Record<string, AgentInvestment> = {
+      sunbringer: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+    };
+    const eW1 = createOptimizerEngine();
+    eW1.init(
+      CANONICAL_CHARACTERS,
+      builtIds,
+      [],
+      DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold,
+      { investments: invW1, applyInvestments: true }
+    );
+    const bdAfterW1 = computeCharacterInvestmentBreakdown(eW1, {
+      characterId: 'sunbringer',
+      builtCharacterIds: builtIds,
+      tierListParams: params,
+      investments: invW1,
+      applyInvestments: true,
+    });
+
+    // 1. Before/after W1 card % matches identically AND equals the top summary %
+    expect(bdAfterW1.tiers.sigWEngine?.deltaTierScorePct).toBe(
+      bdBeforeW1.tiers.sigWEngine?.deltaTierScorePct
+    );
+    expect(bdAfterW1.summary.deltaTierScorePct).toBe(
+      bdAfterW1.tiers.sigWEngine?.deltaTierScorePct
+    );
+
+    // 2. Who To Build vertical upgrades on M0W1 Sunbringer keep current-anchored deltaTierScorePct
+    //    AND expose deltaTierScoreBaselinePct matching Roster's M1 and W2 cards 1:1
+    const advisor = computeGeneralPullAdvisor(eW1, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: false,
+      includeVertical: true,
+    });
+    const sbM1 = advisor.verticalOptions.find(
+      (o) =>
+        o.characterId === 'sunbringer' &&
+        o.upgradeKind === 'mindscape' &&
+        o.toInvestment.mindscape === 1
+    )!;
+    const sbW2 = advisor.verticalOptions.find(
+      (o) =>
+        o.characterId === 'sunbringer' &&
+        o.upgradeKind === 'sigWEngine' &&
+        o.toInvestment.wEnginePhase === 2
+    )!;
+    expect(sbM1.baselineInvestmentLabel).toBe('M0W0');
+    expect(sbM1.deltaTierScoreBaselinePct).toBe(
+      bdAfterW1.tiers[1]?.deltaTierScorePct
+    );
+    expect(sbW2.baselineInvestmentLabel).toBe('M0W0');
+    expect(sbW2.deltaTierScoreBaselinePct).toBe(
+      bdAfterW1.tiers.W2?.deltaTierScorePct
     );
   });
 });

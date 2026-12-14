@@ -4,6 +4,10 @@ import type {
   Character,
   CompactTeamSummary,
   EffectBlock,
+  EndgameBreakdownContext,
+  EndgameBuffOptionEvaluation,
+  EndgameEffectEvaluation,
+  EndgameStageBreakdown,
   EngineComputeStats,
   EngineOverrides,
   Specialty,
@@ -26,7 +30,7 @@ import {
   resolveEngineConstant,
   type CalibrationOverrides,
 } from './calibration';
-import { compileEffectBlocks } from './effectCompiler';
+import { compileEffectBlocks, previewEffectBlock } from './effectCompiler';
 import {
   buildCharRuntimeParams,
   clearFormulaCacheContext,
@@ -49,6 +53,140 @@ export function roundToQuarter(value: number): number {
 export function roundToCent(value: number): number {
   const rounded = Math.round(value * 100) / 100;
   return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+export function roundToMillis(value: number): number {
+  const rounded = Math.round(value * 1000) / 1000;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function evaluateEffectBlocksBreakdown(
+  blocks: readonly EffectBlock[],
+  team: TeamInstance,
+  calibrationOverrides?: CalibrationOverrides
+): {
+  evaluations: EndgameEffectEvaluation[];
+  rawTotal: number;
+  roundedTotal: number;
+} {
+  let rawTotal = 0;
+  const evaluations: EndgameEffectEvaluation[] = blocks.map((block, index) => {
+    const enabled = block.enabled !== false;
+    const preview = previewEffectBlock(block, { calibrationOverrides });
+    const rawVal = enabled
+      ? compileEffectBlocks([block], { calibrationOverrides })(team)
+      : 0;
+    const rawScore = Object.is(rawVal, -0) ? 0 : rawVal;
+    const score = roundToMillis(rawScore);
+    rawTotal += rawScore;
+    return {
+      index,
+      ...(block.id !== undefined ? { id: block.id } : {}),
+      ...(block.label !== undefined ? { label: block.label } : {}),
+      type: block.type,
+      enabled,
+      rawScore,
+      score,
+      compiledFormula: preview.compiledFormula,
+      summary: preview.summary,
+    };
+  });
+
+  return {
+    evaluations,
+    rawTotal,
+    roundedTotal: roundToMillis(rawTotal),
+  };
+}
+
+export function computeEndgameStageBreakdown(
+  team: TeamInstance,
+  baseStrength: number,
+  stageContext: EndgameBreakdownContext,
+  calibrationOverrides?: CalibrationOverrides
+): EndgameStageBreakdown {
+  const { slot } = stageContext;
+  const weakRaw =
+    slot.weak.length > 0
+      ? compileEffectBlocks(
+          [{ type: 'elementMod', weak: slot.weak, resistant: [] }],
+          { calibrationOverrides }
+        )(team)
+      : 0;
+  const resistantRaw =
+    slot.resistant.length > 0
+      ? compileEffectBlocks(
+          [{ type: 'elementMod', weak: [], resistant: slot.resistant }],
+          { calibrationOverrides }
+        )(team)
+      : 0;
+  const elementRaw = weakRaw + resistantRaw;
+
+  const weakBonus = roundToMillis(weakRaw);
+  const resistantPenalty = roundToMillis(resistantRaw);
+  const elementMatchupTotal = roundToMillis(elementRaw);
+
+  const stageEffectsEval = evaluateEffectBlocksBreakdown(
+    slot.effects,
+    team,
+    calibrationOverrides
+  );
+  const slotBonus = roundToMillis(elementRaw + stageEffectsEval.rawTotal);
+
+  const buffOptionEvals: EndgameBuffOptionEvaluation[] = (
+    stageContext.buffOptions ?? []
+  ).map((opt) => {
+    const optEval = evaluateEffectBlocksBreakdown(
+      opt.effects,
+      team,
+      calibrationOverrides
+    );
+    const rawScore = optEval.roundedTotal;
+    const clampedScore = rawScore > 0 ? rawScore : 0;
+    const isChosen =
+      stageContext.chosenBuffOptionId !== undefined &&
+      opt.id === stageContext.chosenBuffOptionId;
+    return {
+      id: opt.id,
+      name: opt.name,
+      ...(opt.description !== undefined ? { description: opt.description } : {}),
+      isChosen,
+      rawScore,
+      clampedScore,
+      effects: optEval.evaluations,
+    };
+  });
+
+  const chosenOpt = buffOptionEvals.find((o) => o.isChosen);
+  const chosenBuffBonus = chosenOpt ? chosenOpt.clampedScore : 0;
+  const effectiveStrength = roundToMillis(
+    baseStrength + slotBonus + chosenBuffBonus
+  );
+
+  return {
+    slotId: slot.id,
+    slotName: slot.name,
+    ...(slot.bossName !== undefined ? { bossName: slot.bossName } : {}),
+    weak: [...slot.weak],
+    resistant: [...slot.resistant],
+    weakBonus,
+    resistantPenalty,
+    elementMatchupTotal,
+    stageEffects: stageEffectsEval.evaluations,
+    stageEffectsTotal: stageEffectsEval.roundedTotal,
+    slotBonus,
+    ...(chosenOpt
+      ? {
+          chosenBuffOptionId: chosenOpt.id,
+          chosenBuffOptionName: chosenOpt.name,
+        }
+      : stageContext.chosenBuffOptionId !== undefined
+        ? { chosenBuffOptionId: stageContext.chosenBuffOptionId }
+        : {}),
+    chosenBuffBonus,
+    buffOptions: buffOptionEvals,
+    effectiveStrength,
+  };
 }
 
 export function roundHalfAwayToQuarter(value: number): number {
@@ -120,6 +258,7 @@ export function computeTeamScoreBreakdown(
     universalEvaluator?: (team: TeamInstance) => number;
     calibrationOverrides?: CalibrationOverrides;
     engineOverrides?: EngineOverrides;
+    stageContext?: EndgameBreakdownContext;
   }
 ): TeamScoreBreakdown {
   const cacheCtx = options?.cacheCtx ?? createFormulaCacheContext();
@@ -312,6 +451,16 @@ export function computeTeamScoreBreakdown(
 
     damageCrowdingFactor: team.DamageCrowdingFactor,
     highlightedCount,
+    ...(options?.stageContext
+      ? {
+          endgameStage: computeEndgameStageBreakdown(
+            team,
+            totalStrength,
+            options.stageContext,
+            options.calibrationOverrides
+          ),
+        }
+      : {}),
     ...(options?.includeTeamStats
       ? { teamStats: team.toStatsSnapshot() }
       : {}),
@@ -850,7 +999,8 @@ export class OptimizerEngine {
   getTeamBreakdown(
     teamId: number,
     includeTeamStats = false,
-    highlightedCharacterIds?: readonly string[]
+    highlightedCharacterIds?: readonly string[],
+    stageContext?: EndgameBreakdownContext
   ): TeamScoreBreakdown | null {
     if (teamId < 0 || teamId >= this.totalCombinations) return null;
     const baseOffset = teamId * 3;
@@ -873,6 +1023,7 @@ export class OptimizerEngine {
         universalEvaluator: this.universalEvaluator,
         calibrationOverrides: this.calibrationOverrides,
         engineOverrides: this.engineOverrides,
+        ...(stageContext ? { stageContext } : {}),
       }
     );
   }

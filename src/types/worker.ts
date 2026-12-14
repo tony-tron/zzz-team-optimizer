@@ -11,6 +11,7 @@ import type {
   CharacterInvestmentBreakdownResult,
   DistinctTeamsRequest,
   DistinctTeamsResult,
+  EndgameBreakdownContext,
   EndgameTierListRequest,
   EndgameTierListResult,
   EndgameWhoToBuildRequest,
@@ -66,6 +67,7 @@ export type WorkerRequestPayload =
       type: 'GET_TEAM_BREAKDOWN';
       teamId: number;
       includeTeamStats?: boolean;
+      stageContext?: EndgameBreakdownContext;
     }
   | {
       type: 'COMPUTE_TIER_LIST';

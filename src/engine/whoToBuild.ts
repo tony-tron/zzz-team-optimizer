@@ -1272,6 +1272,152 @@ export function computeGeneralPullAdvisor(
         : 0;
       const charMetaTeamsBefore = baseEntry?.numMetaTeams ?? 0;
 
+      // Baseline-anchored reference for Roster parity when agent is above/below default baseline
+      const charBaselineInv = defaultInvestmentForCharacter(char);
+      const isAtCharBaseline =
+        currentInv.mindscape === charBaselineInv.mindscape &&
+        currentInv.wEnginePhase === charBaselineInv.wEnginePhase &&
+        (currentInv.potential ?? undefined) ===
+          (charBaselineInv.potential ?? undefined);
+      const baselineInvestmentLabel =
+        charBaselineInv.potential !== undefined &&
+        currentInv.potential !== charBaselineInv.potential
+          ? `M${charBaselineInv.mindscape}W${charBaselineInv.wEnginePhase}P${charBaselineInv.potential}`
+          : `M${charBaselineInv.mindscape}W${charBaselineInv.wEnginePhase}`;
+
+      let charBaselineDenoms: {
+        metaThreshold: number;
+        maxStrength: number;
+        maxMeta: number;
+      } | null = null;
+      let charBaselineAnchorScore = 0;
+      let charCurrentOnBaselineScore = 0;
+
+      const scoreCharStrengthsWithDenoms = (
+        arr: Float64Array,
+        denoms: { metaThreshold: number; maxStrength: number; maxMeta: number }
+      ): number => {
+        if (arr.length === 0) return 0;
+        const copy = new Float64Array(arr);
+        const rIdx = resolveRepresentativeTeamIndex(
+          copy.length,
+          req.tierListParams
+        );
+        const repStr = kthLargestInFloat64Range(copy, 0, copy.length, rIdx);
+        let mCount = 0;
+        for (let j = 0; j < arr.length; j++) {
+          if (arr[j]! >= denoms.metaThreshold) mCount++;
+        }
+        const sScore = denoms.maxStrength > 0 ? repStr / denoms.maxStrength : 0;
+        const mScore = denoms.maxMeta > 0 ? mCount / denoms.maxMeta : 0;
+        const hi = Math.max(sScore, mScore);
+        const lo = Math.min(sScore, mScore);
+        return hi * tierWeight + lo * (1 - tierWeight);
+      };
+
+      if (!isAtCharBaseline) {
+        const baseCompiled = compileTargetInvestmentEvaluator(
+          char,
+          charBaselineInv,
+          calibrationOverrides
+        );
+        const baseTagsChanged = !areStringListsEqual(
+          curParam.effectiveTags,
+          baseCompiled.effectiveTags
+        );
+        const baseOverrideParam = baseTagsChanged
+          ? buildCharRuntimeParams(char, charIdx, {
+              investment: charBaselineInv,
+              applyInvestments: true,
+              calibrationOverrides,
+            })
+          : null;
+        const baseLocalCacheCtx = baseTagsChanged
+          ? createFormulaCacheContext()
+          : null;
+
+        const charBaseStrengths = new Float64Array(affectedPoolIndices.length);
+        const charCurStrengths = new Float64Array(affectedPoolIndices.length);
+        for (let j = 0; j < affectedPoolIndices.length; j++) {
+          const p = affectedPoolIndices[j]!;
+          const tid = builtTeamIds[p]!;
+          const curStr = strengths[tid]!;
+          charCurStrengths[j] = curStr;
+          if (baseTagsChanged) {
+            charBaseStrengths[j] = engine.computeTeamStrengthWithOverrideParam(
+              tid,
+              charIdx,
+              baseOverrideParam!,
+              baseLocalCacheCtx!
+            ).strength;
+          } else {
+            const team = getBuiltTeam(p);
+            const oldInvSelf = curParam.hasActiveInvestment
+              ? roundToCent(curParam.evalInvestment(team))
+              : 0;
+            const newInvSelf = baseCompiled.evalDelta(team);
+            charBaseStrengths[j] = roundToCent(curStr - oldInvSelf + newInvSelf);
+          }
+        }
+
+        const poolAtCharBase = new Float64Array(builtPoolCount);
+        for (let p = 0; p < builtPoolCount; p++) {
+          poolAtCharBase[p] = strengths[builtTeamIds[p]!]!;
+        }
+        for (let j = 0; j < affectedPoolIndices.length; j++) {
+          poolAtCharBase[affectedPoolIndices[j]!] = charBaseStrengths[j]!;
+        }
+
+        let bMetaThreshold = req.tierListParams.metaStrengthThreshold;
+        if (
+          resolveEffectiveMetaMode(req.tierListParams) === 'auto' &&
+          builtPoolCount > 0
+        ) {
+          const copy = new Float64Array(poolAtCharBase);
+          const pct = Math.max(
+            0,
+            Math.min(1, req.tierListParams.metaAutoTopPercent ?? 0.05)
+          );
+          const idx = Math.min(
+            builtPoolCount - 1,
+            Math.max(0, Math.floor(builtPoolCount * pct))
+          );
+          const raw = kthLargestInFloat64Range(copy, 0, builtPoolCount, idx);
+          bMetaThreshold = Number(raw.toFixed(3));
+        }
+
+        let bMaxStrength = 0;
+        const bMetaCounts = new Int32Array(n);
+        for (let p = 0; p < builtPoolCount; p++) {
+          const str = poolAtCharBase[p]!;
+          if (str > bMaxStrength) bMaxStrength = str;
+          if (str >= bMetaThreshold) {
+            const off = builtTeamIds[p]! * 3;
+            bMetaCounts[teamChars[off]!]!++;
+            bMetaCounts[teamChars[off + 1]!]!++;
+            bMetaCounts[teamChars[off + 2]!]!++;
+          }
+        }
+        let bMaxMeta = 1;
+        for (let i = 0; i < n; i++) {
+          if (bMetaCounts[i]! > bMaxMeta) bMaxMeta = bMetaCounts[i]!;
+        }
+
+        charBaselineDenoms = {
+          metaThreshold: bMetaThreshold,
+          maxStrength: bMaxStrength,
+          maxMeta: bMaxMeta,
+        };
+        charBaselineAnchorScore = scoreCharStrengthsWithDenoms(
+          charBaseStrengths,
+          charBaselineDenoms
+        );
+        charCurrentOnBaselineScore = scoreCharStrengthsWithDenoms(
+          charCurStrengths,
+          charBaselineDenoms
+        );
+      }
+
       for (const spec of specs) {
         const compiled = compileTargetInvestmentEvaluator(
           char,
@@ -1347,6 +1493,21 @@ export function computeGeneralPullAdvisor(
               delta: roundToCent(newStr - oldStr),
             });
           }
+
+          const deltaTierScoreBaselinePct =
+            !isAtCharBaseline && charBaselineDenoms
+              ? charBaselineAnchorScore > 1e-9
+                ? cleanPct(
+                    ((scoreCharStrengthsWithDenoms(
+                      afterCharStrengths,
+                      charBaselineDenoms
+                    ) -
+                      charCurrentOnBaselineScore) /
+                      charBaselineAnchorScore) *
+                      100
+                  )
+                : undefined
+              : undefined;
 
           // Fixed-denominator Tier Score delta against baseline Built Tier List
           const repIdx = resolveRepresentativeTeamIndex(
@@ -1482,6 +1643,12 @@ export function computeGeneralPullAdvisor(
             deltaTierScore,
             deltaTierScorePct,
             deltaTierScorePctPerPull,
+            ...(deltaTierScoreBaselinePct !== undefined
+              ? {
+                  deltaTierScoreBaselinePct,
+                  baselineInvestmentLabel,
+                }
+              : {}),
             charMaxTeamStrengthBefore,
             charMaxTeamStrengthAfter,
             charDeltaMaxTeamStrength,
@@ -3107,22 +3274,14 @@ export function computeCharacterInvestmentBreakdown(
     ? null
     : cleanPct(((currentTierScore - baselineTierScore) / baselineTierScore) * 100);
 
-  const sameAsBaseline = cacheKey(currentInv) === baselineKey;
-  const stepDenoms = sameAsBaseline
-    ? baselineDenoms
-    : computePoolDenominators(currentCharStrengths);
-  const stepAnchorScore = sameAsBaseline
-    ? baselineTierScore
-    : scoreFromCharStrengths(currentCharStrengths, stepDenoms);
-  const stepAnchorZero = stepAnchorScore <= 1e-9;
-
   const stepScoreCache = new Map<string, number>();
-  stepScoreCache.set(cacheKey(currentInv), stepAnchorScore);
+  stepScoreCache.set(baselineKey, baselineTierScore);
+  stepScoreCache.set(cacheKey(currentInv), currentTierScore);
   const scoreForStepInv = (inv: ResolvedAgentInvestment): number => {
     const key = cacheKey(inv);
     const hit = stepScoreCache.get(key);
     if (hit !== undefined) return hit;
-    const score = scoreFromCharStrengths(strengthsForInv(inv), stepDenoms);
+    const score = scoreFromCharStrengths(strengthsForInv(inv), baselineDenoms);
     stepScoreCache.set(key, score);
     return score;
   };
@@ -3142,9 +3301,9 @@ export function computeCharacterInvestmentBreakdown(
     const toTierScore = isMissingPenalty ? lowerScore : higherScore;
     const rawDelta = toTierScore - fromTierScore;
     const deltaTierScore = roundToFour(rawDelta);
-    const deltaTierScorePct = stepAnchorZero
+    const deltaTierScorePct = baselineZero
       ? null
-      : cleanPct((rawDelta / stepAnchorScore) * 100);
+      : cleanPct((rawDelta / baselineTierScore) * 100);
     tiers[key] = {
       key,
       deltaTierScore,

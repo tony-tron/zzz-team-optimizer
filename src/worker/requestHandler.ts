@@ -64,7 +64,9 @@ export class EngineWorkerHandler {
         case 'GET_TEAM_BREAKDOWN': {
           const data = this.engine.getTeamBreakdown(
             request.teamId,
-            request.includeTeamStats ?? false
+            request.includeTeamStats ?? false,
+            undefined,
+            request.stageContext
           );
           return this.ok(request.requestId, 'GET_TEAM_BREAKDOWN', data);
         }
