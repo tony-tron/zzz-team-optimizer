@@ -239,6 +239,7 @@ export function TierBoardTile({
   charactersById,
   investmentBadge,
   endgameSlotDetails,
+  topTeamLabel = 'Top 3 Avg',
   onOpenDetail,
   onJumpTeam,
 }: {
@@ -246,10 +247,11 @@ export function TierBoardTile({
   charactersById: ReadonlyMap<string, Character>;
   investmentBadge?: TierInvestmentTag | null;
   endgameSlotDetails?: readonly EndgameTierSlotDetail[];
+  topTeamLabel?: string;
   onOpenDetail: (id: string) => void;
   onJumpTeam: (ids: string[]) => void;
 }) {
-  const { entry, character, rank, isBuilt, isCustomized } = item;
+  const { entry, character, rank, isBuilt, isCustomized, topXStrength } = item;
   const topTeam = entry.strongestTeams[0];
   const attrDef = ATTRIBUTE_ICON_DEFS[character.attribute];
 
@@ -344,9 +346,14 @@ export function TierBoardTile({
             </div>
           </div>
           <div>
-            <div className="text-xs text-[var(--text-muted)]">Peak</div>
+            <div
+              className="truncate text-xs text-[var(--text-muted)]"
+              title={topTeamLabel}
+            >
+              {topTeamLabel}
+            </div>
             <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-              {entry.maxTeamStrength.toFixed(2)}
+              {topXStrength.toFixed(2)}
             </div>
           </div>
         </div>
@@ -969,6 +976,7 @@ export function TierListView(): JSX.Element {
                             endgameSlotDetails={
                               endgameSlotDetailsByCharId?.[item.character.id]
                             }
+                            topTeamLabel={topXHeaderLabel}
                             onOpenDetail={openCharacterDetail}
                             onJumpTeam={jumpToTeamsWithCharacters}
                           />

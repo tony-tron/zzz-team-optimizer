@@ -648,6 +648,7 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     expect(html).toContain('Customized Weights');
     expect(html).toContain('Reset Params');
     expect(html).toContain('Customize Weights &amp; Breakpoints');
+    expect(html).toContain('Top 3 Avg');
 
     const active3Team = getActiveEndgameThreeTeamRotations(
       CANONICAL_ROTATIONS.rotations
