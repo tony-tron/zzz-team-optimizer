@@ -9,11 +9,19 @@ import {
 } from 'react';
 import { Badge, Button, Card, CardContent } from '@/components/ui';
 import { useOptimizer } from '@/context';
-import { CANONICAL_ROTATIONS } from '@/data';
+import { CANONICAL_ROTATIONS, DEFAULT_TIER_LIST_PARAMS } from '@/data';
 import {
+  AUTO_META_TOP_PERCENTS,
+  DEFAULT_META_AUTO_TOP_PERCENT,
   ENGINE_CONSTANT_KEYS,
   ENGINE_CONSTANT_SPECS,
   STAT_CALIBRATIONS,
+  resolveEffectiveMetaFlexibilityCurve,
+  resolveEffectiveMetaMode,
+  resolveEffectiveTopTeamAggregation,
+  resolveEffectiveTopTeamMode,
+  resolveEffectiveWheelchairPenaltyTolerance,
+  resolveEffectiveWheelchairPenaltyWeight,
 } from '@/engine';
 import { ResetIcon } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
@@ -22,13 +30,18 @@ import type {
   Character,
   EndgamePreset,
   EngineConstantKey,
+  MetaFlexibilityCurve,
+  MetaThresholdMode,
   StatEffectKey,
+  TopTeamAggregationMode,
+  TopTeamSelectionMode,
 } from '@/types';
 import { LabCharacterDraftEditor } from './LabCharacterDraftEditor';
 import {
   AB_DIFF_SCENARIOS,
   CALIBRATION_DISPLAY_SPECS,
   applyLabDraftPatches,
+  applyLabDraftTierListOverrides,
   applySingleCharacterDraftPatch,
   buildAbDiffScenarioInvestments,
   formatCalibrationPercentDelta,
@@ -43,13 +56,16 @@ import {
   resetAllAbDiffDrafts,
   resetAllLabCalibrationOverrides,
   resetAllLabEngineOverrides,
+  resetAllLabTierListOverrides,
   resetLabCalibrationOverride,
   resetLabDraftCharacter,
   resetLabDraftCharacterField,
   resetLabEngineOverride,
+  resetLabTierListOverride,
   setLabCalibrationOverride,
   setLabDraftCharacterField,
   setLabEngineOverride,
+  setLabTierListOverride,
   updateAbDiffSession,
   useLabSessionState,
 } from './labSessionStore';
@@ -146,14 +162,19 @@ export function AbBalanceDiffPanel({
 }: AbBalanceDiffPanelProps): JSX.Element {
   const { ready, engineRevision, runAbBalanceDiff } = useOptimizer();
   const { characters, charactersById } = useMergedCharacters();
-  const { tierListParams, customEndgamePresets, investments } =
-    useUserProfile();
+  const {
+    tierListParams,
+    setTierListParams,
+    customEndgamePresets,
+    investments,
+  } = useUserProfile();
   const { abDiff } = useLabSessionState();
 
   const {
     draftPatches,
     calibrationOverrides,
     engineOverrides,
+    tierListOverrides,
     scenarioId,
     activeEditorTab,
   } = abDiff;
@@ -202,6 +223,11 @@ export function AbBalanceDiffPanel({
     [characters, draftPatches]
   );
 
+  const draftTierListParams = useMemo(
+    () => applyLabDraftTierListOverrides(tierListParams, tierListOverrides),
+    [tierListParams, tierListOverrides]
+  );
+
   const activeBaseChar = charactersById.get(selectedCharId) ?? characters[0];
   const activePatch = activeBaseChar ? (draftPatches[activeBaseChar.id] ?? {}) : {};
   const activeDraftChar = useMemo<Character | undefined>(
@@ -214,6 +240,7 @@ export function AbBalanceDiffPanel({
 
   const draftCalibCount = Object.keys(calibrationOverrides).length;
   const draftEngineCount = Object.keys(engineOverrides).length;
+  const draftTierKnobCount = Object.keys(tierListOverrides).length;
   const draftCharCount = Object.keys(draftPatches).length;
   const totalDraftFieldEdits = useMemo(
     () =>
@@ -251,6 +278,8 @@ export function AbBalanceDiffPanel({
           draftCalibCount > 0 ? calibrationOverrides : undefined,
         draftEngineOverrides:
           draftEngineCount > 0 ? engineOverrides : undefined,
+        draftTierListParams:
+          draftTierKnobCount > 0 ? draftTierListParams : undefined,
         ...scenarioInv,
         tierListParams,
         onlyIncludeBuilt,
@@ -292,6 +321,8 @@ export function AbBalanceDiffPanel({
       calibrationOverrides,
       draftEngineCount,
       engineOverrides,
+      draftTierKnobCount,
+      draftTierListParams,
       tierListParams,
       onlyIncludeBuilt,
       onlyIncludeReleased,
@@ -320,9 +351,16 @@ export function AbBalanceDiffPanel({
         draftPatches,
         calibrationOverrides,
         engineOverrides,
+        tierListOverrides,
         scenarioId,
       }),
-    [draftPatches, calibrationOverrides, engineOverrides, scenarioId]
+    [
+      draftPatches,
+      calibrationOverrides,
+      engineOverrides,
+      tierListOverrides,
+      scenarioId,
+    ]
   );
 
   const handleCopyDraftJson = async () => {
@@ -359,6 +397,7 @@ export function AbBalanceDiffPanel({
           draftPatches: parsed.draftPatches,
           calibrationOverrides: parsed.calibrationOverrides,
           engineOverrides: parsed.engineOverrides,
+          tierListOverrides: parsed.tierListOverrides,
           scenarioId: parsed.scenarioId ?? prev.scenarioId,
           selectedCharId:
             Object.keys(parsed.draftPatches)[0] ?? prev.selectedCharId,
@@ -383,6 +422,10 @@ export function AbBalanceDiffPanel({
           ...prev.engineOverrides,
           ...parsed.engineOverrides,
         },
+        tierListOverrides: {
+          ...prev.tierListOverrides,
+          ...parsed.tierListOverrides,
+        },
         scenarioId: parsed.scenarioId ?? prev.scenarioId,
         selectedCharId:
           Object.keys(parsed.draftPatches)[0] ?? prev.selectedCharId,
@@ -391,7 +434,7 @@ export function AbBalanceDiffPanel({
 
     setImportFeedback({
       type: 'success',
-      message: `Loaded ${parsed.appliedPatchCount} agent field edit(s), ${parsed.appliedCalibrationCount} calibration override(s), and ${parsed.appliedEngineCount} engine constant(s) (${mode}). Click Run A/B Diff to evaluate.`,
+      message: `Loaded ${parsed.appliedPatchCount} agent field edit(s), ${parsed.appliedCalibrationCount} calibration override(s), ${parsed.appliedEngineCount} engine constant(s), and ${parsed.appliedTierListCount} tier knob(s) (${mode}). Click Run A/B Diff to evaluate.`,
       warnings: parsed.warnings,
     });
   };
@@ -421,6 +464,7 @@ export function AbBalanceDiffPanel({
     draftCharCount > 0 ||
     draftCalibCount > 0 ||
     draftEngineCount > 0 ||
+    draftTierKnobCount > 0 ||
     scenarioId !== 'custom';
 
   return (
@@ -434,13 +478,14 @@ export function AbBalanceDiffPanel({
                 A/B Balance Diff (Isolated Worker Engine)
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Compare your live baseline against investment scenarios, full character draft edits, and calibration weights without mutating active state.
+                Compare your live baseline against investment scenarios, full character draft edits, calibration weights, engine constants, and draft Tier List knobs without mutating active state.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default" mono>
                 {draftCharCount} agent(s) ({totalDraftFieldEdits} edits) ·{' '}
-                {draftCalibCount} calib · {draftEngineCount} engine
+                {draftCalibCount} calib · {draftEngineCount} engine ·{' '}
+                {draftTierKnobCount} tier
               </Badge>
               {hasAnyDraftChanges ? (
                 <Button
@@ -847,6 +892,576 @@ export function AbBalanceDiffPanel({
               </div>
             </div>
           </details>
+
+          {/* Draft Tier List Knobs (Advanced) */}
+          {(() => {
+            const baseMetaMode = resolveEffectiveMetaMode(tierListParams);
+            const draftMetaMode = resolveEffectiveMetaMode(draftTierListParams);
+            const baseAutoPct =
+              tierListParams.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT;
+            const draftAutoPct =
+              draftTierListParams.metaAutoTopPercent ??
+              DEFAULT_META_AUTO_TOP_PERCENT;
+            const baseTopMode = resolveEffectiveTopTeamMode(tierListParams);
+            const draftTopMode =
+              resolveEffectiveTopTeamMode(draftTierListParams);
+            const baseTopRank =
+              tierListParams.topTeamRank ??
+              DEFAULT_TIER_LIST_PARAMS.topTeamRank ??
+              3;
+            const draftTopRank =
+              draftTierListParams.topTeamRank ??
+              DEFAULT_TIER_LIST_PARAMS.topTeamRank ??
+              3;
+            const baseTopAgg =
+              resolveEffectiveTopTeamAggregation(tierListParams);
+            const draftTopAgg =
+              resolveEffectiveTopTeamAggregation(draftTierListParams);
+            const baseFlexCurve =
+              resolveEffectiveMetaFlexibilityCurve(tierListParams);
+            const draftFlexCurve =
+              resolveEffectiveMetaFlexibilityCurve(draftTierListParams);
+            const baseWcWeight =
+              resolveEffectiveWheelchairPenaltyWeight(tierListParams);
+            const draftWcWeight =
+              resolveEffectiveWheelchairPenaltyWeight(draftTierListParams);
+            const baseWcTol =
+              resolveEffectiveWheelchairPenaltyTolerance(tierListParams);
+            const draftWcTol =
+              resolveEffectiveWheelchairPenaltyTolerance(draftTierListParams);
+
+            const metaChanged =
+              Object.hasOwn(tierListOverrides, 'metaThresholdMode') ||
+              Object.hasOwn(tierListOverrides, 'metaAutoTopPercent') ||
+              Object.hasOwn(tierListOverrides, 'metaStrengthThreshold');
+            const flexChanged = Object.hasOwn(
+              tierListOverrides,
+              'metaFlexibilityCurve'
+            );
+            const weightChanged = Object.hasOwn(
+              tierListOverrides,
+              'tierScoreStrongerWeight'
+            );
+            const topModeChanged =
+              Object.hasOwn(tierListOverrides, 'topTeamMode') ||
+              Object.hasOwn(tierListOverrides, 'topTeamRank') ||
+              Object.hasOwn(tierListOverrides, 'topXPercentStrongestTeam');
+            const aggChanged = Object.hasOwn(
+              tierListOverrides,
+              'topTeamAggregation'
+            );
+            const wcChanged =
+              Object.hasOwn(tierListOverrides, 'wheelchairPenaltyWeight') ||
+              Object.hasOwn(tierListOverrides, 'wheelchairPenaltyTolerance');
+
+            return (
+              <details
+                className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
+                data-testid="ab-tier-list-knobs"
+              >
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <span>Draft Tier List Knobs (Advanced)</span>
+                  <Badge
+                    variant={draftTierKnobCount > 0 ? 'accent' : 'default'}
+                    size="sm"
+                    mono
+                  >
+                    {draftTierKnobCount > 0
+                      ? `${draftTierKnobCount} overridden`
+                      : 'Matches Live Profile'}
+                  </Badge>
+                </summary>
+
+                <div className="mt-2.5 space-y-2.5 border-t border-[var(--border-default)] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                    <span>
+                      Override Tier List ranking parameters on the Draft side
+                      only to A/B test Meta threshold, flexibility curve,
+                      stronger-metric weight, Top-N team aggregation, and
+                      wheelchair penalty against your live settings.
+                    </span>
+                    {draftTierKnobCount > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setTierListParams(draftTierListParams);
+                            resetAllLabTierListOverrides();
+                          }}
+                        >
+                          Apply to Live Tier List
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          leftIcon={<ResetIcon size={12} />}
+                          onClick={resetAllLabTierListOverrides}
+                        >
+                          Reset Tier Knobs
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {/* 1. Meta Threshold Mode & Cutoff */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        metaChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Meta Threshold
+                        </span>
+                        {metaChanged ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetLabTierListOverride('metaThresholdMode');
+                              resetLabTierListOverride('metaAutoTopPercent');
+                              resetLabTierListOverride('metaStrengthThreshold');
+                            }}
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(['auto', 'custom'] as readonly MetaThresholdMode[]).map(
+                          (m) => {
+                            const active = draftMetaMode === m;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  setLabTierListOverride(
+                                    'metaThresholdMode',
+                                    m,
+                                    baseMetaMode
+                                  )
+                                }
+                                className={[
+                                  'rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors',
+                                  active
+                                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                    : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
+                                ].join(' ')}
+                              >
+                                {m === 'auto' ? 'Auto %' : 'Custom'}
+                              </button>
+                            );
+                          }
+                        )}
+                        {draftMetaMode === 'auto' ? (
+                          <select
+                            aria-label="Draft auto meta threshold percentage"
+                            value={String(draftAutoPct)}
+                            onChange={(e) => {
+                              setLabTierListOverride(
+                                'metaThresholdMode',
+                                'auto',
+                                baseMetaMode
+                              );
+                              setLabTierListOverride(
+                                'metaAutoTopPercent',
+                                Number(e.target.value),
+                                baseAutoPct
+                              );
+                            }}
+                            className="font-mono-num min-h-[30px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 text-xs font-semibold text-[var(--text-primary)]"
+                          >
+                            {AUTO_META_TOP_PERCENTS.map((pct) => (
+                              <option key={pct} value={String(pct)}>
+                                Top {Number((pct * 100).toFixed(1))}%
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <CalibrationWeightInput
+                            ariaLabel="Draft custom meta strength threshold"
+                            step={0.5}
+                            value={draftTierListParams.metaStrengthThreshold}
+                            onCommit={(val) =>
+                              setLabTierListOverride(
+                                'metaStrengthThreshold',
+                                Math.max(0, Math.min(100, val)),
+                                tierListParams.metaStrengthThreshold
+                              )
+                            }
+                          />
+                        )}
+                      </div>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live:{' '}
+                        {baseMetaMode === 'auto'
+                          ? `Auto Top ${Number((baseAutoPct * 100).toFixed(1))}%`
+                          : `Custom ≥ ${tierListParams.metaStrengthThreshold}`}
+                      </span>
+                    </div>
+
+                    {/* 2. Meta Flexibility Curve */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        flexChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Meta Flexibility Curve
+                        </span>
+                        {flexChanged ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              resetLabTierListOverride('metaFlexibilityCurve')
+                            }
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(
+                          [
+                            { curve: 'sqrt', label: 'Sqrt (√)' },
+                            { curve: 'linear', label: 'Linear' },
+                          ] as ReadonlyArray<{
+                            curve: MetaFlexibilityCurve;
+                            label: string;
+                          }>
+                        ).map(({ curve, label }) => {
+                          const active = draftFlexCurve === curve;
+                          return (
+                            <button
+                              key={curve}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                setLabTierListOverride(
+                                  'metaFlexibilityCurve',
+                                  curve,
+                                  baseFlexCurve
+                                )
+                              }
+                              className={[
+                                'rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors',
+                                active
+                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                  : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
+                              ].join(' ')}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live: {baseFlexCurve === 'sqrt' ? 'Sqrt (√)' : 'Linear'}
+                      </span>
+                    </div>
+
+                    {/* 3. Stronger Metric Weight */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        weightChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Stronger Metric Weight
+                        </span>
+                        {weightChanged ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              resetLabTierListOverride('tierScoreStrongerWeight')
+                            }
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[var(--text-secondary)]">
+                          Blend ({Math.round(draftTierListParams.tierScoreStrongerWeight * 100)}/
+                          {Math.round((1 - draftTierListParams.tierScoreStrongerWeight) * 100)}):
+                        </span>
+                        <CalibrationWeightInput
+                          ariaLabel="Draft stronger metric weight"
+                          step={0.05}
+                          value={draftTierListParams.tierScoreStrongerWeight}
+                          onCommit={(val) =>
+                            setLabTierListOverride(
+                              'tierScoreStrongerWeight',
+                              Math.max(0, Math.min(1, val)),
+                              tierListParams.tierScoreStrongerWeight
+                            )
+                          }
+                        />
+                      </label>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live: {tierListParams.tierScoreStrongerWeight}
+                      </span>
+                    </div>
+
+                    {/* 4. Representative Team Selection */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        topModeChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Representative Team Cutoff
+                        </span>
+                        {topModeChanged ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetLabTierListOverride('topTeamMode');
+                              resetLabTierListOverride('topTeamRank');
+                              resetLabTierListOverride(
+                                'topXPercentStrongestTeam'
+                              );
+                            }}
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(['rank', 'percent'] as readonly TopTeamSelectionMode[]).map(
+                          (m) => {
+                            const active = draftTopMode === m;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  setLabTierListOverride(
+                                    'topTeamMode',
+                                    m,
+                                    baseTopMode
+                                  )
+                                }
+                                className={[
+                                  'rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors',
+                                  active
+                                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                    : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
+                                ].join(' ')}
+                              >
+                                {m === 'rank' ? 'Top N' : 'Top %'}
+                              </button>
+                            );
+                          }
+                        )}
+                        {draftTopMode === 'rank' ? (
+                          <CalibrationWeightInput
+                            ariaLabel="Draft representative top team rank"
+                            step={1}
+                            value={draftTopRank}
+                            onCommit={(val) =>
+                              setLabTierListOverride(
+                                'topTeamRank',
+                                Math.max(1, Math.min(100, Math.round(val))),
+                                baseTopRank
+                              )
+                            }
+                          />
+                        ) : (
+                          <CalibrationWeightInput
+                            ariaLabel="Draft representative top team percent"
+                            step={0.1}
+                            value={Number(
+                              (
+                                draftTierListParams.topXPercentStrongestTeam *
+                                100
+                              ).toFixed(3)
+                            )}
+                            onCommit={(val) =>
+                              setLabTierListOverride(
+                                'topXPercentStrongestTeam',
+                                Math.max(0, Math.min(1, val / 100)),
+                                tierListParams.topXPercentStrongestTeam
+                              )
+                            }
+                          />
+                        )}
+                      </div>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live:{' '}
+                        {baseTopMode === 'rank'
+                          ? `Top ${baseTopRank}`
+                          : `Top ${Number((tierListParams.topXPercentStrongestTeam * 100).toFixed(2))}%`}
+                      </span>
+                    </div>
+
+                    {/* 5. Top-Team Aggregation */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        aggChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Top-Team Aggregation
+                        </span>
+                        {aggChanged ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              resetLabTierListOverride('topTeamAggregation')
+                            }
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { mode: 'mean', label: 'Top N Mean' },
+                            { mode: 'weightedMean', label: 'Weighted Mean' },
+                            { mode: 'nth', label: 'Exact #N' },
+                          ] as ReadonlyArray<{
+                            mode: TopTeamAggregationMode;
+                            label: string;
+                          }>
+                        ).map(({ mode, label }) => {
+                          const active = draftTopAgg === mode;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                setLabTierListOverride(
+                                  'topTeamAggregation',
+                                  mode,
+                                  baseTopAgg
+                                )
+                              }
+                              className={[
+                                'rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors',
+                                active
+                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                  : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
+                              ].join(' ')}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live:{' '}
+                        {baseTopAgg === 'mean'
+                          ? 'Top N Mean'
+                          : baseTopAgg === 'weightedMean'
+                            ? 'Weighted Mean'
+                            : 'Exact #N'}
+                      </span>
+                    </div>
+
+                    {/* 6. Wheelchair Penalty */}
+                    <div
+                      className={[
+                        'flex flex-col gap-1.5 rounded-sm border p-2.5 text-xs transition-colors',
+                        wcChanged
+                          ? 'border-[color-mix(in_srgb,var(--border-active)_60%,var(--border-default))] bg-[color-mix(in_srgb,var(--accent-primary-soft)_40%,var(--bg-surface))]'
+                          : 'border-[var(--border-default)] bg-[var(--bg-surface)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Wheelchair Penalty
+                        </span>
+                        {wcChanged ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetLabTierListOverride('wheelchairPenaltyWeight');
+                              resetLabTierListOverride(
+                                'wheelchairPenaltyTolerance'
+                              );
+                            }}
+                            className="text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-[var(--text-secondary)]">
+                            Weight:
+                          </span>
+                          <CalibrationWeightInput
+                            ariaLabel="Draft wheelchair penalty weight"
+                            step={0.05}
+                            value={draftWcWeight}
+                            onCommit={(val) =>
+                              setLabTierListOverride(
+                                'wheelchairPenaltyWeight',
+                                Math.max(0, Math.min(1, val)),
+                                baseWcWeight
+                              )
+                            }
+                          />
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-[var(--text-secondary)]">
+                            Tol:
+                          </span>
+                          <CalibrationWeightInput
+                            ariaLabel="Draft wheelchair penalty tolerance"
+                            step={0.25}
+                            value={draftWcTol}
+                            onCommit={(val) =>
+                              setLabTierListOverride(
+                                'wheelchairPenaltyTolerance',
+                                Math.max(0, Math.min(10, val)),
+                                baseWcTol
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Live: Weight {baseWcWeight} · Tol {baseWcTol}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            );
+          })()}
 
           {/* Import / Export Draft JSON Toolbar */}
           <div className="space-y-2.5 border-t border-[var(--border-default)] pt-2.5">

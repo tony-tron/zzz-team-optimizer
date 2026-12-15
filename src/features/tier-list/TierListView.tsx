@@ -615,7 +615,7 @@ export function TierListView(): JSX.Element {
                     {' '}
                     · Auto Top{' '}
                     {Number(
-                      ((tierListParams.metaAutoTopPercent ?? 0.05) * 100).toFixed(1)
+                      ((tierListParams.metaAutoTopPercent ?? 0.01) * 100).toFixed(1)
                     )}
                     %
                   </span>

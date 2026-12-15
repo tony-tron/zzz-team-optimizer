@@ -4,9 +4,11 @@ import type {
   EndgameTierListRequest,
   EndgameTierListResult,
   EndgameTierSlotDetail,
+  MetaFlexibilityCurve,
   TierListBreakpoint,
   TierListParams,
   TierListResult,
+  TopTeamAggregationMode,
   TopTeamSelectionMode,
 } from '@/types';
 import { precomputeEndgameSlotCache } from './distinctTeams';
@@ -16,6 +18,73 @@ import type { TeamInstance } from './team';
 export const AUTO_META_TOP_PERCENTS = [
   0.01, 0.025, 0.05, 0.1, 0.15, 0.2,
 ] as const;
+
+export const DEFAULT_META_AUTO_TOP_PERCENT = 0.01;
+export const DEFAULT_WHEELCHAIR_PENALTY_WEIGHT = 0.25;
+export const DEFAULT_WHEELCHAIR_PENALTY_TOLERANCE = 0.5;
+
+export function resolveEffectiveWheelchairPenaltyWeight(
+  params: Pick<TierListParams, 'wheelchairPenaltyWeight'>
+): number {
+  const raw = params.wheelchairPenaltyWeight;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.max(0, Math.min(1, raw));
+  }
+  return DEFAULT_WHEELCHAIR_PENALTY_WEIGHT;
+}
+
+export function resolveEffectiveWheelchairPenaltyTolerance(
+  params: Pick<TierListParams, 'wheelchairPenaltyTolerance'>
+): number {
+  const raw = params.wheelchairPenaltyTolerance;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.max(0, Math.min(10, raw));
+  }
+  return DEFAULT_WHEELCHAIR_PENALTY_TOLERANCE;
+}
+
+export function pairBestKey(a: number, b: number, charCount: number): number {
+  return a < b ? a * charCount + b : b * charCount + a;
+}
+
+export function applyWheelchairPenalty(
+  rawStrength: number,
+  pairBestStrength: number,
+  weight: number,
+  tolerance: number
+): number {
+  if (weight <= 0 || !Number.isFinite(pairBestStrength)) {
+    return rawStrength;
+  }
+  const gap = pairBestStrength - rawStrength;
+  return gap > tolerance ? rawStrength - weight * (gap - tolerance) : rawStrength;
+}
+
+export function computePairBestStrengths(
+  teamIds: Int32Array,
+  strengths: Float64Array,
+  teamChars: ArrayLike<number>,
+  charCount: number,
+  strengthsAlignedToPool = false
+): Float64Array {
+  const pairBest = new Float64Array(charCount * charCount).fill(-Infinity);
+  for (let p = 0; p < teamIds.length; p++) {
+    const tid = teamIds[p]!;
+    const s = strengthsAlignedToPool ? strengths[p]! : strengths[tid]!;
+    const off = tid * 3;
+    const i0 = teamChars[off]!;
+    const i1 = teamChars[off + 1]!;
+    const i2 = teamChars[off + 2]!;
+
+    const k01 = pairBestKey(i0, i1, charCount);
+    if (s > pairBest[k01]!) pairBest[k01] = s;
+    const k02 = pairBestKey(i0, i2, charCount);
+    if (s > pairBest[k02]!) pairBest[k02] = s;
+    const k12 = pairBestKey(i1, i2, charCount);
+    if (s > pairBest[k12]!) pairBest[k12] = s;
+  }
+  return pairBest;
+}
 
 /**
  * Finds the k-th largest value (0-indexed: k=0 is max) in `arr[start .. start + len - 1]`.
@@ -96,6 +165,41 @@ export function resolveEffectiveTopTeamMode(
   return params.topTeamRank !== undefined ? 'rank' : 'percent';
 }
 
+export function resolveEffectiveTopTeamAggregation(
+  params: Pick<TierListParams, 'topTeamAggregation'>
+): TopTeamAggregationMode {
+  if (
+    params.topTeamAggregation === 'nth' ||
+    params.topTeamAggregation === 'mean' ||
+    params.topTeamAggregation === 'weightedMean'
+  ) {
+    return params.topTeamAggregation;
+  }
+  return 'mean';
+}
+
+export function resolveEffectiveMetaFlexibilityCurve(
+  params: Pick<TierListParams, 'metaFlexibilityCurve'>
+): MetaFlexibilityCurve {
+  if (
+    params.metaFlexibilityCurve === 'linear' ||
+    params.metaFlexibilityCurve === 'sqrt'
+  ) {
+    return params.metaFlexibilityCurve;
+  }
+  return 'sqrt';
+}
+
+export function computeMetaFlexibilityScore(
+  metaCount: number,
+  maxMetaCount: number,
+  curve: MetaFlexibilityCurve
+): number {
+  if (maxMetaCount <= 0 || metaCount <= 0) return 0;
+  const ratio = metaCount / maxMetaCount;
+  return curve === 'sqrt' ? Math.sqrt(ratio) : ratio;
+}
+
 export function resolveRepresentativeTeamIndex(
   teamCount: number,
   params: Pick<
@@ -112,6 +216,231 @@ export function resolveRepresentativeTeamIndex(
     teamCount - 1,
     Math.max(0, Math.round(teamCount * params.topXPercentStrongestTeam))
   );
+}
+
+export function computeRepresentativeTeamStrengthFromSortedDesc(
+  sortedDesc: readonly number[],
+  params: Pick<
+    TierListParams,
+    'topTeamMode' | 'topTeamRank' | 'topTeamAggregation' | 'topXPercentStrongestTeam'
+  >
+): number {
+  const len = sortedDesc.length;
+  if (len === 0) return 0;
+  const repIdx = resolveRepresentativeTeamIndex(len, params);
+  const agg = resolveEffectiveTopTeamAggregation(params);
+  if (agg === 'nth' || repIdx === 0) {
+    return sortedDesc[repIdx]!;
+  }
+  const k = repIdx + 1;
+  if (agg === 'mean') {
+    let sum = 0;
+    for (let i = 0; i < k; i++) {
+      sum += sortedDesc[i]!;
+    }
+    return sum / k;
+  }
+  let weighted = 0;
+  let weightSum = 0;
+  for (let i = 0; i < k; i++) {
+    const w = k - i;
+    weighted += sortedDesc[i]! * w;
+    weightSum += w;
+  }
+  return weighted / weightSum;
+}
+
+/**
+ * Computes representative team strength over `arr[start .. start + len - 1]`.
+ * Partitions that slice in place via quickselect so callers do not need to pre-sort.
+ */
+export function computeRepresentativeTeamStrengthFromFloat64Range(
+  arr: Float64Array,
+  start: number,
+  len: number,
+  params: Pick<
+    TierListParams,
+    'topTeamMode' | 'topTeamRank' | 'topTeamAggregation' | 'topXPercentStrongestTeam'
+  >
+): number {
+  if (len <= 0) return 0;
+  const repIdx = resolveRepresentativeTeamIndex(len, params);
+  const agg = resolveEffectiveTopTeamAggregation(params);
+  const kthVal = kthLargestInFloat64Range(arr, start, len, repIdx);
+  if (agg === 'nth' || repIdx === 0) {
+    return kthVal;
+  }
+  const k = repIdx + 1;
+  if (agg === 'mean') {
+    let sum = 0;
+    for (let i = 0; i < k; i++) {
+      sum += arr[start + i]!;
+    }
+    return sum / k;
+  }
+  // weightedMean: sort the top-k partitioned elements descending in place
+  if (k <= 32) {
+    for (let i = 1; i < k; i++) {
+      const val = arr[start + i]!;
+      let j = i - 1;
+      while (j >= 0 && arr[start + j]! < val) {
+        arr[start + j + 1] = arr[start + j]!;
+        j--;
+      }
+      arr[start + j + 1] = val;
+    }
+  } else {
+    arr.subarray(start, start + k).sort((a, b) => b - a);
+  }
+  let weighted = 0;
+  let weightSum = 0;
+  for (let i = 0; i < k; i++) {
+    const w = k - i;
+    weighted += arr[start + i]! * w;
+    weightSum += w;
+  }
+  return weighted / weightSum;
+}
+
+export interface PoolTierDenominators {
+  metaThreshold: number;
+  maxRepStrength: number;
+  maxMeta: number;
+  pairBest: Float64Array | null;
+}
+
+/**
+ * Computes exact pool-level Tier List denominators (`metaThreshold`, `maxRepStrength`, `maxMeta`)
+ * from an arbitrary set of team IDs and corresponding strengths, matching `computeTierList`.
+ */
+export function computePoolTierDenominators(
+  poolTeamIds: Int32Array,
+  poolStrengths: Float64Array,
+  teamChars: ArrayLike<number>,
+  charCount: number,
+  params: TierListParams
+): PoolTierDenominators {
+  const poolLen = poolTeamIds.length;
+  let metaThreshold = params.metaStrengthThreshold;
+  if (resolveEffectiveMetaMode(params) === 'auto' && poolLen > 0) {
+    const copy = new Float64Array(poolStrengths);
+    const pct = Math.max(
+      0,
+      Math.min(1, params.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT)
+    );
+    const idx = Math.min(poolLen - 1, Math.max(0, Math.floor(poolLen * pct)));
+    const raw = kthLargestInFloat64Range(copy, 0, poolLen, idx);
+    metaThreshold = Number(raw.toFixed(3));
+  }
+
+  const wcWeight = resolveEffectiveWheelchairPenaltyWeight(params);
+  const wcTol = resolveEffectiveWheelchairPenaltyTolerance(params);
+  const pairBest =
+    wcWeight > 0 && poolLen > 0
+      ? computePairBestStrengths(
+          poolTeamIds,
+          poolStrengths,
+          teamChars,
+          charCount,
+          true
+        )
+      : null;
+
+  const metaCounts = new Int32Array(charCount);
+  const charCounts = new Int32Array(charCount);
+  for (let p = 0; p < poolLen; p++) {
+    const str = poolStrengths[p]!;
+    const off = poolTeamIds[p]! * 3;
+    const i0 = teamChars[off]!;
+    const i1 = teamChars[off + 1]!;
+    const i2 = teamChars[off + 2]!;
+    charCounts[i0]!++;
+    charCounts[i1]!++;
+    charCounts[i2]!++;
+    if (pairBest) {
+      const eff0 = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i1, i2, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+      const eff1 = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i0, i2, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+      const eff2 = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i0, i1, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+      if (eff0 >= metaThreshold) metaCounts[i0]!++;
+      if (eff1 >= metaThreshold) metaCounts[i1]!++;
+      if (eff2 >= metaThreshold) metaCounts[i2]!++;
+    } else if (str >= metaThreshold) {
+      metaCounts[i0]!++;
+      metaCounts[i1]!++;
+      metaCounts[i2]!++;
+    }
+  }
+
+  let maxMeta = 1;
+  const charOffsets = new Int32Array(charCount + 1);
+  for (let i = 0; i < charCount; i++) {
+    if (metaCounts[i]! > maxMeta) maxMeta = metaCounts[i]!;
+    charOffsets[i + 1] = charOffsets[i]! + charCounts[i]!;
+  }
+
+  const charStrengths = new Float64Array(charOffsets[charCount]!);
+  const charWritePos = new Int32Array(charOffsets.subarray(0, charCount));
+  for (let p = 0; p < poolLen; p++) {
+    const str = poolStrengths[p]!;
+    const off = poolTeamIds[p]! * 3;
+    const i0 = teamChars[off]!;
+    const i1 = teamChars[off + 1]!;
+    const i2 = teamChars[off + 2]!;
+    if (pairBest) {
+      charStrengths[charWritePos[i0]!++] = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i1, i2, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+      charStrengths[charWritePos[i1]!++] = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i0, i2, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+      charStrengths[charWritePos[i2]!++] = applyWheelchairPenalty(
+        str,
+        pairBest[pairBestKey(i0, i1, charCount)]!,
+        wcWeight,
+        wcTol
+      );
+    } else {
+      charStrengths[charWritePos[i0]!++] = str;
+      charStrengths[charWritePos[i1]!++] = str;
+      charStrengths[charWritePos[i2]!++] = str;
+    }
+  }
+
+  let maxRepStrength = 0;
+  for (let i = 0; i < charCount; i++) {
+    const cnt = charCounts[i]!;
+    if (cnt === 0) continue;
+    const rep = computeRepresentativeTeamStrengthFromFloat64Range(
+      charStrengths,
+      charOffsets[i]!,
+      cnt,
+      params
+    );
+    if (rep > maxRepStrength) maxRepStrength = rep;
+  }
+
+  return { metaThreshold, maxRepStrength, maxMeta, pairBest };
 }
 
 function resolveTier(
@@ -172,7 +501,7 @@ export function resolveEffectiveMetaThreshold(
   return resolvePercentileThresholdFromIds(
     teamIds,
     engine.getTeamStrengths(),
-    params.metaAutoTopPercent ?? 0.05,
+    params.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT,
     params.metaStrengthThreshold
   );
 }
@@ -195,6 +524,7 @@ export function computeTierList(
       entries: [],
       maxNumMetaTeams: 0,
       maxTeamStrength: 0,
+      maxRepStrength: 0,
       resolvedMetaThreshold: params.metaStrengthThreshold,
       autoThresholdsByPercent: {},
       computeTimeMs: performance.now() - t0,
@@ -215,6 +545,9 @@ export function computeTierList(
     { length: n },
     () => []
   );
+  const charPeakRawStrength = new Float64Array(n).fill(-Infinity);
+  const charRawCounts = new Int32Array(n);
+  const charRawThirdStrength = new Float64Array(n).fill(-Infinity);
 
   const autoThresholdsByPercent: Record<string, number> = {};
   for (const pct of AUTO_META_TOP_PERCENTS) {
@@ -225,7 +558,8 @@ export function computeTierList(
       params.metaStrengthThreshold
     );
   }
-  const activeAutoPct = params.metaAutoTopPercent ?? 0.05;
+  const activeAutoPct =
+    params.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT;
   if (autoThresholdsByPercent[String(activeAutoPct)] === undefined) {
     autoThresholdsByPercent[String(activeAutoPct)] =
       resolvePercentileThresholdFromIds(
@@ -240,6 +574,13 @@ export function computeTierList(
     resolveEffectiveMetaMode(params) === 'auto'
       ? autoThresholdsByPercent[String(activeAutoPct)]!
       : params.metaStrengthThreshold;
+
+  const wcWeight = resolveEffectiveWheelchairPenaltyWeight(params);
+  const wcTol = resolveEffectiveWheelchairPenaltyTolerance(params);
+  const pairBest =
+    wcWeight > 0
+      ? computePairBestStrengths(teamIds, strengths, teamChars, n, false)
+      : null;
 
   for (let pos = 0; pos < teamIds.length; pos++) {
     const teamId = teamIds[pos]!;
@@ -262,16 +603,53 @@ export function computeTierList(
     const indices = [i0, i1, i2] as const;
     for (let k = 0; k < 3; k++) {
       const ci = indices[k]!;
-      if (strength >= metaThreshold) {
+      const rawCnt = ++charRawCounts[ci]!;
+      if (rawCnt === 1) {
+        charPeakRawStrength[ci] = strength;
+      }
+      if (rawCnt <= 3) {
+        charStrongestTeams[ci]!.push(summary);
+        if (rawCnt === 3) {
+          charRawThirdStrength[ci] = strength;
+        }
+      } else if (strength >= charRawThirdStrength[ci]!) {
+        charStrongestTeams[ci]!.push(summary);
+      }
+
+      let eff = strength;
+      if (pairBest) {
+        const o1 = indices[(k + 1) % 3]!;
+        const o2 = indices[(k + 2) % 3]!;
+        eff = applyWheelchairPenalty(
+          strength,
+          pairBest[pairBestKey(o1, o2, n)]!,
+          wcWeight,
+          wcTol
+        );
+      }
+
+      if (eff >= metaThreshold) {
         const count = ++numMetaTeams[ci]!;
         if (count > maxNumMetaTeams) maxNumMetaTeams = count;
       }
-      const list = charTeamStrengths[ci]!;
-      list.push(strength);
-      if (list.length < 3 || strength >= list[2]!) {
-        charStrongestTeams[ci]!.push(summary);
-      }
+      charTeamStrengths[ci]!.push(eff);
     }
+  }
+
+  const charRepStrengths = new Float64Array(n);
+  let maxRepStrength = 0;
+  for (let i = 0; i < n; i++) {
+    const charStrengths = charTeamStrengths[i]!;
+    if (charStrengths.length === 0) continue;
+    if (pairBest) {
+      charStrengths.sort((a, b) => b - a);
+    }
+    const repStrength = computeRepresentativeTeamStrengthFromSortedDesc(
+      charStrengths,
+      params
+    );
+    charRepStrengths[i] = repStrength;
+    if (repStrength > maxRepStrength) maxRepStrength = repStrength;
   }
 
   const sortedBreakpoints = [...params.breakpoints].sort(
@@ -279,6 +657,7 @@ export function computeTierList(
   );
 
   const weight = params.tierScoreStrongerWeight;
+  const flexCurve = resolveEffectiveMetaFlexibilityCurve(params);
   const entries: CharacterTierEntry[] = [];
 
   for (let i = 0; i < n; i++) {
@@ -286,13 +665,15 @@ export function computeTierList(
     if (charStrengths.length === 0) continue;
 
     const metaCount = numMetaTeams[i]!;
-    const numMetaTeamsTierScore =
-      maxNumMetaTeams > 0 ? metaCount / maxNumMetaTeams : 0;
+    const numMetaTeamsTierScore = computeMetaFlexibilityScore(
+      metaCount,
+      maxNumMetaTeams,
+      flexCurve
+    );
 
-    const topIdx = resolveRepresentativeTeamIndex(charStrengths.length, params);
-    const repStrength = charStrengths[topIdx]!;
+    const repStrength = charRepStrengths[i]!;
     const maxTeamStrengthTierScore =
-      maxTeamStrength > 0 ? repStrength / maxTeamStrength : 0;
+      maxRepStrength > 0 ? repStrength / maxRepStrength : 0;
 
     const maxScore = Math.max(numMetaTeamsTierScore, maxTeamStrengthTierScore);
     const minScore = Math.min(numMetaTeamsTierScore, maxTeamStrengthTierScore);
@@ -302,7 +683,7 @@ export function computeTierList(
       characterId: characters[i]!.id,
       numMetaTeams: metaCount,
       numMetaTeamsTierScore,
-      maxTeamStrength: charStrengths[0]!,
+      maxTeamStrength: charPeakRawStrength[i]!,
       maxTeamStrengthTierScore,
       tierScore,
       tier: resolveTier(tierScore, sortedBreakpoints),
@@ -321,6 +702,7 @@ export function computeTierList(
     entries,
     maxNumMetaTeams,
     maxTeamStrength,
+    maxRepStrength,
     resolvedMetaThreshold: metaThreshold,
     autoThresholdsByPercent,
     computeTimeMs: performance.now() - t0,
@@ -385,6 +767,7 @@ export function computeEndgameTierList(
       entries: [],
       maxNumMetaTeams: 0,
       maxTeamStrength: 0,
+      maxRepStrength: 0,
       resolvedMetaThreshold: tierListParams.metaStrengthThreshold,
       autoThresholdsByPercent: {},
       presetNames,
@@ -433,8 +816,14 @@ export function computeEndgameTierList(
   let sharedTeamCache: Array<TeamInstance | undefined> | undefined;
   const teamBestEff = new Float64Array(poolSize).fill(-Infinity);
 
+  const wcWeight = resolveEffectiveWheelchairPenaltyWeight(tierListParams);
+  const wcTol = resolveEffectiveWheelchairPenaltyTolerance(tierListParams);
+  const slotPairBest = wcWeight > 0 ? new Float64Array(n * n) : null;
+  const eligiblePoolIndices = wcWeight > 0 ? new Int32Array(poolSize) : null;
+
   const isAutoMeta = resolveEffectiveMetaMode(tierListParams) === 'auto';
-  const activeAutoPct = tierListParams.metaAutoTopPercent ?? 0.05;
+  const activeAutoPct =
+    tierListParams.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT;
   const autoPctSet = new Set<number>(AUTO_META_TOP_PERCENTS);
   autoPctSet.add(activeAutoPct);
   const autoPctsDesc = Array.from(autoPctSet).sort((a, b) => b - a);
@@ -518,12 +907,18 @@ export function computeEndgameTierList(
       charSlotCounts.fill(0);
       charSlotBestEff.fill(-Infinity);
       charSlotBestPoolIdx.fill(-1);
+      if (slotPairBest) {
+        slotPairBest.fill(-Infinity);
+      }
 
       let eligibleCount = 0;
       if (useDirectAligned) {
         for (let i = 0; i < poolSize; i++) {
           if (directEligible[i] !== 1) continue;
           const eff = directEff[i]!;
+          if (eligiblePoolIndices) {
+            eligiblePoolIndices[eligibleCount] = i;
+          }
           slotScratch[eligibleCount++] = eff;
           if (eff > teamBestEff[i]!) teamBestEff[i] = eff;
 
@@ -531,22 +926,27 @@ export function computeEndgameTierList(
           const i1 = poolC1[i]!;
           const i2 = poolC2[i]!;
 
-          const pos0 = charOffsets[i0]! + charSlotCounts[i0]!++;
-          charSlotEffs[pos0] = eff;
+          if (slotPairBest) {
+            const k01 = pairBestKey(i0, i1, n);
+            if (eff > slotPairBest[k01]!) slotPairBest[k01] = eff;
+            const k02 = pairBestKey(i0, i2, n);
+            if (eff > slotPairBest[k02]!) slotPairBest[k02] = eff;
+            const k12 = pairBestKey(i1, i2, n);
+            if (eff > slotPairBest[k12]!) slotPairBest[k12] = eff;
+          } else {
+            charSlotEffs[charOffsets[i0]! + charSlotCounts[i0]!++] = eff;
+            charSlotEffs[charOffsets[i1]! + charSlotCounts[i1]!++] = eff;
+            charSlotEffs[charOffsets[i2]! + charSlotCounts[i2]!++] = eff;
+          }
+
           if (eff > charSlotBestEff[i0]!) {
             charSlotBestEff[i0] = eff;
             charSlotBestPoolIdx[i0] = i;
           }
-
-          const pos1 = charOffsets[i1]! + charSlotCounts[i1]!++;
-          charSlotEffs[pos1] = eff;
           if (eff > charSlotBestEff[i1]!) {
             charSlotBestEff[i1] = eff;
             charSlotBestPoolIdx[i1] = i;
           }
-
-          const pos2 = charOffsets[i2]! + charSlotCounts[i2]!++;
-          charSlotEffs[pos2] = eff;
           if (eff > charSlotBestEff[i2]!) {
             charSlotBestEff[i2] = eff;
             charSlotBestPoolIdx[i2] = i;
@@ -559,6 +959,9 @@ export function computeEndgameTierList(
           const tid = teamIds[i]!;
           if (eligibleByTid[tid] !== 1) continue;
           const eff = effByTid[tid]!;
+          if (eligiblePoolIndices) {
+            eligiblePoolIndices[eligibleCount] = i;
+          }
           slotScratch[eligibleCount++] = eff;
           if (eff > teamBestEff[i]!) teamBestEff[i] = eff;
 
@@ -566,22 +969,27 @@ export function computeEndgameTierList(
           const i1 = poolC1[i]!;
           const i2 = poolC2[i]!;
 
-          const pos0 = charOffsets[i0]! + charSlotCounts[i0]!++;
-          charSlotEffs[pos0] = eff;
+          if (slotPairBest) {
+            const k01 = pairBestKey(i0, i1, n);
+            if (eff > slotPairBest[k01]!) slotPairBest[k01] = eff;
+            const k02 = pairBestKey(i0, i2, n);
+            if (eff > slotPairBest[k02]!) slotPairBest[k02] = eff;
+            const k12 = pairBestKey(i1, i2, n);
+            if (eff > slotPairBest[k12]!) slotPairBest[k12] = eff;
+          } else {
+            charSlotEffs[charOffsets[i0]! + charSlotCounts[i0]!++] = eff;
+            charSlotEffs[charOffsets[i1]! + charSlotCounts[i1]!++] = eff;
+            charSlotEffs[charOffsets[i2]! + charSlotCounts[i2]!++] = eff;
+          }
+
           if (eff > charSlotBestEff[i0]!) {
             charSlotBestEff[i0] = eff;
             charSlotBestPoolIdx[i0] = i;
           }
-
-          const pos1 = charOffsets[i1]! + charSlotCounts[i1]!++;
-          charSlotEffs[pos1] = eff;
           if (eff > charSlotBestEff[i1]!) {
             charSlotBestEff[i1] = eff;
             charSlotBestPoolIdx[i1] = i;
           }
-
-          const pos2 = charOffsets[i2]! + charSlotCounts[i2]!++;
-          charSlotEffs[pos2] = eff;
           if (eff > charSlotBestEff[i2]!) {
             charSlotBestEff[i2] = eff;
             charSlotBestPoolIdx[i2] = i;
@@ -590,6 +998,37 @@ export function computeEndgameTierList(
       }
 
       if (eligibleCount === 0) continue;
+
+      if (slotPairBest && eligiblePoolIndices) {
+        for (let ei = 0; ei < eligibleCount; ei++) {
+          const poolIdx = eligiblePoolIndices[ei]!;
+          const rawEff = slotScratch[ei]!;
+          const i0 = poolC0[poolIdx]!;
+          const i1 = poolC1[poolIdx]!;
+          const i2 = poolC2[poolIdx]!;
+          charSlotEffs[charOffsets[i0]! + charSlotCounts[i0]!++] =
+            applyWheelchairPenalty(
+              rawEff,
+              slotPairBest[pairBestKey(i1, i2, n)]!,
+              wcWeight,
+              wcTol
+            );
+          charSlotEffs[charOffsets[i1]! + charSlotCounts[i1]!++] =
+            applyWheelchairPenalty(
+              rawEff,
+              slotPairBest[pairBestKey(i0, i2, n)]!,
+              wcWeight,
+              wcTol
+            );
+          charSlotEffs[charOffsets[i2]! + charSlotCounts[i2]!++] =
+            applyWheelchairPenalty(
+              rawEff,
+              slotPairBest[pairBestKey(i0, i1, n)]!,
+              wcWeight,
+              wcTol
+            );
+        }
+      }
 
       let prevSearchLen = eligibleCount;
       let activeAutoThreshold = tierListParams.metaStrengthThreshold;
@@ -629,12 +1068,11 @@ export function computeEndgameTierList(
         }
         charTotalMetaCount[ci]! += slotMeta;
 
-        const topIdx = resolveRepresentativeTeamIndex(cnt, tierListParams);
-        const repStrength = kthLargestInFloat64Range(
+        const repStrength = computeRepresentativeTeamStrengthFromFloat64Range(
           charSlotEffs,
           off,
           cnt,
-          topIdx
+          tierListParams
         );
         const peakStrength = charSlotBestEff[ci]!;
 
@@ -744,6 +1182,7 @@ export function computeEndgameTierList(
     (a, b) => b.minScore - a.minScore
   );
   const weight = tierListParams.tierScoreStrongerWeight;
+  const flexCurve = resolveEffectiveMetaFlexibilityCurve(tierListParams);
 
   const entries: CharacterTierEntry[] = [];
   const slotDetailsByCharId: Record<string, EndgameTierSlotDetail[]> = {};
@@ -756,8 +1195,11 @@ export function computeEndgameTierList(
     const avgBestRep = charSumBestRep[ci]! / presetCount;
     const avgBestPeak = roundToCent(charSumBestPeak[ci]! / presetCount);
 
-    const numMetaTeamsTierScore =
-      maxNumMetaTeams > 0 ? metaCount / maxNumMetaTeams : 0;
+    const numMetaTeamsTierScore = computeMetaFlexibilityScore(
+      metaCount,
+      maxNumMetaTeams,
+      flexCurve
+    );
     const maxTeamStrengthTierScore =
       maxAvgBestRep > 0 ? Math.max(0, avgBestRep / maxAvgBestRep) : 0;
 
@@ -818,6 +1260,7 @@ export function computeEndgameTierList(
     entries,
     maxNumMetaTeams,
     maxTeamStrength: roundToCent(maxAvgBestPeak),
+    maxRepStrength: maxAvgBestRep,
     resolvedMetaThreshold,
     autoThresholdsByPercent,
     presetNames,

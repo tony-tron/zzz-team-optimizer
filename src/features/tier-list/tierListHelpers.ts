@@ -273,9 +273,8 @@ export function validateTierListParams(
 
   const metaMode =
     draft.metaThresholdMode ?? (threshold === 12 ? 'auto' : 'custom');
-  const rawAutoPct = Number(
-    draft.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
-  );
+  const defaultAutoPct = DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.01;
+  const rawAutoPct = Number(draft.metaAutoTopPercent ?? defaultAutoPct);
   if (
     metaMode === 'auto' &&
     (!Number.isFinite(rawAutoPct) || rawAutoPct <= 0 || rawAutoPct > 1)
@@ -285,6 +284,41 @@ export function validateTierListParams(
     fieldErrors.metaAutoTopPercent = msg;
   }
 
+  const topTeamAggregation =
+    draft.topTeamAggregation === 'nth' ||
+    draft.topTeamAggregation === 'mean' ||
+    draft.topTeamAggregation === 'weightedMean'
+      ? draft.topTeamAggregation
+      : (DEFAULT_TIER_LIST_PARAMS.topTeamAggregation ?? 'mean');
+
+  const metaFlexibilityCurve =
+    draft.metaFlexibilityCurve === 'linear' ||
+    draft.metaFlexibilityCurve === 'sqrt'
+      ? draft.metaFlexibilityCurve
+      : (DEFAULT_TIER_LIST_PARAMS.metaFlexibilityCurve ?? 'sqrt');
+
+  const defaultWcWeight = DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyWeight ?? 0.25;
+  const rawWcWeight =
+    draft.wheelchairPenaltyWeight === undefined
+      ? defaultWcWeight
+      : Number(draft.wheelchairPenaltyWeight);
+  if (!Number.isFinite(rawWcWeight) || rawWcWeight < 0 || rawWcWeight > 1) {
+    const msg = 'Wheelchair penalty weight must be between 0 and 1.';
+    errors.push(msg);
+    fieldErrors.wheelchairPenaltyWeight = msg;
+  }
+
+  const defaultWcTol = DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyTolerance ?? 0.5;
+  const rawWcTol =
+    draft.wheelchairPenaltyTolerance === undefined
+      ? defaultWcTol
+      : Number(draft.wheelchairPenaltyTolerance);
+  if (!Number.isFinite(rawWcTol) || rawWcTol < 0 || rawWcTol > 10) {
+    const msg = 'Wheelchair sidegrade tolerance must be between 0 and 10.';
+    errors.push(msg);
+    fieldErrors.wheelchairPenaltyTolerance = msg;
+  }
+
   const normalized: TierListParams = {
     metaStrengthThreshold: Number.isFinite(threshold)
       ? Math.max(0, Math.min(100, threshold))
@@ -292,14 +326,22 @@ export function validateTierListParams(
     metaThresholdMode: metaMode,
     metaAutoTopPercent: Number.isFinite(rawAutoPct)
       ? Math.max(0.001, Math.min(1, rawAutoPct))
-      : DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05,
+      : defaultAutoPct,
     tierScoreStrongerWeight: Number.isFinite(weight)
       ? Math.max(0, Math.min(1, weight))
       : DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight,
     topTeamMode,
     topTeamRank: Number.isFinite(topTeamRank)
       ? Math.max(1, Math.min(100, Math.round(topTeamRank)))
-      : DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3,
+      : (DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3),
+    topTeamAggregation,
+    metaFlexibilityCurve,
+    wheelchairPenaltyWeight: Number.isFinite(rawWcWeight)
+      ? Math.max(0, Math.min(1, rawWcWeight))
+      : defaultWcWeight,
+    wheelchairPenaltyTolerance: Number.isFinite(rawWcTol)
+      ? Math.max(0, Math.min(10, rawWcTol))
+      : defaultWcTol,
     topXPercentStrongestTeam: Number.isFinite(topX)
       ? Math.max(0, Math.min(1, topX))
       : DEFAULT_TIER_LIST_PARAMS.topXPercentStrongestTeam,
@@ -333,6 +375,7 @@ export function buildTierListDisplayEntries(
   const specSet =
     filters.specialties.length > 0 ? new Set(filters.specialties) : null;
 
+  const repDenom = tierList.maxRepStrength ?? tierList.maxTeamStrength;
   const results: TierListDisplayEntry[] = [];
 
   for (let i = 0; i < tierList.entries.length; i += 1) {
@@ -365,9 +408,7 @@ export function buildTierListDisplayEntries(
     }
 
     const topXStrength =
-      tierList.maxTeamStrength > 0
-        ? entry.maxTeamStrengthTierScore * tierList.maxTeamStrength
-        : 0;
+      repDenom > 0 ? entry.maxTeamStrengthTierScore * repDenom : 0;
 
     const customizedFields = customizedFieldsByChar[character.id];
 
@@ -479,7 +520,7 @@ export function formatTopXPercentLabel(topXPercentStrongestTeam: number): string
 export function formatTopTeamLabel(
   params: Pick<
     TierListParams,
-    'topTeamMode' | 'topTeamRank' | 'topXPercentStrongestTeam'
+    'topTeamMode' | 'topTeamRank' | 'topTeamAggregation' | 'topXPercentStrongestTeam'
   >
 ): string {
   const mode =
@@ -488,9 +529,20 @@ export function formatTopTeamLabel(
       : params.topTeamRank !== undefined
         ? 'rank'
         : 'percent';
+  const agg =
+    params.topTeamAggregation === 'nth' ||
+    params.topTeamAggregation === 'mean' ||
+    params.topTeamAggregation === 'weightedMean'
+      ? params.topTeamAggregation
+      : 'mean';
   if (mode === 'rank') {
     const rank = Math.max(1, Math.round(params.topTeamRank ?? 3));
-    return rank <= 1 ? 'Peak (#1)' : `Top #${rank}`;
+    if (rank <= 1) return 'Peak (#1)';
+    if (agg === 'mean') return `Top ${rank} Avg`;
+    if (agg === 'weightedMean') return `Top ${rank} Wtd`;
+    return `Top #${rank}`;
   }
-  return formatTopXPercentLabel(params.topXPercentStrongestTeam);
+  const base = formatTopXPercentLabel(params.topXPercentStrongestTeam);
+  if (params.topXPercentStrongestTeam <= 0 || agg === 'nth') return base;
+  return agg === 'mean' ? `${base} Avg` : `${base} Wtd`;
 }

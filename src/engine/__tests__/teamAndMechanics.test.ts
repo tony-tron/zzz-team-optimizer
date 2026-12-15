@@ -104,8 +104,8 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
     expect(team.DisorderFocus).toBeCloseTo(2.0, 6);
   });
 
-  it('handles Sunna proportional redistribution and Yuzuha 50% teammate attribute split', () => {
-    // Sunna (Physical, Support, anomalyBuildup=1.5, damageFocus=2) paired with Miyabi (Ice, Anomaly, df=2) & Yanagi (Electric, Anomaly, 2.5, df=2)
+  it('handles Sunna proportional redistribution and Yuzuha 50% teammate attribute split including special anomaly subtypes', () => {
+    // Sunna (Physical, Support, anomalyBuildup=1.5, damageFocus=2) paired with Miyabi (Ice/frost, Anomaly, df=2) & Yanagi (Electric, Anomaly, 2.5, df=2)
     const sunna = buildCharRuntimeParams(cloneChar('sunna'), 0);
     const miyabi = buildCharRuntimeParams(cloneChar('miyabi'), 1);
     const yanagi = buildCharRuntimeParams(cloneChar('yanagi'), 2);
@@ -114,23 +114,59 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
     // Sunna removed from Physical (was 1.5 buildup, 2 df, 1 NumPhysical)
     expect(sunnaTeam.NumPhysical).toBeCloseTo(0, 6);
     expect(sunnaTeam.PhysicalAnomalyBuildup).toBeCloseTo(0, 6);
-    // Split 50/50 between Ice (Miyabi) and Electric (Yanagi)
+    // Split 50/50 between Frost (Miyabi) and Electric (Yanagi)
     expect(sunnaTeam.NumIce).toBeCloseTo(1.5, 6);
     expect(sunnaTeam.NumElectric).toBeCloseTo(1.5, 6);
-    expect(sunnaTeam.IceAnomalyBuildup).toBeCloseTo(0.75, 6);
-    expect(sunnaTeam.FrostAnomalyBuildup).toBeCloseTo(2, 6);
+    expect(sunnaTeam.IceAnomalyBuildup).toBeCloseTo(0, 6);
+    expect(sunnaTeam.FrostAnomalyBuildup).toBeCloseTo(2.75, 6);
     expect(sunnaTeam.ElectricAnomalyBuildup).toBeCloseTo(3.25, 6);
 
-    // Yuzuha (Physical, Support, anomalyBuildup=1.5, df=0.5) paired with Miyabi (Ice) & Yanagi (Electric)
+    // Yuzuha (Physical, Support, anomalyBuildup=1.5, df=0.5) paired with Miyabi (Ice/frost) & Yanagi (Electric)
     const yuzuha = buildCharRuntimeParams(cloneChar('yuzuha'), 0);
     const yuzuhaTeam = createTeam([yuzuha, miyabi, yanagi]);
-    // Yuzuha removes own Physical (1.5) and adds 50% (0.75) to Ice and Electric!
+    // Yuzuha removes own Physical (1.5) and adds 50% (0.75) to Frost and Electric!
     expect(yuzuhaTeam.NumPhysical).toBeCloseTo(0, 6);
     expect(yuzuhaTeam.NumIce).toBeCloseTo(1.5, 6);
     expect(yuzuhaTeam.NumElectric).toBeCloseTo(1.5, 6);
-    expect(yuzuhaTeam.IceAnomalyBuildup).toBeCloseTo(0.75, 6);
-    expect(yuzuhaTeam.FrostAnomalyBuildup).toBeCloseTo(2, 6);
+    expect(yuzuhaTeam.IceAnomalyBuildup).toBeCloseTo(0, 6);
+    expect(yuzuhaTeam.FrostAnomalyBuildup).toBeCloseTo(2.75, 6);
     expect(yuzuhaTeam.ElectricAnomalyBuildup).toBeCloseTo(3.25, 6);
+    expect(yuzuhaTeam.p1.frostAnomalyBuildup).toBeCloseTo(0.75, 6);
+    expect(yuzuhaTeam.p1.iceAnomalyBuildup).toBeCloseTo(0, 6);
+
+    // Yuzuha + Miyabi (frost) + Soukaku (standard Ice) splits 0.75 into Frost and 0.75 into Ice
+    const soukaku = buildCharRuntimeParams(cloneChar('soukaku'), 2);
+    const monoIceTeam = createTeam([yuzuha, miyabi, soukaku]);
+    expect(monoIceTeam.NumIce).toBeCloseTo(3, 6);
+    expect(monoIceTeam.FrostAnomalyBuildup).toBeCloseTo(2.75, 6);
+    expect(monoIceTeam.IceAnomalyBuildup).toBeCloseTo(soukaku.anomalyBuildup + 0.75, 6);
+
+    // Yuzuha + Ye Shunguang (honedEdge) + Yixuan (auricInk) routes into their respective subtype gauges
+    const ysg = buildCharRuntimeParams(cloneChar('ye-shunguang'), 1);
+    const yixuan = buildCharRuntimeParams(cloneChar('yixuan'), 2);
+    const subtypeTeam = createTeam([yuzuha, ysg, yixuan]);
+    expect(subtypeTeam.PhysicalAnomalyBuildup).toBeCloseTo(0, 6);
+    expect(subtypeTeam.HonedEdgeAnomalyBuildup).toBeCloseTo(ysg.anomalyBuildup + 0.75, 6);
+    expect(subtypeTeam.EtherAnomalyBuildup).toBeCloseTo(0, 6);
+    expect(subtypeTeam.AuricInkAnomalyBuildup).toBeCloseTo(yixuan.anomalyBuildup + 0.75, 6);
+
+    // Sunbringer genesisFlare intentionally shares FireAnomalyBuildup
+    const sunbringer = buildCharRuntimeParams(cloneChar('sunbringer'), 1);
+    const sunbringerTeam = createTeam([yuzuha, sunbringer, yanagi]);
+    expect(sunbringerTeam.FireAnomalyBuildup).toBeCloseTo(
+      sunbringer.anomalyBuildup + 0.75,
+      6
+    );
+
+    // Combined Sunna + Yuzuha + Miyabi routes both dynamic supports cleanly into Frost
+    const dualSupportTeam = createTeam([sunna, yuzuha, miyabi]);
+    expect(dualSupportTeam.NumPhysical).toBeCloseTo(0, 6);
+    expect(dualSupportTeam.NumIce).toBeCloseTo(3, 6);
+    expect(dualSupportTeam.IceAnomalyBuildup).toBeCloseTo(0, 6);
+    expect(dualSupportTeam.FrostAnomalyBuildup).toBeCloseTo(
+      miyabi.anomalyBuildup + sunna.anomalyBuildup + yuzuha.anomalyBuildup,
+      6
+    );
   });
 
   it('applies DamageCrowdingFactor when rawOnFieldDamage > 3 without scaling off-field carries', () => {
