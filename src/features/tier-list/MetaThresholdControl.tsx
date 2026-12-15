@@ -11,9 +11,9 @@ export const AUTO_TOP_PERCENT_OPTIONS: ReadonlyArray<{
   value: number;
   label: string;
 }> = [
-  { value: 0.01, label: 'Top 1%' },
+  { value: 0.01, label: 'Top 1% (Def)' },
   { value: 0.025, label: 'Top 2.5%' },
-  { value: 0.05, label: 'Top 5% (Def)' },
+  { value: 0.05, label: 'Top 5%' },
   { value: 0.1, label: 'Top 10%' },
   { value: 0.15, label: 'Top 15%' },
   { value: 0.2, label: 'Top 20%' },
@@ -60,7 +60,7 @@ export function MetaThresholdFields({
           <span className="font-mono-num text-xs text-[var(--text-muted)]">
             Default: Auto (Top{' '}
             {Number(
-              ((DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05) * 100).toFixed(
+              ((DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.01) * 100).toFixed(
                 1
               )
             )}
@@ -191,7 +191,7 @@ export function MetaThresholdInfoButton({
     () =>
       tierListParams.metaAutoTopPercent ??
       DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ??
-      0.05
+      0.01
   );
   const [draftThresholdStr, setDraftThresholdStr] = useState<string>(() =>
     String(tierListParams.metaStrengthThreshold)
@@ -203,7 +203,7 @@ export function MetaThresholdInfoButton({
     setDraftAutoPct(
       tierListParams.metaAutoTopPercent ??
         DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ??
-        0.05
+        0.01
     );
     setDraftThresholdStr(String(tierListParams.metaStrengthThreshold));
     setOpen(true);
@@ -230,7 +230,7 @@ export function MetaThresholdInfoButton({
 
   const handleResetAuto = () => {
     setDraftMode('auto');
-    setDraftAutoPct(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05);
+    setDraftAutoPct(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.01);
     setDraftThresholdStr(String(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold));
   };
 
@@ -271,7 +271,7 @@ export function MetaThresholdInfoButton({
                 leftIcon={<ResetIcon size={13} />}
                 onClick={handleResetAuto}
               >
-                Reset Auto (5%)
+                Reset Auto (1%)
               </Button>
             </div>
 
@@ -299,10 +299,10 @@ export function MetaThresholdInfoButton({
             </strong>{' '}
             weights &amp; parameters. By default, Meta automatically tracks the{' '}
             <strong className="font-semibold text-[var(--text-primary)]">
-              Top 5%
+              Top 1%
             </strong>{' '}
-            squad strength across valid teams (matching the spreadsheet), and
-            updates dynamically with your roster and buffs.
+            squad strength across valid teams and updates dynamically with your
+            roster and buffs.
           </div>
 
           {!customValid ? (

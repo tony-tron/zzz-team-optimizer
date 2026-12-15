@@ -18,6 +18,7 @@ import {
   createOptimizerEngine,
   resolveEffectiveMetaThreshold,
   resolveRepresentativeTeamIndex,
+  computeEndgameTierList,
 } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
@@ -146,6 +147,49 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
     });
     expect(invalidRankRes.valid).toBe(false);
     expect(invalidRankRes.fieldErrors.topTeamRank).toBeDefined();
+
+    const invalidWcWeightLow = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      wheelchairPenaltyWeight: -0.1,
+    });
+    expect(invalidWcWeightLow.valid).toBe(false);
+    expect(invalidWcWeightLow.fieldErrors.wheelchairPenaltyWeight).toBeDefined();
+
+    const invalidWcWeightHigh = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      wheelchairPenaltyWeight: 1.5,
+    });
+    expect(invalidWcWeightHigh.valid).toBe(false);
+    expect(invalidWcWeightHigh.fieldErrors.wheelchairPenaltyWeight).toBeDefined();
+
+    const invalidWcTolLow = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      wheelchairPenaltyTolerance: -0.1,
+    });
+    expect(invalidWcTolLow.valid).toBe(false);
+    expect(invalidWcTolLow.fieldErrors.wheelchairPenaltyTolerance).toBeDefined();
+
+    const invalidWcTolHigh = validateTierListParams({
+      ...DEFAULT_TIER_LIST_PARAMS,
+      wheelchairPenaltyTolerance: 15,
+    });
+    expect(invalidWcTolHigh.valid).toBe(false);
+    expect(invalidWcTolHigh.fieldErrors.wheelchairPenaltyTolerance).toBeDefined();
+
+    for (const [wcW, wcT] of [
+      [0, 0],
+      [0.25, 0.5],
+      [1, 10],
+    ] as const) {
+      const validWc = validateTierListParams({
+        ...DEFAULT_TIER_LIST_PARAMS,
+        wheelchairPenaltyWeight: wcW,
+        wheelchairPenaltyTolerance: wcT,
+      });
+      expect(validWc.valid).toBe(true);
+      expect(validWc.normalized.wheelchairPenaltyWeight).toBe(wcW);
+      expect(validWc.normalized.wheelchairPenaltyTolerance).toBe(wcT);
+    }
   });
 
   it('formats Top X% and Top N Rank labels cleanly and resolves representative team indices', () => {
@@ -157,6 +201,7 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
       formatTopTeamLabel({
         topTeamMode: 'rank',
         topTeamRank: 1,
+        topTeamAggregation: 'mean',
         topXPercentStrongestTeam: 0.005,
       })
     ).toBe('Peak (#1)');
@@ -164,6 +209,23 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
       formatTopTeamLabel({
         topTeamMode: 'rank',
         topTeamRank: 3,
+        topTeamAggregation: 'mean',
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Top 3 Avg');
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'rank',
+        topTeamRank: 3,
+        topTeamAggregation: 'weightedMean',
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Top 3 Wtd');
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'rank',
+        topTeamRank: 3,
+        topTeamAggregation: 'nth',
         topXPercentStrongestTeam: 0.005,
       })
     ).toBe('Top #3');
@@ -171,9 +233,18 @@ describe('Tier List Breakpoint Validation & Sorting Helpers', () => {
       formatTopTeamLabel({
         topTeamMode: 'percent',
         topTeamRank: 3,
+        topTeamAggregation: 'nth',
         topXPercentStrongestTeam: 0.005,
       })
     ).toBe('Top 0.5%');
+    expect(
+      formatTopTeamLabel({
+        topTeamMode: 'percent',
+        topTeamRank: 3,
+        topTeamAggregation: 'mean',
+        topXPercentStrongestTeam: 0.005,
+      })
+    ).toBe('Top 0.5% Avg');
 
     // Rank mode: 1-indexed rank -> 0-indexed array position, clamped to teamCount - 1
     expect(
@@ -384,7 +455,10 @@ describe('Who To Build & What-If Candidate Selection Helpers', () => {
       onlyIncludeBuilt: false,
       onlyIncludeReleased: false,
     });
-    expect(omittedModeResolved).toBeCloseTo(pctMap['0.05']!, 3);
+    expect(omittedModeResolved).toBeCloseTo(pctMap['0.01']!, 3);
+    expect(tierRes.maxRepStrength).toBeDefined();
+    expect(tierRes.maxRepStrength!).toBeGreaterThan(0);
+    expect(tierRes.maxRepStrength!).toBeLessThanOrEqual(tierRes.maxTeamStrength);
 
     const top10Res = computeTierList(engine, {
       ...DEFAULT_TIER_LIST_PARAMS,
@@ -394,11 +468,147 @@ describe('Who To Build & What-If Candidate Selection Helpers', () => {
     expect(top10Res.resolvedMetaThreshold).toBeLessThanOrEqual(
       tierRes.resolvedMetaThreshold!
     );
+
+    const linearNthRes = computeTierList(engine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      topTeamAggregation: 'nth',
+      metaFlexibilityCurve: 'linear',
+    });
+    const weightedRes = computeTierList(engine, {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      topTeamAggregation: 'weightedMean',
+      metaFlexibilityCurve: 'sqrt',
+    });
+    expect(linearNthRes.entries.length).toBe(tierRes.entries.length);
+    expect(weightedRes.entries.length).toBe(tierRes.entries.length);
+    // Top-ranked character by repStrength must normalize to 1.0 under maxRepStrength denominator
+    expect(
+      Math.max(...tierRes.entries.map((e) => e.maxTeamStrengthTierScore))
+    ).toBeCloseTo(1, 8);
+    expect(
+      Math.max(...weightedRes.entries.map((e) => e.maxTeamStrengthTierScore))
+    ).toBeCloseTo(1, 8);
+
     const baselineRecs = buildBaselineRecommendationsFromTierList(
       tierRes,
       builtSet
     );
     expect(baselineRecs.every((r) => !builtSet.has(r.characterId))).toBe(true);
+  });
+});
+
+describe('Wheelchair Penalty Scoring Invariants', () => {
+  it('applies wheelchairPenaltyWeight in Tier List and Endgame Tier List while leaving raw team strengths unmutated', () => {
+    const engine = createOptimizerEngine();
+    engine.init(
+      CANONICAL_CHARACTERS,
+      CANONICAL_CHARACTERS.slice(0, 12).map((c) => c.id)
+    );
+    const rawStrengthsBefore = Float64Array.from(engine.getTeamStrengths());
+
+    const noWcParams: TierListParams = {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeReleased: true,
+      wheelchairPenaltyWeight: 0,
+      wheelchairPenaltyTolerance: 0.5,
+    };
+    const highTolParams: TierListParams = {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeReleased: true,
+      wheelchairPenaltyWeight: 0.25,
+      wheelchairPenaltyTolerance: 10,
+    };
+    const wcParams: TierListParams = {
+      ...DEFAULT_TIER_LIST_PARAMS,
+      onlyIncludeReleased: true,
+      wheelchairPenaltyWeight: 0.25,
+      wheelchairPenaltyTolerance: 0.5,
+    };
+
+    const resNoWc = computeTierList(engine, noWcParams);
+    const resHighTol = computeTierList(engine, highTolParams);
+    const resWc = computeTierList(engine, wcParams);
+
+    // 1. Engine raw strengths are never mutated
+    const rawStrengthsAfter = engine.getTeamStrengths();
+    expect(rawStrengthsAfter.length).toBe(rawStrengthsBefore.length);
+    for (let i = 0; i < rawStrengthsBefore.length; i += 1) {
+      expect(rawStrengthsAfter[i]).toBe(rawStrengthsBefore[i]);
+    }
+
+    // 2. Weight 0 cleanly disables penalty (matches tolerance=10 where no gap triggers)
+    const byIdHighTol = new Map(resHighTol.entries.map((e) => [e.characterId, e]));
+    for (const noWcEntry of resNoWc.entries) {
+      expect(byIdHighTol.get(noWcEntry.characterId)?.tierScore).toBeCloseTo(
+        noWcEntry.tierScore,
+        6
+      );
+    }
+
+    // 3. Entry raw maxTeamStrength and strongestTeams stay identical; carried agents lose tierScore
+    const byIdWc = new Map(resWc.entries.map((e) => [e.characterId, e]));
+    let loweredCount = 0;
+    for (const noWcEntry of resNoWc.entries) {
+      const wcEntry = byIdWc.get(noWcEntry.characterId)!;
+      expect(wcEntry.maxTeamStrength).toBe(noWcEntry.maxTeamStrength);
+      expect(wcEntry.strongestTeams.map((t) => [t.teamId, t.totalStrength])).toEqual(
+        noWcEntry.strongestTeams.map((t) => [t.teamId, t.totalStrength])
+      );
+      if (wcEntry.tierScore < noWcEntry.tierScore - 1e-6) {
+        loweredCount += 1;
+      }
+    }
+    expect(loweredCount).toBeGreaterThan(0);
+
+    // 4. computeEndgameTierList also discounts carried scores while keeping slotDetails raw strengths untouched
+    const active3Team = getActiveEndgameThreeTeamRotations(
+      CANONICAL_ROTATIONS.rotations
+    );
+    const presets = buildEndgameTierListPresetInputs(
+      active3Team.presets,
+      noWcParams
+    );
+    const egNoWc = computeEndgameTierList(engine, {
+      tierListParams: noWcParams,
+      presets,
+    });
+    const egWc = computeEndgameTierList(engine, {
+      tierListParams: wcParams,
+      presets,
+    });
+
+    const egByIdWc = new Map(egWc.entries.map((e) => [e.characterId, e]));
+    let egLoweredCount = 0;
+    for (const noWcEntry of egNoWc.entries) {
+      const wcEntry = egByIdWc.get(noWcEntry.characterId)!;
+      expect(wcEntry.strongestTeams.map((t) => [t.teamId, t.totalStrength])).toEqual(
+        noWcEntry.strongestTeams.map((t) => [t.teamId, t.totalStrength])
+      );
+      const noWcDetails = egNoWc.slotDetailsByCharId?.[noWcEntry.characterId] ?? [];
+      const wcDetails = egWc.slotDetailsByCharId?.[noWcEntry.characterId] ?? [];
+      expect(wcDetails).toHaveLength(noWcDetails.length);
+      let sumBestEff = 0;
+      for (let s = 0; s < wcDetails.length; s += 1) {
+        const wcDetail = wcDetails[s]!;
+        const noWcDetail = noWcDetails[s]!;
+        expect(wcDetail.bestTeam?.totalStrength).toBe(wcDetail.bestEffectiveStrength);
+        if (wcDetail.bestSlotName === noWcDetail.bestSlotName) {
+          expect(wcDetail.bestEffectiveStrength).toBe(noWcDetail.bestEffectiveStrength);
+          expect(wcDetail.bestTeam?.teamId).toBe(noWcDetail.bestTeam?.teamId);
+        }
+        sumBestEff += wcDetail.bestEffectiveStrength;
+      }
+      if (wcDetails.length > 0) {
+        const avgBestEff = Number((sumBestEff / wcDetails.length).toFixed(2));
+        expect(Math.abs(wcEntry.maxTeamStrength - avgBestEff)).toBeLessThanOrEqual(
+          0.015
+        );
+      }
+      if (wcEntry.tierScore < noWcEntry.tierScore - 1e-6) {
+        egLoweredCount += 1;
+      }
+    }
+    expect(egLoweredCount).toBeGreaterThan(0);
   });
 });
 
@@ -438,6 +648,7 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     expect(html).toContain('Customized Weights');
     expect(html).toContain('Reset Params');
     expect(html).toContain('Customize Weights &amp; Breakpoints');
+    expect(html).toContain('Top 3 Avg');
 
     const active3Team = getActiveEndgameThreeTeamRotations(
       CANONICAL_ROTATIONS.rotations
@@ -478,6 +689,7 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
     );
     expect(drawerHtml).toContain('Meta Team Strength Threshold');
     expect(drawerHtml).toContain('Tier Score Weight');
+    expect(drawerHtml).toContain('Wheelchair Penalty');
     expect(drawerHtml).toContain('Representative Strongest Team');
     expect(drawerHtml).toContain('Top N Rank');
     expect(drawerHtml).toContain('Top X% Percentile');

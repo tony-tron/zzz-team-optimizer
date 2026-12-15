@@ -282,10 +282,7 @@ function getSafeStorage(): Storage | null {
   return null;
 }
 
-export function createFreshGuestUserProfile(
-  now: string = new Date().toISOString()
-): UserProfile {
-  const base = createDefaultUserProfile(now);
+export function buildFreshGuestSeedInvestments(): Record<string, AgentInvestment> {
   const initialInvestments: Record<string, AgentInvestment> = {};
   for (const char of CANONICAL_CHARACTERS) {
     const charBase = defaultInvestmentForCharacter(char);
@@ -308,6 +305,14 @@ export function createFreshGuestUserProfile(
       ...(needsPZero ? { potential: 0 } : {}),
     };
   }
+  return initialInvestments;
+}
+
+export function createFreshGuestUserProfile(
+  now: string = new Date().toISOString()
+): UserProfile {
+  const base = createDefaultUserProfile(now);
+  const initialInvestments = buildFreshGuestSeedInvestments();
   if (Object.keys(initialInvestments).length === 0) {
     return base;
   }
@@ -320,26 +325,35 @@ export function createFreshGuestUserProfile(
 function loadInitialProfile(
   storageKey: string,
   initialProfile?: UserProfile
-): { profile: UserProfile; warnings: string[] } {
+): { profile: UserProfile; warnings: string[]; isPristineGuest: boolean } {
   if (initialProfile) {
-    return migrateUserProfile(initialProfile);
+    return { ...migrateUserProfile(initialProfile), isPristineGuest: false };
   }
   const storage = getSafeStorage();
   if (!storage) {
-    return { profile: createFreshGuestUserProfile(), warnings: [] };
+    return {
+      profile: createFreshGuestUserProfile(),
+      warnings: [],
+      isPristineGuest: true,
+    };
   }
   try {
     const raw = storage.getItem(storageKey);
     if (!raw) {
-      return { profile: createFreshGuestUserProfile(), warnings: [] };
+      return {
+        profile: createFreshGuestUserProfile(),
+        warnings: [],
+        isPristineGuest: true,
+      };
     }
     const parsed = JSON.parse(raw) as unknown;
-    return migrateUserProfile(parsed);
+    return { ...migrateUserProfile(parsed), isPristineGuest: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
       profile: createFreshGuestUserProfile(),
       warnings: [`Failed to parse stored local profile (${msg}); initialized clean defaults.`],
+      isPristineGuest: true,
     };
   }
 }
@@ -393,6 +407,7 @@ export function UserProfileProvider({
 
   const profileRef = useRef<UserProfile>(profile);
   profileRef.current = profile;
+  const isPristineGuestRef = useRef<boolean>(initialState.isPristineGuest);
 
   const syncControllerRef = useRef<FirestoreSyncController | null>(null);
 
@@ -433,6 +448,7 @@ export function UserProfileProvider({
       setProfile((prev) => {
         const next = updater(prev);
         if (next === prev) return prev;
+        isPristineGuestRef.current = false;
         profileRef.current = next;
         saveLocalProfile(storageKey, next);
         if (shouldSyncToCloud) {
@@ -486,24 +502,32 @@ export function UserProfileProvider({
 
       redirectError = null;
 
-      const controller = createFirestoreSyncController(nextUser.uid, {
-        getLocalProfile: () => profileRef.current,
-        onProfileSyncedFromCloud: (cloudProfile, warnings) => {
-          if (unmounted) return;
-          profileRef.current = cloudProfile;
-          saveLocalProfile(storageKey, cloudProfile);
-          setProfile(cloudProfile);
-          if (warnings.length > 0) {
-            setMigrationWarnings((prev) => [...prev, ...warnings]);
-          }
+      const controller = createFirestoreSyncController(
+        nextUser.uid,
+        {
+          getLocalProfile: () => profileRef.current,
+          isPristineGuest: () => isPristineGuestRef.current,
+          onProfileSyncedFromCloud: (cloudProfile, warnings) => {
+            if (unmounted) return;
+            isPristineGuestRef.current = false;
+            profileRef.current = cloudProfile;
+            saveLocalProfile(storageKey, cloudProfile);
+            setProfile(cloudProfile);
+            if (warnings.length > 0) {
+              setMigrationWarnings((prev) => [...prev, ...warnings]);
+            }
+          },
+          onStatusChange: (status, error, syncedAt) => {
+            if (unmounted) return;
+            setSyncStatus(status);
+            setSyncError(error);
+            if (syncedAt) setLastSyncedAt(syncedAt);
+          },
         },
-        onStatusChange: (status, error, syncedAt) => {
-          if (unmounted) return;
-          setSyncStatus(status);
-          setSyncError(error);
-          if (syncedAt) setLastSyncedAt(syncedAt);
-        },
-      });
+        {
+          freshGuestSeedInvestments: buildFreshGuestSeedInvestments(),
+        }
+      );
 
       syncControllerRef.current = controller;
       void controller.start();

@@ -76,8 +76,8 @@ function makeChar(overrides: Partial<Character> & { id: string; name: string }):
 describe('Unit Calibration & Effect Compiler', () => {
   it('calibrates every StatEffectKey to the exact required unit factor', () => {
     const expectations: Array<[StatEffectKey, number, number]> = [
-      ['atkPct', 20, 0.5],
-      ['defPct', 20, 0.5],
+      ['atkPct', 20, 0.35],
+      ['defPct', 20, 0.4],
       ['hpPct', 25, 0.5],
       ['flatAtk', 500, 0.5],
       ['dmgBonusPct', 35, 0.35],
@@ -292,7 +292,7 @@ describe('Unit Calibration & Effect Compiler', () => {
       stat: 'atkPct',
       amount: 20,
     };
-    expect(compileEffectBlock(tableBlock).evaluate(team)).toBeCloseTo(0.5 * 0.5, 6);
+    expect(compileEffectBlock(tableBlock).evaluate(team)).toBeCloseTo(0.5 * 0.35, 6);
 
     // 6. Disabled blocks are skipped
     expect(

@@ -103,12 +103,11 @@ describe('Canonical Characters Data', () => {
     });
   });
 
-  it('parses Extra Character Synergy predicates cleanly for all 6 agents', () => {
+  it('parses Extra Character Synergy predicates cleanly for all 5 agents', () => {
     const expectedIds = [
       'seth',
       'soldier-0-anby',
       'hugo',
-      'pan-yinhu',
       'seed',
       'cissia',
     ];
@@ -139,8 +138,14 @@ describe('Canonical Characters Data', () => {
     const pyrois = CHARACTERS_BY_ID.get('pyrois');
     expect(pyrois).toBeDefined();
     expect(getDerivedDamageFocus(pyrois!.damageBreakdown)).toBeCloseTo(2, 6);
-    expect(pyrois!.benefits.damageBonus).toBe(1);
-    expect(getEffectiveDamageBonusBenefit(pyrois!)).toBe(1);
+    expect(pyrois!.benefits.damageBonus).toBeUndefined();
+    expect(getEffectiveDamageBonusBenefit(pyrois!)).toBeCloseTo(2, 6);
+    expect(
+      getEffectiveDamageBonusBenefit({
+        ...pyrois!,
+        benefits: { ...pyrois!.benefits, damageBonus: 1 },
+      })
+    ).toBe(1);
 
     const billy = CHARACTERS_BY_ID.get('billy');
     expect(billy).toBeDefined();
@@ -179,11 +184,14 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.2.8 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.2.8');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(61);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.8');
+  it('loads changelog history starting at v4.2.9 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.2.9');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(62);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.2.9');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
+    expect(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent).toBe(0.01);
+    expect(DEFAULT_TIER_LIST_PARAMS.topTeamAggregation).toBe('mean');
+    expect(DEFAULT_TIER_LIST_PARAMS.metaFlexibilityCurve).toBe('sqrt');
     expect(DEFAULT_TIER_LIST_PARAMS.breakpoints).toHaveLength(7);
   });
 

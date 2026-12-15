@@ -251,6 +251,8 @@ export interface TierListResult {
   entries: CharacterTierEntry[];
   maxNumMetaTeams: number;
   maxTeamStrength: number;
+  /** Highest representative team strength across evaluated agents (used as the denominator for maxTeamStrengthTierScore). */
+  maxRepStrength?: number;
   resolvedMetaThreshold?: number;
   autoThresholdsByPercent?: Record<string, number>;
   computeTimeMs: number;
@@ -538,6 +540,8 @@ export interface AbBalanceDiffRequest {
   baselineInvestments?: Record<string, AgentInvestment>;
   baselineApplyInvestments?: boolean;
   tierListParams: TierListParams;
+  /** Optional Tier List parameters evaluated only on the Draft side of the A/B diff. */
+  draftTierListParams?: TierListParams;
   endgameRequest?: {
     presetId: string;
     presetName: string;

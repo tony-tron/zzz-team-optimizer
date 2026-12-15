@@ -187,12 +187,24 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
       'auto'
     );
     expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.metaAutoTopPercent).toBe(
-      0.05
+      0.01
     );
     expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.topTeamMode).toBe(
       'rank'
     );
     expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.topTeamRank).toBe(3);
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.topTeamAggregation).toBe(
+      'mean'
+    );
+    expect(legacyTierParamsProfile.profile.overrides.tierListParams?.value.metaFlexibilityCurve).toBe(
+      'sqrt'
+    );
+    expect(
+      legacyTierParamsProfile.profile.overrides.tierListParams?.value.wheelchairPenaltyWeight
+    ).toBe(0.25);
+    expect(
+      legacyTierParamsProfile.profile.overrides.tierListParams?.value.wheelchairPenaltyTolerance
+    ).toBe(0.5);
   });
 });
 

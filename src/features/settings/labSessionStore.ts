@@ -11,10 +11,13 @@ import type {
 } from '@/types';
 import {
   AB_DIFF_SCENARIO_IDS,
+  sanitizeLabDraftTierListOverrides,
   updateDraftCharacterFieldInMap,
   type AbDiffScenarioId,
   type LabCharEditorTab,
   type LabDraftCharacterPatches,
+  type LabDraftTierListOverrideKey,
+  type LabDraftTierListOverrides,
   type LabSubMode,
 } from './labHelpers';
 
@@ -35,6 +38,7 @@ export interface AbBalanceDiffSessionState {
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
   engineOverrides: EngineOverrides;
+  tierListOverrides: LabDraftTierListOverrides;
   scenarioId: AbDiffScenarioId;
   onlyIncludeBuilt: boolean | null;
   onlyIncludeReleased: boolean | null;
@@ -74,6 +78,7 @@ export function createDefaultLabSessionState(): LabSessionState {
       draftPatches: {},
       calibrationOverrides: {},
       engineOverrides: {},
+      tierListOverrides: {},
       scenarioId: 'custom',
       onlyIncludeBuilt: null,
       onlyIncludeReleased: null,
@@ -163,6 +168,10 @@ function sanitizeStoredState(raw: unknown): LabSessionState {
     }
   }
 
+  const tierListOverrides = sanitizeLabDraftTierListOverrides(
+    rawAb.tierListOverrides
+  );
+
   const scenarioId: AbDiffScenarioId =
     typeof rawAb.scenarioId === 'string' &&
     AB_DIFF_SCENARIO_IDS.has(rawAb.scenarioId as AbDiffScenarioId)
@@ -193,6 +202,7 @@ function sanitizeStoredState(raw: unknown): LabSessionState {
       draftPatches,
       calibrationOverrides,
       engineOverrides,
+      tierListOverrides,
       scenarioId,
       onlyIncludeBuilt:
         typeof rawAb.onlyIncludeBuilt === 'boolean' ? rawAb.onlyIncludeBuilt : null,
@@ -434,12 +444,56 @@ export function resetAllLabEngineOverrides(): void {
   });
 }
 
+export function setLabTierListOverride<K extends LabDraftTierListOverrideKey>(
+  key: K,
+  value: LabDraftTierListOverrides[K],
+  baselineValue?: LabDraftTierListOverrides[K]
+): void {
+  updateAbDiffSession((prev) => {
+    const matchesBaseline =
+      baselineValue !== undefined &&
+      (typeof value === 'number' && typeof baselineValue === 'number'
+        ? Math.abs(value - baselineValue) < 1e-9
+        : JSON.stringify(value) === JSON.stringify(baselineValue));
+    if (value === undefined || matchesBaseline) {
+      if (!Object.hasOwn(prev.tierListOverrides, key)) return prev;
+      const next = { ...prev.tierListOverrides };
+      delete next[key];
+      return { ...prev, tierListOverrides: next };
+    }
+    return {
+      ...prev,
+      tierListOverrides: {
+        ...prev.tierListOverrides,
+        [key]: value,
+      },
+    };
+  });
+}
+
+export function resetLabTierListOverride(key: LabDraftTierListOverrideKey): void {
+  updateAbDiffSession((prev) => {
+    if (!Object.hasOwn(prev.tierListOverrides, key)) return prev;
+    const next = { ...prev.tierListOverrides };
+    delete next[key];
+    return { ...prev, tierListOverrides: next };
+  });
+}
+
+export function resetAllLabTierListOverrides(): void {
+  updateAbDiffSession((prev) => {
+    if (Object.keys(prev.tierListOverrides).length === 0) return prev;
+    return { ...prev, tierListOverrides: {} };
+  });
+}
+
 export function resetAllAbDiffDrafts(): void {
   updateAbDiffSession((prev) => ({
     ...prev,
     draftPatches: {},
     calibrationOverrides: {},
     engineOverrides: {},
+    tierListOverrides: {},
     scenarioId: 'custom',
   }));
 }

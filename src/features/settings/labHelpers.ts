@@ -20,8 +20,14 @@ import type {
   EffectBlock,
   EngineConstantKey,
   EngineOverrides,
+  MetaFlexibilityCurve,
+  MetaThresholdMode,
   MindscapeLevel,
   StatEffectKey,
+  TierListBreakpoint,
+  TierListParams,
+  TopTeamAggregationMode,
+  TopTeamSelectionMode,
   WEnginePhase,
 } from '@/types';
 
@@ -540,18 +546,189 @@ export function countDraftFieldsByTab(
   return counts;
 }
 
+export type LabDraftTierListOverrides = Partial<
+  Pick<
+    TierListParams,
+    | 'metaThresholdMode'
+    | 'metaAutoTopPercent'
+    | 'metaStrengthThreshold'
+    | 'tierScoreStrongerWeight'
+    | 'topTeamMode'
+    | 'topTeamRank'
+    | 'topTeamAggregation'
+    | 'topXPercentStrongestTeam'
+    | 'metaFlexibilityCurve'
+    | 'wheelchairPenaltyWeight'
+    | 'wheelchairPenaltyTolerance'
+    | 'breakpoints'
+  >
+>;
+
+export type LabDraftTierListOverrideKey = keyof LabDraftTierListOverrides;
+
+export function sanitizeLabDraftTierListOverrides(
+  raw: unknown,
+  warnings?: string[]
+): LabDraftTierListOverrides {
+  const out: LabDraftTierListOverrides = {};
+  if (!isPlainRecord(raw)) return out;
+
+  if (Object.hasOwn(raw, 'metaThresholdMode')) {
+    const v = raw.metaThresholdMode;
+    if (v === 'auto' || v === 'custom') {
+      out.metaThresholdMode = v as MetaThresholdMode;
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.metaThresholdMode.');
+    }
+  }
+  if (Object.hasOwn(raw, 'metaAutoTopPercent')) {
+    const v = raw.metaAutoTopPercent;
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1) {
+      out.metaAutoTopPercent = v;
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.metaAutoTopPercent.');
+    }
+  }
+  if (Object.hasOwn(raw, 'metaStrengthThreshold')) {
+    const v = raw.metaStrengthThreshold;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100) {
+      out.metaStrengthThreshold = v;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.metaStrengthThreshold.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'tierScoreStrongerWeight')) {
+    const v = raw.tierScoreStrongerWeight;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1) {
+      out.tierScoreStrongerWeight = v;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.tierScoreStrongerWeight.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'topTeamMode')) {
+    const v = raw.topTeamMode;
+    if (v === 'rank' || v === 'percent') {
+      out.topTeamMode = v as TopTeamSelectionMode;
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.topTeamMode.');
+    }
+  }
+  if (Object.hasOwn(raw, 'topTeamRank')) {
+    const v = raw.topTeamRank;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 100) {
+      out.topTeamRank = Math.round(v);
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.topTeamRank.');
+    }
+  }
+  if (Object.hasOwn(raw, 'topTeamAggregation')) {
+    const v = raw.topTeamAggregation;
+    if (v === 'nth' || v === 'mean' || v === 'weightedMean') {
+      out.topTeamAggregation = v as TopTeamAggregationMode;
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.topTeamAggregation.');
+    }
+  }
+  if (Object.hasOwn(raw, 'topXPercentStrongestTeam')) {
+    const v = raw.topXPercentStrongestTeam;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1) {
+      out.topXPercentStrongestTeam = v;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.topXPercentStrongestTeam.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'metaFlexibilityCurve')) {
+    const v = raw.metaFlexibilityCurve;
+    if (v === 'linear' || v === 'sqrt') {
+      out.metaFlexibilityCurve = v as MetaFlexibilityCurve;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.metaFlexibilityCurve.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'wheelchairPenaltyWeight')) {
+    const v = raw.wheelchairPenaltyWeight;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1) {
+      out.wheelchairPenaltyWeight = v;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.wheelchairPenaltyWeight.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'wheelchairPenaltyTolerance')) {
+    const v = raw.wheelchairPenaltyTolerance;
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 10) {
+      out.wheelchairPenaltyTolerance = v;
+    } else {
+      warnings?.push(
+        'Ignored invalid draftTierListOverrides.wheelchairPenaltyTolerance.'
+      );
+    }
+  }
+  if (Object.hasOwn(raw, 'breakpoints')) {
+    const v = raw.breakpoints;
+    if (
+      Array.isArray(v) &&
+      v.length > 0 &&
+      v.every(
+        (bp): bp is TierListBreakpoint =>
+          isPlainRecord(bp) &&
+          typeof bp.tier === 'string' &&
+          bp.tier.trim().length > 0 &&
+          typeof bp.minScore === 'number' &&
+          Number.isFinite(bp.minScore) &&
+          bp.minScore >= 0 &&
+          bp.minScore <= 1
+      )
+    ) {
+      out.breakpoints = v.map((bp) => ({
+        tier: bp.tier.trim(),
+        minScore: bp.minScore,
+      }));
+    } else {
+      warnings?.push('Ignored invalid draftTierListOverrides.breakpoints.');
+    }
+  }
+
+  return out;
+}
+
+export function applyLabDraftTierListOverrides(
+  base: TierListParams,
+  overrides: LabDraftTierListOverrides
+): TierListParams {
+  if (Object.keys(overrides).length === 0) return base;
+  return {
+    ...base,
+    ...overrides,
+    ...(overrides.breakpoints
+      ? { breakpoints: overrides.breakpoints.map((bp) => ({ ...bp })) }
+      : {}),
+  };
+}
+
 export interface LabDraftExportPayload {
   version: 1;
   scenarioId?: AbDiffScenarioId;
   draftCharacterPatches: LabDraftCharacterPatches;
   draftCalibrationOverrides: CalibrationOverrides;
   draftEngineOverrides?: EngineOverrides;
+  draftTierListOverrides?: LabDraftTierListOverrides;
 }
 
 export function serializeLabDraftJson(params: {
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
   engineOverrides?: EngineOverrides;
+  tierListOverrides?: LabDraftTierListOverrides;
   scenarioId?: AbDiffScenarioId;
 }): string {
   const payload: LabDraftExportPayload = {
@@ -564,6 +741,10 @@ export function serializeLabDraftJson(params: {
     ...(params.engineOverrides && Object.keys(params.engineOverrides).length > 0
       ? { draftEngineOverrides: params.engineOverrides }
       : {}),
+    ...(params.tierListOverrides &&
+    Object.keys(params.tierListOverrides).length > 0
+      ? { draftTierListOverrides: params.tierListOverrides }
+      : {}),
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -572,10 +753,12 @@ export interface ParseLabDraftImportResult {
   draftPatches: LabDraftCharacterPatches;
   calibrationOverrides: CalibrationOverrides;
   engineOverrides: EngineOverrides;
+  tierListOverrides: LabDraftTierListOverrides;
   scenarioId?: AbDiffScenarioId;
   appliedPatchCount: number;
   appliedCalibrationCount: number;
   appliedEngineCount: number;
+  appliedTierListCount: number;
   warnings: string[];
   error?: string;
 }
@@ -775,9 +958,11 @@ export function parseLabDraftImportJson(
     draftPatches: {},
     calibrationOverrides: {},
     engineOverrides: {},
+    tierListOverrides: {},
     appliedPatchCount: 0,
     appliedCalibrationCount: 0,
     appliedEngineCount: 0,
+    appliedTierListCount: 0,
     warnings: [],
   };
 
@@ -818,6 +1003,7 @@ export function parseLabDraftImportJson(
     Object.hasOwn(parsed, 'draftCharacterPatches') ||
     Object.hasOwn(parsed, 'draftCalibrationOverrides') ||
     Object.hasOwn(parsed, 'draftEngineOverrides') ||
+    Object.hasOwn(parsed, 'draftTierListOverrides') ||
     Object.hasOwn(parsed, 'overrides') ||
     Object.hasOwn(parsed, 'characters') ||
     Object.hasOwn(parsed, 'scenarioId');
@@ -913,17 +1099,23 @@ export function parseLabDraftImportJson(
     }
   }
 
+  const tierListOverrides = Object.hasOwn(parsed, 'draftTierListOverrides')
+    ? sanitizeLabDraftTierListOverrides(parsed.draftTierListOverrides, warnings)
+    : {};
+  const appliedTierListCount = Object.keys(tierListOverrides).length;
+
   if (
     !hasEnvelope &&
     appliedPatchCount === 0 &&
     appliedCalibrationCount === 0 &&
     appliedEngineCount === 0 &&
+    appliedTierListCount === 0 &&
     warnings.length === 0
   ) {
     return {
       ...empty,
       error:
-        'Unrecognized Draft JSON structure. Expected draftCharacterPatches, draftCalibrationOverrides, draftEngineOverrides, or character IDs.',
+        'Unrecognized Draft JSON structure. Expected draftCharacterPatches, draftCalibrationOverrides, draftEngineOverrides, draftTierListOverrides, or character IDs.',
     };
   }
 
@@ -931,10 +1123,12 @@ export function parseLabDraftImportJson(
     draftPatches,
     calibrationOverrides,
     engineOverrides,
+    tierListOverrides,
     ...(scenarioId ? { scenarioId } : {}),
     appliedPatchCount,
     appliedCalibrationCount,
     appliedEngineCount,
+    appliedTierListCount,
     warnings,
   };
 }

@@ -244,6 +244,37 @@ function sanitizeTierListParamsOverride(
     ) {
       return false;
     }
+    if (
+      candidate.topTeamAggregation !== undefined &&
+      candidate.topTeamAggregation !== 'nth' &&
+      candidate.topTeamAggregation !== 'mean' &&
+      candidate.topTeamAggregation !== 'weightedMean'
+    ) {
+      return false;
+    }
+    if (
+      candidate.metaFlexibilityCurve !== undefined &&
+      candidate.metaFlexibilityCurve !== 'linear' &&
+      candidate.metaFlexibilityCurve !== 'sqrt'
+    ) {
+      return false;
+    }
+    if (
+      candidate.wheelchairPenaltyWeight !== undefined &&
+      (!isFiniteNumber(candidate.wheelchairPenaltyWeight) ||
+        candidate.wheelchairPenaltyWeight < 0 ||
+        candidate.wheelchairPenaltyWeight > 1)
+    ) {
+      return false;
+    }
+    if (
+      candidate.wheelchairPenaltyTolerance !== undefined &&
+      (!isFiniteNumber(candidate.wheelchairPenaltyTolerance) ||
+        candidate.wheelchairPenaltyTolerance < 0 ||
+        candidate.wheelchairPenaltyTolerance > 10)
+    ) {
+      return false;
+    }
     return candidate.breakpoints.every(
       (bp): bp is TierListBreakpoint =>
         isPlainObject(bp) &&
@@ -258,7 +289,7 @@ function sanitizeTierListParamsOverride(
     if (cloned.metaThresholdMode === undefined) {
       if (cloned.metaStrengthThreshold === 12) {
         cloned.metaThresholdMode = 'auto';
-        cloned.metaAutoTopPercent = cloned.metaAutoTopPercent ?? 0.05;
+        cloned.metaAutoTopPercent = cloned.metaAutoTopPercent ?? 0.01;
       } else {
         cloned.metaThresholdMode = 'custom';
       }
@@ -270,6 +301,18 @@ function sanitizeTierListParamsOverride(
       } else {
         cloned.topTeamMode = 'percent';
       }
+    }
+    if (cloned.topTeamAggregation === undefined) {
+      cloned.topTeamAggregation = 'mean';
+    }
+    if (cloned.metaFlexibilityCurve === undefined) {
+      cloned.metaFlexibilityCurve = 'sqrt';
+    }
+    if (cloned.wheelchairPenaltyWeight === undefined) {
+      cloned.wheelchairPenaltyWeight = 0.25;
+    }
+    if (cloned.wheelchairPenaltyTolerance === undefined) {
+      cloned.wheelchairPenaltyTolerance = 0.5;
     }
     return cloned;
   };

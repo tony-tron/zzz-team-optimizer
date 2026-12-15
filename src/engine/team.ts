@@ -6,6 +6,7 @@ import {
   type AgentNumericField,
   type AgentPredicate,
   type AgentRank,
+  type AnomalySubtype,
   type Attribute,
   type Character,
   type DynamicAttributeMode,
@@ -601,6 +602,12 @@ export function clearFormulaCacheContext(ctx: FormulaCacheContext): void {
   ctx.maxCharValCache.clear();
 }
 
+interface DynamicAttributeTargetShare {
+  readonly attribute: Attribute;
+  readonly subtype?: AnomalySubtype;
+  readonly ratio: number;
+}
+
 export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly character: Character;
   readonly effectiveCharacter: Character;
@@ -608,6 +615,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly _cid: number;
   readonly _cloned: boolean;
   readonly _isDynamicChar: boolean;
+  readonly anomalySubtype?: AnomalySubtype;
   readonly dynamicAttributeMode?: DynamicAttributeMode;
   readonly ignoreStunWindowForMultiplier: boolean;
   readonly _polarDisorder: number;
@@ -617,6 +625,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly hasActiveInvestment: boolean;
   readonly resolvedInvestment: ResolvedActiveInvestment;
   _buffVal: number;
+  _dynamicTargetShares?: DynamicAttributeTargetShare[];
 
   // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
   physical: number;
@@ -816,6 +825,7 @@ export function buildCharRuntimeParams(
     _isDynamicChar:
       character.traits?.dynamicAttributeMode === 'sunna' ||
       character.traits?.dynamicAttributeMode === 'yuzuha',
+    anomalySubtype: subtype,
     dynamicAttributeMode: character.traits?.dynamicAttributeMode,
     ignoreStunWindowForMultiplier:
       character.traits?.ignoreStunWindowForMultiplier === true,
@@ -1047,12 +1057,12 @@ export class TeamInstance implements TeamRuntimeContext {
 
   readonly TotalAnomalyBuildup: number;
   PhysicalAnomalyBuildup: number;
-  readonly HonedEdgeAnomalyBuildup: number;
+  HonedEdgeAnomalyBuildup: number;
   EtherAnomalyBuildup: number;
-  readonly AuricInkAnomalyBuildup: number;
+  AuricInkAnomalyBuildup: number;
   FireAnomalyBuildup: number;
   IceAnomalyBuildup: number;
-  readonly FrostAnomalyBuildup: number;
+  FrostAnomalyBuildup: number;
   ElectricAnomalyBuildup: number;
   WindAnomalyBuildup: number;
   LumifluxAnomalyBuildup: number;
@@ -1861,6 +1871,224 @@ export class TeamInstance implements TeamRuntimeContext {
   }
 }
 
+function addDynamicAnomalyBuildup(
+  team: TeamInstance,
+  charParams: CharRuntimeParams,
+  attribute: Attribute,
+  subtype: AnomalySubtype | undefined,
+  amount: number
+): void {
+  if (amount === 0) return;
+  if (subtype === 'frost') {
+    team.FrostAnomalyBuildup += amount;
+    charParams.frostAnomalyBuildup =
+      (charParams.frostAnomalyBuildup || 0) + amount;
+    return;
+  }
+  if (subtype === 'honedEdge') {
+    team.HonedEdgeAnomalyBuildup += amount;
+    charParams.honedEdgeAnomalyBuildup =
+      (charParams.honedEdgeAnomalyBuildup || 0) + amount;
+    return;
+  }
+  if (subtype === 'auricInk') {
+    team.AuricInkAnomalyBuildup += amount;
+    charParams.auricInkAnomalyBuildup =
+      (charParams.auricInkAnomalyBuildup || 0) + amount;
+    return;
+  }
+  // Note: genesisFlare intentionally shares FireAnomalyBuildup (matching buildCharRuntimeParams)
+  switch (attribute) {
+    case 'Physical':
+      team.PhysicalAnomalyBuildup += amount;
+      charParams.physicalAnomalyBuildup =
+        (charParams.physicalAnomalyBuildup || 0) + amount;
+      break;
+    case 'Ether':
+      team.EtherAnomalyBuildup += amount;
+      charParams.etherAnomalyBuildup =
+        (charParams.etherAnomalyBuildup || 0) + amount;
+      break;
+    case 'Fire':
+      team.FireAnomalyBuildup += amount;
+      charParams.fireAnomalyBuildup =
+        (charParams.fireAnomalyBuildup || 0) + amount;
+      break;
+    case 'Ice':
+      team.IceAnomalyBuildup += amount;
+      charParams.iceAnomalyBuildup =
+        (charParams.iceAnomalyBuildup || 0) + amount;
+      break;
+    case 'Electric':
+      team.ElectricAnomalyBuildup += amount;
+      charParams.electricAnomalyBuildup =
+        (charParams.electricAnomalyBuildup || 0) + amount;
+      break;
+    case 'Wind':
+      team.WindAnomalyBuildup += amount;
+      charParams.windAnomalyBuildup =
+        (charParams.windAnomalyBuildup || 0) + amount;
+      break;
+    case 'Lumiflux':
+      team.LumifluxAnomalyBuildup += amount;
+      charParams.lumifluxAnomalyBuildup =
+        (charParams.lumifluxAnomalyBuildup || 0) + amount;
+      break;
+  }
+}
+
+function addDynamicAttributeDamageAndCount(
+  team: TeamInstance,
+  charParams: CharRuntimeParams,
+  attribute: Attribute,
+  ratio: number,
+  damage: number
+): void {
+  switch (attribute) {
+    case 'Physical':
+      team.PhysicalDamage += damage;
+      team.NumPhysical += ratio;
+      charParams.physical = (charParams.physical || 0) + ratio;
+      charParams.physicalDamage = (charParams.physicalDamage || 0) + damage;
+      break;
+    case 'Ether':
+      team.EtherDamage += damage;
+      team.NumEther += ratio;
+      charParams.ether = (charParams.ether || 0) + ratio;
+      charParams.etherDamage = (charParams.etherDamage || 0) + damage;
+      break;
+    case 'Fire':
+      team.FireDamage += damage;
+      team.NumFire += ratio;
+      charParams.fire = (charParams.fire || 0) + ratio;
+      charParams.fireDamage = (charParams.fireDamage || 0) + damage;
+      break;
+    case 'Ice':
+      team.IceDamage += damage;
+      team.NumIce += ratio;
+      charParams.ice = (charParams.ice || 0) + ratio;
+      charParams.iceDamage = (charParams.iceDamage || 0) + damage;
+      break;
+    case 'Electric':
+      team.ElectricDamage += damage;
+      team.NumElectric += ratio;
+      charParams.electric = (charParams.electric || 0) + ratio;
+      charParams.electricDamage = (charParams.electricDamage || 0) + damage;
+      break;
+    case 'Wind':
+      team.WindDamage += damage;
+      team.NumWind += ratio;
+      charParams.wind = (charParams.wind || 0) + ratio;
+      charParams.windDamage = (charParams.windDamage || 0) + damage;
+      break;
+    case 'Lumiflux':
+      team.LumifluxDamage += damage;
+      team.NumLumiflux += ratio;
+      charParams.lumiflux = (charParams.lumiflux || 0) + ratio;
+      charParams.lumifluxDamage = (charParams.lumifluxDamage || 0) + damage;
+      break;
+  }
+}
+
+function removeSourceDynamicAttribute(
+  team: TeamInstance,
+  charParams: CharRuntimeParams,
+  sourceAttribute: Attribute,
+  sourceSubtype: AnomalySubtype | undefined,
+  buildup: number,
+  damage: number
+): void {
+  if (sourceSubtype === 'frost') {
+    team.FrostAnomalyBuildup -= buildup;
+  } else if (sourceSubtype === 'honedEdge') {
+    team.HonedEdgeAnomalyBuildup -= buildup;
+  } else if (sourceSubtype === 'auricInk') {
+    team.AuricInkAnomalyBuildup -= buildup;
+  } else {
+    switch (sourceAttribute) {
+      case 'Physical':
+        team.PhysicalAnomalyBuildup -= buildup;
+        break;
+      case 'Ether':
+        team.EtherAnomalyBuildup -= buildup;
+        break;
+      case 'Fire':
+        team.FireAnomalyBuildup -= buildup;
+        break;
+      case 'Ice':
+        team.IceAnomalyBuildup -= buildup;
+        break;
+      case 'Electric':
+        team.ElectricAnomalyBuildup -= buildup;
+        break;
+      case 'Wind':
+        team.WindAnomalyBuildup -= buildup;
+        break;
+      case 'Lumiflux':
+        team.LumifluxAnomalyBuildup -= buildup;
+        break;
+    }
+  }
+
+  switch (sourceAttribute) {
+    case 'Physical':
+      team.PhysicalDamage -= damage;
+      team.NumPhysical -= 1;
+      break;
+    case 'Ether':
+      team.EtherDamage -= damage;
+      team.NumEther -= 1;
+      break;
+    case 'Fire':
+      team.FireDamage -= damage;
+      team.NumFire -= 1;
+      break;
+    case 'Ice':
+      team.IceDamage -= damage;
+      team.NumIce -= 1;
+      break;
+    case 'Electric':
+      team.ElectricDamage -= damage;
+      team.NumElectric -= 1;
+      break;
+    case 'Wind':
+      team.WindDamage -= damage;
+      team.NumWind -= 1;
+      break;
+    case 'Lumiflux':
+      team.LumifluxDamage -= damage;
+      team.NumLumiflux -= 1;
+      break;
+  }
+
+  charParams.physical = 0;
+  charParams.ether = 0;
+  charParams.fire = 0;
+  charParams.ice = 0;
+  charParams.electric = 0;
+  charParams.wind = 0;
+  charParams.lumiflux = 0;
+
+  charParams.physicalAnomalyBuildup = 0;
+  charParams.honedEdgeAnomalyBuildup = 0;
+  charParams.etherAnomalyBuildup = 0;
+  charParams.auricInkAnomalyBuildup = 0;
+  charParams.fireAnomalyBuildup = 0;
+  charParams.iceAnomalyBuildup = 0;
+  charParams.frostAnomalyBuildup = 0;
+  charParams.electricAnomalyBuildup = 0;
+  charParams.windAnomalyBuildup = 0;
+  charParams.lumifluxAnomalyBuildup = 0;
+
+  charParams.physicalDamage = 0;
+  charParams.etherDamage = 0;
+  charParams.fireDamage = 0;
+  charParams.iceDamage = 0;
+  charParams.electricDamage = 0;
+  charParams.windDamage = 0;
+  charParams.lumifluxDamage = 0;
+}
+
 function updateTeamForSunna(
   team: TeamInstance,
   p1: CharRuntimeParams,
@@ -1892,144 +2120,41 @@ function updateTeamForSunna(
 
     if (totalQualifyingDamageFocus <= 0) continue;
 
-    // Remove from source attribute
-    switch (sourceAttribute) {
-      case 'Physical':
-        team.PhysicalAnomalyBuildup -= sunnaBuildup;
-        team.PhysicalDamage -= sunnaDamage;
-        team.NumPhysical -= 1;
-        sunnaParams.physical = 0;
-        sunnaParams.physicalAnomalyBuildup = 0;
-        sunnaParams.physicalDamage = 0;
-        break;
-      case 'Ether':
-        team.EtherAnomalyBuildup -= sunnaBuildup;
-        team.EtherDamage -= sunnaDamage;
-        team.NumEther -= 1;
-        sunnaParams.ether = 0;
-        sunnaParams.etherAnomalyBuildup = 0;
-        sunnaParams.etherDamage = 0;
-        break;
-      case 'Fire':
-        team.FireAnomalyBuildup -= sunnaBuildup;
-        team.FireDamage -= sunnaDamage;
-        team.NumFire -= 1;
-        sunnaParams.fire = 0;
-        sunnaParams.fireAnomalyBuildup = 0;
-        sunnaParams.fireDamage = 0;
-        break;
-      case 'Ice':
-        team.IceAnomalyBuildup -= sunnaBuildup;
-        team.IceDamage -= sunnaDamage;
-        team.NumIce -= 1;
-        sunnaParams.ice = 0;
-        sunnaParams.iceAnomalyBuildup = 0;
-        sunnaParams.iceDamage = 0;
-        break;
-      case 'Electric':
-        team.ElectricAnomalyBuildup -= sunnaBuildup;
-        team.ElectricDamage -= sunnaDamage;
-        team.NumElectric -= 1;
-        sunnaParams.electric = 0;
-        sunnaParams.electricAnomalyBuildup = 0;
-        sunnaParams.electricDamage = 0;
-        break;
-      case 'Wind':
-        team.WindAnomalyBuildup -= sunnaBuildup;
-        team.WindDamage -= sunnaDamage;
-        team.NumWind -= 1;
-        sunnaParams.wind = 0;
-        sunnaParams.windAnomalyBuildup = 0;
-        sunnaParams.windDamage = 0;
-        break;
-      case 'Lumiflux':
-        team.LumifluxAnomalyBuildup -= sunnaBuildup;
-        team.LumifluxDamage -= sunnaDamage;
-        team.NumLumiflux -= 1;
-        sunnaParams.lumiflux = 0;
-        sunnaParams.lumifluxAnomalyBuildup = 0;
-        sunnaParams.lumifluxDamage = 0;
-        break;
-    }
+    removeSourceDynamicAttribute(
+      team,
+      sunnaParams,
+      sourceAttribute,
+      sunnaParams.anomalySubtype,
+      sunnaBuildup,
+      sunnaDamage
+    );
 
-    // Add to qualifying targets proportionally
+    const shares: DynamicAttributeTargetShare[] = [];
     for (const item of qualifyingTeammates) {
       const ratio = item.weight / totalQualifyingDamageFocus;
       const targetAttribute = item.params.attribute as Attribute;
-
-      switch (targetAttribute) {
-        case 'Physical':
-          team.PhysicalAnomalyBuildup += sunnaBuildup * ratio;
-          team.PhysicalDamage += sunnaDamage * ratio;
-          team.NumPhysical += ratio;
-          sunnaParams.physical = (sunnaParams.physical || 0) + ratio;
-          sunnaParams.physicalAnomalyBuildup =
-            (sunnaParams.physicalAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.physicalDamage =
-            (sunnaParams.physicalDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Ether':
-          team.EtherAnomalyBuildup += sunnaBuildup * ratio;
-          team.EtherDamage += sunnaDamage * ratio;
-          team.NumEther += ratio;
-          sunnaParams.ether = (sunnaParams.ether || 0) + ratio;
-          sunnaParams.etherAnomalyBuildup =
-            (sunnaParams.etherAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.etherDamage =
-            (sunnaParams.etherDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Fire':
-          team.FireAnomalyBuildup += sunnaBuildup * ratio;
-          team.FireDamage += sunnaDamage * ratio;
-          team.NumFire += ratio;
-          sunnaParams.fire = (sunnaParams.fire || 0) + ratio;
-          sunnaParams.fireAnomalyBuildup =
-            (sunnaParams.fireAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.fireDamage =
-            (sunnaParams.fireDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Ice':
-          team.IceAnomalyBuildup += sunnaBuildup * ratio;
-          team.IceDamage += sunnaDamage * ratio;
-          team.NumIce += ratio;
-          sunnaParams.ice = (sunnaParams.ice || 0) + ratio;
-          sunnaParams.iceAnomalyBuildup =
-            (sunnaParams.iceAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.iceDamage =
-            (sunnaParams.iceDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Electric':
-          team.ElectricAnomalyBuildup += sunnaBuildup * ratio;
-          team.ElectricDamage += sunnaDamage * ratio;
-          team.NumElectric += ratio;
-          sunnaParams.electric = (sunnaParams.electric || 0) + ratio;
-          sunnaParams.electricAnomalyBuildup =
-            (sunnaParams.electricAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.electricDamage =
-            (sunnaParams.electricDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Wind':
-          team.WindAnomalyBuildup += sunnaBuildup * ratio;
-          team.WindDamage += sunnaDamage * ratio;
-          team.NumWind += ratio;
-          sunnaParams.wind = (sunnaParams.wind || 0) + ratio;
-          sunnaParams.windAnomalyBuildup =
-            (sunnaParams.windAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.windDamage =
-            (sunnaParams.windDamage || 0) + sunnaDamage * ratio;
-          break;
-        case 'Lumiflux':
-          team.LumifluxAnomalyBuildup += sunnaBuildup * ratio;
-          team.LumifluxDamage += sunnaDamage * ratio;
-          team.NumLumiflux += ratio;
-          sunnaParams.lumiflux = (sunnaParams.lumiflux || 0) + ratio;
-          sunnaParams.lumifluxAnomalyBuildup =
-            (sunnaParams.lumifluxAnomalyBuildup || 0) + sunnaBuildup * ratio;
-          sunnaParams.lumifluxDamage =
-            (sunnaParams.lumifluxDamage || 0) + sunnaDamage * ratio;
-          break;
-      }
+      const targetSubtype = item.params.anomalySubtype;
+      shares.push({
+        attribute: targetAttribute,
+        subtype: targetSubtype,
+        ratio,
+      });
+      addDynamicAnomalyBuildup(
+        team,
+        sunnaParams,
+        targetAttribute,
+        targetSubtype,
+        sunnaBuildup * ratio
+      );
+      addDynamicAttributeDamageAndCount(
+        team,
+        sunnaParams,
+        targetAttribute,
+        ratio,
+        sunnaDamage * ratio
+      );
     }
+    sunnaParams._dynamicTargetShares = shares;
   }
 }
 
@@ -2044,68 +2169,72 @@ function updateTeamForYuzuha(
     const yuzuhaParams = all[idx]!;
     if (yuzuhaParams.dynamicAttributeMode !== 'yuzuha') continue;
 
-    const yuzuhaBuildup = yuzuhaParams.physicalAnomalyBuildup;
-    const yuzuhaDamage = yuzuhaParams.physicalDamage;
+    const yuzuhaBuildup = yuzuhaParams.anomalyBuildup;
+    const yuzuhaDamage = yuzuhaParams.damageFocus;
     if (yuzuhaBuildup === 0) continue;
 
-    team.PhysicalAnomalyBuildup -= yuzuhaBuildup;
-    team.PhysicalAnomalyBuildup += (team.NumPhysical - 1) * yuzuhaBuildup * 0.5;
-    team.EtherAnomalyBuildup += team.NumEther * yuzuhaBuildup * 0.5;
-    team.FireAnomalyBuildup += team.NumFire * yuzuhaBuildup * 0.5;
-    team.IceAnomalyBuildup += team.NumIce * yuzuhaBuildup * 0.5;
-    team.ElectricAnomalyBuildup += team.NumElectric * yuzuhaBuildup * 0.5;
-    team.WindAnomalyBuildup += team.NumWind * yuzuhaBuildup * 0.5;
-    team.LumifluxAnomalyBuildup += team.NumLumiflux * yuzuhaBuildup * 0.5;
+    const sourceAttribute = yuzuhaParams.attribute as Attribute;
+    removeSourceDynamicAttribute(
+      team,
+      yuzuhaParams,
+      sourceAttribute,
+      yuzuhaParams.anomalySubtype,
+      yuzuhaBuildup,
+      yuzuhaDamage
+    );
 
-    team.PhysicalDamage -= yuzuhaDamage;
-    team.PhysicalDamage += (team.NumPhysical - 1) * yuzuhaDamage * 0.5;
-    team.EtherDamage += team.NumEther * yuzuhaDamage * 0.5;
-    team.FireDamage += team.NumFire * yuzuhaDamage * 0.5;
-    team.IceDamage += team.NumIce * yuzuhaDamage * 0.5;
-    team.ElectricDamage += team.NumElectric * yuzuhaDamage * 0.5;
-    team.WindDamage += team.NumWind * yuzuhaDamage * 0.5;
-    team.LumifluxDamage += team.NumLumiflux * yuzuhaDamage * 0.5;
-
-    const yuzuhaPhysical = (team.NumPhysical - 1) * 0.5;
-    const yuzuhaEther = team.NumEther * 0.5;
-    const yuzuhaFire = team.NumFire * 0.5;
-    const yuzuhaIce = team.NumIce * 0.5;
-    const yuzuhaElectric = team.NumElectric * 0.5;
-    const yuzuhaWind = team.NumWind * 0.5;
-    const yuzuhaLumiflux = team.NumLumiflux * 0.5;
-
-    team.NumPhysical -= 1;
-    team.NumPhysical *= 1.5;
-    team.NumEther *= 1.5;
-    team.NumFire *= 1.5;
-    team.NumIce *= 1.5;
-    team.NumElectric *= 1.5;
-    team.NumWind *= 1.5;
-    team.NumLumiflux *= 1.5;
-
-    yuzuhaParams.physicalAnomalyBuildup = yuzuhaPhysical * yuzuhaBuildup;
-    yuzuhaParams.etherAnomalyBuildup = yuzuhaEther * yuzuhaBuildup;
-    yuzuhaParams.fireAnomalyBuildup = yuzuhaFire * yuzuhaBuildup;
-    yuzuhaParams.iceAnomalyBuildup = yuzuhaIce * yuzuhaBuildup;
-    yuzuhaParams.electricAnomalyBuildup = yuzuhaElectric * yuzuhaBuildup;
-    yuzuhaParams.windAnomalyBuildup = yuzuhaWind * yuzuhaBuildup;
-    yuzuhaParams.lumifluxAnomalyBuildup = yuzuhaLumiflux * yuzuhaBuildup;
-
-    yuzuhaParams.physicalDamage = yuzuhaPhysical * yuzuhaDamage;
-    yuzuhaParams.etherDamage = yuzuhaEther * yuzuhaDamage;
-    yuzuhaParams.fireDamage = yuzuhaFire * yuzuhaDamage;
-    yuzuhaParams.iceDamage = yuzuhaIce * yuzuhaDamage;
-    yuzuhaParams.electricDamage = yuzuhaElectric * yuzuhaDamage;
-    yuzuhaParams.windDamage = yuzuhaWind * yuzuhaDamage;
-    yuzuhaParams.lumifluxDamage = yuzuhaLumiflux * yuzuhaDamage;
-
-    yuzuhaParams.physical = yuzuhaPhysical;
-    yuzuhaParams.ether = yuzuhaEther;
-    yuzuhaParams.fire = yuzuhaFire;
-    yuzuhaParams.ice = yuzuhaIce;
-    yuzuhaParams.electric = yuzuhaElectric;
-    yuzuhaParams.wind = yuzuhaWind;
-    yuzuhaParams.lumiflux = yuzuhaLumiflux;
+    const shares: DynamicAttributeTargetShare[] = [];
+    for (let i = 0; i < 3; i++) {
+      if (i === idx) continue;
+      const mate = all[i]!;
+      if (mate._dynamicTargetShares && mate._dynamicTargetShares.length > 0) {
+        for (const share of mate._dynamicTargetShares) {
+          const weight = 0.5 * share.ratio;
+          shares.push({
+            attribute: share.attribute,
+            subtype: share.subtype,
+            ratio: weight,
+          });
+          addDynamicAnomalyBuildup(
+            team,
+            yuzuhaParams,
+            share.attribute,
+            share.subtype,
+            yuzuhaBuildup * weight
+          );
+          addDynamicAttributeDamageAndCount(
+            team,
+            yuzuhaParams,
+            share.attribute,
+            weight,
+            yuzuhaDamage * weight
+          );
+        }
+      } else {
+        const targetAttribute = mate.attribute as Attribute;
+        const targetSubtype = mate.anomalySubtype;
+        shares.push({
+          attribute: targetAttribute,
+          subtype: targetSubtype,
+          ratio: 0.5,
+        });
+        addDynamicAnomalyBuildup(
+          team,
+          yuzuhaParams,
+          targetAttribute,
+          targetSubtype,
+          yuzuhaBuildup * 0.5
+        );
+        addDynamicAttributeDamageAndCount(
+          team,
+          yuzuhaParams,
+          targetAttribute,
+          0.5,
+          yuzuhaDamage * 0.5
+        );
+      }
+    }
+    yuzuhaParams._dynamicTargetShares = shares;
   }
 }
 

@@ -14,6 +14,8 @@ export interface TierListBreakpoint {
 
 export type MetaThresholdMode = 'auto' | 'custom';
 export type TopTeamSelectionMode = 'rank' | 'percent';
+export type TopTeamAggregationMode = 'nth' | 'mean' | 'weightedMean';
+export type MetaFlexibilityCurve = 'linear' | 'sqrt';
 
 export interface TierListParams {
   metaStrengthThreshold: number;
@@ -23,6 +25,14 @@ export interface TierListParams {
   topTeamMode?: TopTeamSelectionMode;
   /** 1-indexed team rank when topTeamMode === 'rank' (e.g. 1 = peak team, 3 = 3rd strongest team). */
   topTeamRank?: number;
+  /** How top representative teams are aggregated ('mean' = Top N average, 'weightedMean' = linearly weighted Top N, 'nth' = exact Nth team). */
+  topTeamAggregation?: TopTeamAggregationMode;
+  /** Diminishing-returns curve applied to normalized Meta Teams count ('sqrt' = square-root curve, 'linear' = raw ratio). */
+  metaFlexibilityCurve?: MetaFlexibilityCurve;
+  /** Discount weight applied when a character's team trails the other two teammates' BiS 3rd partner by more than wheelchairPenaltyTolerance (0 disables; default 0.25). */
+  wheelchairPenaltyWeight?: number;
+  /** Sidegrade gap tolerance before wheelchair penalty applies (default 0.5). */
+  wheelchairPenaltyTolerance?: number;
   topXPercentStrongestTeam: number;
   onlyIncludeBuilt: boolean;
   onlyIncludeReleased: boolean;

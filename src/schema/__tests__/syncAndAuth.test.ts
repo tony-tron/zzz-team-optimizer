@@ -19,6 +19,7 @@ import {
 } from '@/services/firestoreSync';
 import {
   UserProfileProvider,
+  buildFreshGuestSeedInvestments,
   createFreshGuestUserProfile,
   resolveThemePreference,
   useAuthSync,
@@ -443,6 +444,241 @@ describe('Debounced 1-doc Firestore Sync Controller', () => {
     expect(writes).toHaveLength(2);
     expect(statuses[statuses.length - 1]).toBe('error');
     expect(errors[errors.length - 1]).toContain('200,000');
+
+    controller.dispose();
+  });
+
+  it('adopts existing cloud profile verbatim for a pristine fresh guest without clobbering investments or theme or writing back', async () => {
+    let localProfile: UserProfile = createFreshGuestUserProfile('2026-12-15T00:00:00.000Z');
+    let isPristineGuest = true;
+    const cloudProfile: UserProfile = {
+      ...createDefaultUserProfile('2026-12-14T00:00:00.000Z'),
+      theme: 'light',
+      builtIds: ['miyabi', 'nicole', 'pyrois', 'vivian', 'lycaon'],
+      // Sparse cloud representation:
+      // - nicole, pyrois omitted => canonical M6W5
+      // - vivian omitted => canonical M0W0P6
+      // - lycaon mindscape 4 only => M4W1P6
+      // - miyabi M2W1 explicit
+      investments: {
+        lycaon: { mindscape: 4 },
+        miyabi: { mindscape: 2, wEnginePhase: 1, hasSigWEngine: true },
+      },
+    };
+
+    const writes: UserProfile[] = [];
+    const statuses: SyncStatus[] = [];
+
+    const controller = createFirestoreSyncController(
+      'user-existing',
+      {
+        getLocalProfile: () => localProfile,
+        isPristineGuest: () => isPristineGuest,
+        onProfileSyncedFromCloud: (next) => {
+          isPristineGuest = false;
+          localProfile = next;
+        },
+        onStatusChange: (status) => {
+          statuses.push(status);
+        },
+      },
+      {
+        freshGuestSeedInvestments: buildFreshGuestSeedInvestments(),
+        readProfile: async () => ({ exists: true, profile: cloudProfile, warnings: [] }),
+        writeProfile: async (_uid, p) => {
+          writes.push(p);
+          return getProfileUtf8ByteSize(p);
+        },
+        subscribeProfile: () => () => {},
+      }
+    );
+
+    await controller.start();
+
+    expect(writes).toHaveLength(0);
+    expect(isPristineGuest).toBe(false);
+    expect(localProfile.theme).toBe('light');
+    expect(localProfile.builtIds).toEqual(cloudProfile.builtIds);
+    expect(localProfile.investments).toEqual(cloudProfile.investments);
+    expect(localProfile.investments?.nicole).toBeUndefined();
+    expect(localProfile.investments?.pyrois).toBeUndefined();
+    expect(localProfile.investments?.vivian).toBeUndefined();
+    expect(statuses[statuses.length - 1]).toBe('synced');
+
+    controller.dispose();
+  });
+
+  it('ignores untouched fresh-guest zero seeds when a guest with light edits signs into an existing cloud profile', async () => {
+    const freshGuest = createFreshGuestUserProfile('2026-12-15T00:00:00.000Z');
+    // Simulate a guest who dismissed changelog, marked an agent built, and customized
+    // miyabi + nicole mindscape (leaving nicole W-Engine and all other seeds at 0)
+    let localProfile: UserProfile = {
+      ...freshGuest,
+      theme: 'light',
+      builtIds: ['sunbringer'],
+      investments: {
+        ...(freshGuest.investments ?? {}),
+        nicole: { mindscape: 4, wEnginePhase: 0, hasSigWEngine: false },
+        sunbringer: { wEnginePhase: 1, hasSigWEngine: true },
+      },
+    };
+    const cloudProfile: UserProfile = {
+      ...createDefaultUserProfile('2026-12-14T00:00:00.000Z'),
+      theme: 'dark',
+      builtIds: ['miyabi', 'nicole', 'pyrois', 'vivian', 'lycaon'],
+      investments: {
+        lycaon: { mindscape: 4 },
+        miyabi: { mindscape: 2, wEnginePhase: 1, hasSigWEngine: true },
+      },
+    };
+
+    const writes: UserProfile[] = [];
+    const controller = createFirestoreSyncController(
+      'user-partial-guest',
+      {
+        getLocalProfile: () => localProfile,
+        isPristineGuest: () => false,
+        onProfileSyncedFromCloud: (next) => {
+          localProfile = next;
+        },
+        onStatusChange: () => {},
+      },
+      {
+        freshGuestSeedInvestments: buildFreshGuestSeedInvestments(),
+        readProfile: async () => ({ exists: true, profile: cloudProfile, warnings: [] }),
+        writeProfile: async (_uid, p) => {
+          writes.push(p);
+          return getProfileUtf8ByteSize(p);
+        },
+        subscribeProfile: () => () => {},
+      }
+    );
+
+    await controller.start();
+
+    expect(writes).toHaveLength(1);
+    expect(localProfile.builtIds).toEqual([
+      'miyabi',
+      'nicole',
+      'pyrois',
+      'vivian',
+      'lycaon',
+      'sunbringer',
+    ]);
+    // Untouched 0 seeds did NOT clobber cloud baseline M6W5 / P6 / M4W1P6
+    expect(localProfile.investments?.pyrois).toBeUndefined();
+    expect(localProfile.investments?.vivian).toBeUndefined();
+    expect(localProfile.investments?.lycaon).toEqual({ mindscape: 4 });
+    expect(localProfile.investments?.miyabi).toEqual({
+      mindscape: 2,
+      wEnginePhase: 1,
+      hasSigWEngine: true,
+    });
+    // Non-seed guest investment edits WERE preserved without clobbering Nicole's W-Engine
+    expect(localProfile.investments?.nicole).toEqual({ mindscape: 4 });
+    expect(localProfile.investments?.sunbringer).toEqual({
+      wEnginePhase: 1,
+      hasSigWEngine: true,
+    });
+
+    controller.dispose();
+  });
+
+  it('preserves fresh-guest M0W0/P0 seeds when creating a brand-new cloud profile', async () => {
+    const localProfile = createFreshGuestUserProfile('2026-12-15T00:00:00.000Z');
+    const writes: UserProfile[] = [];
+
+    const controller = createFirestoreSyncController(
+      'user-brand-new',
+      {
+        getLocalProfile: () => localProfile,
+        isPristineGuest: () => true,
+        onProfileSyncedFromCloud: () => {},
+        onStatusChange: () => {},
+      },
+      {
+        freshGuestSeedInvestments: buildFreshGuestSeedInvestments(),
+        readProfile: async () => ({ exists: false, profile: null, warnings: [] }),
+        writeProfile: async (_uid, p) => {
+          writes.push(p);
+          return getProfileUtf8ByteSize(p);
+        },
+        subscribeProfile: () => () => {},
+      }
+    );
+
+    await controller.start();
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.investments?.nicole).toEqual({
+      mindscape: 0,
+      wEnginePhase: 0,
+      hasSigWEngine: false,
+    });
+    expect(writes[0]?.investments?.vivian).toEqual({ potential: 0 });
+
+    controller.dispose();
+  });
+
+  it('preserves an authenticated user intentional M0W0/P0 pending edit during remote snapshot conflicts', async () => {
+    let localProfile: UserProfile = {
+      ...createDefaultUserProfile('2026-12-14T00:00:00.000Z'),
+      builtIds: ['nicole', 'vivian'],
+    };
+    let remoteCallback: ((p: UserProfile, warnings: string[]) => void) | undefined;
+
+    const controller = createFirestoreSyncController(
+      'user-authenticated',
+      {
+        getLocalProfile: () => localProfile,
+        isPristineGuest: () => false,
+        onProfileSyncedFromCloud: (next) => {
+          localProfile = next;
+        },
+        onStatusChange: () => {},
+      },
+      {
+        debounceMs: DEFAULT_SYNC_DEBOUNCE_MS,
+        freshGuestSeedInvestments: buildFreshGuestSeedInvestments(),
+        readProfile: async () => ({ exists: true, profile: localProfile, warnings: [] }),
+        writeProfile: async (_uid, p) => getProfileUtf8ByteSize(p),
+        subscribeProfile: (_uid, handlers) => {
+          remoteCallback = handlers.onRemoteProfile;
+          return () => {
+            remoteCallback = undefined;
+          };
+        },
+      }
+    );
+
+    await controller.start();
+
+    // Authenticated user intentionally sets Nicole to M0W0 and Vivian to P0 while a write is pending
+    const intentionalZeroEdit: UserProfile = {
+      ...localProfile,
+      investments: {
+        nicole: { mindscape: 0, wEnginePhase: 0, hasSigWEngine: false },
+        vivian: { potential: 0 },
+      },
+    };
+    controller.scheduleWrite(intentionalZeroEdit);
+
+    // Concurrent remote snapshot adds another built agent without those investment edits
+    remoteCallback?.(
+      {
+        ...localProfile,
+        builtIds: ['nicole', 'vivian', 'miyabi'],
+      },
+      []
+    );
+
+    expect(localProfile.builtIds).toEqual(['nicole', 'vivian', 'miyabi']);
+    expect(localProfile.investments?.nicole).toEqual({
+      mindscape: 0,
+      wEnginePhase: 0,
+      hasSigWEngine: false,
+    });
+    expect(localProfile.investments?.vivian).toEqual({ potential: 0 });
 
     controller.dispose();
   });

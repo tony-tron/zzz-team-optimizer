@@ -23,6 +23,7 @@ import {
   LabPanel,
   SANDBOX_QUICK_PRESETS,
   applyLabDraftPatches,
+  applyLabDraftTierListOverrides,
   applySingleCharacterDraftPatch,
   buildAbDiffScenarioInvestments,
   countDraftFieldsByTab,
@@ -33,15 +34,18 @@ import {
   parseLabDraftImportJson,
   rehydrateLabSessionFromStorage,
   resetAllAbDiffDrafts,
+  resetAllLabTierListOverrides,
   resetLabDraftCharacter,
   resetLabDraftCharacterField,
   resetLabSession,
+  resetLabTierListOverride,
   resetSandboxSession,
   serializeLabDraftJson,
   setLabCalibrationOverride,
   setLabDraftCharacterField,
   setLabEngineOverride,
   setLabMode,
+  setLabTierListOverride,
   unitMultiplierFromReferenceStrength,
   updateAbDiffSession,
   updateSandboxSession,
@@ -511,6 +515,14 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
         lacerationMultiplier: 2,
         damageCrowdingThreshold: 2.5,
       },
+      tierListOverrides: {
+        metaAutoTopPercent: 0.025,
+        topTeamAggregation: 'weightedMean',
+        metaFlexibilityCurve: 'linear',
+        tierScoreStrongerWeight: 0.85,
+        wheelchairPenaltyWeight: 0.35,
+        wheelchairPenaltyTolerance: 0.25,
+      },
     });
 
     const parsed = parseLabDraftImportJson(exported, CHARACTERS_BY_ID);
@@ -520,6 +532,7 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
     expect(parsed.appliedPatchCount).toBe(4);
     expect(parsed.appliedCalibrationCount).toBe(2);
     expect(parsed.appliedEngineCount).toBe(2);
+    expect(parsed.appliedTierListCount).toBe(6);
     expect(parsed.draftPatches.miyabi?.baseStrength).toBe(
       miyabi.baseStrength + 0.5
     );
@@ -530,6 +543,14 @@ describe('Theorycrafting Lab: Draft JSON Import/Export Round-Trip & Validation',
     expect(parsed.calibrationOverrides.atkPct).toBe(0.03);
     expect(parsed.engineOverrides.lacerationMultiplier).toBe(2);
     expect(parsed.engineOverrides.damageCrowdingThreshold).toBe(2.5);
+    expect(parsed.tierListOverrides).toEqual({
+      metaAutoTopPercent: 0.025,
+      topTeamAggregation: 'weightedMean',
+      metaFlexibilityCurve: 'linear',
+      tierScoreStrongerWeight: 0.85,
+      wheelchairPenaltyWeight: 0.35,
+      wheelchairPenaltyTolerance: 0.25,
+    });
   });
 
   it('accepts nested partial objects and Maintainer Overrides Patch JSON while rejecting malformed inputs cleanly', () => {
@@ -754,6 +775,7 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
 
     // Crystal-clear Calibration Weights UX
     expect(html).toContain('Global Stat Calibration Weights (Advanced)');
+    expect(html).toContain('Draft Tier List Knobs (Advanced)');
     expect(html).toContain('Per +100% DMG Bonus');
     expect(html).toContain('Per +10% ATK');
     expect(html).toContain('Per +300 AP');
@@ -764,6 +786,76 @@ describe('Theorycrafting Lab: SSR Smoke Rendering', () => {
 
     // No raw markdown backticks in rendered UI text
     expect(html).not.toContain('`');
+  });
+
+  it('evaluates draftTierListParams on the Draft side of runAbBalanceDiff and manages tierListOverrides in labSessionStore', () => {
+    resetLabSession();
+    setLabTierListOverride(
+      'metaFlexibilityCurve',
+      'linear',
+      DEFAULT_TIER_LIST_PARAMS.metaFlexibilityCurve
+    );
+    setLabTierListOverride(
+      'topTeamAggregation',
+      'nth',
+      DEFAULT_TIER_LIST_PARAMS.topTeamAggregation
+    );
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({
+      metaFlexibilityCurve: 'linear',
+      topTeamAggregation: 'nth',
+    });
+
+    // Resetting back to baseline value auto-clears the override key
+    setLabTierListOverride(
+      'topTeamAggregation',
+      'mean',
+      DEFAULT_TIER_LIST_PARAMS.topTeamAggregation
+    );
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({
+      metaFlexibilityCurve: 'linear',
+    });
+
+    resetLabTierListOverride('metaFlexibilityCurve');
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({});
+
+    setLabTierListOverride(
+      'wheelchairPenaltyWeight',
+      0.4,
+      DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyWeight
+    );
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({
+      wheelchairPenaltyWeight: 0.4,
+    });
+    setLabTierListOverride(
+      'wheelchairPenaltyWeight',
+      DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyWeight ?? 0.25,
+      DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyWeight
+    );
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({});
+
+    setLabTierListOverride('metaAutoTopPercent', 0.05, 0.01);
+    setLabTierListOverride('metaFlexibilityCurve', 'linear', 'sqrt');
+    const draftTierParams = applyLabDraftTierListOverrides(
+      DEFAULT_TIER_LIST_PARAMS,
+      getLabSessionState().abDiff.tierListOverrides
+    );
+
+    const subset = CANONICAL_CHARACTERS.slice(0, 12);
+    const engine = createOptimizerEngine();
+    engine.init(
+      subset,
+      subset.map((c) => c.id)
+    );
+
+    const diff = runAbBalanceDiff(engine, {
+      draftCharacters: subset,
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      draftTierListParams: draftTierParams,
+    });
+    expect(diff.tierMovers.length).toBeGreaterThan(0);
+
+    resetAllLabTierListOverrides();
+    expect(getLabSessionState().abDiff.tierListOverrides).toEqual({});
   });
 
   it('validates and flattens investmentModifiers.wEnginePhases draft patches', () => {

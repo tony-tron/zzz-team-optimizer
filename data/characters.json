@@ -1995,7 +1995,7 @@
         }
       ]
     },
-    "baseStrength": 1.5,
+    "baseStrength": 1,
     "tags": [],
     "synergyBonus": [
       {
@@ -2006,7 +2006,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "StunUptime * 0.5"
+        "expression": "StunUptime * 0.35"
       }
     ],
     "fieldTime": 1,
@@ -4203,12 +4203,12 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
         "type": "flat",
-        "value": 1
+        "value": 0.5
       }
     ],
     "teamSynergy": [
@@ -4218,8 +4218,17 @@
         "trigger": {
           "kind": "always"
         },
-        "stat": "atkPct",
-        "amount": 20
+        "stat": "flatAtk",
+        "amount": 600
+      },
+      {
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "critDmgPct",
+        "amount": 10
       }
     ],
     "fieldTime": 0,
@@ -5926,7 +5935,7 @@
     },
     "benefits": {
       "hp": 0,
-      "atk": 1,
+      "atk": 0.5,
       "def": 0,
       "resShred": 1,
       "defShred": 1,
@@ -6608,7 +6617,7 @@
         }
       ]
     },
-    "baseStrength": 1.75,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
@@ -6679,7 +6688,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Tusks of Fury",
       "sigWEngine": {
-        "summary": "Only Defense W-Engine with 18% Impact mainstat; +30% Shield value; squad Interrupt or Perfect Dodge grants all squad members +18% DMG and +12% Daze for 20s.",
+        "summary": "Only Defense W-Engine with 18% Impact mainstat; +30% Shield value; squad Interrupt or Perfect Dodge grants all squad members +18% DMG and +12% Daze for 20s (net calibrated over W0 Impact W-Engines).",
         "baseStrengthDelta": 0.05,
         "effects": [
           {
@@ -6689,7 +6698,7 @@
               "kind": "always"
             },
             "stat": "dmgBonusPct",
-            "amount": 18
+            "amount": 12
           },
           {
             "type": "statEffect",
@@ -6698,13 +6707,13 @@
               "kind": "always"
             },
             "stat": "stunBuildupPct",
-            "amount": 12
+            "amount": 8
           }
         ]
       },
       "wEnginePhases": {
         "2": {
-          "summary": "W2 Overclock: +2.7% Squad DMG, +1.8% Squad Daze over W1",
+          "summary": "W2 Overclock: +1.8% Squad DMG, +1.2% Squad Daze over W1",
           "effects": [
             {
               "type": "statEffect",
@@ -6713,8 +6722,8 @@
                 "kind": "always"
               },
               "stat": "dmgBonusPct",
-              "amount": 2.7,
-              "label": "Tusks of Fury W2 Overclock (+2.7% DMG)"
+              "amount": 1.8,
+              "label": "Tusks of Fury W2 Overclock (+1.8% DMG)"
             },
             {
               "type": "statEffect",
@@ -6723,13 +6732,13 @@
                 "kind": "always"
               },
               "stat": "stunBuildupPct",
-              "amount": 1.8,
-              "label": "Tusks of Fury W2 Overclock (+1.8% Daze)"
+              "amount": 1.2,
+              "label": "Tusks of Fury W2 Overclock (+1.2% Daze)"
             }
           ]
         },
         "3": {
-          "summary": "W3 Overclock: +2.7% Squad DMG, +1.8% Squad Daze over W2",
+          "summary": "W3 Overclock: +1.8% Squad DMG, +1.2% Squad Daze over W2",
           "effects": [
             {
               "type": "statEffect",
@@ -6738,8 +6747,8 @@
                 "kind": "always"
               },
               "stat": "dmgBonusPct",
-              "amount": 2.7,
-              "label": "Tusks of Fury W3 Overclock (+2.7% DMG)"
+              "amount": 1.8,
+              "label": "Tusks of Fury W3 Overclock (+1.8% DMG)"
             },
             {
               "type": "statEffect",
@@ -6748,13 +6757,13 @@
                 "kind": "always"
               },
               "stat": "stunBuildupPct",
-              "amount": 1.8,
-              "label": "Tusks of Fury W3 Overclock (+1.8% Daze)"
+              "amount": 1.2,
+              "label": "Tusks of Fury W3 Overclock (+1.2% Daze)"
             }
           ]
         },
         "4": {
-          "summary": "W4 Overclock: +2.7% Squad DMG, +1.8% Squad Daze over W3",
+          "summary": "W4 Overclock: +1.8% Squad DMG, +1.2% Squad Daze over W3",
           "effects": [
             {
               "type": "statEffect",
@@ -6763,8 +6772,8 @@
                 "kind": "always"
               },
               "stat": "dmgBonusPct",
-              "amount": 2.7,
-              "label": "Tusks of Fury W4 Overclock (+2.7% DMG)"
+              "amount": 1.8,
+              "label": "Tusks of Fury W4 Overclock (+1.8% DMG)"
             },
             {
               "type": "statEffect",
@@ -6773,13 +6782,13 @@
                 "kind": "always"
               },
               "stat": "stunBuildupPct",
-              "amount": 1.8,
-              "label": "Tusks of Fury W4 Overclock (+1.8% Daze)"
+              "amount": 1.2,
+              "label": "Tusks of Fury W4 Overclock (+1.2% Daze)"
             }
           ]
         },
         "5": {
-          "summary": "W5 Overclock: +2.7% Squad DMG, +1.8% Squad Daze over W4",
+          "summary": "W5 Overclock: +1.8% Squad DMG, +1.2% Squad Daze over W4",
           "effects": [
             {
               "type": "statEffect",
@@ -6788,8 +6797,8 @@
                 "kind": "always"
               },
               "stat": "dmgBonusPct",
-              "amount": 2.7,
-              "label": "Tusks of Fury W5 Overclock (+2.7% DMG)"
+              "amount": 1.8,
+              "label": "Tusks of Fury W5 Overclock (+1.8% DMG)"
             },
             {
               "type": "statEffect",
@@ -6798,8 +6807,8 @@
                 "kind": "always"
               },
               "stat": "stunBuildupPct",
-              "amount": 1.8,
-              "label": "Tusks of Fury W5 Overclock (+1.8% Daze)"
+              "amount": 1.2,
+              "label": "Tusks of Fury W5 Overclock (+1.2% Daze)"
             }
           ]
         }
@@ -6808,7 +6817,7 @@
         "1": {
           "name": "Spearhead Advance",
           "summary": "Instantly grants Radiant Aegis shield on entry/switch-in (300s CD); while active, enemies within 5m suffer -15% All-Attribute RES.",
-          "baseStrengthDelta": 0.25,
+          "baseStrengthDelta": 0.05,
           "effects": [
             {
               "type": "statEffect",
@@ -7349,7 +7358,7 @@
         }
       ]
     },
-    "baseStrength": 2.5,
+    "baseStrength": 2,
     "tags": [
       "PolarDisorder"
     ],
@@ -7421,7 +7430,7 @@
               "kind": "always"
             },
             "stat": "anomalyBuildupPct",
-            "amount": 8,
+            "amount": 5,
             "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5"
           },
           {
@@ -7431,14 +7440,14 @@
               "kind": "always"
             },
             "stat": "anomalyDmgPct",
-            "amount": 10,
+            "amount": 6,
             "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)"
           }
         ]
       },
       "wEnginePhases": {
         "2": {
-          "summary": "W2 Overclock: +1.2% Anomaly Buildup, +1.5% Anomaly DMG over W1",
+          "summary": "W2 Overclock: +0.75% Anomaly Buildup, +0.9% Anomaly DMG over W1",
           "effects": [
             {
               "type": "statEffect",
@@ -7447,9 +7456,9 @@
                 "kind": "always"
               },
               "stat": "anomalyBuildupPct",
-              "amount": 1.2,
+              "amount": 0.75,
               "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5",
-              "label": "Timeweaver W2 Overclock (+1.2% Anomaly Buildup)"
+              "label": "Timeweaver W2 Overclock (+0.75% Anomaly Buildup)"
             },
             {
               "type": "statEffect",
@@ -7458,14 +7467,14 @@
                 "kind": "always"
               },
               "stat": "anomalyDmgPct",
-              "amount": 1.5,
+              "amount": 0.9,
               "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)",
-              "label": "Timeweaver W2 Overclock (+1.5% Anomaly DMG)"
+              "label": "Timeweaver W2 Overclock (+0.9% Anomaly DMG)"
             }
           ]
         },
         "3": {
-          "summary": "W3 Overclock: +1.2% Anomaly Buildup, +1.5% Anomaly DMG over W2",
+          "summary": "W3 Overclock: +0.75% Anomaly Buildup, +0.9% Anomaly DMG over W2",
           "effects": [
             {
               "type": "statEffect",
@@ -7474,9 +7483,9 @@
                 "kind": "always"
               },
               "stat": "anomalyBuildupPct",
-              "amount": 1.2,
+              "amount": 0.75,
               "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5",
-              "label": "Timeweaver W3 Overclock (+1.2% Anomaly Buildup)"
+              "label": "Timeweaver W3 Overclock (+0.75% Anomaly Buildup)"
             },
             {
               "type": "statEffect",
@@ -7485,14 +7494,14 @@
                 "kind": "always"
               },
               "stat": "anomalyDmgPct",
-              "amount": 1.5,
+              "amount": 0.9,
               "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)",
-              "label": "Timeweaver W3 Overclock (+1.5% Anomaly DMG)"
+              "label": "Timeweaver W3 Overclock (+0.9% Anomaly DMG)"
             }
           ]
         },
         "4": {
-          "summary": "W4 Overclock: +1.2% Anomaly Buildup, +1.5% Anomaly DMG over W3",
+          "summary": "W4 Overclock: +0.75% Anomaly Buildup, +0.9% Anomaly DMG over W3",
           "effects": [
             {
               "type": "statEffect",
@@ -7501,9 +7510,9 @@
                 "kind": "always"
               },
               "stat": "anomalyBuildupPct",
-              "amount": 1.2,
+              "amount": 0.75,
               "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5",
-              "label": "Timeweaver W4 Overclock (+1.2% Anomaly Buildup)"
+              "label": "Timeweaver W4 Overclock (+0.75% Anomaly Buildup)"
             },
             {
               "type": "statEffect",
@@ -7512,14 +7521,14 @@
                 "kind": "always"
               },
               "stat": "anomalyDmgPct",
-              "amount": 1.5,
+              "amount": 0.9,
               "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)",
-              "label": "Timeweaver W4 Overclock (+1.5% Anomaly DMG)"
+              "label": "Timeweaver W4 Overclock (+0.9% Anomaly DMG)"
             }
           ]
         },
         "5": {
-          "summary": "W5 Overclock: +1.2% Anomaly Buildup, +1.5% Anomaly DMG over W4",
+          "summary": "W5 Overclock: +0.75% Anomaly Buildup, +0.9% Anomaly DMG over W4",
           "effects": [
             {
               "type": "statEffect",
@@ -7528,9 +7537,9 @@
                 "kind": "always"
               },
               "stat": "anomalyBuildupPct",
-              "amount": 1.2,
+              "amount": 0.75,
               "note": "Modest net Electric Buildup uplift over W0 Weeping Gemini S5",
-              "label": "Timeweaver W5 Overclock (+1.2% Anomaly Buildup)"
+              "label": "Timeweaver W5 Overclock (+0.75% Anomaly Buildup)"
             },
             {
               "type": "statEffect",
@@ -7539,9 +7548,9 @@
                 "kind": "always"
               },
               "stat": "anomalyDmgPct",
-              "amount": 1.5,
+              "amount": 0.9,
               "note": "Personal Disorder / Polarity Disorder +25% DMG weighted over total team damage (~0.8% Prydwen gap)",
-              "label": "Timeweaver W5 Overclock (+1.5% Anomaly DMG)"
+              "label": "Timeweaver W5 Overclock (+0.9% Anomaly DMG)"
             }
           ]
         }
@@ -7566,7 +7575,7 @@
         "2": {
           "name": "Outstanding Adaptability",
           "summary": "EX thrust Electric Anomaly Buildup +20%; holding Special spends +10 Energy per extra thrust (up to 2 extra), raising Polarity Disorder multiplier from 15% up to 50% of original Disorder.",
-          "baseStrengthDelta": 0.25,
+          "baseStrengthDelta": 0.1,
           "effects": [
             {
               "type": "statEffect",
@@ -8040,7 +8049,7 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 3,
     "tags": [],
     "synergyBonus": [
       {
@@ -8060,13 +8069,13 @@
     "anomalyBuildup": 1,
     "damageBreakdown": {
       "basicAttack": 0,
-      "dashAttack": 0.6,
+      "dashAttack": 1.2,
       "dodgeCounter": 0,
       "assistFollowup": 0,
       "specialAttack": 0,
-      "exSpecialAttack": 0.1,
+      "exSpecialAttack": 0.2,
       "chainAttack": 0,
-      "ultimate": 0.3,
+      "ultimate": 0.6,
       "anomalyDamage": 0,
       "otherDamage": 0
     },
@@ -9978,12 +9987,17 @@
         }
       ]
     },
-    "baseStrength": 2,
+    "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
-        "type": "flat",
-        "value": 1
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 30
       }
     ],
     "teamSynergy": [],
@@ -10633,7 +10647,7 @@
         }
       ]
     },
-    "baseStrength": -3.5,
+    "baseStrength": -3.25,
     "tags": [
       "Abloom"
     ],
@@ -11747,29 +11761,23 @@
         }
       ]
     },
-    "extraSynergy": {
-      "condition": {
-        "kind": "fieldEquals",
-        "field": "specialty",
-        "value": "Rupture"
-      },
-      "bonuses": [
-        2,
-        0
-      ]
-    },
     "baseStrength": 1.5,
     "tags": [],
     "synergyBonus": [
       {
-        "type": "flat",
-        "value": 1
+        "type": "statEffect",
+        "scope": "team",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "dmgBonusPct",
+        "amount": 30
       }
     ],
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "DamageBonusBenefit * 0.2 + UltimateEnablement * Tags.includes(\"WantsHealing\")"
+        "expression": "SheerDamage * 1.05 / (Max(1, PerChar('rupture * fieldTime') / 2) * (1 + TeamSheerForce * 0.75)) + UltimateEnablement * Tags.includes(\"WantsHealing\")"
       }
     ],
     "fieldTime": 0,
@@ -12551,7 +12559,7 @@
     "synergyBonus": [
       {
         "type": "formula",
-        "expression": "TotalAnomalyBuildup*0.05 + TotalAnomalyDamage*0.2"
+        "expression": "TotalAnomalyBuildup*0.05 + TotalAnomalyDamage*0.2 + DisorderFocus*0.5"
       }
     ],
     "teamSynergy": [
@@ -18113,8 +18121,7 @@
       "critRate": 1,
       "critDamage": 1,
       "energyRegen": 0.5,
-      "sharpnessRegen": 0,
-      "damageBonus": 1
+      "sharpnessRegen": 0
     },
     "investmentModifiers": {
       "baselineInvestment": {
@@ -19882,7 +19889,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "TotalAnomalyDamage * 0.35 + VortexFocus * 0.75"
+        "expression": "TotalAnomalyDamage * 0.35 + VortexFocus * 0.75 + DisorderFocus * 0.4"
       }
     ],
     "fieldTime": 1,

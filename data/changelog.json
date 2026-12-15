@@ -1,7 +1,42 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.8",
+  "latestVersion": "4.2.9",
   "entries": [
+    {
+      "version": "4.2.9",
+      "date": "2026-12-15",
+      "categories": [
+        "engine",
+        "balance",
+        "characters",
+        "ui"
+      ],
+      "summary": "Upgraded Tier List scoring knobs (Auto Top 1%, Top-3 Mean, sqrt flexibility curve, maxRepStrength normalization, Wheelchair Penalty), fixed Yuzuha/Sunna anomaly subtype routing, recalibrated ATK%/DEF% and Vortex/Disorder plus 8 kit/investment outliers, and added Draft Tier List Knobs to Labs A/B Diff.",
+      "details": [
+        "Tier List: switched default Auto Meta Threshold to Top 1%, normalized representative team strength by maxRepStrength (matching Endgame Tier List), added Top-Team Aggregation (default Top 3 Mean; also Weighted Mean & Exact #N), added Meta Flexibility Curve (default Square Root √ diminishing returns; also Linear), and added Wheelchair Penalty (default weight 0.25, tolerance 0.50 above teammate pair-best strength, Tier List only) with full parity across Who To Build and Roster investment percentages.",
+        "Combat Engine: fixed Yuzuha and Sunna dynamic attribute redistribution so anomaly buildup routes directly to special teammate anomaly gauges (Miyabi Frost, Ye Shunguang Honed Edge, Yixuan Auric Ink) instead of spilling onto unused base Ice/Physical/Ether pools.",
+        "Stat Calibrations: adjusted structured atkPct (0.025 -> 0.0175) and defPct (0.025 -> 0.02) weights to align with Level 60 combat ATK/DEF saturation.",
+        "Vortex & Disorder Calibration: credited Yuzuha's +20% Disorder DMG Additional Ability and Phoenix's Disorder synergy, normalized Jane Doe's Attack benefit (1 -> 0.5), and restored Vivian's baseStrength (-3.5 -> -3.25).",
+        "Character Kit Alignment: fixed Harumasa damageBreakdown normalization (sum 1.0 -> 2.0) and P6 Potentials (baseStrength 2 -> 3), removed Pyrois's legacy benefits.damageBonus=1 override (effective 2.0), updated Lucy's Cheer On! to flat +600 ATK + 10% CRIT DMG (baseStrength 2 -> 1.5, synergyBonus 1 -> 0.5), aligned Pan Yinhu with M6 +30% DMG Taken and Lucia-saturating Sheer Force scaling, updated Pulchra to M6 +30% DMG Taken (baseStrength 2 -> 1.5), and lowered overweighted Corin (baseStrength 1.5 -> 1, StunUptime * 0.5 -> 0.35).",
+        "50/50 Fallback Balance (Caesar & Yanagi): lowered Caesar (baseStrength 1.75 -> 1.5, net Tusks of Fury W1 12% DMG / 8% Daze, M1 baseStrengthDelta 0.25 -> 0.05) and Yanagi (baseStrength 2.5 -> 2.0, net Timeweaver W1 5% Buildup / 6% Anomaly DMG, M2 baseStrengthDelta 0.25 -> 0.1) so early loss-pool dupes/signatures scale inline with peers.",
+        "Theorycrafting Lab: added Draft Tier List Knobs (Advanced) — including Top-Team Aggregation and Wheelchair Penalty — to A/B Balance Diff (with JSON export/import and Apply to Live Profile) for isolated experimentation with Tier List parameters.",
+        "Cloud Sync: fixed a bug where signing in on a fresh browser/preview origin overwrote existing cloud investments for A-Ranks, Pyrois, Standard S-Ranks, and Awakened Potentials with fresh-guest 0 seeds; pristine guests now adopt existing cloud profiles directly without writing back defaults, and partial guest merges ignore untouched zero seeds."
+      ],
+      "affectedCharacterIds": [
+        "corin",
+        "lucy",
+        "jane-doe",
+        "caesar",
+        "yanagi",
+        "harumasa",
+        "pulchra",
+        "vivian",
+        "pan-yinhu",
+        "yuzuha",
+        "pyrois",
+        "phoenix"
+      ]
+    },
     {
       "version": "4.2.8",
       "date": "2026-12-14",

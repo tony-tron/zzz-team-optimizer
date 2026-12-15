@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { AdaptiveDrawer, Badge, Button, TierStamp } from '@/components/ui';
 import { DEFAULT_TIER_LIST_PARAMS } from '@/data';
-import { resolveEffectiveMetaMode, resolveEffectiveTopTeamMode } from '@/engine';
+import {
+  DEFAULT_WHEELCHAIR_PENALTY_TOLERANCE,
+  DEFAULT_WHEELCHAIR_PENALTY_WEIGHT,
+  resolveEffectiveMetaFlexibilityCurve,
+  resolveEffectiveMetaMode,
+  resolveEffectiveTopTeamAggregation,
+  resolveEffectiveTopTeamMode,
+  resolveEffectiveWheelchairPenaltyTolerance,
+  resolveEffectiveWheelchairPenaltyWeight,
+} from '@/engine';
 import { PlusIcon, ResetIcon, TrashIcon, WarningIcon } from '@/icons';
 import type {
+  MetaFlexibilityCurve,
   TierListBreakpoint,
   TierListParams,
+  TopTeamAggregationMode,
   TopTeamSelectionMode,
 } from '@/types';
 import { MetaThresholdFields } from './MetaThresholdControl';
@@ -55,7 +66,10 @@ export function TierParamsDrawer({
     resolveEffectiveMetaMode(params)
   );
   const [metaAutoTopPercent, setMetaAutoTopPercent] = useState<number>(
-    () => params.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
+    () =>
+      params.metaAutoTopPercent ??
+      DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ??
+      0.01
   );
   const [thresholdStr, setThresholdStr] = useState<string>(() =>
     String(params.metaStrengthThreshold)
@@ -69,6 +83,20 @@ export function TierParamsDrawer({
   const [topTeamRankStr, setTopTeamRankStr] = useState<string>(() =>
     String(params.topTeamRank ?? DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3)
   );
+  const [topTeamAggregation, setTopTeamAggregation] =
+    useState<TopTeamAggregationMode>(() =>
+      resolveEffectiveTopTeamAggregation(params)
+    );
+  const [metaFlexibilityCurve, setMetaFlexibilityCurve] =
+    useState<MetaFlexibilityCurve>(() =>
+      resolveEffectiveMetaFlexibilityCurve(params)
+    );
+  const [wcWeightStr, setWcWeightStr] = useState<string>(() =>
+    String(resolveEffectiveWheelchairPenaltyWeight(params))
+  );
+  const [wcTolStr, setWcTolStr] = useState<string>(() =>
+    String(resolveEffectiveWheelchairPenaltyTolerance(params))
+  );
   const [topXPctStr, setTopXPctStr] = useState<string>(() =>
     String(Number((params.topXPercentStrongestTeam * 100).toFixed(3)))
   );
@@ -81,7 +109,9 @@ export function TierParamsDrawer({
     if (!isOpen) return;
     setMetaMode(resolveEffectiveMetaMode(params));
     setMetaAutoTopPercent(
-      params.metaAutoTopPercent ?? DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05
+      params.metaAutoTopPercent ??
+        DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ??
+        0.01
     );
     setThresholdStr(String(params.metaStrengthThreshold));
     setWeightStr(String(params.tierScoreStrongerWeight));
@@ -89,6 +119,10 @@ export function TierParamsDrawer({
     setTopTeamRankStr(
       String(params.topTeamRank ?? DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3)
     );
+    setTopTeamAggregation(resolveEffectiveTopTeamAggregation(params));
+    setMetaFlexibilityCurve(resolveEffectiveMetaFlexibilityCurve(params));
+    setWcWeightStr(String(resolveEffectiveWheelchairPenaltyWeight(params)));
+    setWcTolStr(String(resolveEffectiveWheelchairPenaltyTolerance(params)));
     setTopXPctStr(
       String(Number((params.topXPercentStrongestTeam * 100).toFixed(3)))
     );
@@ -104,6 +138,10 @@ export function TierParamsDrawer({
       topTeamRankStr.trim() === '' ? Number.NaN : Number(topTeamRankStr);
     const parsedTopXPct =
       topXPctStr.trim() === '' ? Number.NaN : Number(topXPctStr);
+    const parsedWcWeight =
+      wcWeightStr.trim() === '' ? Number.NaN : Number(wcWeightStr);
+    const parsedWcTol =
+      wcTolStr.trim() === '' ? Number.NaN : Number(wcTolStr);
 
     return {
       metaStrengthThreshold: parsedThreshold,
@@ -112,6 +150,10 @@ export function TierParamsDrawer({
       tierScoreStrongerWeight: parsedWeight,
       topTeamMode,
       topTeamRank: parsedTopRank,
+      topTeamAggregation,
+      metaFlexibilityCurve,
+      wheelchairPenaltyWeight: parsedWcWeight,
+      wheelchairPenaltyTolerance: parsedWcTol,
       topXPercentStrongestTeam: Number.isFinite(parsedTopXPct)
         ? parsedTopXPct / 100
         : Number.NaN,
@@ -129,6 +171,10 @@ export function TierParamsDrawer({
     weightStr,
     topTeamMode,
     topTeamRankStr,
+    topTeamAggregation,
+    metaFlexibilityCurve,
+    wcWeightStr,
+    wcTolStr,
     topXPctStr,
     breakpointRows,
     params.onlyIncludeBuilt,
@@ -143,6 +189,10 @@ export function TierParamsDrawer({
   const clampedWeight = Number.isFinite(draftParams.tierScoreStrongerWeight)
     ? Math.max(0, Math.min(1, draftParams.tierScoreStrongerWeight))
     : DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight;
+
+  const clampedWcWeight = Number.isFinite(draftParams.wheelchairPenaltyWeight)
+    ? Math.max(0, Math.min(1, draftParams.wheelchairPenaltyWeight!))
+    : DEFAULT_WHEELCHAIR_PENALTY_WEIGHT;
 
   const strongerPct = Math.round(clampedWeight * 100);
   const weakerPct = 100 - strongerPct;
@@ -181,11 +231,29 @@ export function TierParamsDrawer({
   const handleReset = () => {
     onReset();
     setMetaMode(DEFAULT_TIER_LIST_PARAMS.metaThresholdMode ?? 'auto');
-    setMetaAutoTopPercent(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.05);
+    setMetaAutoTopPercent(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent ?? 0.01);
     setThresholdStr(String(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold));
     setWeightStr(String(DEFAULT_TIER_LIST_PARAMS.tierScoreStrongerWeight));
     setTopTeamMode(DEFAULT_TIER_LIST_PARAMS.topTeamMode ?? 'rank');
     setTopTeamRankStr(String(DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3));
+    setTopTeamAggregation(
+      DEFAULT_TIER_LIST_PARAMS.topTeamAggregation ?? 'mean'
+    );
+    setMetaFlexibilityCurve(
+      DEFAULT_TIER_LIST_PARAMS.metaFlexibilityCurve ?? 'sqrt'
+    );
+    setWcWeightStr(
+      String(
+        DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyWeight ??
+          DEFAULT_WHEELCHAIR_PENALTY_WEIGHT
+      )
+    );
+    setWcTolStr(
+      String(
+        DEFAULT_TIER_LIST_PARAMS.wheelchairPenaltyTolerance ??
+          DEFAULT_WHEELCHAIR_PENALTY_TOLERANCE
+      )
+    );
     setTopXPctStr(
       String(
         Number((DEFAULT_TIER_LIST_PARAMS.topXPercentStrongestTeam * 100).toFixed(3))
@@ -200,7 +268,7 @@ export function TierParamsDrawer({
       onClose={onClose}
       size="lg"
       title="Customize Weights & Breakpoints"
-      subtitle="Tune meta strength threshold, Tier Score weighting, Top N team rank / percentile, and tier cutoffs"
+      subtitle="Tune meta threshold, flexibility curve, Tier Score weighting, Top N team aggregation, and tier cutoffs"
       headerExtra={
         isCustomized ? (
           <Badge variant="accent" dot>
@@ -265,6 +333,54 @@ export function TierParamsDrawer({
             onAutoTopPercentChange={setMetaAutoTopPercent}
             onCustomThresholdChange={setThresholdStr}
           />
+
+          <div className="mt-3.5 space-y-2 border-t border-[var(--border-default)] pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
+                Meta Flexibility Curve
+              </span>
+              <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                Default: Square Root (√)
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Applies diminishing returns to raw Meta Teams count (
+              <code className="font-mono-num">√(meta / maxMeta)</code>) so
+              strong carries aren&apos;t overly penalized against ultra-flexible
+              supports.
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Meta flexibility normalization curve"
+              className="grid grid-cols-2 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1"
+            >
+              {(
+                [
+                  { curve: 'sqrt', label: 'Square Root (√)' },
+                  { curve: 'linear', label: 'Linear (Raw Ratio)' },
+                ] as const
+              ).map(({ curve, label }) => {
+                const active = metaFlexibilityCurve === curve;
+                return (
+                  <button
+                    key={curve}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setMetaFlexibilityCurve(curve)}
+                    className={[
+                      'st-touch-adaptive rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         {/* 2. Tier Score Weight */}
@@ -281,8 +397,9 @@ export function TierParamsDrawer({
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
-            Blends normalized Meta Teams count and Top X% strength. Higher
-            weight favors whichever metric is stronger for an agent.
+            Blends normalized Meta Teams flexibility and Representative Team
+            strength. Higher weight favors whichever metric is stronger for an
+            agent.
           </p>
 
           <div className="flex items-center gap-3">
@@ -324,7 +441,7 @@ export function TierParamsDrawer({
           </div>
         </section>
 
-        {/* 3. Representative Strongest Team (Top N Rank / Top X% Percentile) */}
+        {/* 3. Representative Strongest Team (Top N Rank / Top X% Percentile + Aggregation) */}
         <section className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
@@ -336,7 +453,7 @@ export function TierParamsDrawer({
               Representative Strongest Team
             </label>
             <span className="font-mono-num text-xs text-[var(--text-muted)]">
-              Default: Top #{DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3}
+              Default: Top {DEFAULT_TIER_LIST_PARAMS.topTeamRank ?? 3} Avg
             </span>
           </div>
 
@@ -375,10 +492,11 @@ export function TierParamsDrawer({
           {topTeamMode === 'rank' ? (
             <>
               <p className="text-xs text-[var(--text-secondary)]">
-                Picks each agent&apos;s <strong className="text-[var(--text-primary)]">Nth strongest team</strong>{' '}
-                (<code className="font-mono-num">#1</code> = absolute peak single team;{' '}
-                <code className="font-mono-num">#3</code> = default consistency check that stays
-                stable as the roster grows).
+                Evaluates each agent&apos;s top{' '}
+                <strong className="text-[var(--text-primary)]">N teams</strong>{' '}
+                (<code className="font-mono-num">#1</code> = absolute peak
+                single team; <code className="font-mono-num">Top 3 Avg</code> =
+                default blend of peak ceiling &amp; consistency).
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex items-center">
@@ -411,7 +529,7 @@ export function TierParamsDrawer({
                             : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                         ].join(' ')}
                       >
-                        {rank === 1 ? 'Peak (#1)' : `#${rank}`}
+                        {rank === 1 ? 'Peak (#1)' : `Top ${rank}`}
                       </button>
                     );
                   })}
@@ -421,9 +539,10 @@ export function TierParamsDrawer({
           ) : (
             <>
               <p className="text-xs text-[var(--text-secondary)]">
-                Picks the team at rank{' '}
-                <code className="font-mono-num">round(N_teams × X%)</code> for each
-                agent (0% = absolute peak single team; 0.5% = legacy percentile).
+                Evaluates teams up to rank{' '}
+                <code className="font-mono-num">round(N_teams × X%)</code> for
+                each agent (0% = absolute peak single team; 0.5% = legacy
+                percentile).
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex items-center">
@@ -464,9 +583,137 @@ export function TierParamsDrawer({
               </div>
             </>
           )}
+
+          {/* Aggregation mode across top teams */}
+          <div className="space-y-1.5 border-t border-[var(--border-default)] pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                Top-Team Aggregation
+              </span>
+              <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                Default: Mean
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Top team aggregation mode"
+              className="grid grid-cols-3 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1"
+            >
+              {(
+                [
+                  { mode: 'mean', label: 'Top N Mean' },
+                  { mode: 'weightedMean', label: 'Weighted Mean' },
+                  { mode: 'nth', label: 'Exact #N' },
+                ] as const
+              ).map(({ mode, label }) => {
+                const active = topTeamAggregation === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setTopTeamAggregation(mode)}
+                    className={[
+                      'st-touch-adaptive rounded-sm px-2 py-1.5 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
-        {/* 4. Tier Breakpoints */}
+        {/* 4. Wheelchair Penalty (BiS-Gap Discount) */}
+        <section className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="tier-wheelchair-weight"
+              className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]"
+            >
+              Wheelchair Penalty (BiS-Gap Discount)
+            </label>
+            <span className="font-mono-num text-xs text-[var(--text-muted)]">
+              Default: {DEFAULT_WHEELCHAIR_PENALTY_WEIGHT} weight /{' '}
+              {DEFAULT_WHEELCHAIR_PENALTY_TOLERANCE} tol
+            </span>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Discounts Tier List credit when a team trails the other two
+            teammates&apos; best-in-slot 3rd partner by more than the sidegrade
+            tolerance. Raw team strengths in Teams &amp; Endgame are unaffected.
+          </p>
+
+          <div className="flex items-center gap-3">
+            <input
+              aria-label="Wheelchair penalty weight slider"
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={clampedWcWeight}
+              onChange={(e) => setWcWeightStr(e.target.value)}
+              className="h-2 min-w-0 flex-1 accent-[var(--accent-primary)]"
+            />
+            <input
+              id="tier-wheelchair-weight"
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              value={wcWeightStr}
+              onChange={(e) => setWcWeightStr(e.target.value)}
+              className="st-touch-adaptive font-mono-num w-24 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {[0, 0.15, 0.25, 0.35, 0.5].map((wVal) => {
+                const active = Math.abs(Number(wcWeightStr) - wVal) < 1e-6;
+                return (
+                  <button
+                    key={wVal}
+                    type="button"
+                    onClick={() => setWcWeightStr(String(wVal))}
+                    className={[
+                      'st-touch-adaptive font-mono-num rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
+                      active
+                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
+                  >
+                    {wVal === 0 ? 'Off (0)' : String(wVal)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label
+              htmlFor="tier-wheelchair-tolerance"
+              className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"
+            >
+              <span>Sidegrade Tol:</span>
+              <input
+                id="tier-wheelchair-tolerance"
+                type="number"
+                min={0}
+                max={3}
+                step={0.25}
+                value={wcTolStr}
+                onChange={(e) => setWcTolStr(e.target.value)}
+                className="st-touch-adaptive font-mono-num w-20 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* 5. Tier Breakpoints */}
         <section className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

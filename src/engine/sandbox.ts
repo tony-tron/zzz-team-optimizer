@@ -285,12 +285,16 @@ export function runAbBalanceDiff(
   const draftEngineOverrides =
     request.draftEngineOverrides ?? baselineEngine.getEngineOverrides();
 
+  const draftMetaThreshold = (
+    request.draftTierListParams ?? request.tierListParams
+  ).metaStrengthThreshold;
+
   const draftEngine = new OptimizerEngine();
   draftEngine.init(
     request.draftCharacters,
     baselineEngine.getBuiltIds(),
     baselineEngine.getUniversalEffects(),
-    request.tierListParams.metaStrengthThreshold,
+    draftMetaThreshold,
     {
       investments: draftInvestments,
       applyInvestments: draftApply,
@@ -299,8 +303,7 @@ export function runAbBalanceDiff(
     }
   );
 
-  const evalTierParams = {
-    ...request.tierListParams,
+  const scopeOverrides = {
     ...(request.onlyIncludeBuilt !== undefined
       ? { onlyIncludeBuilt: request.onlyIncludeBuilt }
       : {}),
@@ -309,8 +312,17 @@ export function runAbBalanceDiff(
       : {}),
   };
 
-  const baseTier = computeTierList(effectiveBaselineEngine, evalTierParams);
-  const draftTier = computeTierList(draftEngine, evalTierParams);
+  const baseEvalTierParams = {
+    ...request.tierListParams,
+    ...scopeOverrides,
+  };
+  const draftEvalTierParams = {
+    ...(request.draftTierListParams ?? request.tierListParams),
+    ...scopeOverrides,
+  };
+
+  const baseTier = computeTierList(effectiveBaselineEngine, baseEvalTierParams);
+  const draftTier = computeTierList(draftEngine, draftEvalTierParams);
 
   const baseById = new Map(baseTier.entries.map((e) => [e.characterId, e]));
   const draftById = new Map(draftTier.entries.map((e) => [e.characterId, e]));
@@ -356,8 +368,8 @@ export function runAbBalanceDiff(
   );
 
   const teamQuery = {
-    onlyIncludeBuilt: evalTierParams.onlyIncludeBuilt,
-    onlyIncludeReleased: evalTierParams.onlyIncludeReleased,
+    onlyIncludeBuilt: baseEvalTierParams.onlyIncludeBuilt,
+    onlyIncludeReleased: baseEvalTierParams.onlyIncludeReleased,
     offset: 0,
     limit: 25,
   };
