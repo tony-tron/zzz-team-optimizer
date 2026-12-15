@@ -71,10 +71,8 @@ import {
   pairBestKey,
   resolveEffectiveMetaFlexibilityCurve,
   resolveEffectiveMetaThreshold,
-  resolveEffectiveTopTeamAggregation,
   resolveEffectiveWheelchairPenaltyTolerance,
   resolveEffectiveWheelchairPenaltyWeight,
-  resolveRepresentativeTeamIndex,
   type PoolTierDenominators,
 } from './tierList';
 
@@ -805,17 +803,14 @@ export function computeGeneralPullAdvisor(
       ? computePairBestStrengths(builtTeamIds, strengths, teamChars, n, false)
       : null;
 
-  // One-pass baseline built stats: meta teams count, per-char meta counts, and per-char pool indices
+  // One-pass baseline built stats: meta teams count and per-char pool indices
   let baselineMetaTeamsCount = 0;
-  const baseBuiltCharMetaCounts = new Int32Array(n);
   const builtPoolIndicesByChar: number[][] = Array.from({ length: n }, () => []);
-  const baseBuiltCharStrengths: number[][] = Array.from({ length: n }, () => []);
 
   for (let p = 0; p < builtPoolCount; p++) {
     const tid = builtTeamIds[p]!;
     const str = strengths[tid]!;
-    const isMeta = str >= resolvedMetaThreshold;
-    if (isMeta) baselineMetaTeamsCount++;
+    if (str >= resolvedMetaThreshold) baselineMetaTeamsCount++;
 
     const cOff = tid * 3;
     const i0 = teamChars[cOff]!;
@@ -824,63 +819,6 @@ export function computeGeneralPullAdvisor(
     builtPoolIndicesByChar[i0]!.push(p);
     builtPoolIndicesByChar[i1]!.push(p);
     builtPoolIndicesByChar[i2]!.push(p);
-
-    if (baseBuiltPairBest) {
-      const eff0 = applyWheelchairPenalty(
-        str,
-        baseBuiltPairBest[pairBestKey(i1, i2, n)]!,
-        wcWeight,
-        wcTol
-      );
-      const eff1 = applyWheelchairPenalty(
-        str,
-        baseBuiltPairBest[pairBestKey(i0, i2, n)]!,
-        wcWeight,
-        wcTol
-      );
-      const eff2 = applyWheelchairPenalty(
-        str,
-        baseBuiltPairBest[pairBestKey(i0, i1, n)]!,
-        wcWeight,
-        wcTol
-      );
-      baseBuiltCharStrengths[i0]!.push(eff0);
-      baseBuiltCharStrengths[i1]!.push(eff1);
-      baseBuiltCharStrengths[i2]!.push(eff2);
-      if (eff0 >= resolvedMetaThreshold) baseBuiltCharMetaCounts[i0]!++;
-      if (eff1 >= resolvedMetaThreshold) baseBuiltCharMetaCounts[i1]!++;
-      if (eff2 >= resolvedMetaThreshold) baseBuiltCharMetaCounts[i2]!++;
-    } else {
-      baseBuiltCharStrengths[i0]!.push(str);
-      baseBuiltCharStrengths[i1]!.push(str);
-      baseBuiltCharStrengths[i2]!.push(str);
-      if (isMeta) {
-        baseBuiltCharMetaCounts[i0]!++;
-        baseBuiltCharMetaCounts[i1]!++;
-        baseBuiltCharMetaCounts[i2]!++;
-      }
-    }
-  }
-
-  let baseMaxBuiltMetaCount = 0;
-  let baseMaxBuiltRepStrength = 0;
-  for (let i = 0; i < n; i++) {
-    if (baseBuiltCharMetaCounts[i]! > baseMaxBuiltMetaCount) {
-      baseMaxBuiltMetaCount = baseBuiltCharMetaCounts[i]!;
-    }
-    const charStrs = baseBuiltCharStrengths[i]!;
-    if (charStrs.length > 0) {
-      if (baseBuiltPairBest) {
-        charStrs.sort((a, b) => b - a);
-      }
-      const rep = computeRepresentativeTeamStrengthFromSortedDesc(
-        charStrs,
-        req.tierListParams
-      );
-      if (rep > baseMaxBuiltRepStrength) {
-        baseMaxBuiltRepStrength = rep;
-      }
-    }
   }
 
   const builtNeutralCache =
@@ -946,8 +884,23 @@ export function computeGeneralPullAdvisor(
       return slots;
     };
 
-    const tempCharMetaBonus = new Int32Array(n);
-    const candPairBest = wcWeight > 0 ? new Float64Array(n) : null;
+    let cachedBaseBuiltDenoms: PoolTierDenominators | null = null;
+    const getBaseBuiltDenoms = (): PoolTierDenominators => {
+      if (!cachedBaseBuiltDenoms) {
+        const builtStrengths = new Float64Array(builtPoolCount);
+        for (let p = 0; p < builtPoolCount; p++) {
+          builtStrengths[p] = strengths[builtTeamIds[p]!]!;
+        }
+        cachedBaseBuiltDenoms = computePoolTierDenominators(
+          builtTeamIds,
+          builtStrengths,
+          teamChars,
+          n,
+          req.tierListParams
+        );
+      }
+      return cachedBaseBuiltDenoms;
+    };
 
     for (const cid of horizontalIds) {
       const candIdx = engine.getCharIndex(cid);
@@ -1040,7 +993,6 @@ export function computeGeneralPullAdvisor(
         // Scan ONLY C(N-1, 2) teams containing candIdx and filter to built teammates
         const candTeams: Array<{ tid: number; strength: number }> = [];
         let candMetaCount = 0;
-        const touchedBuiltChars: number[] = [];
 
         for (let m = 0; m < charAllTeams.length; m++) {
           const tid = charAllTeams[m]!;
@@ -1065,68 +1017,10 @@ export function computeGeneralPullAdvisor(
 
           if (!alreadyBuilt && str >= resolvedMetaThreshold) {
             candMetaCount++;
-            if (!candPairBest) {
-              if (i0 !== candIdx) {
-                if (tempCharMetaBonus[i0] === 0) touchedBuiltChars.push(i0);
-                tempCharMetaBonus[i0]!++;
-              }
-              if (i1 !== candIdx) {
-                if (tempCharMetaBonus[i1] === 0) touchedBuiltChars.push(i1);
-                tempCharMetaBonus[i1]!++;
-              }
-              if (i2 !== candIdx) {
-                if (tempCharMetaBonus[i2] === 0) touchedBuiltChars.push(i2);
-                tempCharMetaBonus[i2]!++;
-              }
-            }
           }
         }
 
         candTeams.sort((a, b) => b.strength - a.strength || a.tid - b.tid);
-
-        if (candPairBest && !alreadyBuilt) {
-          candPairBest.fill(-Infinity);
-          for (let j = 0; j < candTeams.length; j++) {
-            const ct = candTeams[j]!;
-            const cOff = ct.tid * 3;
-            const i0 = teamChars[cOff]!;
-            const i1 = teamChars[cOff + 1]!;
-            const i2 = teamChars[cOff + 2]!;
-            const o1 = i0 === candIdx ? i1 : i0;
-            const o2 = i2 === candIdx ? i1 : i2;
-            if (ct.strength > candPairBest[o1]!) candPairBest[o1] = ct.strength;
-            if (ct.strength > candPairBest[o2]!) candPairBest[o2] = ct.strength;
-          }
-          for (let j = 0; j < candTeams.length; j++) {
-            const ct = candTeams[j]!;
-            const cOff = ct.tid * 3;
-            const i0 = teamChars[cOff]!;
-            const i1 = teamChars[cOff + 1]!;
-            const i2 = teamChars[cOff + 2]!;
-            const o1 = i0 === candIdx ? i1 : i0;
-            const o2 = i2 === candIdx ? i1 : i2;
-            const o1Eff = applyWheelchairPenalty(
-              ct.strength,
-              candPairBest[o2]!,
-              wcWeight,
-              wcTol
-            );
-            if (o1Eff >= resolvedMetaThreshold) {
-              if (tempCharMetaBonus[o1] === 0) touchedBuiltChars.push(o1);
-              tempCharMetaBonus[o1]!++;
-            }
-            const o2Eff = applyWheelchairPenalty(
-              ct.strength,
-              candPairBest[o1]!,
-              wcWeight,
-              wcTol
-            );
-            if (o2Eff >= resolvedMetaThreshold) {
-              if (tempCharMetaBonus[o2] === 0) touchedBuiltChars.push(o2);
-              tempCharMetaBonus[o2]!++;
-            }
-          }
-        }
 
         const newBuiltCount = alreadyBuilt ? builtCount : builtCount + 1;
         const evaluatedSlotCount =
@@ -1136,9 +1030,14 @@ export function computeGeneralPullAdvisor(
         const unlockedNewSquadSlot = evaluatedSlotCount > baselineSlotCount;
 
         let newTop3Lineup: DistinctTeamsCombination | null = null;
+        let candDenoms: PoolTierDenominators | null = null;
+
         if (evaluatedSlotCount >= 1) {
           if (alreadyBuilt && !needsBaselineOverride) {
             newTop3Lineup = baselineTop3Lineup;
+            if (candTeams.length > 0) {
+              candDenoms = getBaseBuiltDenoms();
+            }
           } else {
             const totalPoolLen = alreadyBuilt
               ? builtPoolCount
@@ -1165,6 +1064,16 @@ export function computeGeneralPullAdvisor(
                 poolTeamIds[builtPoolCount + j] = ct.tid;
                 poolStrengths[builtPoolCount + j] = ct.strength;
               }
+            }
+
+            if (candTeams.length > 0) {
+              candDenoms = computePoolTierDenominators(
+                poolTeamIds,
+                poolStrengths,
+                teamChars,
+                n,
+                req.tierListParams
+              );
             }
 
             const candCache = buildNeutralSlotCacheFromIds(
@@ -1211,180 +1120,59 @@ export function computeGeneralPullAdvisor(
           : baselineMetaTeamsCount + candMetaCount;
         const deltaMetaTeamsCount = newMetaTeamsCount - baselineMetaTeamsCount;
 
+        // Compute exact Tier List score/tier from Built + Candidate pool denominators
+        // so Horizontal cards match Roster and What-If Pull Simulator bit-for-bit.
         let candEffMetaCount = 0;
-        const candEffStrengths = new Array<number>(candTeams.length);
-        if (candPairBest && baseBuiltPairBest) {
-          for (let j = 0; j < candTeams.length; j++) {
-            const ct = candTeams[j]!;
-            const cOff = ct.tid * 3;
-            const i0 = teamChars[cOff]!;
-            const i1 = teamChars[cOff + 1]!;
-            const i2 = teamChars[cOff + 2]!;
-            const o1 = i0 === candIdx ? i1 : i0;
-            const o2 = i2 === candIdx ? i1 : i2;
-            const eff = applyWheelchairPenalty(
-              ct.strength,
-              baseBuiltPairBest[pairBestKey(o1, o2, n)]!,
-              wcWeight,
-              wcTol
-            );
-            candEffStrengths[j] = eff;
-            if (!alreadyBuilt && eff >= resolvedMetaThreshold) {
-              candEffMetaCount++;
-            }
-          }
-          candEffStrengths.sort((a, b) => b - a);
-        } else {
-          candEffMetaCount = candMetaCount;
-          for (let j = 0; j < candTeams.length; j++) {
-            candEffStrengths[j] = candTeams[j]!.strength;
-          }
-        }
-
-        // Compute horizontal Tier List score/tier cleanly from built + candTeams
-        let maxMetaInTemp = Math.max(
-          baseMaxBuiltMetaCount,
-          alreadyBuilt ? baseBuiltCharMetaCounts[candIdx]! : candEffMetaCount
-        );
-        for (let t = 0; t < touchedBuiltChars.length; t++) {
-          const bi = touchedBuiltChars[t]!;
-          const totalForBi =
-            baseBuiltCharMetaCounts[bi]! + tempCharMetaBonus[bi]!;
-          if (totalForBi > maxMetaInTemp) maxMetaInTemp = totalForBi;
-          tempCharMetaBonus[bi] = 0;
-        }
-
         let tierScore = 0;
         let tier = lowestTierName(req.tierListParams);
-        if (candTeams.length > 0) {
-          const effMetaCount = alreadyBuilt
-            ? baseBuiltCharMetaCounts[candIdx]!
-            : candEffMetaCount;
-          const numMetaScore = computeMetaFlexibilityScore(
-            effMetaCount,
-            maxMetaInTemp,
-            flexCurve
-          );
-          const repStrength = computeRepresentativeTeamStrengthFromSortedDesc(
-            candEffStrengths,
-            req.tierListParams
-          );
-
-          let maxRepInTemp = Math.max(baseMaxBuiltRepStrength, repStrength);
-          if (!alreadyBuilt) {
-            const aggMode = resolveEffectiveTopTeamAggregation(req.tierListParams);
-            const isRankMode =
-              req.tierListParams.topTeamMode === 'rank' ||
-              (req.tierListParams.topTeamMode !== 'percent' &&
-                req.tierListParams.topTeamRank !== undefined);
-            const rankCap = isRankMode
-              ? Math.max(1, Math.round(req.tierListParams.topTeamRank ?? 3))
-              : Number.MAX_SAFE_INTEGER;
-            const candStrsByBuiltChar = new Map<number, number[]>();
-            const pushMateStrength = (bi: number, str: number): void => {
-              if (bi === candIdx) return;
-              const baseStrs = baseBuiltCharStrengths[bi]!;
-              if (
-                isRankMode &&
-                baseStrs.length >= rankCap &&
-                str <= baseStrs[rankCap - 1]!
-              ) {
-                return;
-              }
-              let list = candStrsByBuiltChar.get(bi);
-              if (!list) {
-                candStrsByBuiltChar.set(bi, [str]);
-              } else if (!candPairBest) {
-                if (list.length < rankCap) {
-                  list.push(str);
-                }
-              } else if (!isRankMode) {
-                list.push(str);
-              } else if (list.length < rankCap) {
-                list.push(str);
-                for (let pos = list.length - 1; pos > 0 && list[pos]! > list[pos - 1]!; pos--) {
-                  const tmp = list[pos - 1]!;
-                  list[pos - 1] = list[pos]!;
-                  list[pos] = tmp;
-                }
-              } else if (str > list[rankCap - 1]!) {
-                list[rankCap - 1] = str;
-                for (let pos = rankCap - 1; pos > 0 && list[pos]! > list[pos - 1]!; pos--) {
-                  const tmp = list[pos - 1]!;
-                  list[pos - 1] = list[pos]!;
-                  list[pos] = tmp;
-                }
-              }
-            };
+        if (candTeams.length > 0 && candDenoms) {
+          const candEffStrengths = new Array<number>(candTeams.length);
+          const poolPairBest = candDenoms.pairBest;
+          const poolThreshold = candDenoms.metaThreshold;
+          if (poolPairBest) {
             for (let j = 0; j < candTeams.length; j++) {
               const ct = candTeams[j]!;
               const cOff = ct.tid * 3;
               const i0 = teamChars[cOff]!;
               const i1 = teamChars[cOff + 1]!;
               const i2 = teamChars[cOff + 2]!;
-              if (candPairBest) {
-                const o1 = i0 === candIdx ? i1 : i0;
-                const o2 = i2 === candIdx ? i1 : i2;
-                pushMateStrength(
-                  o1,
-                  applyWheelchairPenalty(ct.strength, candPairBest[o2]!, wcWeight, wcTol)
-                );
-                pushMateStrength(
-                  o2,
-                  applyWheelchairPenalty(ct.strength, candPairBest[o1]!, wcWeight, wcTol)
-                );
-              } else {
-                pushMateStrength(i0, ct.strength);
-                pushMateStrength(i1, ct.strength);
-                pushMateStrength(i2, ct.strength);
+              const o1 = i0 === candIdx ? i1 : i0;
+              const o2 = i2 === candIdx ? i1 : i2;
+              const eff = applyWheelchairPenalty(
+                ct.strength,
+                poolPairBest[pairBestKey(o1, o2, n)]!,
+                wcWeight,
+                wcTol
+              );
+              candEffStrengths[j] = eff;
+              if (eff >= poolThreshold) {
+                candEffMetaCount++;
               }
             }
-
-            for (const [bi, extraStrs] of candStrsByBuiltChar) {
-              if (candPairBest && !isRankMode && extraStrs.length > 1) {
-                extraStrs.sort((a, b) => b - a);
+            candEffStrengths.sort((a, b) => b - a);
+          } else {
+            for (let j = 0; j < candTeams.length; j++) {
+              const str = candTeams[j]!.strength;
+              candEffStrengths[j] = str;
+              if (str >= poolThreshold) {
+                candEffMetaCount++;
               }
-              const baseStrs = baseBuiltCharStrengths[bi]!;
-              const totalLen = baseStrs.length + extraStrs.length;
-              const rIdx = resolveRepresentativeTeamIndex(
-                totalLen,
-                req.tierListParams
-              );
-              const k = rIdx + 1;
-              let pA = 0;
-              let pB = 0;
-              let lastVal = 0;
-              let sum = 0;
-              let weighted = 0;
-              let weightSum = 0;
-              for (let step = 0; step < k; step++) {
-                let val: number;
-                if (
-                  pA < baseStrs.length &&
-                  (pB >= extraStrs.length || baseStrs[pA]! >= extraStrs[pB]!)
-                ) {
-                  val = baseStrs[pA++]!;
-                } else {
-                  val = extraStrs[pB++]!;
-                }
-                lastVal = val;
-                sum += val;
-                const w = k - step;
-                weighted += val * w;
-                weightSum += w;
-              }
-              const biRep =
-                aggMode === 'nth' || rIdx === 0
-                  ? lastVal
-                  : aggMode === 'mean'
-                    ? sum / k
-                    : weighted / weightSum;
-              if (biRep > maxRepInTemp) maxRepInTemp = biRep;
             }
           }
 
+          const numMetaScore = computeMetaFlexibilityScore(
+            candEffMetaCount,
+            candDenoms.maxMeta,
+            flexCurve
+          );
+          const repStrength = computeRepresentativeTeamStrengthFromSortedDesc(
+            candEffStrengths,
+            req.tierListParams
+          );
           const maxStrScore =
-            maxRepInTemp > 0 ? repStrength / maxRepInTemp : 0;
+            candDenoms.maxRepStrength > 0
+              ? repStrength / candDenoms.maxRepStrength
+              : 0;
           const hi = Math.max(numMetaScore, maxStrScore);
           const lo = Math.min(numMetaScore, maxStrScore);
           tierScore = hi * tierWeight + lo * (1 - tierWeight);
@@ -1438,9 +1226,7 @@ export function computeGeneralPullAdvisor(
           topImprovedTeams,
           tier,
           tierScore,
-          characterMetaTeamsCount: alreadyBuilt
-            ? baseBuiltCharMetaCounts[candIdx]!
-            : candEffMetaCount,
+          characterMetaTeamsCount: candEffMetaCount,
           characterMaxTeamStrength: charMaxTeamStrength,
         });
       }

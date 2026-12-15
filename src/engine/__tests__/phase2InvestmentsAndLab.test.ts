@@ -1352,6 +1352,29 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       expect(Number.isFinite(hOpt.tierScore)).toBe(true);
     }
 
+    // Exact 1:1 parity between Who To Build Horizontal cards and Roster / What-If Pull Simulator
+    // (including top-tier stunners/supports that shift the Built+Candidate Auto threshold & pairBest)
+    const unbuiltParityIds = ['kafka', 'nangong', 'norma', 'caesar'].filter(
+      (id) => !builtIds.includes(id)
+    );
+    const wtbParity = computeWhoToBuild(
+      engine,
+      DEFAULT_TIER_LIST_PARAMS,
+      unbuiltParityIds
+    );
+    for (const cid of unbuiltParityIds) {
+      const hOpt = advisor.horizontalOptions.find((o) => o.id === `new:${cid}`)!;
+      const wtbRec = wtbParity.recommendations.find((r) => r.characterId === cid)!;
+      expect(hOpt).toBeDefined();
+      expect(wtbRec).toBeDefined();
+      expect(hOpt.tier).toBe(wtbRec.tier);
+      expect(hOpt.tierScore).toBeCloseTo(wtbRec.tierScore, 10);
+      expect(hOpt.characterMetaTeamsCount).toBe(wtbRec.numMetaTeams);
+      expect(hOpt.characterMaxTeamStrength).toBe(
+        roundToCent(wtbRec.maxTeamStrength)
+      );
+    }
+
     // Astra Yao M0->M1 sits outside Top-3 neutral squads (deltaTop3 === 0) yet shows strong positive fixed-denominator deltaTierScorePct
     const astraM1 = advisor.verticalOptions.find(
       (o) => o.characterId === 'astra-yao' && o.label === 'M0→M1'
