@@ -150,9 +150,61 @@ function mergeEndgamePresets(
   return merged.length > 0 ? merged : undefined;
 }
 
+export interface MergeProfileOptions {
+  /**
+   * Fresh-guest default zero-investment seeds (e.g. `M0W0` / `P0` for A-Ranks,
+   * Pyrois, Standard S-Ranks, and Awakened Potential agents) that must NOT
+   * overwrite an existing cloud profile's investments during initial sign-in merge.
+   */
+  ignoreGuestZeroSeeds?: Readonly<Record<string, AgentInvestment>>;
+}
+
+function stripMatchingGuestZeroSeed(
+  guestEntry: AgentInvestment | undefined,
+  seedEntry: AgentInvestment | undefined
+): AgentInvestment | undefined {
+  if (!guestEntry) return undefined;
+  if (!seedEntry) return guestEntry;
+
+  const filtered: AgentInvestment = {};
+  if (
+    guestEntry.mindscape !== undefined &&
+    !(seedEntry.mindscape !== undefined && guestEntry.mindscape === seedEntry.mindscape)
+  ) {
+    filtered.mindscape = guestEntry.mindscape;
+  }
+  if (
+    guestEntry.wEnginePhase !== undefined &&
+    !(
+      seedEntry.wEnginePhase !== undefined &&
+      guestEntry.wEnginePhase === seedEntry.wEnginePhase
+    )
+  ) {
+    filtered.wEnginePhase = guestEntry.wEnginePhase;
+  }
+  if (
+    guestEntry.hasSigWEngine !== undefined &&
+    !(
+      seedEntry.hasSigWEngine !== undefined &&
+      guestEntry.hasSigWEngine === seedEntry.hasSigWEngine
+    )
+  ) {
+    filtered.hasSigWEngine = guestEntry.hasSigWEngine;
+  }
+  if (
+    guestEntry.potential !== undefined &&
+    !(seedEntry.potential !== undefined && guestEntry.potential === seedEntry.potential)
+  ) {
+    filtered.potential = guestEntry.potential;
+  }
+
+  return filtered;
+}
+
 function mergeInvestments(
   guestInv: Record<string, AgentInvestment> | undefined,
-  cloudInv: Record<string, AgentInvestment> | undefined
+  cloudInv: Record<string, AgentInvestment> | undefined,
+  ignoreGuestZeroSeeds?: Readonly<Record<string, AgentInvestment>>
 ): Record<string, AgentInvestment> | undefined {
   const allIds = new Set([
     ...Object.keys(cloudInv ?? {}),
@@ -162,9 +214,12 @@ function mergeInvestments(
 
   const merged: Record<string, AgentInvestment> = {};
   for (const charId of allIds) {
+    const filteredGuest = ignoreGuestZeroSeeds
+      ? stripMatchingGuestZeroSeed(guestInv?.[charId], ignoreGuestZeroSeeds[charId])
+      : guestInv?.[charId];
     const combined: AgentInvestment = {
       ...(cloudInv?.[charId] ?? {}),
-      ...(guestInv?.[charId] ?? {}),
+      ...(filteredGuest ?? {}),
     };
     if (
       combined.mindscape !== undefined ||
@@ -183,14 +238,16 @@ function mergeInvestments(
  * - Unions `builtIds`
  * - Merges `overrides.characters` per dot-path keeping latest `editedAt`
  * - Merges `overrides.tierListParams` keeping latest `editedAt`
- * - Merges `investments` per character ID (local device overrides win per field)
+ * - Merges `investments` per character ID (local device overrides win per field,
+ *   optionally ignoring untouched fresh-guest zero seeds)
  * - Merges `customEndgamePresets` by `id`
  * - Preserves the user's currently active local `theme` (`guest.theme`)
  */
 export function mergeGuestAndCloudProfiles(
   guest: UserProfile,
   cloud: UserProfile,
-  now: string = new Date().toISOString()
+  now: string = new Date().toISOString(),
+  options?: MergeProfileOptions
 ): UserProfile {
   const builtSet = new Set<string>();
   const builtIds: string[] = [];
@@ -262,7 +319,11 @@ export function mergeGuestAndCloudProfiles(
   }
 
   const rosterSort = guest.rosterSort ?? cloud.rosterSort;
-  const investments = mergeInvestments(guest.investments, cloud.investments);
+  const investments = mergeInvestments(
+    guest.investments,
+    cloud.investments,
+    options?.ignoreGuestZeroSeeds
+  );
   const applyInvestments = guest.applyInvestments ?? cloud.applyInvestments;
 
   return {
@@ -408,6 +469,13 @@ function computeProfileContentSignature(profile: UserProfile): string {
 
 export interface FirestoreSyncCallbacks {
   getLocalProfile: () => UserProfile;
+  /**
+   * Returns `true` when the local profile is an unmodified fresh-guest seed
+   * (no persisted localStorage profile and zero local mutations prior to sign-in).
+   * When `true` and an existing cloud profile is found, the cloud profile is
+   * adopted verbatim without merging or writing back local guest defaults.
+   */
+  isPristineGuest?: () => boolean;
   onProfileSyncedFromCloud: (profile: UserProfile, warnings: string[]) => void;
   onStatusChange: (status: SyncStatus, error: string | null, lastSyncedAt: string | null) => void;
 }
@@ -417,6 +485,13 @@ export interface FirestoreSyncDeps {
   writeProfile?: (uid: string, profile: UserProfile) => Promise<number>;
   subscribeProfile?: (uid: string, handlers: SubscribeCloudProfileHandlers) => Unsubscribe;
   debounceMs?: number;
+  /**
+   * Canonical fresh-guest zero-investment seed map. Passed to `mergeGuestAndCloudProfiles`
+   * on initial sign-in so untouched fresh-guest `0` seeds never clobber an existing
+   * cloud profile's investments even if the user made unrelated edits (such as theme
+   * or changelog dismissal) before signing in.
+   */
+  freshGuestSeedInvestments?: Readonly<Record<string, AgentInvestment>>;
 }
 
 export interface FirestoreSyncController {
@@ -538,7 +613,12 @@ export function createFirestoreSyncController(
       if (disposed) return;
 
       if (cloudResult.exists && cloudResult.profile) {
-        const merged = mergeGuestAndCloudProfiles(localGuest, cloudResult.profile);
+        const isPristineGuest = callbacks.isPristineGuest?.() === true;
+        const merged = isPristineGuest
+          ? cloudResult.profile
+          : mergeGuestAndCloudProfiles(localGuest, cloudResult.profile, undefined, {
+              ignoreGuestZeroSeeds: deps.freshGuestSeedInvestments,
+            });
         const cloudSig = computeProfileContentSignature(cloudResult.profile);
         const mergedSig = computeProfileContentSignature(merged);
 
