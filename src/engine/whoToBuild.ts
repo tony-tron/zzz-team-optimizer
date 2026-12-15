@@ -781,8 +781,8 @@ export function computeGeneralPullAdvisor(
 
   const resolvedMetaThreshold = resolveEffectiveMetaThreshold(engine, {
     ...req.tierListParams,
-    onlyIncludeBuilt: false,
-    onlyIncludeReleased: !includeUnreleased,
+    onlyIncludeBuilt: true,
+    onlyIncludeReleased: false,
   });
 
   const builtCount = popCount(baseBuiltMask);

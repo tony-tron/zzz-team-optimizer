@@ -1344,7 +1344,8 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       includeVertical: true,
     });
 
-    // Horizontal options preserve exact tier & tierScore
+    // Horizontal options preserve exact tier & tierScore and use the built-pool Auto threshold
+    expect(advisor.resolvedMetaThreshold).toBe(builtTierList.resolvedMetaThreshold);
     for (const hOpt of advisor.horizontalOptions) {
       expect(hOpt.tier).toBeDefined();
       expect(typeof hOpt.tierScore).toBe('number');
