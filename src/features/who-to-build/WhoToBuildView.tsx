@@ -15,6 +15,7 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
+import { CANONICAL_ROTATIONS } from '@/data';
 import {
   getEffectiveAgentInvestment,
   resolveWEnginePhase,
@@ -59,9 +60,12 @@ import { AgentShortlistPicker } from './AgentShortlistPicker';
 import { EndgameWhoToBuildPanel } from './EndgameWhoToBuildPanel';
 import { WhatIfPullSimulator } from './WhatIfPullSimulator';
 import {
+  COMBINED_SD5_DA_PRESET_ID,
+  COMBINED_SD5_DA_PRESET_NAME,
   buildBaselineRecommendationsFromTierList,
   buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
+  buildEndgameAdvisorPresetCatalog,
   filterAndSortGeneralPullOptions,
   filterWhoToBuildRecommendations,
   formatAgentInvestmentShort,
@@ -74,8 +78,9 @@ import {
   isOnBannerPullOption,
   toggleWhatIfCandidate,
   type AccountStrengthFocusTarget,
+  type EndgamePullSortBy,
   type GeneralPullSortBy,
-  type GeneralPullTab,
+  type PullAdvisorScope,
   type RankedPullUpgradeItem,
   type RankedWhoToBuildItem,
   type WhatIfPresetPick,
@@ -917,6 +922,7 @@ export function WhoToBuildView(): JSX.Element {
     isAccountBenchmarkCustomized,
     setAccountBenchmark,
     resetAccountBenchmark,
+    customEndgamePresets,
     investments,
     applyInvestments,
     setAgentInvestment,
@@ -931,12 +937,60 @@ export function WhoToBuildView(): JSX.Element {
     tierListParams.onlyIncludeReleased
   );
   const [onlyOnBanner, setOnlyOnBanner] = useState<boolean>(false);
-  const [generalTab, setGeneralTab] = useState<GeneralPullTab>('all');
-  const [generalSortBy, setGeneralSortBy] = useState<GeneralPullSortBy>(
-    'deltaAccountStrengthPerPull'
+  const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
+  const [pullSortMode, setPullSortMode] = useState<'perPull' | 'total'>(
+    'perPull'
   );
   const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
   const [isBenchmarkDrawerOpen, setIsBenchmarkDrawerOpen] = useState<boolean>(false);
+  const [isRotationDrawerOpen, setIsRotationDrawerOpen] = useState<boolean>(false);
+
+  const endgamePresetCatalog = useMemo(
+    () =>
+      buildEndgameAdvisorPresetCatalog(
+        CANONICAL_ROTATIONS.rotations,
+        customEndgamePresets
+      ),
+    [customEndgamePresets]
+  );
+
+  const [selectedEndgamePresetId, setSelectedEndgamePresetId] = useState<string>(
+    () => endgamePresetCatalog.defaultPresetId
+  );
+
+  const isEndgameCombinedMode =
+    endgamePresetCatalog.combinedPair.length >= 2 &&
+    selectedEndgamePresetId === COMBINED_SD5_DA_PRESET_ID;
+  const activeEndgameSinglePreset = useMemo(
+    () =>
+      endgamePresetCatalog.individualPresets.find(
+        (p) => p.id === selectedEndgamePresetId
+      ) ?? endgamePresetCatalog.individualPresets[0],
+    [endgamePresetCatalog.individualPresets, selectedEndgamePresetId]
+  );
+  const endgameTargetLabel = isEndgameCombinedMode
+    ? COMBINED_SD5_DA_PRESET_NAME
+    : (activeEndgameSinglePreset?.name ?? 'Active Endgame Rotation');
+  const isEndgameRotationCustomized =
+    selectedEndgamePresetId !== endgamePresetCatalog.defaultPresetId;
+
+  const [endgameStatus, setEndgameStatus] = useState<{
+    loading: boolean;
+    computeTimeMs?: number;
+  }>({ loading: false });
+  const handleEndgameStatusChange = useCallback(
+    (status: { loading: boolean; computeTimeMs?: number }) => {
+      setEndgameStatus(status);
+    },
+    []
+  );
+
+  const generalSortBy: GeneralPullSortBy =
+    pullSortMode === 'total'
+      ? 'deltaAccountStrength'
+      : 'deltaAccountStrengthPerPull';
+  const endgameSortBy: EndgamePullSortBy =
+    pullSortMode === 'total' ? 'deltaSortScore' : 'deltaSortScorePerPull';
 
   const onBannerCount = useMemo(
     () =>
@@ -1392,7 +1446,7 @@ export function WhoToBuildView(): JSX.Element {
         advisorResult?.options ?? [],
         charactersById,
         {
-          scope: generalTab,
+          scope: pullScope,
           sortBy: generalSortBy,
           includeTwoPulls,
           onlyReleased,
@@ -1407,7 +1461,7 @@ export function WhoToBuildView(): JSX.Element {
     [
       advisorResult?.options,
       charactersById,
-      generalTab,
+      pullScope,
       generalSortBy,
       includeTwoPulls,
       onlyReleased,
@@ -1592,6 +1646,10 @@ export function WhoToBuildView(): JSX.Element {
   const computeTimeMs = needsMoreBuilt
     ? wtbResult?.computeTimeMs
     : advisorResult?.computeTimeMs;
+  const activeComputing =
+    wtbMode === 'general' ? computing : endgameStatus.loading;
+  const activeComputeTimeMs =
+    wtbMode === 'general' ? computeTimeMs : endgameStatus.computeTimeMs;
 
   return (
     <div className="space-y-4">
@@ -1613,7 +1671,7 @@ export function WhoToBuildView(): JSX.Element {
                     Baseline Preview
                   </Badge>
                 ) : null}
-                {wtbMode === 'general' && computing ? (
+                {activeComputing ? (
                   <Badge variant="info" dot>
                     Simulating
                   </Badge>
@@ -1638,9 +1696,9 @@ export function WhoToBuildView(): JSX.Element {
                 </div>
               ) : (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Compares new agents and Built vertical upgrades head-to-head by
-                  exact marginal score gain and first-clear unlock across active
-                  Shiyu F5 + Deadly Assault rotations ({builtIds.length}{' '}
+                  Ranks New Agents and Built Vertical Upgrades together by{' '}
+                  <strong>% Score gain</strong> and first-clear unlock across{' '}
+                  <strong>{endgameTargetLabel}</strong> ({builtIds.length}{' '}
                   currently Built).
                 </p>
               )}
@@ -1668,7 +1726,18 @@ export function WhoToBuildView(): JSX.Element {
                 >
                   Benchmark
                 </Button>
-              ) : null}
+              ) : (
+                <Button
+                  type="button"
+                  variant={isEndgameRotationCustomized ? 'primary' : 'outline'}
+                  size="sm"
+                  data-testid="open-endgame-rotation-btn"
+                  leftIcon={<SettingsIcon size={14} />}
+                  onClick={() => setIsRotationDrawerOpen(true)}
+                >
+                  Rotation
+                </Button>
+              )}
               <InvestmentModeToggle
                 compact
                 applyInvestments={applyInvestments}
@@ -1681,189 +1750,184 @@ export function WhoToBuildView(): JSX.Element {
               <Badge variant="default" mono>
                 {poolCandidateIds.length} Unbuilt
               </Badge>
-              {wtbMode === 'general' && computeTimeMs !== undefined ? (
+              {activeComputeTimeMs !== undefined ? (
                 <Badge variant="outline" mono>
-                  {computeTimeMs.toFixed(1)} ms
+                  {activeComputeTimeMs.toFixed(wtbMode === 'general' ? 1 : 0)}{' '}
+                  ms
                 </Badge>
               ) : null}
             </div>
           </div>
 
-          {wtbMode === 'general' ? (
-            <>
-              {/* Option A: All Pulls | New Agents | Vertical Upgrades, Sort Toggle, 2-Pull & Release Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {!needsMoreBuilt ? (
-                    <>
-                      <SegmentedControl<GeneralPullTab>
-                        ariaLabel="General Meta recommendation view"
-                        size="sm"
-                        value={generalTab}
-                        onChange={setGeneralTab}
-                        options={[
-                          { value: 'all', label: 'All Pulls' },
-                          { value: 'horizontal', label: 'New Agents' },
-                          { value: 'vertical', label: 'Vertical Upgrades' },
-                        ]}
-                      />
+          {/* Shared Controls Row (All Pulls | New Agents | Vertical Upgrades, Sort Toggle, 2-Pull & Release Controls) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {wtbMode === 'endgame' || !needsMoreBuilt ? (
+                <>
+                  <SegmentedControl<PullAdvisorScope>
+                    ariaLabel="Pull recommendation view"
+                    size="sm"
+                    value={pullScope}
+                    onChange={setPullScope}
+                    options={[
+                      { value: 'all', label: 'All Pulls' },
+                      { value: 'horizontal', label: 'New Agents' },
+                      { value: 'vertical', label: 'Vertical Upgrades' },
+                    ]}
+                  />
 
-                      <SegmentedControl<GeneralPullSortBy>
-                        ariaLabel="General Meta sort metric"
-                        size="sm"
-                        value={generalSortBy}
-                        onChange={setGeneralSortBy}
-                        options={[
-                          {
-                            value: 'deltaAccountStrengthPerPull',
-                            label: 'Δ / Pull',
-                          },
-                          { value: 'deltaAccountStrength', label: 'Δ Score' },
-                        ]}
-                      />
-
-                      <button
-                        type="button"
-                        aria-pressed={includeTwoPulls}
-                        onClick={() => setIncludeTwoPulls((v) => !v)}
-                        className={[
-                          'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                          includeTwoPulls
-                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                            : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                        ].join(' ')}
-                      >
-                        <CheckIcon size={12} />
-                        <span>Include 2-Pull</span>
-                      </button>
-                    </>
-                  ) : null}
+                  <SegmentedControl<'perPull' | 'total'>
+                    ariaLabel="Pull sort metric"
+                    size="sm"
+                    value={pullSortMode}
+                    onChange={setPullSortMode}
+                    options={[
+                      { value: 'perPull', label: 'Δ / Pull' },
+                      { value: 'total', label: 'Δ Score' },
+                    ]}
+                  />
 
                   <button
                     type="button"
-                    aria-pressed={onlyReleased}
-                    onClick={() => setOnlyReleased((v) => !v)}
+                    aria-pressed={includeTwoPulls}
+                    onClick={() => setIncludeTwoPulls((v) => !v)}
                     className={[
-                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
-                      onlyReleased
+                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                      includeTwoPulls
                         ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                         : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                     ].join(' ')}
                   >
-                    <CheckIcon size={13} />
-                    <span>Only Released</span>
+                    <CheckIcon size={12} />
+                    <span>Include 2-Pull</span>
                   </button>
-
-                  <button
-                    type="button"
-                    data-testid="wtb-on-banner-toggle"
-                    aria-pressed={onlyOnBanner}
-                    onClick={() => setOnlyOnBanner((v) => !v)}
-                    title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
-                    className={[
-                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
-                      onlyOnBanner
-                        ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
-                        : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                    ].join(' ')}
-                  >
-                    <SparklesIcon size={13} />
-                    <span>
-                      On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
-                    </span>
-                  </button>
-
-                  {isPhone ? (
-                    <Button
-                      variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
-                      size="sm"
-                      leftIcon={<FilterIcon size={14} />}
-                      onClick={() => setShowFiltersMobile((v) => !v)}
-                    >
-                      Filters
-                      {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-                    </Button>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<RosterIcon size={14} />}
-                    onClick={() => setActiveTab('roster')}
-                  >
-                    Edit Built Roster
-                  </Button>
-                </div>
-              </div>
-
-              {!needsMoreBuilt &&
-              (generalTab === 'vertical' || generalTab === 'all') ? (
-                <p
-                  data-testid="vertical-pull-cost-note"
-                  className="text-xs text-[var(--text-muted)]"
-                >
-                  Pull efficiency normalizes W-Engines (~62 expected pulls,
-                  75/25) against Agent copies/Mindscapes (~93 expected pulls,
-                  50/50) across the Evergreen Gauntlet.
-                </p>
+                </>
               ) : null}
 
-              {!needsMoreBuilt ? (
-                <p
-                  data-testid="general-benchmark-note"
-                  className="text-xs text-[var(--text-muted)]"
-                >
-                  <strong>Evergreen Gauntlet (6×4):</strong> 100.0 = full M0W0
-                  released roster across 24 balanced matchups.{' '}
-                  <button
-                    type="button"
-                    onClick={() => setIsBenchmarkDrawerOpen(true)}
-                    className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
-                  >
-                    Customize Benchmark
-                  </button>{' '}
-                  or switch to{' '}
-                  <button
-                    type="button"
-                    onClick={() => setWtbMode('endgame')}
-                    className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
-                  >
-                    Endgame Impact →
-                  </button>{' '}
-                  for active Shiyu / DA / Threshold buffs.
-                </p>
-              ) : null}
+              <button
+                type="button"
+                aria-pressed={onlyReleased}
+                onClick={() => setOnlyReleased((v) => !v)}
+                className={[
+                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                  onlyReleased
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <CheckIcon size={13} />
+                <span>Only Released</span>
+              </button>
 
-            </>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
-              <div>
-                {isPhone ? (
-                  <Button
-                    variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
-                    size="sm"
-                    leftIcon={<FilterIcon size={14} />}
-                    onClick={() => setShowFiltersMobile((v) => !v)}
-                  >
-                    Filters
-                    {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-                  </Button>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="wtb-on-banner-toggle"
+                aria-pressed={onlyOnBanner}
+                onClick={() => setOnlyOnBanner((v) => !v)}
+                title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
+                className={[
+                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                  onlyOnBanner
+                    ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <SparklesIcon size={13} />
+                <span>
+                  On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
+                </span>
+              </button>
+
+              {isPhone ? (
                 <Button
-                  variant="outline"
+                  variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
                   size="sm"
-                  leftIcon={<RosterIcon size={14} />}
-                  onClick={() => setActiveTab('roster')}
+                  leftIcon={<FilterIcon size={14} />}
+                  onClick={() => setShowFiltersMobile((v) => !v)}
                 >
-                  Edit Built Roster
+                  Filters
+                  {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </Button>
-              </div>
+              ) : null}
             </div>
-          )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<RosterIcon size={14} />}
+                onClick={() => setActiveTab('roster')}
+              >
+                Edit Built Roster
+              </Button>
+            </div>
+          </div>
+
+          {(wtbMode === 'endgame' || !needsMoreBuilt) &&
+          (pullScope === 'vertical' || pullScope === 'all') ? (
+            <p
+              data-testid="vertical-pull-cost-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              Pull efficiency normalizes W-Engines (~62 expected pulls,
+              75/25) against Agent copies/Mindscapes (~93 expected pulls,
+              50/50) across{' '}
+              {wtbMode === 'general'
+                ? 'the Evergreen Gauntlet'
+                : 'the target Endgame rotation'}
+              .
+            </p>
+          ) : null}
+
+          {wtbMode === 'general' && !needsMoreBuilt ? (
+            <p
+              data-testid="general-benchmark-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              <strong>Evergreen Gauntlet (6×4):</strong> 100.0 = full M0W0
+              released roster across 24 balanced matchups.{' '}
+              <button
+                type="button"
+                onClick={() => setIsBenchmarkDrawerOpen(true)}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Customize Benchmark
+              </button>{' '}
+              or switch to{' '}
+              <button
+                type="button"
+                onClick={() => setWtbMode('endgame')}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Endgame Impact →
+              </button>{' '}
+              for active Shiyu / DA / Threshold buffs.
+            </p>
+          ) : wtbMode === 'endgame' ? (
+            <p
+              data-testid="endgame-rotation-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              <strong>Target Rotation:</strong> {endgameTargetLabel} — active
+              boss matchups &amp; stage buffs.{' '}
+              <button
+                type="button"
+                onClick={() => setIsRotationDrawerOpen(true)}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Configure Rotation
+              </button>{' '}
+              or switch to{' '}
+              <button
+                type="button"
+                onClick={() => setWtbMode('general')}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                General Meta →
+              </button>{' '}
+              for 24-matchup Evergreen Account Strength.
+            </p>
+          ) : null}
 
           {/* Shared Filter Bar (General Meta & Endgame Impact) */}
           <div className="space-y-2.5">
@@ -1949,6 +2013,16 @@ export function WhoToBuildView(): JSX.Element {
           selectedFilterAgentIds={selectedFilterAgentIds}
           onClearFilterAgents={handleClearFilterAgents}
           onClearAllFilters={resetFilters}
+          selectedPresetId={selectedEndgamePresetId}
+          onSelectPresetId={setSelectedEndgamePresetId}
+          pullScope={pullScope}
+          onSelectPullScope={setPullScope}
+          sortBy={endgameSortBy}
+          includeTwoPulls={includeTwoPulls}
+          isRotationDrawerOpen={isRotationDrawerOpen}
+          onOpenRotationDrawer={() => setIsRotationDrawerOpen(true)}
+          onCloseRotationDrawer={() => setIsRotationDrawerOpen(false)}
+          onComputeStatusChange={handleEndgameStatusChange}
         />
       ) : (
         <>
@@ -2066,18 +2140,18 @@ export function WhoToBuildView(): JSX.Element {
                     ? 'Baseline Global Rankings (Unbuilt Agents)'
                     : focusTarget
                       ? `Best Fixes for ${focusTarget.label} Coverage`
-                      : generalTab === 'all'
+                      : pullScope === 'all'
                         ? 'Ranked Pulls & Upgrades'
-                        : generalTab === 'vertical'
+                        : pullScope === 'vertical'
                           ? 'Ranked Vertical Upgrades'
                           : 'Ranked Build Priorities'}
                 </h3>
                 <span className="font-mono-num text-xs text-[var(--text-secondary)]">
                   {needsMoreBuilt
                     ? `Showing ${sparseRankedItems.length} agents`
-                    : generalTab === 'all'
+                    : pullScope === 'all'
                       ? `Showing ${rankedPullOptions.length} options`
-                      : generalTab === 'vertical'
+                      : pullScope === 'vertical'
                         ? `Showing ${rankedPullOptions.length} upgrades`
                         : `Showing ${rankedPullOptions.length} agents`}
                 </span>
@@ -2184,9 +2258,9 @@ export function WhoToBuildView(): JSX.Element {
                 <Card>
                   <CardContent className="space-y-3 py-8 text-center">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      {generalTab === 'vertical'
+                      {pullScope === 'vertical'
                         ? 'No Built agent vertical upgrades match your active filters.'
-                        : generalTab === 'all'
+                        : pullScope === 'all'
                           ? 'No New Agents or vertical upgrades match your active filters.'
                           : 'No unbuilt New Agent recommendations match your active filters.'}
                     </p>
@@ -2205,14 +2279,14 @@ export function WhoToBuildView(): JSX.Element {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          setGeneralTab(
-                            generalTab === 'all'
+                          setPullScope(
+                            pullScope === 'all'
                               ? 'vertical'
                               : 'all'
                           )
                         }
                       >
-                        {generalTab === 'all'
+                        {pullScope === 'all'
                           ? 'View Vertical Upgrades'
                           : 'View All Pulls'}
                       </Button>

@@ -68,3 +68,11 @@ export {
   AccountBenchmarkDrawer,
   type AccountBenchmarkDrawerProps,
 } from './AccountBenchmarkDrawer';
+export {
+  EndgameTargetRotationBar,
+  type EndgameTargetRotationBarProps,
+} from './EndgameTargetRotationBar';
+export {
+  EndgameRotationDrawer,
+  type EndgameRotationDrawerProps,
+} from './EndgameRotationDrawer';

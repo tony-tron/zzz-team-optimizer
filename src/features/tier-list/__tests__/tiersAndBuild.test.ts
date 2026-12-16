@@ -49,6 +49,8 @@ import {
   AgentShortlistPicker,
   COMBINED_SD5_DA_PRESET_ID,
   COMBINED_SD5_DA_PRESET_NAME,
+  EndgameRotationDrawer,
+  EndgameTargetRotationBar,
   EndgameWhoToBuildPanel,
   PullUpgradeOptionCard,
   WhatIfBundlePanel,
@@ -1328,7 +1330,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(simHtml).toContain('2+ Pulls Together');
   });
 
-  it('renders Option A WhoToBuildView (All Pulls | New Agents | Vertical Upgrades, X-Ray bar, Benchmark drawer) and combined SD5+DA EndgameWhoToBuildPanel via SSR', () => {
+  it('renders Option A WhoToBuildView with unified General Meta & Endgame Impact filter order, X-Ray / Target Rotation panels, and drawers via SSR', () => {
     const profile = createDefaultUserProfile('2026-12-06T00:00:00.000Z');
     profile.builtIds = SAMPLE_CHARS.slice(0, 9).map((c) => c.id);
 
@@ -1338,21 +1340,71 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
         enableFirebaseSync: false,
         children: createElement(OptimizerProvider, {
           initialTab: 'who-to-build',
+          initialWhoToBuildMode: 'general',
           forceInThread: true,
           children: createElement(WhoToBuildView),
         }),
       })
     );
 
-    // Option A General Meta controls + compact collapsible What-If pool at top
-    expect(generalHtml).toContain('All Pulls');
-    expect(generalHtml).toContain('New Agents');
-    expect(generalHtml).toContain('Vertical Upgrades');
+    const endgameViewHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: profile,
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'who-to-build',
+          initialWhoToBuildMode: 'endgame',
+          forceInThread: true,
+          children: createElement(WhoToBuildView),
+        }),
+      })
+    );
+
+    // Identical control & filter sequence across both General Meta and Endgame Impact
+    const sharedControlOrder = [
+      'All Pulls',
+      'New Agents',
+      'Vertical Upgrades',
+      'Δ / Pull',
+      'Δ Score',
+      'Include 2-Pull',
+      'Only Released',
+      'On Banner (UP)',
+      'Edit Built Roster',
+      'Filter pulls &amp; upgrades',
+      'Filter by Agents',
+      'Attribute',
+      'Specialty',
+    ];
+    for (const renderedHtml of [generalHtml, endgameViewHtml]) {
+      const rowStart = renderedHtml.indexOf('Pull recommendation view');
+      expect(rowStart).toBeGreaterThan(-1);
+      let cursor = rowStart;
+      for (const token of sharedControlOrder) {
+        const idx = renderedHtml.indexOf(token, cursor);
+        expect(idx).toBeGreaterThan(cursor);
+        cursor = idx;
+      }
+      expect(renderedHtml).toContain('aria-pressed="false"');
+      expect(renderedHtml).toContain('agent-shortlist-picker');
+      expect(renderedHtml).toContain('what-if-toggle-pool');
+    }
+
+    // Mode-specific config buttons, notes, and dedicated overview panels
+    expect(generalHtml).toContain('open-account-benchmark-btn');
     expect(generalHtml).toContain('Benchmark');
     expect(generalHtml).toContain('general-benchmark-note');
-    expect(generalHtml).toContain('what-if-toggle-pool');
     expect(generalHtml).not.toContain('wtb-general-sort-select');
     expect(generalHtml).not.toContain('Top-3 Neutral Squads');
+
+    expect(endgameViewHtml).toContain('open-endgame-rotation-btn');
+    expect(endgameViewHtml).toContain('Rotation');
+    expect(endgameViewHtml).toContain('endgame-rotation-note');
+    expect(endgameViewHtml).toContain('endgame-target-rotation-bar');
+    expect(endgameViewHtml).toContain('Target Endgame Rotation');
+    expect(endgameViewHtml).toContain('endgame-combined-note');
+    expect(endgameViewHtml).toContain('endgame-bar-open-rotation-btn');
+    expect(endgameViewHtml).toContain('endgame-toggle-baseline-lineups');
 
     const engine = createOptimizerEngine();
     engine.init(SAMPLE_CHARS, profile.builtIds, []);
@@ -1389,6 +1441,49 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(drawerHtml).not.toContain('benchmark-gauntlet-mode');
     expect(drawerHtml).not.toContain('High Precision');
     expect(drawerHtml).toContain('Evasive Assist Check');
+
+    const presetCatalog = buildEndgameAdvisorPresetCatalog(
+      CANONICAL_ROTATIONS.rotations,
+      []
+    );
+    const singleRotationBarHtml = renderToStaticMarkup(
+      createElement(EndgameTargetRotationBar, {
+        isCombinedMode: false,
+        combinedPair: presetCatalog.combinedPair,
+        activeSinglePreset: presetCatalog.individualPresets[0],
+        activeTargetLabel: presetCatalog.individualPresets[0]!.name,
+        result: null,
+        combinedBaselineSummary: null,
+        loading: false,
+        charactersById: CHARS_BY_ID,
+        onJumpToTeam: () => {},
+        onOpenRotationDrawer: () => {},
+        isRotationCustomized: true,
+      })
+    );
+    expect(singleRotationBarHtml).toContain('endgame-target-rotation-bar');
+    expect(singleRotationBarHtml).toContain('Baseline Score');
+    expect(singleRotationBarHtml).toContain('Target Endgame Rotation');
+    expect(singleRotationBarHtml).toContain('disjoint stage check');
+
+    const rotationDrawerHtml = renderToStaticMarkup(
+      createElement(EndgameRotationDrawer, {
+        isOpen: true,
+        onClose: () => {},
+        catalog: presetCatalog,
+        selectedPresetId: COMBINED_SD5_DA_PRESET_ID,
+        onSelectPresetId: () => {},
+        onJumpToEndgameTab: () => {},
+      })
+    );
+    expect(rotationDrawerHtml).toContain('Target Endgame Rotation');
+    expect(rotationDrawerHtml).toContain(
+      `<option value="${COMBINED_SD5_DA_PRESET_ID}" selected="">${COMBINED_SD5_DA_PRESET_NAME}</option>`
+    );
+    expect(rotationDrawerHtml).toContain('Deadly Assault (3-team)');
+    expect(rotationDrawerHtml).toContain('Shiyu Defense — Frontier 5 (3-team)');
+    expect(rotationDrawerHtml).toContain('Shiyu Defense — Frontier 4 (2-team)');
+    expect(rotationDrawerHtml).toContain('Edit Presets in Endgame');
 
     // Impact-based X-Ray focus includes all roles (Support/Stun/etc.) with positive pillar delta
     const sampleAdvisor = computeGeneralPullAdvisor(engine, {
@@ -1442,39 +1537,25 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       })
     );
 
-    // Combined Shiyu F5 + Deadly Assault is the first & default selected option
-    expect(endgameHtml).toContain(
-      `<option value="${COMBINED_SD5_DA_PRESET_ID}" selected="">${COMBINED_SD5_DA_PRESET_NAME}</option>`
-    );
-    expect(endgameHtml).toContain('Deadly Assault (3-team)');
-    expect(endgameHtml).toContain('Shiyu Defense — Frontier 5 (3-team)');
-    expect(endgameHtml).toContain('Shiyu Defense — Frontier 4 (2-team)');
+    // Separate Target Endgame Rotation panel, combined note & shared What-If bundle simulator
+    expect(endgameHtml).toContain('endgame-who-to-build-panel');
+    expect(endgameHtml).toContain('endgame-target-rotation-bar');
+    expect(endgameHtml).toContain('Target Endgame Rotation');
     expect(endgameHtml).toContain('endgame-combined-note');
     expect(endgameHtml).toContain(
       'Scores average the active Shiyu F5 and Deadly Assault rotations'
     );
-
-    // Unified All Pulls | New Agents | Vertical Upgrades comparator & shared What-If bundle picker
-    expect(endgameHtml).toContain('All Pulls');
-    expect(endgameHtml).toContain('New Agents');
-    expect(endgameHtml).toContain('Vertical Upgrades');
-    expect(endgameHtml).toContain('Only Released');
+    expect(endgameHtml).toContain('endgame-bar-open-rotation-btn');
+    expect(endgameHtml).toContain('endgame-toggle-baseline-lineups');
     expect(endgameHtml).toContain('what-if-toggle-pool');
     expect(endgameHtml).toContain('Browse &amp; Add Agents');
     expect(endgameHtml).toContain('What-If Pull Simulator');
-
-    // Include 2-Pull defaults OFF, while Δ / Pull precedes Δ Score & expected pulls badge is visible
-    expect(endgameHtml).toContain('aria-pressed="false"');
-    expect(endgameHtml).toContain('Include 2-Pull');
-    expect(endgameHtml).toContain('Endgame pull sort metric');
-    expect(endgameHtml).toContain('Δ / Pull');
-    expect(endgameHtml).toContain('Δ Score');
-    expect(endgameHtml.indexOf('Δ / Pull')).toBeLessThan(
-      endgameHtml.indexOf('Δ Score')
-    );
     expect(endgameHtml).toContain('endgame-what-if-expected-pulls');
     expect(endgameHtml).toContain('>M1<');
     expect(endgameHtml).toContain('>W1<');
+    expect(endgameHtml).toContain('endgame-unified-pull-list');
+    expect(endgameHtml).toContain('Ranked Pulls &amp; Upgrades');
+
     // Shared Filter by Agents shortlist picker & capital Pull wording render in WhoToBuildView
     expect(generalHtml).toContain('agent-shortlist-picker');
     expect(generalHtml).toContain('Filter by Agents');

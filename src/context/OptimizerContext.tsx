@@ -84,6 +84,7 @@ export interface OptimizerContextValue {
 export interface OptimizerProviderProps {
   children: ReactNode;
   initialTab?: AppNavTabId;
+  initialWhoToBuildMode?: WhoToBuildNavMode;
   forceInThread?: boolean;
 }
 
@@ -109,9 +110,20 @@ function areStringArraysEqual(a: readonly string[], b: readonly string[]): boole
   return true;
 }
 
-function createInitialNavState(initialTab?: AppNavTabId): AppNavHistoryState {
-  if (initialTab) {
-    return normalizeNavState({ tab: initialTab }, initialTab);
+function createInitialNavState(
+  initialTab?: AppNavTabId,
+  initialWhoToBuildMode?: WhoToBuildNavMode
+): AppNavHistoryState {
+  if (initialTab || initialWhoToBuildMode) {
+    return normalizeNavState(
+      {
+        tab: initialTab,
+        ...(initialWhoToBuildMode
+          ? { whoToBuildMode: initialWhoToBuildMode }
+          : {}),
+      },
+      initialTab ?? 'roster'
+    );
   }
   if (typeof window !== 'undefined') {
     return parseNavStateFromSearch(window.location.search, 'roster');
@@ -122,6 +134,7 @@ function createInitialNavState(initialTab?: AppNavTabId): AppNavHistoryState {
 export function OptimizerProvider({
   children,
   initialTab,
+  initialWhoToBuildMode,
   forceInThread,
 }: OptimizerProviderProps): JSX.Element {
   const { characters } = useMergedCharacters();
@@ -146,7 +159,7 @@ export function OptimizerProvider({
   const [tierList, setTierList] = useState<TierListResult | null>(null);
 
   const initialNavState = useMemo(
-    () => createInitialNavState(initialTab),
+    () => createInitialNavState(initialTab, initialWhoToBuildMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );

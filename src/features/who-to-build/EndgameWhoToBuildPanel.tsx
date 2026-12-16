@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  SegmentedControl,
   SpecialtyBadge,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
@@ -18,11 +17,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  InfoIcon,
   PlusIcon,
   ResetIcon,
-  SparklesIcon,
-  TeamsIcon,
 } from '@/icons';
 import { cloneValue } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
@@ -38,6 +34,11 @@ import type {
   ResolvedAgentInvestment,
   Specialty,
 } from '@/types';
+import { EndgameRotationDrawer } from './EndgameRotationDrawer';
+import {
+  EndgameTargetRotationBar,
+  LineupSlotChips,
+} from './EndgameTargetRotationBar';
 import { WhatIfBundlePanel } from './WhatIfBundlePanel';
 import {
   COMBINED_SD5_DA_PRESET_ID,
@@ -76,7 +77,7 @@ export interface EndgameWhoToBuildPanelProps {
   ) => void;
   onClearWhatIf: () => void;
   includeUnreleased: boolean;
-  onToggleIncludeUnreleased: (val: boolean) => void;
+  onToggleIncludeUnreleased?: (val: boolean) => void;
   onlyOnBanner?: boolean;
   onToggleOnlyOnBanner?: () => void;
   onBannerCount?: number;
@@ -86,6 +87,19 @@ export interface EndgameWhoToBuildPanelProps {
   selectedFilterAgentIds?: readonly string[];
   onClearFilterAgents?: () => void;
   onClearAllFilters?: () => void;
+  selectedPresetId?: string;
+  onSelectPresetId?: (presetId: string) => void;
+  pullScope?: PullAdvisorScope;
+  onSelectPullScope?: (scope: PullAdvisorScope) => void;
+  sortBy?: EndgamePullSortBy;
+  includeTwoPulls?: boolean;
+  isRotationDrawerOpen?: boolean;
+  onOpenRotationDrawer?: () => void;
+  onCloseRotationDrawer?: () => void;
+  onComputeStatusChange?: (status: {
+    loading: boolean;
+    computeTimeMs?: number;
+  }) => void;
 }
 
 function buildRequestFromPreset(preset: EndgamePreset): DistinctTeamsRequest {
@@ -171,71 +185,6 @@ function PerPresetBreakdownStrip({
   );
 }
 
-function LineupSlotChips({
-  combination,
-  highlightCandidateId,
-  charactersById,
-  onJumpTeam,
-}: {
-  combination: DistinctTeamsCombination;
-  highlightCandidateId?: string;
-  charactersById: ReturnType<typeof useMergedCharacters>['charactersById'];
-  onJumpTeam: (ids: string[]) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {combination.assignments.map((assign) => (
-        <div
-          key={assign.slotId}
-          className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 text-xs"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-semibold text-[var(--text-primary)]">
-              {assign.slotName}
-            </span>
-            <span className="font-mono-num shrink-0 font-bold text-[var(--accent-primary-text)]">
-              {assign.effectiveStrength.toFixed(2)}
-            </span>
-          </div>
-          {assign.chosenBuffOptionName ? (
-            <div className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
-              Buff: {assign.chosenBuffOptionName}
-            </div>
-          ) : null}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            {assign.characterIds.map((cid) => {
-              const name = charactersById.get(cid)?.name ?? cid;
-              const isNew = highlightCandidateId === cid;
-              return (
-                <span
-                  key={cid}
-                  className={[
-                    'rounded-sm px-1.5 py-0.5 text-[11px] font-medium',
-                    isNew
-                      ? 'border border-[var(--border-active)] bg-[var(--accent-primary-soft)] font-bold text-[var(--accent-primary-text)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-                  ].join(' ')}
-                >
-                  {name}
-                </span>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => onJumpTeam([...assign.characterIds])}
-              title="Inspect squad in Teams Explorer"
-              className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--accent-primary-text)] hover:underline"
-            >
-              <TeamsIcon size={11} />
-              <span>Teams</span>
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function EndgameWhoToBuildPanel({
   selectedWhatIfIds,
   whatIfInvestments,
@@ -247,13 +196,22 @@ export function EndgameWhoToBuildPanel({
   onToggleIncludeUnreleased,
   onlyOnBanner = false,
   onToggleOnlyOnBanner,
-  onBannerCount = 0,
   searchQuery = '',
   selectedAttributes = [],
   selectedSpecialties = [],
   selectedFilterAgentIds = [],
   onClearFilterAgents,
   onClearAllFilters,
+  selectedPresetId: controlledPresetId,
+  onSelectPresetId: onControlledSelectPresetId,
+  pullScope: controlledPullScope,
+  onSelectPullScope: onControlledSelectPullScope,
+  sortBy: controlledSortBy,
+  includeTwoPulls: controlledIncludeTwoPulls,
+  isRotationDrawerOpen: controlledDrawerOpen,
+  onOpenRotationDrawer: onControlledOpenDrawer,
+  onCloseRotationDrawer: onControlledCloseDrawer,
+  onComputeStatusChange,
 }: EndgameWhoToBuildPanelProps): JSX.Element {
   const {
     ready,
@@ -261,6 +219,7 @@ export function EndgameWhoToBuildPanel({
     computeEndgameWhoToBuild,
     openCharacterDetail,
     jumpToTeamsWithCharacters,
+    setActiveTab,
   } = useOptimizer();
   const { confirmAction } = useActionFeedback();
   const { characters, charactersById } = useMergedCharacters();
@@ -288,9 +247,11 @@ export function EndgameWhoToBuildPanel({
 
   const hasCombinedOption = presetCatalog.combinedPair.length >= 2;
 
-  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+  const [internalPresetId, setInternalPresetId] = useState<string>(
     () => presetCatalog.defaultPresetId
   );
+  const selectedPresetId = controlledPresetId ?? internalPresetId;
+  const isRotationCustomized = selectedPresetId !== presetCatalog.defaultPresetId;
 
   const isCombinedMode =
     hasCombinedOption && selectedPresetId === COMBINED_SD5_DA_PRESET_ID;
@@ -306,9 +267,39 @@ export function EndgameWhoToBuildPanel({
     ? COMBINED_SD5_DA_PRESET_NAME
     : (activeSinglePreset?.name ?? 'this rotation');
 
-  const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
-  const [sortBy, setSortBy] = useState<EndgamePullSortBy>('deltaSortScorePerPull');
-  const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
+  const [internalPullScope, setInternalPullScope] =
+    useState<PullAdvisorScope>('all');
+  const pullScope = controlledPullScope ?? internalPullScope;
+  const handleSelectPullScope = useCallback(
+    (next: PullAdvisorScope) => {
+      if (onControlledSelectPullScope) {
+        onControlledSelectPullScope(next);
+      } else {
+        setInternalPullScope(next);
+      }
+    },
+    [onControlledSelectPullScope]
+  );
+
+  const sortBy: EndgamePullSortBy = controlledSortBy ?? 'deltaSortScorePerPull';
+  const includeTwoPulls = controlledIncludeTwoPulls ?? false;
+
+  const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
+  const isRotationDrawerOpen = controlledDrawerOpen ?? internalDrawerOpen;
+  const handleOpenRotationDrawer = useCallback(() => {
+    if (onControlledOpenDrawer) {
+      onControlledOpenDrawer();
+    } else {
+      setInternalDrawerOpen(true);
+    }
+  }, [onControlledOpenDrawer]);
+  const handleCloseRotationDrawer = useCallback(() => {
+    if (onControlledCloseDrawer) {
+      onControlledCloseDrawer();
+    } else {
+      setInternalDrawerOpen(false);
+    }
+  }, [onControlledCloseDrawer]);
 
   const [result, setResult] = useState<EndgameWhoToBuildResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -316,18 +307,27 @@ export function EndgameWhoToBuildPanel({
   const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
   const computeSeqRef = useRef<number>(0);
 
+  const handleSelectPresetId = useCallback(
+    (nextId: string) => {
+      if (onControlledSelectPresetId) {
+        onControlledSelectPresetId(nextId);
+      } else {
+        setInternalPresetId(nextId);
+      }
+      setExpandedDiffId(null);
+    },
+    [onControlledSelectPresetId]
+  );
+
+  useEffect(() => {
+    onComputeStatusChange?.({
+      loading,
+      computeTimeMs: result?.computeTimeMs,
+    });
+  }, [onComputeStatusChange, loading, result?.computeTimeMs]);
+
   const effectiveSortBy: EndgamePullSortBy =
     pullScope === 'horizontal' && !includeTwoPulls ? 'deltaSortScore' : sortBy;
-
-  const handleToggleTwoPulls = () => {
-    setIncludeTwoPulls((prev) => {
-      const next = !prev;
-      if (next) {
-        setSortBy('deltaSortScorePerPull');
-      }
-      return next;
-    });
-  };
 
   const endgameBundlePullEstimate = useMemo(
     () =>
@@ -473,10 +473,6 @@ export function EndgameWhoToBuildPanel({
       applyInvestments,
     ]
   );
-
-  const testedCount =
-    (result?.recommendations.length ?? 0) +
-    (result?.verticalRecommendations?.length ?? 0);
 
   const endgameTopTwoPicks = useMemo<WhatIfPresetPick[]>(() => {
     const seen = new Set<string>();
@@ -635,296 +631,28 @@ export function EndgameWhoToBuildPanel({
 
   return (
     <div className="space-y-4" data-testid="endgame-who-to-build-panel">
-      {/* Rotation Selector, Holistic Filters & Baseline Readout */}
-      <Card variant="default" padding="md">
-        <CardContent className="space-y-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex-1 space-y-1">
-              <label
-                htmlFor="wtb-endgame-preset-select"
-                className="font-display block text-xs font-bold tracking-wider text-[var(--text-secondary)]"
-              >
-                Target Endgame Rotation
-              </label>
-              <select
-                id="wtb-endgame-preset-select"
-                value={
-                  isCombinedMode
-                    ? COMBINED_SD5_DA_PRESET_ID
-                    : (activeSinglePreset?.id ?? '')
-                }
-                onChange={(e) => {
-                  setSelectedPresetId(e.target.value);
-                  setExpandedDiffId(null);
-                }}
-                className="st-touch-adaptive min-h-[40px] w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none sm:max-w-md"
-              >
-                {hasCombinedOption ? (
-                  <option value={COMBINED_SD5_DA_PRESET_ID}>
-                    {COMBINED_SD5_DA_PRESET_NAME}
-                  </option>
-                ) : null}
-                {presetCatalog.individualPresets.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.name} ({preset.teamCount}-team)
-                  </option>
-                ))}
-              </select>
-            </div>
+      {error ? (
+        <Card>
+          <CardContent className="text-xs text-[var(--status-danger)]">
+            {error}
+          </CardContent>
+        </Card>
+      ) : null}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={!includeUnreleased}
-                onClick={() => onToggleIncludeUnreleased(!includeUnreleased)}
-                className={[
-                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
-                  !includeUnreleased
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                ].join(' ')}
-              >
-                <CheckIcon size={13} />
-                <span>Only Released</span>
-              </button>
-
-              <Badge variant={loading ? 'info' : 'default'} mono>
-                {loading
-                  ? 'Simulating...'
-                  : result
-                    ? `${testedCount} options · ${result.computeTimeMs.toFixed(0)} ms`
-                    : 'Ready'}
-              </Badge>
-            </div>
-          </div>
-
-          {isCombinedMode ? (
-            <p
-              data-testid="endgame-combined-note"
-              className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]"
-            >
-              <InfoIcon
-                size={13}
-                className="shrink-0 text-[var(--status-info)]"
-              />
-              <span>
-                Scores average the active Shiyu F5 and Deadly Assault rotations
-                (current boss matchups &amp; buffs).
-              </span>
-            </p>
-          ) : null}
-
-          {/* Unified Horizontal + Vertical Filter & Sort Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <SegmentedControl<PullAdvisorScope>
-                ariaLabel="Endgame pull scope filter"
-                size="sm"
-                value={pullScope}
-                onChange={setPullScope}
-                options={[
-                  { value: 'all', label: 'All Pulls' },
-                  { value: 'horizontal', label: 'New Agents' },
-                  { value: 'vertical', label: 'Vertical Upgrades' },
-                ]}
-              />
-
-              <button
-                type="button"
-                aria-pressed={includeTwoPulls}
-                onClick={handleToggleTwoPulls}
-                className={[
-                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                  includeTwoPulls
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                ].join(' ')}
-              >
-                <CheckIcon size={12} />
-                <span>Include 2-Pull</span>
-              </button>
-
-              {onToggleOnlyOnBanner ? (
-                <button
-                  type="button"
-                  data-testid="wtb-on-banner-toggle"
-                  aria-pressed={onlyOnBanner}
-                  onClick={onToggleOnlyOnBanner}
-                  title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
-                  className={[
-                    'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                    onlyOnBanner
-                      ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
-                      : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                  ].join(' ')}
-                >
-                  <SparklesIcon size={12} />
-                  <span>
-                    On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
-                  </span>
-                </button>
-              ) : null}
-            </div>
-
-            {pullScope !== 'horizontal' || includeTwoPulls ? (
-              <SegmentedControl<EndgamePullSortBy>
-                ariaLabel="Endgame pull sort metric"
-                size="sm"
-                value={sortBy}
-                onChange={setSortBy}
-                options={[
-                  { value: 'deltaSortScorePerPull', label: 'Δ / Pull' },
-                  { value: 'deltaSortScore', label: 'Δ Score' },
-                ]}
-              />
-            ) : null}
-          </div>
-
-          {error ? (
-            <div className="rounded-sm border border-[var(--status-danger)] bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] px-3 py-2 text-xs text-[var(--status-danger)]">
-              {error}
-            </div>
-          ) : null}
-
-          {/* Baseline Banner */}
-          {isCombinedMode ? (
-            <div className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="default" size="sm">
-                    Current Built Baseline
-                  </Badge>
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    {COMBINED_SD5_DA_PRESET_NAME}
-                  </span>
-                </div>
-                {combinedBaselineSummary &&
-                combinedBaselineSummary.clearedCount > 0 ? (
-                  <div className="flex flex-wrap items-center gap-3 font-mono-num text-xs">
-                    <span className="text-[var(--text-secondary)]">
-                      Avg Score:{' '}
-                      <strong className="text-[var(--accent-primary-text)]">
-                        {combinedBaselineSummary.avgScore.toFixed(2)}
-                      </strong>
-                    </span>
-                    <span className="text-[var(--text-secondary)]">
-                      Avg Total:{' '}
-                      <strong className="text-[var(--text-primary)]">
-                        {combinedBaselineSummary.avgTotal.toFixed(2)}
-                      </strong>
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-xs font-medium text-[var(--status-warning)]">
-                    No full 3-team clear yet — showing pulls &amp; upgrades that
-                    unlock or strengthen clears
-                  </span>
-                )}
-              </div>
-
-              {result?.baselineCombinationsByPreset &&
-              result.baselineCombinationsByPreset.length > 0 ? (
-                <div className="space-y-2.5">
-                  {result.baselineCombinationsByPreset.map((entry) => {
-                    const tag = formatEndgamePresetShortTag(
-                      entry.presetId,
-                      entry.presetName
-                    );
-                    return (
-                      <div key={entry.presetId} className="space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            <span className="font-mono-num mr-1.5 text-[var(--accent-primary-text)]">
-                              {tag}
-                            </span>
-                            {entry.presetName}
-                          </span>
-                          {entry.combination ? (
-                            <span className="font-mono-num text-[var(--text-secondary)]">
-                              Score{' '}
-                              <strong className="text-[var(--accent-primary-text)]">
-                                {entry.combination.sortScore.toFixed(2)}
-                              </strong>{' '}
-                              · Total{' '}
-                              <strong className="text-[var(--text-primary)]">
-                                {entry.combination.totalStrength.toFixed(2)}
-                              </strong>{' '}
-                              · Min{' '}
-                              <strong className="text-[var(--text-primary)]">
-                                {entry.combination.minStrength.toFixed(2)}
-                              </strong>
-                            </span>
-                          ) : (
-                            <span className="text-[var(--status-warning)]">
-                              No 3-team clear yet
-                            </span>
-                          )}
-                        </div>
-                        {entry.combination ? (
-                          <LineupSlotChips
-                            combination={entry.combination}
-                            charactersById={charactersById}
-                            onJumpTeam={jumpToTeamsWithCharacters}
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          ) : activeSinglePreset ? (
-            <div className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="default" size="sm">
-                    Current Built Baseline
-                  </Badge>
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    {activeSinglePreset.name}
-                  </span>
-                </div>
-                {result?.baselineCombination ? (
-                  <div className="flex flex-wrap items-center gap-3 font-mono-num text-xs">
-                    <span className="text-[var(--text-secondary)]">
-                      Score:{' '}
-                      <strong className="text-[var(--accent-primary-text)]">
-                        {result.baselineCombination.sortScore.toFixed(2)}
-                      </strong>
-                    </span>
-                    <span className="text-[var(--text-secondary)]">
-                      Total:{' '}
-                      <strong className="text-[var(--text-primary)]">
-                        {result.baselineCombination.totalStrength.toFixed(2)}
-                      </strong>
-                    </span>
-                    <span className="text-[var(--text-secondary)]">
-                      Min Stage:{' '}
-                      <strong className="text-[var(--text-primary)]">
-                        {result.baselineCombination.minStrength.toFixed(2)}
-                      </strong>
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-xs font-medium text-[var(--status-warning)]">
-                    No full {activeSinglePreset.teamCount}-team clear yet —
-                    showing pulls &amp; upgrades that unlock or strengthen a
-                    clear
-                  </span>
-                )}
-              </div>
-
-              {result?.baselineCombination ? (
-                <LineupSlotChips
-                  combination={result.baselineCombination}
-                  charactersById={charactersById}
-                  onJumpTeam={jumpToTeamsWithCharacters}
-                />
-              ) : null}
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+      {/* Separate Target Endgame Rotation & Baseline Overview (mirrors Account Strength X-Ray) */}
+      <EndgameTargetRotationBar
+        isCombinedMode={isCombinedMode}
+        combinedPair={presetCatalog.combinedPair}
+        activeSinglePreset={activeSinglePreset}
+        activeTargetLabel={activeTargetLabel}
+        result={result}
+        combinedBaselineSummary={combinedBaselineSummary}
+        loading={loading}
+        charactersById={charactersById}
+        onJumpToTeam={jumpToTeamsWithCharacters}
+        onOpenRotationDrawer={handleOpenRotationDrawer}
+        isRotationCustomized={isRotationCustomized}
+      />
 
       {/* Multi-Agent Investment-Aware What-If Pull Simulation for Endgame */}
       <WhatIfBundlePanel
@@ -1118,64 +846,109 @@ export function EndgameWhoToBuildPanel({
         })() : null}
       </WhatIfBundlePanel>
 
-      {/* Unified Horizontal + Vertical Endgame Pull Cards */}
-      <div className="space-y-2.5" data-testid="endgame-unified-pull-list">
-        {unifiedOptions.length === 0 ? (
-          <Card>
-            <CardContent className="space-y-2.5 py-8 text-center text-xs text-[var(--text-muted)]">
-              <p>
-                {onlyOnBanner
-                  ? 'No currently featured UP banner pulls or upgrades match this scope.'
-                  : selectedFilterAgentIds.length > 0 ||
-                      searchQuery.trim().length > 0 ||
-                      selectedAttributes.length > 0 ||
-                      selectedSpecialties.length > 0
-                    ? 'No endgame pull or upgrade options match your active filters in this scope.'
-                    : pullScope === 'vertical'
-                      ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
-                      : builtIdSet.size === characters.length &&
-                          pullScope === 'horizontal'
-                        ? 'All canonical agents are already marked Built!'
-                        : 'No pull or upgrade options match the current filter.'}
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {onlyOnBanner && onToggleOnlyOnBanner ? (
+      {/* Bottom: Ranked Pulls / New Agents / Vertical Upgrades */}
+      <section
+        aria-label="Ranked pull and upgrade recommendations"
+        className="min-w-0 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
+            {pullScope === 'all'
+              ? 'Ranked Pulls & Upgrades'
+              : pullScope === 'vertical'
+                ? 'Ranked Vertical Upgrades'
+                : 'Ranked Build Priorities'}
+          </h3>
+          <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+            {loading && !result
+              ? 'Evaluating...'
+              : pullScope === 'all'
+                ? `Showing ${unifiedOptions.length} options`
+                : pullScope === 'vertical'
+                  ? `Showing ${unifiedOptions.length} upgrades`
+                  : `Showing ${unifiedOptions.length} agents`}
+          </span>
+        </div>
+
+        <div className="space-y-2.5" data-testid="endgame-unified-pull-list">
+          {unifiedOptions.length === 0 ? (
+            <Card>
+              <CardContent className="space-y-2.5 py-8 text-center text-xs text-[var(--text-muted)]">
+                <p>
+                  {onlyOnBanner
+                    ? 'No currently featured UP banner pulls or upgrades match this scope.'
+                    : selectedFilterAgentIds.length > 0 ||
+                        searchQuery.trim().length > 0 ||
+                        selectedAttributes.length > 0 ||
+                        selectedSpecialties.length > 0
+                      ? 'No endgame pull or upgrade options match your active filters in this scope.'
+                      : pullScope === 'vertical'
+                        ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
+                        : builtIdSet.size === characters.length &&
+                            pullScope === 'horizontal'
+                          ? 'All canonical agents are already marked Built!'
+                          : 'No pull or upgrade options match the current filter.'}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {onlyOnBanner && onToggleOnlyOnBanner ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<ResetIcon size={12} />}
+                      onClick={onToggleOnlyOnBanner}
+                    >
+                      Show All Agents
+                    </Button>
+                  ) : null}
+                  {!includeUnreleased && onToggleIncludeUnreleased ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onToggleIncludeUnreleased(true)}
+                    >
+                      Include Upcoming Unreleased Agents
+                    </Button>
+                  ) : null}
+                  {(searchQuery.trim().length > 0 ||
+                    selectedAttributes.length > 0 ||
+                    selectedSpecialties.length > 0 ||
+                    selectedFilterAgentIds.length > 0) &&
+                  onClearAllFilters ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<ResetIcon size={12} />}
+                      onClick={onClearAllFilters}
+                    >
+                      Clear Filters
+                    </Button>
+                  ) : selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<ResetIcon size={12} />}
+                      onClick={onClearFilterAgents}
+                    >
+                      Clear Agents
+                    </Button>
+                  ) : null}
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
-                    leftIcon={<ResetIcon size={12} />}
-                    onClick={onToggleOnlyOnBanner}
+                    onClick={() =>
+                      handleSelectPullScope(
+                        pullScope === 'all' ? 'vertical' : 'all'
+                      )
+                    }
                   >
-                    Show All Agents
+                    {pullScope === 'all'
+                      ? 'View Vertical Upgrades'
+                      : 'View All Pulls'}
                   </Button>
-                ) : null}
-                {(searchQuery.trim().length > 0 ||
-                  selectedAttributes.length > 0 ||
-                  selectedSpecialties.length > 0 ||
-                  selectedFilterAgentIds.length > 0) &&
-                onClearAllFilters ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<ResetIcon size={12} />}
-                    onClick={onClearAllFilters}
-                  >
-                    Clear Filters
-                  </Button>
-                ) : selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<ResetIcon size={12} />}
-                    onClick={onClearFilterAgents}
-                  >
-                    Clear Agents
-                  </Button>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
           unifiedOptions.map((item) => {
             const char = item.character;
             const inSim = selectedWhatIfIds.includes(char.id);
@@ -1456,6 +1229,14 @@ export function EndgameWhoToBuildPanel({
                         {inSim ? 'In Sim' : 'Sim'}
                       </Button>
 
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openCharacterDetail(char.id)}
+                      >
+                        Inspect Kit
+                      </Button>
+
                       {hasDiffLineup ? (
                         <Button
                           variant="ghost"
@@ -1591,7 +1372,17 @@ export function EndgameWhoToBuildPanel({
             );
           })
         )}
-      </div>
+        </div>
+      </section>
+
+      <EndgameRotationDrawer
+        isOpen={isRotationDrawerOpen}
+        onClose={handleCloseRotationDrawer}
+        catalog={presetCatalog}
+        selectedPresetId={selectedPresetId}
+        onSelectPresetId={handleSelectPresetId}
+        onJumpToEndgameTab={() => setActiveTab('endgame')}
+      />
     </div>
   );
 }
