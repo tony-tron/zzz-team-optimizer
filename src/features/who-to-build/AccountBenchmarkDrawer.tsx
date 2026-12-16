@@ -220,7 +220,7 @@ export function AccountBenchmarkDrawer({
           <span>Account Benchmark</span>
         </span>
       }
-      subtitle="Customize Evergreen Gauntlet matchups, precision mode, urgency curve, pillars, and meta shift traits."
+      subtitle="Customize Evergreen Gauntlet matchups, urgency curve, pillars, and meta shift traits."
       headerExtra={
         isCustomized ? (
           <Badge variant="accent" size="sm">
@@ -286,60 +286,6 @@ export function AccountBenchmarkDrawer({
               Anchors Account Strength to 100.0 against all released agents at
               baseline M0W0 investment.
             </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
-              Gauntlet Precision
-            </label>
-            <div
-              className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
-              data-testid="benchmark-gauntlet-mode"
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft((prev) => {
-                    const next = { ...prev };
-                    delete next.gauntletMode;
-                    return next;
-                  })
-                }
-                aria-pressed={draft.gauntletMode !== 'highPrecision'}
-                className={`cursor-pointer rounded-sm border px-2.5 py-2 text-left transition-colors ${
-                  draft.gauntletMode !== 'highPrecision'
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <div className="text-xs font-semibold">Standard (8 Rotations)</div>
-                <div className="mt-0.5 text-[11px] opacity-80">
-                  Single-weakness 6×4 core gauntlet · fastest
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    gauntletMode: 'highPrecision',
-                  }))
-                }
-                aria-pressed={draft.gauntletMode === 'highPrecision'}
-                className={`cursor-pointer rounded-sm border px-2.5 py-2 text-left transition-colors ${
-                  draft.gauntletMode === 'highPrecision'
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <div className="text-xs font-semibold">
-                  High Precision (2×8 Parallel)
-                </div>
-                <div className="mt-0.5 text-[11px] opacity-80">
-                  Core + Dual-Weakness shifted gauntlet (multi-element teams)
-                </div>
-              </button>
-            </div>
           </div>
 
           <div className="space-y-1.5">

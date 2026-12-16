@@ -221,7 +221,6 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
             resistancesPerSlot: 3,
             benchmarkSpan: 8.5,
             overkillSlope: 0.35,
-            gauntletMode: 'highPrecision',
             pillars: cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG.pillars),
             traits: [
               {
@@ -242,9 +241,6 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
       validBenchProfile.profile.overrides.accountBenchmark?.value
         .resistancesPerSlot
     ).toBe(3);
-    expect(
-      validBenchProfile.profile.overrides.accountBenchmark?.value.gauntletMode
-    ).toBe('highPrecision');
     expect(
       validBenchProfile.profile.overrides.accountBenchmark?.value.benchmarkSpan
     ).toBe(8.5);

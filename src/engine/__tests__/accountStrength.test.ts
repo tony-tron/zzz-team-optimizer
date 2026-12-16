@@ -337,55 +337,6 @@ describe('Account Strength (6x4 Evergreen Gauntlet)', () => {
     expect(sim.deltaAccountStrength!).toBeGreaterThan(0);
   });
 
-  it('supports High Precision parallel gauntlet (2x8 rotations: Core + Dual-Weakness shifted) anchored to 100.0', () => {
-    const hpConfig = {
-      ...cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG),
-      gauntletMode: 'highPrecision' as const,
-    };
-    const gauntlet = buildAccountBenchmarkGauntlet(
-      CANONICAL_CHARACTERS,
-      hpConfig
-    );
-
-    expect(gauntlet.slots).toHaveLength(48);
-    expect(gauntlet.rotations).toHaveLength(16);
-
-    const coreRots = gauntlet.rotations.filter(
-      (r) => r.gauntletGroup === 'Core (Single-Weakness)'
-    );
-    const dualRots = gauntlet.rotations.filter(
-      (r) => r.gauntletGroup === 'Dual-Weakness (Shifted)'
-    );
-    expect(coreRots).toHaveLength(8);
-    expect(dualRots).toHaveLength(8);
-
-    const dualSlots = gauntlet.slots.slice(24);
-    expect(dualSlots.every((s) => s.weakElements.length === 2)).toBe(true);
-    for (const slot of dualSlots) {
-      expect(slot.weakElements[0]).not.toBe(slot.weakElements[1]);
-      for (const r of slot.resistantElements) {
-        expect(slot.weakElements).not.toContain(r);
-      }
-    }
-    // Dual-weakness pass covers complementary pairs including Fire+Electric (e.g., Trigger/S0 Anby/Orphie)
-    expect(
-      dualSlots.some(
-        (s) =>
-          s.weakElements.includes('Fire') && s.weakElements.includes('Electric')
-      )
-    ).toBe(true);
-
-    const releasedIds = CANONICAL_CHARACTERS.filter((c) => c.released).map(
-      (c) => c.id
-    );
-    const fullEngine = createConfiguredEngine(releasedIds);
-    const hpSummary = evaluateAccountStrengthSnapshot(fullEngine, hpConfig);
-    expect(hpSummary.gauntletMode).toBe('highPrecision');
-    expect(hpSummary.rotationCount).toBe(16);
-    expect(hpSummary.slotCount).toBe(48);
-    expect(hpSummary.overallScore).toBeCloseTo(100, 1);
-  });
-
   it('exposes per-element and per-pillar Account Strength deltas so Supports/Stun/Lumiflux rank for gaps they fix', () => {
     const builtIds = [
       'nicole',

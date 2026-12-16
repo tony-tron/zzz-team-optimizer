@@ -24,13 +24,10 @@ export interface AccountBenchmarkTrait {
   effects: EffectBlock[];
 }
 
-export type AccountBenchmarkGauntletMode = 'standard' | 'highPrecision';
-
 export interface AccountBenchmarkConfig {
   resistancesPerSlot: number;
   benchmarkSpan: number;
   overkillSlope: number;
-  gauntletMode?: AccountBenchmarkGauntletMode;
   pillars: AccountBenchmarkPillar[];
   traits?: AccountBenchmarkTrait[];
 }
@@ -47,7 +44,6 @@ export interface AccountStrengthCellReadiness {
 export interface AccountStrengthRotationSummary {
   id: string;
   name: string;
-  gauntletGroup?: string;
   slotNames: [string, string, string];
   sortScore: number;
   benchSortScore: number;
@@ -61,5 +57,4 @@ export interface AccountStrengthSummary {
   rotations: AccountStrengthRotationSummary[];
   rotationCount: number;
   slotCount: number;
-  gauntletMode?: AccountBenchmarkGauntletMode;
 }

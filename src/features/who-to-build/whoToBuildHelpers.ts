@@ -144,11 +144,34 @@ export interface UnifiedEndgamePullItem {
   perPresetBreakdown?: EndgamePresetBreakdownEntry[];
 }
 
+export interface WhatIfPresetPick {
+  characterId: string;
+  label?: string;
+  investment?: ResolvedAgentInvestment;
+}
+
+export function computeEndgameDeltaPct(
+  delta: number,
+  baseline: number
+): number | null {
+  if (!Number.isFinite(baseline) || baseline <= 0.0001) return null;
+  return (delta / baseline) * 100;
+}
+
+export function formatEndgameSignedPct(pct: number, decimals = 1): string {
+  if (pct > 0.005) return `+${pct.toFixed(decimals)}%`;
+  if (pct < -0.005) return `${pct.toFixed(decimals)}%`;
+  return `${(0).toFixed(decimals)}%`;
+}
+
 export interface EndgamePullFilterState {
   scope: PullAdvisorScope;
   sortBy: EndgamePullSortBy;
   includeTwoPulls: boolean;
   onlyOnBanner?: boolean;
+  searchQuery?: string;
+  attributes?: readonly Attribute[];
+  specialties?: readonly Specialty[];
   agentIds?: readonly string[];
   currentInvestments?: Readonly<Record<string, AgentInvestment>>;
   applyInvestments?: boolean;
@@ -862,15 +885,47 @@ export function mergeAndSortEndgamePullOptions(
     rank: idx + 1,
   }));
 
-  if (!agentIdSet && !filters.onlyOnBanner) {
+  const query = filters.searchQuery?.trim().toLowerCase() ?? '';
+  const attrSet =
+    filters.attributes && filters.attributes.length > 0
+      ? new Set(filters.attributes)
+      : null;
+  const specSet =
+    filters.specialties && filters.specialties.length > 0
+      ? new Set(filters.specialties)
+      : null;
+
+  if (!agentIdSet && !filters.onlyOnBanner && !attrSet && !specSet && !query) {
     return ranked;
   }
-  return ranked.filter(
-    (item) =>
-      (!agentIdSet || agentIdSet.has(item.characterId)) &&
-      (!filters.onlyOnBanner ||
-        isOnBannerPullOption(item.character, item.upgradeKind))
-  );
+  return ranked.filter((item) => {
+    const char = item.character;
+    if (agentIdSet && !agentIdSet.has(item.characterId)) return false;
+    if (
+      filters.onlyOnBanner &&
+      !isOnBannerPullOption(char, item.upgradeKind)
+    ) {
+      return false;
+    }
+    if (attrSet && !attrSet.has(char.attribute)) return false;
+    if (specSet && !specSet.has(char.specialty)) return false;
+    if (query) {
+      const sigName = getCharacterSigWEngineName(char)?.toLowerCase() ?? '';
+      const badgeLabel = formatPullUpgradeBadgeLabel(item, char).toLowerCase();
+      const matches =
+        char.name.toLowerCase().includes(query) ||
+        char.id.toLowerCase().includes(query) ||
+        char.faction.toLowerCase().includes(query) ||
+        char.attribute.toLowerCase().includes(query) ||
+        char.specialty.toLowerCase().includes(query) ||
+        item.label.toLowerCase().includes(query) ||
+        badgeLabel.includes(query) ||
+        sigName.includes(query) ||
+        char.tags.some((t) => t.toLowerCase().includes(query));
+      if (!matches) return false;
+    }
+    return true;
+  });
 }
 
 export function buildBaselineRecommendationsFromTierList(

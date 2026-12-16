@@ -4,6 +4,10 @@ export {
   type AgentShortlistPickerProps,
 } from './AgentShortlistPicker';
 export {
+  WhatIfBundlePanel,
+  type WhatIfBundlePanelProps,
+} from './WhatIfBundlePanel';
+export {
   WhatIfPullSimulator,
   type WhatIfPullSimulatorProps,
 } from './WhatIfPullSimulator';
@@ -14,6 +18,7 @@ export {
   buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
   buildEndgameAdvisorPresetCatalog,
+  computeEndgameDeltaPct,
   computeWhatIfSynergyComparisons,
   estimateWhatIfBundleExpectedPulls,
   filterAndSortGeneralPullOptions,
@@ -21,6 +26,7 @@ export {
   filterWhoToBuildRecommendations,
   formatAgentInvestmentShort,
   formatEndgamePresetShortTag,
+  formatEndgameSignedPct,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
   getOptionFocusCellDelta,
@@ -46,6 +52,7 @@ export {
   type UnifiedEndgamePullItem,
   type WhatIfBundleExpectedPulls,
   type WhatIfPoolFilter,
+  type WhatIfPresetPick,
   type WhatIfSynergyComparison,
   type WhoToBuildFilterState,
 } from './whoToBuildHelpers';

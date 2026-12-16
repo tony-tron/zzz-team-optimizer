@@ -15,7 +15,10 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
-import { getEffectiveAgentInvestment } from '@/engine';
+import {
+  getEffectiveAgentInvestment,
+  resolveWEnginePhase,
+} from '@/engine';
 import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   ATTRIBUTE_ICON_DEFS,
@@ -75,6 +78,7 @@ import {
   type GeneralPullTab,
   type RankedPullUpgradeItem,
   type RankedWhoToBuildItem,
+  type WhatIfPresetPick,
 } from './whoToBuildHelpers';
 
 function formatSignedNumber(value: number, decimals = 2): string {
@@ -359,10 +363,10 @@ export function PullUpgradeOptionCard({
   const primaryASSuffix = focusTarget
     ? sortBy === 'deltaAccountStrength'
       ? ` ${focusTarget.label}`
-      : ` / pull · ${focusTarget.label}`
+      : ` / Pull · ${focusTarget.label}`
     : sortBy === 'deltaAccountStrength'
       ? ' Account'
-      : ' / pull';
+      : ' / Pull';
   const topCellGains = getTopAccountStrengthCellGains(
     opt,
     accountStrengthSummary,
@@ -593,7 +597,7 @@ export function PullUpgradeOptionCard({
                 </span>
               </div>
               <div className={`font-mono-num text-[11px] font-semibold ${deltaASColor}`}>
-                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)}/p)
+                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)} / Pull)
               </div>
             </div>
 
@@ -640,7 +644,7 @@ export function PullUpgradeOptionCard({
                 </span>
               </div>
               <div className={`font-mono-num text-[11px] font-semibold ${deltaASColor}`}>
-                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)}/p)
+                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)} / Pull)
               </div>
             </div>
 
@@ -1070,13 +1074,27 @@ export function WhoToBuildView(): JSX.Element {
   );
 
   const handleSetWhatIfCandidates = useCallback(
-    (ids: string[]) => {
+    (
+      ids: string[],
+      presetInvestments?: Readonly<Record<string, AgentInvestment>>
+    ) => {
       const deduped = Array.from(new Set(ids)).slice(0, 8);
       setRawWhatIfIds(deduped);
       setWhatIfInvestments((prev) => {
         const next: Record<string, AgentInvestment> = {};
         for (const cid of deduped) {
-          if (prev[cid]) {
+          if (presetInvestments?.[cid]) {
+            const pInv = presetInvestments[cid]!;
+            const wPhase = resolveWEnginePhase(pInv, 0);
+            next[cid] = {
+              mindscape: pInv.mindscape ?? 0,
+              wEnginePhase: wPhase,
+              hasSigWEngine: wPhase >= 1,
+              ...(pInv.potential !== undefined
+                ? { potential: pInv.potential }
+                : {}),
+            };
+          } else if (!presetInvestments && prev[cid]) {
             next[cid] = prev[cid]!;
           } else {
             const char = charactersById.get(cid);
@@ -1442,6 +1460,67 @@ export function WhoToBuildView(): JSX.Element {
     ]
   );
 
+  const generalTopTwoPicks = useMemo<WhatIfPresetPick[]>(() => {
+    const picks: WhatIfPresetPick[] = [];
+    const seen = new Set<string>();
+    const addPick = (
+      characterId: string,
+      label?: string,
+      investment?: ResolvedAgentInvestment
+    ) => {
+      if (seen.has(characterId)) return;
+      seen.add(characterId);
+      picks.push({ characterId, label, investment });
+    };
+
+    for (const item of rankedPullOptions) {
+      addPick(
+        item.character.id,
+        formatPullUpgradeBadgeLabel(item.option, item.character),
+        item.option.toInvestment
+      );
+      if (picks.length >= 2) return picks;
+    }
+
+    if (advisorResult?.options) {
+      const sortedAll = filterAndSortGeneralPullOptions(
+        advisorResult.options,
+        charactersById,
+        {
+          scope: 'all',
+          sortBy: generalSortBy,
+          includeTwoPulls,
+          onlyReleased,
+          searchQuery: '',
+          attributes: [],
+          specialties: [],
+        }
+      );
+      for (const item of sortedAll) {
+        addPick(
+          item.character.id,
+          formatPullUpgradeBadgeLabel(item.option, item.character),
+          item.option.toInvestment
+        );
+        if (picks.length >= 2) return picks;
+      }
+    }
+
+    for (const item of sparseRankedItems) {
+      addPick(item.character.id);
+      if (picks.length >= 2) return picks;
+    }
+    return picks;
+  }, [
+    rankedPullOptions,
+    advisorResult?.options,
+    charactersById,
+    generalSortBy,
+    includeTwoPulls,
+    onlyReleased,
+    sparseRankedItems,
+  ]);
+
   const topUnbuiltFallbackIds = useMemo(
     () =>
       [...(advisorResult?.horizontalOptions ?? [])]
@@ -1488,7 +1567,7 @@ export function WhoToBuildView(): JSX.Element {
     selectedAttributes.length > 0 ||
     selectedSpecialties.length > 0 ||
     selectedFilterAgentIds.length > 0 ||
-    focusTarget !== null;
+    (wtbMode === 'general' && focusTarget !== null);
 
   const resetFilters = () => {
     setOnlyOnBanner(false);
@@ -1504,7 +1583,7 @@ export function WhoToBuildView(): JSX.Element {
     selectedAttributes.length +
     selectedSpecialties.length +
     selectedFilterAgentIds.length +
-    (focusTarget ? 1 : 0);
+    (wtbMode === 'general' && focusTarget ? 1 : 0);
 
   const hasNonZeroSoloRecommendations = sparseRankedItems.some(
     (item) => item.recommendation.maxTeamStrength > 0
@@ -1757,69 +1836,23 @@ export function WhoToBuildView(): JSX.Element {
                 </p>
               ) : null}
 
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="Filter pulls & upgrades by agent, W-Engine, faction, or tag..."
-                    containerClassName="min-w-[220px] flex-1"
-                  />
-                  {hasFilters ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leftIcon={<ResetIcon size={13} />}
-                      onClick={resetFilters}
-                    >
-                      Clear Filters
-                    </Button>
-                  ) : null}
-                </div>
-
-                <AgentShortlistPicker
-                  characters={characters}
-                  charactersById={charactersById}
-                  builtIdSet={builtIdSet}
-                  selectedAgentIds={selectedFilterAgentIds}
-                  onAddAgent={handleAddFilterAgent}
-                  onRemoveAgent={handleRemoveFilterAgent}
-                  onClearAgents={handleClearFilterAgents}
-                />
-
-                {!isPhone || showFiltersMobile ? (
-                  <div className="space-y-2">
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Attribute
-                      </span>
-                      <FilterPillBar
-                        ariaLabel="Filter build recommendations by attribute"
-                        options={attributeOptions}
-                        selectedValues={selectedAttributes}
-                        onToggle={toggleAttribute}
-                        onReset={() => setSelectedAttributes([])}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Specialty
-                      </span>
-                      <FilterPillBar
-                        ariaLabel="Filter build recommendations by specialty"
-                        options={specialtyOptions}
-                        selectedValues={selectedSpecialties}
-                        onToggle={toggleSpecialty}
-                        onReset={() => setSelectedSpecialties([])}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </div>
             </>
           ) : (
-            <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
-              <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
+              <div>
+                {isPhone ? (
+                  <Button
+                    variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
+                    size="sm"
+                    leftIcon={<FilterIcon size={14} />}
+                    onClick={() => setShowFiltersMobile((v) => !v)}
+                  >
+                    Filters
+                    {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                  </Button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1829,18 +1862,69 @@ export function WhoToBuildView(): JSX.Element {
                   Edit Built Roster
                 </Button>
               </div>
-
-              <AgentShortlistPicker
-                characters={characters}
-                charactersById={charactersById}
-                builtIdSet={builtIdSet}
-                selectedAgentIds={selectedFilterAgentIds}
-                onAddAgent={handleAddFilterAgent}
-                onRemoveAgent={handleRemoveFilterAgent}
-                onClearAgents={handleClearFilterAgents}
-              />
             </div>
           )}
+
+          {/* Shared Filter Bar (General Meta & Endgame Impact) */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Filter pulls & upgrades by agent, W-Engine, faction, or tag..."
+                containerClassName="min-w-[220px] flex-1"
+              />
+              {hasFilters ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<ResetIcon size={13} />}
+                  onClick={resetFilters}
+                >
+                  Clear Filters
+                </Button>
+              ) : null}
+            </div>
+
+            <AgentShortlistPicker
+              characters={characters}
+              charactersById={charactersById}
+              builtIdSet={builtIdSet}
+              selectedAgentIds={selectedFilterAgentIds}
+              onAddAgent={handleAddFilterAgent}
+              onRemoveAgent={handleRemoveFilterAgent}
+              onClearAgents={handleClearFilterAgents}
+            />
+
+            {!isPhone || showFiltersMobile ? (
+              <div className="space-y-2">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Attribute
+                  </span>
+                  <FilterPillBar
+                    ariaLabel="Filter build recommendations by attribute"
+                    options={attributeOptions}
+                    selectedValues={selectedAttributes}
+                    onToggle={toggleAttribute}
+                    onReset={() => setSelectedAttributes([])}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Specialty
+                  </span>
+                  <FilterPillBar
+                    ariaLabel="Filter build recommendations by specialty"
+                    options={specialtyOptions}
+                    selectedValues={selectedSpecialties}
+                    onToggle={toggleSpecialty}
+                    onReset={() => setSelectedSpecialties([])}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
 
@@ -1849,6 +1933,7 @@ export function WhoToBuildView(): JSX.Element {
           selectedWhatIfIds={rawWhatIfIds}
           whatIfInvestments={whatIfInvestments}
           onToggleWhatIf={handleToggleWhatIf}
+          onSetWhatIfCandidates={handleSetWhatIfCandidates}
           onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
           onClearWhatIf={handleClearWhatIf}
           includeUnreleased={!onlyReleased}
@@ -1858,8 +1943,12 @@ export function WhoToBuildView(): JSX.Element {
           onlyOnBanner={onlyOnBanner}
           onToggleOnlyOnBanner={() => setOnlyOnBanner((v) => !v)}
           onBannerCount={onBannerCount}
+          searchQuery={searchQuery}
+          selectedAttributes={selectedAttributes}
+          selectedSpecialties={selectedSpecialties}
           selectedFilterAgentIds={selectedFilterAgentIds}
           onClearFilterAgents={handleClearFilterAgents}
+          onClearAllFilters={resetFilters}
         />
       ) : (
         <>
@@ -1953,6 +2042,7 @@ export function WhoToBuildView(): JSX.Element {
                 onClearSelection={handleClearWhatIf}
                 soloRecommendations={wtbResult?.recommendations ?? []}
                 topUnbuiltFallbackIds={topUnbuiltFallbackIds}
+                topPicks={generalTopTwoPicks}
                 simulation={wtbResult?.whatIfSimulation}
                 loading={computingWhatIf}
                 metaStrengthThreshold={

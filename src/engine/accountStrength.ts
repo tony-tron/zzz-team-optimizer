@@ -46,7 +46,6 @@ export interface AccountBenchmarkSlot {
   variantId: string;
   variantLabel: string;
   weakElement: Attribute;
-  weakElements: Attribute[];
   resistantElements: Attribute[];
   weakIdx: number;
   resIdx: number; // -1 if no resistances
@@ -58,7 +57,6 @@ export interface AccountBenchmarkRotation {
   index: number;
   id: string;
   name: string;
-  gauntletGroup?: string;
   slotIndices: [number, number, number];
 }
 
@@ -157,14 +155,10 @@ export function normalizeAccountBenchmarkConfig(
       }))
     : [];
 
-  const gauntletMode =
-    src.gauntletMode === 'highPrecision' ? 'highPrecision' : 'standard';
-
   return {
     resistancesPerSlot,
     benchmarkSpan,
     overkillSlope,
-    ...(gauntletMode === 'highPrecision' ? { gauntletMode } : {}),
     pillars,
     traits,
   };
@@ -220,8 +214,7 @@ interface RawPair {
 
 function packPairsIntoRotations(
   E: number,
-  P: number,
-  seedOffset = 0
+  P: number
 ): Array<[RawPair, RawPair, RawPair]> {
   const pairs: RawPair[] = [];
   for (let p = 0; p < P; p++) {
@@ -260,15 +253,9 @@ function packPairsIntoRotations(
         const degA = remE[a.eIdx]! + remP[a.pIdx]!;
         const degB = remE[b.eIdx]! + remP[b.pIdx]!;
         if (degB !== degA) return degB - degA;
-        const rotA =
-          seedOffset === 0
-            ? (a.eIdx + rot * 2 + a.pIdx) % E
-            : (a.eIdx * 5 + rot * 3 + a.pIdx * 2 + seedOffset) % E;
-        const rotB =
-          seedOffset === 0
-            ? (b.eIdx + rot * 2 + b.pIdx) % E
-            : (b.eIdx * 5 + rot * 3 + b.pIdx * 2 + seedOffset) % E;
-        return rotA - rotB || (seedOffset === 0 ? ia - ib : ib - ia);
+        const rotA = (a.eIdx + rot * 2 + a.pIdx) % E;
+        const rotB = (b.eIdx + rot * 2 + b.pIdx) % E;
+        return rotA - rotB || ia - ib;
       });
 
       const limitFirst = Math.min(avail.length, 4);
@@ -432,8 +419,6 @@ export function buildAccountBenchmarkGauntlet(
   const E = elements.length;
   const P = pillars.length;
 
-  const isHighPrecision = config.gauntletMode === 'highPrecision';
-
   // Compile pillar variants & traits upfront
   const compiledPillarFns: Array<(team: TeamInstance) => number> = [];
   const variantCompileIndex = new Map<string, number>();
@@ -475,197 +460,133 @@ export function buildAccountBenchmarkGauntlet(
   const slots: AccountBenchmarkSlot[] = [];
   const rotations: AccountBenchmarkRotation[] = [];
 
-  const appendGauntletPass = (opts: {
-    seedOffset: number;
-    dualWeakness: boolean;
-    groupLabel?: string;
-    idPrefix: string;
-  }) => {
-    const rotTriples = packPairsIntoRotations(E, P, opts.seedOffset);
+  const rotTriples = packPairsIntoRotations(E, P);
 
-    // Count pillar slot occurrences so variant apportionment spans evenly
-    const pillarSlotCounts = new Int32Array(P);
-    for (const triple of rotTriples) {
-      for (const pair of triple) {
-        pillarSlotCounts[pair.pIdx]!++;
-      }
+  // Count pillar slot occurrences so variant apportionment spans evenly
+  const pillarSlotCounts = new Int32Array(P);
+  for (const triple of rotTriples) {
+    for (const pair of triple) {
+      pillarSlotCounts[pair.pIdx]!++;
     }
-    const pillarVariantSeqs: number[][] = [];
-    const pillarVariantCursor = new Int32Array(P);
-    for (let p = 0; p < P; p++) {
-      const pillar = pillars[p]!;
+  }
+  const pillarVariantSeqs: number[][] = [];
+  const pillarVariantCursor = new Int32Array(P);
+  for (let p = 0; p < P; p++) {
+    const pillar = pillars[p]!;
+    const activeVariants = pillar.variants.filter((v) => v.weight > 0);
+    const normPillar: AccountBenchmarkPillar =
+      activeVariants.length > 0
+        ? { ...pillar, variants: activeVariants }
+        : { ...pillar, variants: [pillar.variants[0]!] };
+    pillarVariantSeqs.push(apportionVariants(normPillar, pillarSlotCounts[p]!));
+  }
+
+  // Balanced resistance picker across slots
+  const resTotalCount = new Int32Array(E);
+  const resPairCount = Array.from({ length: E }, () => new Int32Array(E));
+  const resPerSlot = Math.min(config.resistancesPerSlot, Math.max(0, E - 1));
+
+  for (let r = 0; r < rotTriples.length; r++) {
+    const triple = rotTriples[r]!;
+    const rotSlotIndices: [number, number, number] = [0, 0, 0];
+
+    for (let pos = 0; pos < 3; pos++) {
+      const pair = triple[pos]!;
+      const slotIdx = slots.length;
+      rotSlotIndices[pos] = slotIdx;
+
+      const weakEl = elements[pair.eIdx]!;
+      const pillar = pillars[pair.pIdx]!;
       const activeVariants = pillar.variants.filter((v) => v.weight > 0);
-      const normPillar: AccountBenchmarkPillar =
-        activeVariants.length > 0
-          ? { ...pillar, variants: activeVariants }
-          : { ...pillar, variants: [pillar.variants[0]!] };
-      pillarVariantSeqs.push(apportionVariants(normPillar, pillarSlotCounts[p]!));
-    }
+      const varPool =
+        activeVariants.length > 0 ? activeVariants : [pillar.variants[0]!];
+      const vCursor = pillarVariantCursor[pair.pIdx]!;
+      pillarVariantCursor[pair.pIdx] = vCursor + 1;
+      const vIdx = pillarVariantSeqs[pair.pIdx]![vCursor] ?? 0;
+      const variant = varPool[vIdx] ?? varPool[0]!;
 
-    // Balanced secondary weakness picker (for Dual-Weakness pass)
-    const secWeakCount = new Int32Array(E);
-    const weakPairCount = Array.from({ length: E }, () => new Int32Array(E));
-
-    // Balanced resistance picker across slots in this pass
-    const resTotalCount = new Int32Array(E);
-    const resPairCount = Array.from({ length: E }, () => new Int32Array(E));
-    const maxAllowedRes = Math.max(0, E - (opts.dualWeakness && E >= 2 ? 2 : 1));
-    const resPerSlot = Math.min(config.resistancesPerSlot, maxAllowedRes);
-
-    let passSlotCounter = 0;
-    for (let r = 0; r < rotTriples.length; r++) {
-      const triple = rotTriples[r]!;
-      const rotIdx = rotations.length;
-      const rotSlotIndices: [number, number, number] = [0, 0, 0];
-
-      for (let pos = 0; pos < 3; pos++) {
-        const pair = triple[pos]!;
-        const slotIdx = slots.length;
-        const localSlotIdx = passSlotCounter++;
-        rotSlotIndices[pos] = slotIdx;
-
-        const weakEl = elements[pair.eIdx]!;
-        const weakElements: Attribute[] = [weakEl];
-        let secEIdx = -1;
-
-        if (opts.dualWeakness && E >= 2) {
-          const secCands: number[] = [];
-          for (let e = 0; e < E; e++) {
-            if (e !== pair.eIdx) secCands.push(e);
-          }
-          secCands.sort((ea, eb) => {
-            const pairDiff =
-              weakPairCount[pair.eIdx]![ea]! - weakPairCount[pair.eIdx]![eb]!;
-            if (pairDiff !== 0) return pairDiff;
-            const totalDiff = secWeakCount[ea]! - secWeakCount[eb]!;
-            if (totalDiff !== 0) return totalDiff;
-            const tieA = (ea + localSlotIdx * 2 + opts.seedOffset) % E;
-            const tieB = (eb + localSlotIdx * 2 + opts.seedOffset) % E;
-            return tieA - tieB;
-          });
-          secEIdx = secCands[0]!;
-          secWeakCount[secEIdx]!++;
-          weakPairCount[pair.eIdx]![secEIdx]!++;
-          weakPairCount[secEIdx]![pair.eIdx]!++;
-          weakElements.push(elements[secEIdx]!);
+      // Pick balanced resistances outside weakEl
+      const resistantElements: Attribute[] = [];
+      if (resPerSlot > 0) {
+        const candidates: number[] = [];
+        for (let e = 0; e < E; e++) {
+          if (e !== pair.eIdx) candidates.push(e);
         }
-
-        const pillar = pillars[pair.pIdx]!;
-        const activeVariants = pillar.variants.filter((v) => v.weight > 0);
-        const varPool =
-          activeVariants.length > 0 ? activeVariants : [pillar.variants[0]!];
-        const vCursor = pillarVariantCursor[pair.pIdx]!;
-        pillarVariantCursor[pair.pIdx] = vCursor + 1;
-        const vIdx = pillarVariantSeqs[pair.pIdx]![vCursor] ?? 0;
-        const variant = varPool[vIdx] ?? varPool[0]!;
-
-        // Pick balanced resistances outside weakElements
-        const resistantElements: Attribute[] = [];
-        if (resPerSlot > 0) {
-          const candidates: number[] = [];
-          for (let e = 0; e < E; e++) {
-            if (e !== pair.eIdx && e !== secEIdx) candidates.push(e);
-          }
-          candidates.sort((ea, eb) => {
-            const totalDiff = resTotalCount[ea]! - resTotalCount[eb]!;
-            if (totalDiff !== 0) return totalDiff;
-            const pairDiff =
-              resPairCount[pair.eIdx]![ea]! - resPairCount[pair.eIdx]![eb]!;
-            if (pairDiff !== 0) return pairDiff;
-            const tieA = (ea + localSlotIdx * 3 + opts.seedOffset) % E;
-            const tieB = (eb + localSlotIdx * 3 + opts.seedOffset) % E;
-            return tieA - tieB;
-          });
-          for (let k = 0; k < resPerSlot && k < candidates.length; k++) {
-            const re = candidates[k]!;
-            resTotalCount[re]!++;
-            resPairCount[pair.eIdx]![re]!++;
-            resistantElements.push(elements[re]!);
-          }
-        }
-
-        const weakBitmask = attributeListToBitmask(
-          weakElements.map((a) => a.toLowerCase()).join(', ')
-        );
-        let weakIdx = weakBitmaskToIdx.get(weakBitmask);
-        if (weakIdx === undefined) {
-          weakIdx = uniqueWeakBitmasks.length;
-          weakBitmaskToIdx.set(weakBitmask, weakIdx);
-          uniqueWeakBitmasks.push(weakBitmask);
-        }
-
-        let resIdx = -1;
-        if (resistantElements.length > 0) {
-          const resMask = attributeListToBitmask(
-            resistantElements.map((a) => a.toLowerCase()).join(', ')
-          );
-          if (resMask !== 0) {
-            resIdx = resBitmaskToIdx.get(resMask) ?? -1;
-            if (resIdx === -1) {
-              resIdx = uniqueResBitmasks.length;
-              resBitmaskToIdx.set(resMask, resIdx);
-              uniqueResBitmasks.push(resMask);
-            }
-          }
-        }
-
-        const traitCompiledIndices: number[] = [];
-        for (let ti = 0; ti < enabledTraits.length; ti++) {
-          const trait = enabledTraits[ti]!;
-          if (trait.everyNSlots <= 1 || localSlotIdx % trait.everyNSlots === 0) {
-            traitCompiledIndices.push(traitCompileIdx[ti]!);
-          }
-        }
-
-        const pCompIdx =
-          variantCompileIndex.get(`${pillar.id}::${variant.id}`) ?? 0;
-
-        const weakLabel = weakElements.join('/');
-
-        slots.push({
-          index: slotIdx,
-          id: `${opts.idPrefix}-slot-${r + 1}-${pos + 1}-${weakElements
-            .map((a) => a.toLowerCase())
-            .join('-')}-${pillar.id}`,
-          name: `${weakLabel} · ${pillar.label}`,
-          rotationIndex: rotIdx,
-          pillarId: pillar.id,
-          pillarLabel: pillar.label,
-          variantId: variant.id,
-          variantLabel: variant.label,
-          weakElement: weakEl,
-          weakElements,
-          resistantElements,
-          weakIdx,
-          resIdx,
-          pillarCompiledIndex: pCompIdx,
-          traitCompiledIndices,
+        candidates.sort((ea, eb) => {
+          const totalDiff = resTotalCount[ea]! - resTotalCount[eb]!;
+          if (totalDiff !== 0) return totalDiff;
+          const pairDiff =
+            resPairCount[pair.eIdx]![ea]! - resPairCount[pair.eIdx]![eb]!;
+          if (pairDiff !== 0) return pairDiff;
+          const tieA = (ea + slotIdx * 3) % E;
+          const tieB = (eb + slotIdx * 3) % E;
+          return tieA - tieB;
         });
+        for (let k = 0; k < resPerSlot && k < candidates.length; k++) {
+          const re = candidates[k]!;
+          resTotalCount[re]!++;
+          resPairCount[pair.eIdx]![re]!++;
+          resistantElements.push(elements[re]!);
+        }
       }
 
-      rotations.push({
-        index: rotIdx,
-        id: `${opts.idPrefix}-rot-${r + 1}`,
-        name: `Rotation ${r + 1}`,
-        ...(opts.groupLabel ? { gauntletGroup: opts.groupLabel } : {}),
-        slotIndices: rotSlotIndices,
+      const weakBitmask = attributeListToBitmask(weakEl.toLowerCase());
+      let weakIdx = weakBitmaskToIdx.get(weakBitmask);
+      if (weakIdx === undefined) {
+        weakIdx = uniqueWeakBitmasks.length;
+        weakBitmaskToIdx.set(weakBitmask, weakIdx);
+        uniqueWeakBitmasks.push(weakBitmask);
+      }
+
+      let resIdx = -1;
+      if (resistantElements.length > 0) {
+        const resMask = attributeListToBitmask(
+          resistantElements.map((a) => a.toLowerCase()).join(', ')
+        );
+        if (resMask !== 0) {
+          resIdx = resBitmaskToIdx.get(resMask) ?? -1;
+          if (resIdx === -1) {
+            resIdx = uniqueResBitmasks.length;
+            resBitmaskToIdx.set(resMask, resIdx);
+            uniqueResBitmasks.push(resMask);
+          }
+        }
+      }
+
+      const traitCompiledIndices: number[] = [];
+      for (let ti = 0; ti < enabledTraits.length; ti++) {
+        const trait = enabledTraits[ti]!;
+        if (trait.everyNSlots <= 1 || slotIdx % trait.everyNSlots === 0) {
+          traitCompiledIndices.push(traitCompileIdx[ti]!);
+        }
+      }
+
+      const pCompIdx =
+        variantCompileIndex.get(`${pillar.id}::${variant.id}`) ?? 0;
+
+      slots.push({
+        index: slotIdx,
+        id: `eg-slot-${r + 1}-${pos + 1}-${weakEl.toLowerCase()}-${pillar.id}`,
+        name: `${weakEl} · ${pillar.label}`,
+        rotationIndex: r,
+        pillarId: pillar.id,
+        pillarLabel: pillar.label,
+        variantId: variant.id,
+        variantLabel: variant.label,
+        weakElement: weakEl,
+        resistantElements,
+        weakIdx,
+        resIdx,
+        pillarCompiledIndex: pCompIdx,
+        traitCompiledIndices,
       });
     }
-  };
 
-  appendGauntletPass({
-    seedOffset: 0,
-    dualWeakness: false,
-    ...(isHighPrecision ? { groupLabel: 'Core (Single-Weakness)' } : {}),
-    idPrefix: 'eg',
-  });
-
-  if (isHighPrecision) {
-    appendGauntletPass({
-      seedOffset: 1,
-      dualWeakness: true,
-      groupLabel: 'Dual-Weakness (Shifted)',
-      idPrefix: 'eg2',
+    rotations.push({
+      index: r,
+      id: `eg-rot-${r + 1}`,
+      name: `Rotation ${r + 1}`,
+      slotIndices: rotSlotIndices,
     });
   }
 
@@ -1353,7 +1274,6 @@ function buildAccountStrengthSummary(
     rotations.push({
       id: rot.id,
       name: rot.name,
-      ...(rot.gauntletGroup ? { gauntletGroup: rot.gauntletGroup } : {}),
       slotNames: [
         gauntlet.slots[sA]!.name,
         gauntlet.slots[sB]!.name,
@@ -1370,7 +1290,7 @@ function buildAccountStrengthSummary(
     let sumBench = 0;
     let count = 0;
     for (let s = 0; s < gauntlet.slots.length; s++) {
-      if (gauntlet.slots[s]!.weakElements.includes(el)) {
+      if (gauntlet.slots[s]!.weakElement === el) {
         sumRaw += slotAssigned[s]!;
         sumBench += bench.benchSlotAssigned[s]!;
         count++;
@@ -1431,9 +1351,6 @@ function buildAccountStrengthSummary(
     rotations,
     rotationCount: rotations.length,
     slotCount: gauntlet.slots.length,
-    ...(gauntlet.config.gauntletMode === 'highPrecision'
-      ? { gauntletMode: 'highPrecision' as const }
-      : {}),
   };
 }
 
@@ -1571,7 +1488,7 @@ export function createAccountStrengthAdvisorContext(
     const slotIds: number[] = [];
     let sumBench = 0;
     for (let s = 0; s < slotCount; s++) {
-      if (gauntlet.slots[s]!.weakElements.includes(el)) {
+      if (gauntlet.slots[s]!.weakElement === el) {
         slotIds.push(s);
         sumBench += bench.benchSlotAssigned[s]!;
       }

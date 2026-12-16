@@ -429,13 +429,6 @@ function sanitizeAccountBenchmarkOverride(
     ) {
       return false;
     }
-    if (
-      candidate.gauntletMode !== undefined &&
-      candidate.gauntletMode !== 'standard' &&
-      candidate.gauntletMode !== 'highPrecision'
-    ) {
-      return false;
-    }
     if (!Array.isArray(candidate.pillars) || candidate.pillars.length === 0) {
       return false;
     }
@@ -457,9 +450,6 @@ function sanitizeAccountBenchmarkOverride(
     resistancesPerSlot: Math.round(raw.resistancesPerSlot),
     benchmarkSpan: raw.benchmarkSpan,
     overkillSlope: raw.overkillSlope,
-    ...(raw.gauntletMode === 'highPrecision'
-      ? { gauntletMode: 'highPrecision' as const }
-      : {}),
     pillars: raw.pillars.map((p) => ({
       id: p.id.trim(),
       label: p.label.trim(),

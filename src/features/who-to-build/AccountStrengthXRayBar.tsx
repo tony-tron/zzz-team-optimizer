@@ -10,7 +10,6 @@ import {
 } from '@/icons';
 import type {
   AccountStrengthCellReadiness,
-  AccountStrengthRotationSummary,
   AccountStrengthSummary,
   Attribute,
   Specialty,
@@ -96,27 +95,6 @@ function findLowestGapId(
   return lowestId;
 }
 
-function groupRotations(
-  rotations: readonly AccountStrengthRotationSummary[]
-): Array<{ groupLabel: string; items: AccountStrengthRotationSummary[] }> {
-  const order: string[] = [];
-  const map = new Map<string, AccountStrengthRotationSummary[]>();
-  for (const rot of rotations) {
-    const key = rot.gauntletGroup ?? 'Evergreen Gauntlet';
-    let arr = map.get(key);
-    if (!arr) {
-      arr = [];
-      map.set(key, arr);
-      order.push(key);
-    }
-    arr.push(rot);
-  }
-  return order.map((groupLabel) => ({
-    groupLabel,
-    items: map.get(groupLabel) ?? [],
-  }));
-}
-
 export function AccountStrengthXRayBar({
   summary,
   focusTarget = null,
@@ -129,8 +107,6 @@ export function AccountStrengthXRayBar({
   const overallTone = getScoreTone(summary.overallScore);
   const lowestPillarId = findLowestGapId(summary.pillars);
   const lowestElementId = findLowestGapId(summary.elements);
-  const isHighPrecision = summary.gauntletMode === 'highPrecision';
-  const rotationGroups = groupRotations(summary.rotations);
 
   const toggleFocus = (next: AccountStrengthFocusTarget) => {
     if (!onSelectFocusTarget) return;
@@ -175,11 +151,6 @@ export function AccountStrengthXRayBar({
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                 <span>Evergreen Gauntlet Coverage</span>
-                {isHighPrecision ? (
-                  <Badge variant="info" size="sm">
-                    High Precision (2×8)
-                  </Badge>
-                ) : null}
                 {isBenchmarkCustomized ? (
                   <Badge variant="accent" size="sm">
                     Custom Benchmark
@@ -392,46 +363,34 @@ export function AccountStrengthXRayBar({
         </div>
 
         {rotationsExpanded && summary.rotations.length > 0 ? (
-          <div className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
-            {rotationGroups.map((group) => (
-              <div key={group.groupLabel} className="space-y-2">
-                <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                  {group.groupLabel} ({group.items.length} Disjoint 3-Team Checks)
+          <div className="grid gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {summary.rotations.map((rot) => {
+              const rotTone = getScoreTone(rot.utilityScore);
+              return (
+                <div
+                  key={rot.id}
+                  className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {rot.name}
+                    </span>
+                    <span className={`font-mono-num font-bold ${rotTone.textClass}`}>
+                      {rot.utilityScore.toFixed(1)}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]"
+                    title={rot.slotNames.join(' · ')}
+                  >
+                    {rot.slotNames.join(' · ')}
+                  </div>
+                  <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
+                    {rot.sortScore.toFixed(2)} / {rot.benchSortScore.toFixed(2)} Bench
+                  </div>
                 </div>
-                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {group.items.map((rot) => {
-                    const rotTone = getScoreTone(rot.utilityScore);
-                    return (
-                      <div
-                        key={rot.id}
-                        className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            {rot.name}
-                          </span>
-                          <span
-                            className={`font-mono-num font-bold ${rotTone.textClass}`}
-                          >
-                            {rot.utilityScore.toFixed(1)}
-                          </span>
-                        </div>
-                        <div
-                          className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]"
-                          title={rot.slotNames.join(' · ')}
-                        >
-                          {rot.slotNames.join(' · ')}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
-                          {rot.sortScore.toFixed(2)} / {rot.benchSortScore.toFixed(2)}{' '}
-                          Bench
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : null}
       </CardContent>

@@ -12,15 +12,12 @@ import { useActionFeedback, useOptimizer } from '@/context';
 import { CANONICAL_ROTATIONS } from '@/data';
 import {
   getEffectiveAgentInvestment,
-  hasAwakenedPotential,
   resolveWEnginePhase,
 } from '@/engine';
 import {
-  AttributeIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  CloseIcon,
   InfoIcon,
   PlusIcon,
   ResetIcon,
@@ -31,26 +28,27 @@ import { cloneValue } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
 import type {
   AgentInvestment,
-  Character,
+  Attribute,
   DistinctTeamsCombination,
   DistinctTeamsRequest,
   EndgamePreset,
   EndgamePresetBreakdownEntry,
   EndgameTierListPresetInput,
   EndgameWhoToBuildResult,
-  MindscapeLevel,
-  PotentialLevel,
   ResolvedAgentInvestment,
-  WEnginePhase,
+  Specialty,
 } from '@/types';
+import { WhatIfBundlePanel } from './WhatIfBundlePanel';
 import {
   COMBINED_SD5_DA_PRESET_ID,
   COMBINED_SD5_DA_PRESET_NAME,
   buildDefaultWhatIfInvestment,
   buildEndgameAdvisorPresetCatalog,
+  computeEndgameDeltaPct,
   estimateWhatIfBundleExpectedPulls,
   formatAgentInvestmentShort,
   formatEndgamePresetShortTag,
+  formatEndgameSignedPct,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
   isOnBannerPullOption,
@@ -58,10 +56,8 @@ import {
   type EndgamePullSortBy,
   type PullAdvisorScope,
   type UnifiedEndgamePullItem,
+  type WhatIfPresetPick,
 } from './whoToBuildHelpers';
-
-const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
-const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
 
 export interface EndgameWhoToBuildPanelProps {
   selectedWhatIfIds: string[];
@@ -69,6 +65,10 @@ export interface EndgameWhoToBuildPanelProps {
   onToggleWhatIf: (
     characterId: string,
     presetInvestment?: ResolvedAgentInvestment
+  ) => void;
+  onSetWhatIfCandidates?: (
+    ids: string[],
+    presetInvestments?: Readonly<Record<string, AgentInvestment>>
   ) => void;
   onUpdateWhatIfInvestment?: (
     characterId: string,
@@ -80,8 +80,12 @@ export interface EndgameWhoToBuildPanelProps {
   onlyOnBanner?: boolean;
   onToggleOnlyOnBanner?: () => void;
   onBannerCount?: number;
+  searchQuery?: string;
+  selectedAttributes?: readonly Attribute[];
+  selectedSpecialties?: readonly Specialty[];
   selectedFilterAgentIds?: readonly string[];
   onClearFilterAgents?: () => void;
+  onClearAllFilters?: () => void;
 }
 
 function buildRequestFromPreset(preset: EndgamePreset): DistinctTeamsRequest {
@@ -102,8 +106,10 @@ function formatSignedDelta(value: number): string {
 
 function PerPresetBreakdownStrip({
   breakdown,
+  baselineByPresetId,
 }: {
   breakdown: readonly EndgamePresetBreakdownEntry[];
+  baselineByPresetId?: ReadonlyMap<string, DistinctTeamsCombination | null>;
 }) {
   if (breakdown.length < 2) return null;
 
@@ -116,6 +122,12 @@ function PerPresetBreakdownStrip({
         const tag = formatEndgamePresetShortTag(
           entry.presetId,
           entry.presetName
+        );
+        const baselineScore =
+          baselineByPresetId?.get(entry.presetId)?.sortScore ?? 0;
+        const deltaPct = computeEndgameDeltaPct(
+          entry.deltaSortScore,
+          baselineScore
         );
         const deltaColor =
           entry.deltaSortScore > 0.001
@@ -138,8 +150,15 @@ function PerPresetBreakdownStrip({
               {tag}:
             </span>
             <span className={`font-bold ${deltaColor}`}>
-              {formatSignedDelta(entry.deltaSortScore)}
+              {deltaPct !== null
+                ? formatEndgameSignedPct(deltaPct)
+                : formatSignedDelta(entry.deltaSortScore)}
             </span>
+            {deltaPct !== null ? (
+              <span className="text-[11px] text-[var(--text-muted)]">
+                ({formatSignedDelta(entry.deltaSortScore)})
+              </span>
+            ) : null}
             {entry.unlockedFirstClear ? (
               <Badge variant="success" size="sm">
                 Unlocks Clear
@@ -221,6 +240,7 @@ export function EndgameWhoToBuildPanel({
   selectedWhatIfIds,
   whatIfInvestments,
   onToggleWhatIf,
+  onSetWhatIfCandidates,
   onUpdateWhatIfInvestment,
   onClearWhatIf,
   includeUnreleased,
@@ -228,8 +248,12 @@ export function EndgameWhoToBuildPanel({
   onlyOnBanner = false,
   onToggleOnlyOnBanner,
   onBannerCount = 0,
+  searchQuery = '',
+  selectedAttributes = [],
+  selectedSpecialties = [],
   selectedFilterAgentIds = [],
   onClearFilterAgents,
+  onClearAllFilters,
 }: EndgameWhoToBuildPanelProps): JSX.Element {
   const {
     ready,
@@ -422,6 +446,9 @@ export function EndgameWhoToBuildPanel({
           sortBy: effectiveSortBy,
           includeTwoPulls,
           onlyOnBanner,
+          searchQuery,
+          attributes: selectedAttributes,
+          specialties: selectedSpecialties,
           agentIds: selectedFilterAgentIds,
           currentInvestments: investments,
           applyInvestments,
@@ -438,6 +465,9 @@ export function EndgameWhoToBuildPanel({
       effectiveSortBy,
       includeTwoPulls,
       onlyOnBanner,
+      searchQuery,
+      selectedAttributes,
+      selectedSpecialties,
       selectedFilterAgentIds,
       investments,
       applyInvestments,
@@ -448,25 +478,49 @@ export function EndgameWhoToBuildPanel({
     (result?.recommendations.length ?? 0) +
     (result?.verticalRecommendations?.length ?? 0);
 
-  const resolveSimInvestment = (char: Character): ResolvedAgentInvestment => {
-    const fallback = buildDefaultWhatIfInvestment(
-      char,
-      builtIdSet,
-      investments,
-      applyInvestments
-    );
-    const override = whatIfInvestments?.[char.id];
-    if (!override) return fallback;
-    const pot =
-      override.potential !== undefined ? override.potential : fallback.potential;
-    const wEnginePhase = resolveWEnginePhase(override, fallback.wEnginePhase);
-    return {
-      mindscape: override.mindscape ?? fallback.mindscape,
-      wEnginePhase,
-      hasSigWEngine: wEnginePhase >= 1,
-      ...(pot !== undefined ? { potential: pot } : {}),
-    };
-  };
+  const endgameTopTwoPicks = useMemo<WhatIfPresetPick[]>(() => {
+    const seen = new Set<string>();
+    const picks: WhatIfPresetPick[] = [];
+    for (const item of unifiedOptions) {
+      if (seen.has(item.characterId)) continue;
+      seen.add(item.characterId);
+      picks.push({
+        characterId: item.characterId,
+        label: formatPullUpgradeBadgeLabel(item, item.character),
+        investment: item.toInvestment,
+      });
+      if (picks.length >= 2) break;
+    }
+    return picks;
+  }, [unifiedOptions]);
+
+  const handleSetCandidates = useCallback(
+    (
+      ids: string[],
+      presetInvestments?: Readonly<Record<string, AgentInvestment>>
+    ) => {
+      if (onSetWhatIfCandidates) {
+        onSetWhatIfCandidates(ids, presetInvestments);
+        return;
+      }
+      onClearWhatIf();
+      for (const cid of ids) {
+        const inv = presetInvestments?.[cid];
+        if (inv) {
+          const wPhase = resolveWEnginePhase(inv, 0);
+          onToggleWhatIf(cid, {
+            mindscape: inv.mindscape ?? 0,
+            wEnginePhase: wPhase,
+            hasSigWEngine: wPhase >= 1,
+            ...(inv.potential !== undefined ? { potential: inv.potential } : {}),
+          });
+        } else {
+          onToggleWhatIf(cid);
+        }
+      }
+    },
+    [onSetWhatIfCandidates, onClearWhatIf, onToggleWhatIf]
+  );
 
   const handleRequestMarkBuilt = useCallback(
     (characterId: string) => {
@@ -621,16 +675,17 @@ export function EndgameWhoToBuildPanel({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                aria-pressed={includeUnreleased}
+                aria-pressed={!includeUnreleased}
                 onClick={() => onToggleIncludeUnreleased(!includeUnreleased)}
                 className={[
-                  'st-touch-adaptive min-h-[36px] rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
-                  includeUnreleased
+                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                  !includeUnreleased
                     ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
-                {includeUnreleased ? 'Including Unreleased' : 'Released Only'}
+                <CheckIcon size={13} />
+                <span>Only Released</span>
               </button>
 
               <Badge variant={loading ? 'info' : 'default'} mono>
@@ -718,8 +773,8 @@ export function EndgameWhoToBuildPanel({
                 value={sortBy}
                 onChange={setSortBy}
                 options={[
-                  { value: 'deltaSortScore', label: 'Δ Score' },
                   { value: 'deltaSortScorePerPull', label: 'Δ / Pull' },
+                  { value: 'deltaSortScore', label: 'Δ Score' },
                 ]}
               />
             ) : null}
@@ -872,291 +927,196 @@ export function EndgameWhoToBuildPanel({
       </Card>
 
       {/* Multi-Agent Investment-Aware What-If Pull Simulation for Endgame */}
-      <Card
-        variant="elevated"
-        padding="md"
-        data-testid="endgame-what-if-panel"
+      <WhatIfBundlePanel
+        cardTestId="endgame-what-if-panel"
+        expectedPullsTestId="endgame-what-if-expected-pulls"
+        title="What-If Pull Simulator"
+        description={`Combine unbuilt Pulls and Built agent upgrades with inline M0–M6, P0–P6 & W0–W5 targets to preview ${activeTargetLabel} lineups and % impact.`}
+        emptyTrayHint={
+          <>
+            Pick unbuilt agents or Built Upgrades below (or click{' '}
+            <strong>+ Sim</strong> on any card) to test combined Pulls &amp;
+            M0–M6 / W0–W5 targets for {activeTargetLabel}.
+          </>
+        }
+        characters={characters}
+        charactersById={charactersById}
+        builtIdSet={builtIdSet}
+        selectedIds={selectedWhatIfIds}
+        whatIfInvestments={whatIfInvestments}
+        currentInvestments={investments}
+        applyInvestments={applyInvestments}
+        onToggleCandidate={onToggleWhatIf}
+        onSetCandidates={handleSetCandidates}
+        onUpdateWhatIfInvestment={onUpdateWhatIfInvestment}
+        onClearSelection={onClearWhatIf}
+        topPicks={endgameTopTwoPicks}
+        onOpenCharacterDetail={openCharacterDetail}
       >
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <SparklesIcon
-                size={15}
-                className="text-[var(--accent-primary-text)]"
-              />
-              <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
-                Endgame What-If Pull Simulation
-              </h3>
-              <Badge variant="accent" mono size="sm">
-                {selectedWhatIfIds.length} selected
-              </Badge>
-              {selectedWhatIfIds.length > 0 ? (
-                <Badge
-                  variant={
-                    endgameBundlePullEstimate.wEnginePullUnits > 0 &&
-                    endgameBundlePullEstimate.characterPullUnits === 0
-                      ? 'accent'
-                      : 'outline'
-                  }
-                  size="sm"
-                  mono
-                  data-testid="endgame-what-if-expected-pulls"
-                  title={`${endgameBundlePullEstimate.characterPullUnits} agent copy (~93.5 pulls ea) + ${endgameBundlePullEstimate.wEnginePullUnits} Sig W-Engine (~62.4 pulls ea)`}
-                >
-                  Est. ~{Math.round(endgameBundlePullEstimate.totalExpectedPulls)} pulls
-                </Badge>
-              ) : null}
-            </div>
-            {selectedWhatIfIds.length > 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                leftIcon={<ResetIcon size={12} />}
-                onClick={onClearWhatIf}
-              >
-                Clear Selection
-              </Button>
-            ) : null}
+        {loading && selectedWhatIfIds.length > 0 && !result?.whatIfResult ? (
+          <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 text-center text-xs text-[var(--text-secondary)]">
+            Simulating combined Endgame lineups &amp; investments...
           </div>
+        ) : selectedWhatIfIds.length > 0 && result?.whatIfResult ? (() => {
+          const whatIf = result.whatIfResult;
+          const whatIfBaselineScore = isCombinedMode
+            ? (combinedBaselineSummary?.avgScore ?? 0)
+            : (result.baselineCombination?.sortScore ?? 0);
+          const whatIfBaselineTotal = isCombinedMode
+            ? (combinedBaselineSummary?.avgTotal ?? 0)
+            : (result.baselineCombination?.totalStrength ?? 0);
+          const whatIfScorePct = computeEndgameDeltaPct(
+            whatIf.deltaSortScore,
+            whatIfBaselineScore
+          );
+          const whatIfScorePctPerPull =
+            whatIfScorePct !== null &&
+            endgameBundlePullEstimate.totalPullUnits > 0
+              ? whatIfScorePct / endgameBundlePullEstimate.totalPullUnits
+              : null;
+          const whatIfTotalPct = computeEndgameDeltaPct(
+            whatIf.deltaTotalStrength,
+            whatIfBaselineTotal
+          );
 
-          {selectedWhatIfIds.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">
-              Click <strong>+ Sim</strong> on any new agent or vertical upgrade
-              below to simulate combined pulls &amp; M0–M6 / W0–W5 targets for{' '}
-              {activeTargetLabel}.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap gap-2">
-                {selectedWhatIfIds.map((cid) => {
-                  const char = charactersById.get(cid);
-                  if (!char) return null;
-                  const isBuilt = builtIdSet.has(cid);
-                  const hasPot = hasAwakenedPotential(char);
-                  const targetInv = resolveSimInvestment(char);
-                  const curInv = isBuilt
-                    ? getEffectiveAgentInvestment(
-                        char,
-                        investments,
-                        applyInvestments
-                      )
-                    : null;
-                  const sigName = getCharacterSigWEngineName(char);
-
-                  return (
-                    <div
-                      key={cid}
-                      className="inline-flex flex-wrap items-center gap-1.5 rounded-sm border border-[var(--border-active)] bg-[var(--bg-surface)] px-2 py-1 text-xs"
-                    >
-                      <AttributeIcon
-                        attribute={char.attribute}
-                        size={13}
-                        useSemanticColor
-                      />
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {char.name}
+          return (
+            <div className="space-y-2.5 rounded-sm border border-[var(--border-active)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {whatIf.unlockedFirstClear ? (
+                    <Badge variant="success" size="sm">
+                      Unlocks First Clear!
+                    </Badge>
+                  ) : null}
+                  <span
+                    className="font-mono-num text-xs text-[var(--text-secondary)]"
+                    title={`Baseline Score ${whatIfBaselineScore.toFixed(2)} (${formatSignedDelta(whatIf.deltaSortScore)})`}
+                  >
+                    {isCombinedMode ? 'Avg Δ Score:' : 'Δ Score:'}{' '}
+                    <strong className="text-[var(--status-success)]">
+                      {whatIfScorePct !== null
+                        ? formatEndgameSignedPct(whatIfScorePct)
+                        : formatSignedDelta(whatIf.deltaSortScore)}
+                    </strong>
+                    {whatIfScorePct !== null ? (
+                      <span className="ml-1 text-[11px] text-[var(--text-muted)]">
+                        ({formatSignedDelta(whatIf.deltaSortScore)})
                       </span>
-                      <Badge variant={isBuilt ? 'info' : 'accent'} size="sm">
-                        {isBuilt ? 'Built' : 'New'}
-                      </Badge>
-                      {curInv &&
-                      (curInv.mindscape !== targetInv.mindscape ||
-                        curInv.wEnginePhase !== targetInv.wEnginePhase ||
-                        curInv.potential !== targetInv.potential) ? (
-                        <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                          {formatAgentInvestmentShort(curInv, char)}→
-                          {formatAgentInvestmentShort(targetInv, char)}
-                        </span>
-                      ) : null}
-
-                      {onUpdateWhatIfInvestment ? (
-                        <>
-                          <select
-                            aria-label={`${char.name} endgame simulated Mindscape`}
-                            value={targetInv.mindscape}
-                            onChange={(e) =>
-                              onUpdateWhatIfInvestment(cid, {
-                                mindscape: Number(
-                                  e.target.value
-                                ) as MindscapeLevel,
-                              })
-                            }
-                            className="font-mono-num min-h-[26px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1 text-[11px] font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-                          >
-                            {MINDSCAPE_LEVELS.map((m) => (
-                              <option key={m} value={m}>
-                                M{m}
-                              </option>
-                            ))}
-                          </select>
-                          {hasPot ? (
-                            <select
-                              aria-label={`${char.name} endgame simulated Awakened Potential`}
-                              value={targetInv.potential ?? 6}
-                              onChange={(e) =>
-                                onUpdateWhatIfInvestment(cid, {
-                                  potential: Number(
-                                    e.target.value
-                                  ) as PotentialLevel,
-                                })
-                              }
-                              className="font-mono-num min-h-[26px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1 text-[11px] font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-                            >
-                              {POTENTIAL_LEVELS.map((p) => (
-                                <option key={p} value={p}>
-                                  P{p}
-                                </option>
-                              ))}
-                            </select>
-                          ) : null}
-                          <select
-                            aria-label={`${char.name} endgame simulated W-Engine phase`}
-                            title={
-                              sigName
-                                ? `Select Signature W-Engine phase: ${sigName}`
-                                : 'Select Signature W-Engine phase (W0–W5)'
-                            }
-                            value={targetInv.wEnginePhase}
-                            onChange={(e) => {
-                              const nextW = Number(e.target.value) as WEnginePhase;
-                              onUpdateWhatIfInvestment(cid, {
-                                wEnginePhase: nextW,
-                                hasSigWEngine: nextW >= 1,
-                              });
-                            }}
-                            className="font-mono-num min-h-[26px] rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1 text-[11px] font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-                          >
-                            {([0, 1, 2, 3, 4, 5] as const).map((w) => (
-                              <option key={w} value={w}>
-                                W{w}
-                              </option>
-                            ))}
-                          </select>
-                        </>
-                      ) : null}
-
-                      <button
-                        type="button"
-                        onClick={() => onToggleWhatIf(cid)}
-                        aria-label={`Remove ${char.name} from Endgame What-If`}
-                        className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-[var(--text-muted)] hover:text-[var(--status-danger)]"
-                      >
-                        <CloseIcon size={11} />
-                      </button>
-                    </div>
-                  );
-                })}
+                    ) : null}
+                  </span>
+                  {whatIfScorePctPerPull !== null ? (
+                    <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+                      Efficiency:{' '}
+                      <strong className="text-[var(--accent-primary-text)]">
+                        {formatEndgameSignedPct(whatIfScorePctPerPull)} / Pull
+                      </strong>
+                    </span>
+                  ) : null}
+                  <span
+                    className="font-mono-num text-xs text-[var(--text-secondary)]"
+                    title={`Baseline Total ${whatIfBaselineTotal.toFixed(2)} (${formatSignedDelta(whatIf.deltaTotalStrength)})`}
+                  >
+                    {isCombinedMode ? 'Avg Δ Total:' : 'Δ Total:'}{' '}
+                    <strong className="text-[var(--status-success)]">
+                      {whatIfTotalPct !== null
+                        ? formatEndgameSignedPct(whatIfTotalPct)
+                        : formatSignedDelta(whatIf.deltaTotalStrength)}
+                    </strong>
+                    {whatIfTotalPct !== null ? (
+                      <span className="ml-1 text-[11px] text-[var(--text-muted)]">
+                        ({formatSignedDelta(whatIf.deltaTotalStrength)})
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+                    Δ Min Stage:{' '}
+                    <strong className="text-[var(--text-primary)]">
+                      {formatSignedDelta(whatIf.deltaMinStrength)}
+                    </strong>
+                  </span>
+                </div>
+                {!isCombinedMode ? (
+                  whatIf.combination ? (
+                    <span className="font-mono-num text-xs font-bold text-[var(--accent-primary-text)]">
+                      New Total:{' '}
+                      {whatIf.combination.totalStrength.toFixed(2)}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-[var(--text-muted)]">
+                      Still insufficient for{' '}
+                      {activeSinglePreset?.teamCount ?? 3}-team clear
+                    </span>
+                  )
+                ) : null}
               </div>
 
-              {result?.whatIfResult ? (
-                <div className="space-y-2.5 rounded-sm border border-[var(--border-active)] bg-[var(--bg-subtle)] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {result.whatIfResult.unlockedFirstClear ? (
-                        <Badge variant="success" size="sm">
-                          Unlocks First Clear!
-                        </Badge>
-                      ) : null}
-                      <span className="font-mono-num text-xs text-[var(--text-secondary)]">
-                        {isCombinedMode ? 'Avg Δ Score:' : 'Δ Score:'}{' '}
-                        <strong className="text-[var(--status-success)]">
-                          {formatSignedDelta(
-                            result.whatIfResult.deltaSortScore
+              {whatIf.perPresetBreakdown &&
+              whatIf.perPresetBreakdown.length >= 2 ? (
+                <div className="space-y-2.5">
+                  <PerPresetBreakdownStrip
+                    breakdown={whatIf.perPresetBreakdown}
+                    baselineByPresetId={baselineByPresetId}
+                  />
+                  {whatIf.perPresetBreakdown.map((sub) => {
+                    const tag = formatEndgamePresetShortTag(
+                      sub.presetId,
+                      sub.presetName
+                    );
+                    const subBeforeScore =
+                      baselineByPresetId.get(sub.presetId)?.sortScore ?? 0;
+                    const subPct = computeEndgameDeltaPct(
+                      sub.deltaSortScore,
+                      subBeforeScore
+                    );
+                    return (
+                      <div key={sub.presetId} className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            <span className="font-mono-num mr-1.5 text-[var(--accent-primary-text)]">
+                              {tag}
+                            </span>
+                            {sub.presetName}
+                          </span>
+                          {sub.bestLineup ? (
+                            <span className="font-mono-num text-[var(--text-secondary)]">
+                              New Total:{' '}
+                              <strong className="text-[var(--accent-primary-text)]">
+                                {sub.bestLineup.totalStrength.toFixed(2)}
+                              </strong>{' '}
+                              (
+                              {subPct !== null
+                                ? `${formatEndgameSignedPct(subPct)} · ${formatSignedDelta(sub.deltaSortScore)}`
+                                : `${formatSignedDelta(sub.deltaSortScore)} Score`}
+                              )
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-muted)]">
+                              Still insufficient for 3-team clear
+                            </span>
                           )}
-                        </strong>
-                      </span>
-                      <span className="font-mono-num text-xs text-[var(--text-secondary)]">
-                        {isCombinedMode ? 'Avg Δ Total:' : 'Δ Total:'}{' '}
-                        <strong className="text-[var(--status-success)]">
-                          {formatSignedDelta(
-                            result.whatIfResult.deltaTotalStrength
-                          )}
-                        </strong>
-                      </span>
-                      <span className="font-mono-num text-xs text-[var(--text-secondary)]">
-                        Δ Min Stage:{' '}
-                        <strong className="text-[var(--text-primary)]">
-                          {formatSignedDelta(
-                            result.whatIfResult.deltaMinStrength
-                          )}
-                        </strong>
-                      </span>
-                    </div>
-                    {!isCombinedMode ? (
-                      result.whatIfResult.combination ? (
-                        <span className="font-mono-num text-xs font-bold text-[var(--accent-primary-text)]">
-                          New Total:{' '}
-                          {result.whatIfResult.combination.totalStrength.toFixed(
-                            2
-                          )}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-[var(--text-muted)]">
-                          Still insufficient for{' '}
-                          {activeSinglePreset?.teamCount ?? 3}-team clear
-                        </span>
-                      )
-                    ) : null}
-                  </div>
-
-                  {result.whatIfResult.perPresetBreakdown &&
-                  result.whatIfResult.perPresetBreakdown.length >= 2 ? (
-                    <div className="space-y-2.5">
-                      <PerPresetBreakdownStrip
-                        breakdown={result.whatIfResult.perPresetBreakdown}
-                      />
-                      {result.whatIfResult.perPresetBreakdown.map((sub) => {
-                        const tag = formatEndgamePresetShortTag(
-                          sub.presetId,
-                          sub.presetName
-                        );
-                        return (
-                          <div key={sub.presetId} className="space-y-1">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-[var(--text-primary)]">
-                                <span className="font-mono-num mr-1.5 text-[var(--accent-primary-text)]">
-                                  {tag}
-                                </span>
-                                {sub.presetName}
-                              </span>
-                              {sub.bestLineup ? (
-                                <span className="font-mono-num text-[var(--text-secondary)]">
-                                  New Total:{' '}
-                                  <strong className="text-[var(--accent-primary-text)]">
-                                    {sub.bestLineup.totalStrength.toFixed(2)}
-                                  </strong>{' '}
-                                  ({formatSignedDelta(sub.deltaSortScore)} Score)
-                                </span>
-                              ) : (
-                                <span className="text-[var(--text-muted)]">
-                                  Still insufficient for 3-team clear
-                                </span>
-                              )}
-                            </div>
-                            {sub.bestLineup ? (
-                              <LineupSlotChips
-                                combination={sub.bestLineup}
-                                charactersById={charactersById}
-                                onJumpTeam={jumpToTeamsWithCharacters}
-                              />
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : result.whatIfResult.combination ? (
-                    <LineupSlotChips
-                      combination={result.whatIfResult.combination}
-                      charactersById={charactersById}
-                      onJumpTeam={jumpToTeamsWithCharacters}
-                    />
-                  ) : null}
+                        </div>
+                        {sub.bestLineup ? (
+                          <LineupSlotChips
+                            combination={sub.bestLineup}
+                            charactersById={charactersById}
+                            onJumpTeam={jumpToTeamsWithCharacters}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
+              ) : whatIf.combination ? (
+                <LineupSlotChips
+                  combination={whatIf.combination}
+                  charactersById={charactersById}
+                  onJumpTeam={jumpToTeamsWithCharacters}
+                />
               ) : null}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          );
+        })() : null}
+      </WhatIfBundlePanel>
 
       {/* Unified Horizontal + Vertical Endgame Pull Cards */}
       <div className="space-y-2.5" data-testid="endgame-unified-pull-list">
@@ -1166,8 +1126,11 @@ export function EndgameWhoToBuildPanel({
               <p>
                 {onlyOnBanner
                   ? 'No currently featured UP banner pulls or upgrades match this scope.'
-                  : selectedFilterAgentIds.length > 0
-                    ? 'No endgame pull or upgrade options match your active agent shortlist in this scope.'
+                  : selectedFilterAgentIds.length > 0 ||
+                      searchQuery.trim().length > 0 ||
+                      selectedAttributes.length > 0 ||
+                      selectedSpecialties.length > 0
+                    ? 'No endgame pull or upgrade options match your active filters in this scope.'
                     : pullScope === 'vertical'
                       ? 'No Built agent vertical upgrades available. Mark agents Built in Roster to compare W1–W5, Mindscape, and Awakened Potential upgrades.'
                       : builtIdSet.size === characters.length &&
@@ -1186,7 +1149,20 @@ export function EndgameWhoToBuildPanel({
                     Show All Agents
                   </Button>
                 ) : null}
-                {selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
+                {(searchQuery.trim().length > 0 ||
+                  selectedAttributes.length > 0 ||
+                  selectedSpecialties.length > 0 ||
+                  selectedFilterAgentIds.length > 0) &&
+                onClearAllFilters ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<ResetIcon size={12} />}
+                    onClick={onClearAllFilters}
+                  >
+                    Clear Filters
+                  </Button>
+                ) : selectedFilterAgentIds.length > 0 && onClearFilterAgents ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -1221,6 +1197,18 @@ export function EndgameWhoToBuildPanel({
             const showPerPullBadge =
               (item.pullCost > 0 && Math.abs(item.pullCost - 1) > 1e-6) ||
               (effectiveSortBy === 'deltaSortScorePerPull' && item.pullCost > 0);
+            const scorePct = computeEndgameDeltaPct(
+              item.deltaSortScore,
+              item.baselineSortScore
+            );
+            const scorePctPerPull =
+              scorePct !== null && item.pullCost > 0
+                ? scorePct / item.pullCost
+                : null;
+            const totalPct = computeEndgameDeltaPct(
+              item.deltaTotalStrength,
+              item.baselineTotalStrength
+            );
 
             return (
               <Card
@@ -1236,8 +1224,8 @@ export function EndgameWhoToBuildPanel({
                 }
               >
                 <CardContent className="space-y-2.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                       <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-muted)]">
                         #{item.rank}
                       </span>
@@ -1322,36 +1310,85 @@ export function EndgameWhoToBuildPanel({
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs">
-                      <span
-                        className={`rounded-sm px-2 py-0.5 font-bold ${
-                          item.deltaSortScore > 0.001
-                            ? 'bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {formatSignedDelta(item.deltaSortScore)} Score
-                      </span>
-                      <span
-                        className={`rounded-sm px-2 py-0.5 font-semibold ${
-                          item.deltaTotalStrength > 0.001
-                            ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {formatSignedDelta(item.deltaTotalStrength)} Total
-                      </span>
-                      {showPerPullBadge ? (
-                        <span
-                          className={`rounded-sm px-2 py-0.5 font-semibold ${
-                            item.deltaSortScorePerPull > 0.001
-                              ? 'bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'
-                              : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                          }`}
-                        >
-                          {formatSignedDelta(item.deltaSortScorePerPull)} / Pull
-                        </span>
-                      ) : null}
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs sm:shrink-0 sm:justify-end">
+                      {scorePct !== null ? (
+                        <>
+                          <span
+                            data-testid="endgame-card-delta-pct"
+                            title={`Score ${item.baselineSortScore.toFixed(2)} → ${item.newSortScore.toFixed(2)} (${formatSignedDelta(item.deltaSortScore)})`}
+                            className={`rounded-sm px-2 py-0.5 font-bold ${
+                              item.deltaSortScore > 0.001
+                                ? 'bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {formatEndgameSignedPct(scorePct)}{' '}
+                            <span className="font-normal opacity-80">
+                              ({formatSignedDelta(item.deltaSortScore)} Score)
+                            </span>
+                          </span>
+                          <span
+                            title={`Total Strength ${item.baselineTotalStrength.toFixed(2)} → ${item.newTotalStrength.toFixed(2)} (${formatSignedDelta(item.deltaTotalStrength)})`}
+                            className={`rounded-sm px-2 py-0.5 font-semibold ${
+                              item.deltaTotalStrength > 0.001
+                                ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {totalPct !== null
+                              ? formatEndgameSignedPct(totalPct)
+                              : formatSignedDelta(item.deltaTotalStrength)}{' '}
+                            Total
+                          </span>
+                          {showPerPullBadge ? (
+                            <span
+                              title={`${formatSignedDelta(item.deltaSortScorePerPull)} Score / Pull`}
+                              className={`rounded-sm px-2 py-0.5 font-semibold ${
+                                item.deltaSortScorePerPull > 0.001
+                                  ? 'bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'
+                                  : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {scorePctPerPull !== null
+                                ? formatEndgameSignedPct(scorePctPerPull)
+                                : formatSignedDelta(item.deltaSortScorePerPull)}{' '}
+                              / Pull
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            className={`rounded-sm px-2 py-0.5 font-bold ${
+                              item.deltaSortScore > 0.001
+                                ? 'bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {formatSignedDelta(item.deltaSortScore)} Score
+                          </span>
+                          <span
+                            className={`rounded-sm px-2 py-0.5 font-semibold ${
+                              item.deltaTotalStrength > 0.001
+                                ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {formatSignedDelta(item.deltaTotalStrength)} Total
+                          </span>
+                          {showPerPullBadge ? (
+                            <span
+                              className={`rounded-sm px-2 py-0.5 font-semibold ${
+                                item.deltaSortScorePerPull > 0.001
+                                  ? 'bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'
+                                  : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {formatSignedDelta(item.deltaSortScorePerPull)} / Pull
+                            </span>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -1359,6 +1396,7 @@ export function EndgameWhoToBuildPanel({
                   {hasCombinedBreakdown && item.perPresetBreakdown ? (
                     <PerPresetBreakdownStrip
                       breakdown={item.perPresetBreakdown}
+                      baselineByPresetId={baselineByPresetId}
                     />
                   ) : null}
 
@@ -1453,6 +1491,10 @@ export function EndgameWhoToBuildPanel({
                           const beforeCombo =
                             baselineByPresetId.get(sub.presetId) ?? null;
                           const afterCombo = sub.bestLineup ?? null;
+                          const subPct = computeEndgameDeltaPct(
+                            sub.deltaSortScore,
+                            beforeCombo?.sortScore ?? 0
+                          );
                           return (
                             <div
                               key={sub.presetId}
@@ -1466,7 +1508,9 @@ export function EndgameWhoToBuildPanel({
                                   {sub.presetName}
                                 </span>
                                 <span className="font-mono-num font-semibold text-[var(--status-success)]">
-                                  {formatSignedDelta(sub.deltaSortScore)} Score
+                                  {subPct !== null
+                                    ? `${formatEndgameSignedPct(subPct)} (${formatSignedDelta(sub.deltaSortScore)} Score)`
+                                    : `${formatSignedDelta(sub.deltaSortScore)} Score`}
                                 </span>
                               </div>
                               {beforeCombo ? (
