@@ -4,22 +4,23 @@ import {
   AttributeIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  CloseIcon,
   SettingsIcon,
   SpecialtyIcon,
 } from '@/icons';
 import type {
   AccountStrengthCellReadiness,
+  AccountStrengthRotationSummary,
   AccountStrengthSummary,
   Attribute,
   Specialty,
 } from '@/types';
+import type { AccountStrengthFocusTarget } from './whoToBuildHelpers';
 
 export interface AccountStrengthXRayBarProps {
   summary: AccountStrengthSummary;
-  selectedAttributes?: readonly Attribute[];
-  selectedSpecialties?: readonly Specialty[];
-  onToggleAttribute?: (attr: Attribute) => void;
-  onToggleSpecialty?: (spec: Specialty) => void;
+  focusTarget?: AccountStrengthFocusTarget | null;
+  onSelectFocusTarget?: (target: AccountStrengthFocusTarget | null) => void;
   onOpenBenchmark?: () => void;
   isBenchmarkCustomized?: boolean;
 }
@@ -81,7 +82,9 @@ function getScoreTone(score: number): {
   };
 }
 
-function findLowestGapId(cells: readonly AccountStrengthCellReadiness[]): string | null {
+function findLowestGapId(
+  cells: readonly AccountStrengthCellReadiness[]
+): string | null {
   let lowestId: string | null = null;
   let lowestScore = 65;
   for (const cell of cells) {
@@ -93,12 +96,31 @@ function findLowestGapId(cells: readonly AccountStrengthCellReadiness[]): string
   return lowestId;
 }
 
+function groupRotations(
+  rotations: readonly AccountStrengthRotationSummary[]
+): Array<{ groupLabel: string; items: AccountStrengthRotationSummary[] }> {
+  const order: string[] = [];
+  const map = new Map<string, AccountStrengthRotationSummary[]>();
+  for (const rot of rotations) {
+    const key = rot.gauntletGroup ?? 'Evergreen Gauntlet';
+    let arr = map.get(key);
+    if (!arr) {
+      arr = [];
+      map.set(key, arr);
+      order.push(key);
+    }
+    arr.push(rot);
+  }
+  return order.map((groupLabel) => ({
+    groupLabel,
+    items: map.get(groupLabel) ?? [],
+  }));
+}
+
 export function AccountStrengthXRayBar({
   summary,
-  selectedAttributes = [],
-  selectedSpecialties = [],
-  onToggleAttribute,
-  onToggleSpecialty,
+  focusTarget = null,
+  onSelectFocusTarget,
   onOpenBenchmark,
   isBenchmarkCustomized = false,
 }: AccountStrengthXRayBarProps) {
@@ -107,6 +129,21 @@ export function AccountStrengthXRayBar({
   const overallTone = getScoreTone(summary.overallScore);
   const lowestPillarId = findLowestGapId(summary.pillars);
   const lowestElementId = findLowestGapId(summary.elements);
+  const isHighPrecision = summary.gauntletMode === 'highPrecision';
+  const rotationGroups = groupRotations(summary.rotations);
+
+  const toggleFocus = (next: AccountStrengthFocusTarget) => {
+    if (!onSelectFocusTarget) return;
+    if (
+      focusTarget &&
+      focusTarget.kind === next.kind &&
+      focusTarget.id === next.id
+    ) {
+      onSelectFocusTarget(null);
+    } else {
+      onSelectFocusTarget(next);
+    }
+  };
 
   return (
     <Card
@@ -138,6 +175,11 @@ export function AccountStrengthXRayBar({
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                 <span>Evergreen Gauntlet Coverage</span>
+                {isHighPrecision ? (
+                  <Badge variant="info" size="sm">
+                    High Precision (2×8)
+                  </Badge>
+                ) : null}
                 {isBenchmarkCustomized ? (
                   <Badge variant="accent" size="sm">
                     Custom Benchmark
@@ -145,8 +187,8 @@ export function AccountStrengthXRayBar({
                 ) : null}
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                {summary.slotCount}-matchup balanced test across {summary.rotationCount}{' '}
-                rotations · 100 = full M0W0 released roster
+                {summary.slotCount}-matchup balanced test across{' '}
+                {summary.rotationCount} rotations · 100 = full M0W0 released roster
               </p>
             </div>
           </div>
@@ -179,31 +221,61 @@ export function AccountStrengthXRayBar({
           </div>
         </div>
 
+        {focusTarget ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-active)] bg-[color-mix(in_srgb,var(--accent-primary)_8%,var(--bg-elevated))] px-3 py-1.5 text-xs"
+            data-testid="xray-focus-banner"
+          >
+            <span className="text-[var(--text-primary)]">
+              <strong className="text-[var(--accent-primary-text)]">
+                Focus: {focusTarget.label}
+              </strong>{' '}
+              — ranking every agent &amp; upgrade (including Support, Defense,
+              Stun &amp; Lumiflux) by impact on {focusTarget.label} readiness.
+            </span>
+            {onSelectFocusTarget ? (
+              <button
+                type="button"
+                onClick={() => onSelectFocusTarget(null)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-active)]"
+              >
+                <CloseIcon size={11} />
+                <span>Clear Focus</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="grid gap-3 md:grid-cols-2">
           {/* Archetype Pillars */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
               <span>Archetype Pillars</span>
-              <span>Click to filter pulls</span>
+              <span>Click to rank fixes</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4">
               {summary.pillars.map((pillar) => {
                 const specialty = PILLAR_TO_SPECIALTY[pillar.id];
                 const isSelected =
-                  specialty !== undefined && selectedSpecialties.includes(specialty);
+                  focusTarget?.kind === 'pillar' && focusTarget.id === pillar.id;
                 const isGap = lowestPillarId === pillar.id;
                 const tone = getScoreTone(pillar.score);
-                const clickable = specialty !== undefined && onToggleSpecialty !== undefined;
+                const clickable = onSelectFocusTarget !== undefined;
 
                 return (
                   <button
                     key={pillar.id}
                     type="button"
                     disabled={!clickable}
-                    onClick={() => {
-                      if (clickable && specialty) onToggleSpecialty(specialty);
-                    }}
-                    title={`Avg ${pillar.rawAvgStrength.toFixed(2)} vs ${pillar.benchAvgStrength.toFixed(2)} M0W0 bench across ${pillar.slotCount} matchups`}
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      toggleFocus({
+                        kind: 'pillar',
+                        id: pillar.id,
+                        label: pillar.label,
+                      })
+                    }
+                    title={`Avg ${pillar.rawAvgStrength.toFixed(2)} vs ${pillar.benchAvgStrength.toFixed(2)} M0W0 bench across ${pillar.slotCount} matchups. Click to rank all agents (including Supports/Stun/Defense) by ${pillar.label} impact.`}
                     className={`group rounded-sm border px-2.5 py-1.5 text-left transition-all ${
                       clickable ? 'cursor-pointer' : 'cursor-default'
                     } ${
@@ -251,29 +323,35 @@ export function AccountStrengthXRayBar({
 
           {/* Elements */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
               <span>Elements (excl. Lumiflux)</span>
-              <span>Click to filter pulls</span>
+              <span>Click to rank fixes</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 md:grid-cols-3 xl:grid-cols-6">
               {summary.elements.map((el) => {
                 const attr = VALID_ELEMENTS.has(el.label)
                   ? (el.label as Attribute)
                   : undefined;
-                const isSelected = attr !== undefined && selectedAttributes.includes(attr);
+                const isSelected =
+                  focusTarget?.kind === 'element' && focusTarget.id === el.id;
                 const isGap = lowestElementId === el.id;
                 const tone = getScoreTone(el.score);
-                const clickable = attr !== undefined && onToggleAttribute !== undefined;
+                const clickable = onSelectFocusTarget !== undefined;
 
                 return (
                   <button
                     key={el.id}
                     type="button"
                     disabled={!clickable}
-                    onClick={() => {
-                      if (clickable && attr) onToggleAttribute(attr);
-                    }}
-                    title={`Avg ${el.rawAvgStrength.toFixed(2)} vs ${el.benchAvgStrength.toFixed(2)} M0W0 bench across ${el.slotCount} matchups`}
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      toggleFocus({
+                        kind: 'element',
+                        id: el.id,
+                        label: el.label,
+                      })
+                    }
+                    title={`Avg ${el.rawAvgStrength.toFixed(2)} vs ${el.benchAvgStrength.toFixed(2)} M0W0 bench across ${el.slotCount} matchups. Click to rank all agents (including Lumiflux & Supports) by ${el.label} impact.`}
                     className={`rounded-sm border px-2 py-1.5 text-left transition-all ${
                       clickable ? 'cursor-pointer' : 'cursor-default'
                     } ${
@@ -314,36 +392,46 @@ export function AccountStrengthXRayBar({
         </div>
 
         {rotationsExpanded && summary.rotations.length > 0 ? (
-          <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
-            <div className="mb-2 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-              Gauntlet Rotations ({summary.rotationCount} Disjoint 3-Team Checks)
-            </div>
-            <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-              {summary.rotations.map((rot) => {
-                const rotTone = getScoreTone(rot.utilityScore);
-                return (
-                  <div
-                    key={rot.id}
-                    className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {rot.name}
-                      </span>
-                      <span className={`font-mono-num font-bold ${rotTone.textClass}`}>
-                        {rot.utilityScore.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
-                      {rot.slotNames.join(' · ')}
-                    </div>
-                    <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
-                      {rot.sortScore.toFixed(2)} / {rot.benchSortScore.toFixed(2)} Bench
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
+            {rotationGroups.map((group) => (
+              <div key={group.groupLabel} className="space-y-2">
+                <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  {group.groupLabel} ({group.items.length} Disjoint 3-Team Checks)
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {group.items.map((rot) => {
+                    const rotTone = getScoreTone(rot.utilityScore);
+                    return (
+                      <div
+                        key={rot.id}
+                        className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {rot.name}
+                          </span>
+                          <span
+                            className={`font-mono-num font-bold ${rotTone.textClass}`}
+                          >
+                            {rot.utilityScore.toFixed(1)}
+                          </span>
+                        </div>
+                        <div
+                          className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]"
+                          title={rot.slotNames.join(' · ')}
+                        >
+                          {rot.slotNames.join(' · ')}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
+                          {rot.sortScore.toFixed(2)} / {rot.benchSortScore.toFixed(2)}{' '}
+                          Bench
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         ) : null}
       </CardContent>

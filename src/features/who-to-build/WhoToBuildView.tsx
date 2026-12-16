@@ -47,6 +47,7 @@ import {
   type Specialty,
   type TierListParams,
   type TierListResult,
+  type AccountStrengthSummary,
   type WhoToBuildResult,
 } from '@/types';
 import { AccountBenchmarkDrawer } from './AccountBenchmarkDrawer';
@@ -63,9 +64,13 @@ import {
   formatAgentInvestmentShort,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
+  getOptionFocusCellDelta,
+  getOptionFocusCellDeltaPerPull,
+  getTopAccountStrengthCellGains,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,
   toggleWhatIfCandidate,
+  type AccountStrengthFocusTarget,
   type GeneralPullSortBy,
   type GeneralPullTab,
   type RankedPullUpgradeItem,
@@ -115,7 +120,7 @@ function RecommendationCard({
     >
       <div className="space-y-3">
         {/* Top Header Row */}
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
@@ -124,7 +129,7 @@ function RecommendationCard({
               <button
                 type="button"
                 onClick={() => onOpenDetail(character.id)}
-                className="truncate text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+                className="text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
               >
                 {character.name}
               </button>
@@ -155,10 +160,10 @@ function RecommendationCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="flex flex-col items-end">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2 sm:justify-end sm:border-t-0 sm:pt-0">
+            <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0.5">
               <TierStamp tier={rec.tier} size="md" showFullLabel />
-              <span className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
                 {isBaselinePreview
                   ? `${rec.tier} baseline`
                   : `${rec.tier} for you`}
@@ -300,6 +305,8 @@ export function PullUpgradeOptionCard({
   builtIdSet,
   charactersById,
   sortBy = 'deltaAccountStrengthPerPull',
+  focusTarget = null,
+  accountStrengthSummary = null,
   inSim,
   expanded,
   onToggleExpand,
@@ -313,6 +320,8 @@ export function PullUpgradeOptionCard({
   builtIdSet: ReadonlySet<string>;
   charactersById: ReadonlyMap<string, { name: string }>;
   sortBy?: GeneralPullSortBy;
+  focusTarget?: AccountStrengthFocusTarget | null;
+  accountStrengthSummary?: AccountStrengthSummary | null;
   inSim: boolean;
   expanded: boolean;
   onToggleExpand: () => void;
@@ -334,10 +343,32 @@ export function PullUpgradeOptionCard({
   const asAfter = opt.accountStrengthAfter ?? 0;
   const deltaAS = opt.deltaAccountStrength ?? 0;
   const deltaASPerPull = opt.deltaAccountStrengthPerPull ?? deltaAS;
-  const primaryASValue =
-    sortBy === 'deltaAccountStrength' ? deltaAS : deltaASPerPull;
-  const primaryASSuffix =
-    sortBy === 'deltaAccountStrength' ? ' Account' : ' / pull';
+  const focusDelta = focusTarget
+    ? getOptionFocusCellDelta(opt, focusTarget)
+    : null;
+  const focusDeltaPerPull = focusTarget
+    ? getOptionFocusCellDeltaPerPull(opt, focusTarget)
+    : null;
+  const primaryASValue = focusTarget
+    ? sortBy === 'deltaAccountStrength'
+      ? (focusDelta ?? 0)
+      : (focusDeltaPerPull ?? 0)
+    : sortBy === 'deltaAccountStrength'
+      ? deltaAS
+      : deltaASPerPull;
+  const primaryASSuffix = focusTarget
+    ? sortBy === 'deltaAccountStrength'
+      ? ` ${focusTarget.label}`
+      : ` / pull · ${focusTarget.label}`
+    : sortBy === 'deltaAccountStrength'
+      ? ' Account'
+      : ' / pull';
+  const topCellGains = getTopAccountStrengthCellGains(
+    opt,
+    accountStrengthSummary,
+    3,
+    0.35
+  );
 
   const deltaASColor =
     primaryASValue > 0.05
@@ -391,8 +422,8 @@ export function PullUpgradeOptionCard({
       data-testid={`pull-option-card-${opt.id}`}
     >
       <div className="space-y-3">
-        {/* Top Header Row */}
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
+        {/* Top Header Row — stacks cleanly on phones so names & badges never crush */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
@@ -401,7 +432,7 @@ export function PullUpgradeOptionCard({
               <button
                 type="button"
                 onClick={() => onOpenDetail(character.id)}
-                className="truncate text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+                className="text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
               >
                 {character.name}
               </button>
@@ -470,9 +501,9 @@ export function PullUpgradeOptionCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-default)] pt-2 sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-3 sm:border-t-0 sm:pt-0">
             <div
-              className="flex flex-col items-end"
+              className="flex flex-col items-start sm:items-end"
               data-testid="pull-option-account-strength"
             >
               <div className="flex items-baseline gap-1">
@@ -672,6 +703,36 @@ export function PullUpgradeOptionCard({
             </div>
           </div>
         )}
+
+        {topCellGains.length > 0 ? (
+          <div
+            className="flex flex-wrap items-center gap-1.5 text-[11px]"
+            data-testid="pull-option-coverage-gains"
+          >
+            <span className="font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              Top Gains:
+            </span>
+            {topCellGains.map((gain) => {
+              const isFocusedChip =
+                focusTarget?.kind === gain.kind && focusTarget.id === gain.id;
+              return (
+                <span
+                  key={`${gain.kind}:${gain.id}`}
+                  className={`font-mono-num inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-semibold ${
+                    isFocusedChip
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span>{gain.label}</span>
+                  <span className="text-[var(--status-success)]">
+                    +{gain.delta.toFixed(1)}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* Actions Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -894,6 +955,8 @@ export function WhoToBuildView(): JSX.Element {
   const [selectedFilterAgentIds, setSelectedFilterAgentIds] = useState<
     string[]
   >([]);
+  const [focusTarget, setFocusTarget] =
+    useState<AccountStrengthFocusTarget | null>(null);
   const [showFiltersMobile, setShowFiltersMobile] = useState<boolean>(false);
   const [previewBaseline, setPreviewBaseline] = useState<boolean>(false);
   const [expandedOptionIds, setExpandedOptionIds] = useState<ReadonlySet<string>>(
@@ -1320,6 +1383,7 @@ export function WhoToBuildView(): JSX.Element {
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
           agentIds: selectedFilterAgentIds,
+          focusTarget,
         }
       ),
     [
@@ -1334,6 +1398,7 @@ export function WhoToBuildView(): JSX.Element {
       selectedAttributes,
       selectedSpecialties,
       selectedFilterAgentIds,
+      focusTarget,
     ]
   );
 
@@ -1422,7 +1487,8 @@ export function WhoToBuildView(): JSX.Element {
     searchQuery.trim().length > 0 ||
     selectedAttributes.length > 0 ||
     selectedSpecialties.length > 0 ||
-    selectedFilterAgentIds.length > 0;
+    selectedFilterAgentIds.length > 0 ||
+    focusTarget !== null;
 
   const resetFilters = () => {
     setOnlyOnBanner(false);
@@ -1430,13 +1496,15 @@ export function WhoToBuildView(): JSX.Element {
     setSelectedAttributes([]);
     setSelectedSpecialties([]);
     setSelectedFilterAgentIds([]);
+    setFocusTarget(null);
   };
 
   const activeFilterCount =
     (onlyOnBanner ? 1 : 0) +
     selectedAttributes.length +
     selectedSpecialties.length +
-    selectedFilterAgentIds.length;
+    selectedFilterAgentIds.length +
+    (focusTarget ? 1 : 0);
 
   const hasNonZeroSoloRecommendations = sparseRankedItems.some(
     (item) => item.recommendation.maxTeamStrength > 0
@@ -1859,10 +1927,8 @@ export function WhoToBuildView(): JSX.Element {
             {!needsMoreBuilt && advisorResult?.accountStrength ? (
               <AccountStrengthXRayBar
                 summary={advisorResult.accountStrength}
-                selectedAttributes={selectedAttributes}
-                selectedSpecialties={selectedSpecialties}
-                onToggleAttribute={toggleAttribute}
-                onToggleSpecialty={toggleSpecialty}
+                focusTarget={focusTarget}
+                onSelectFocusTarget={setFocusTarget}
                 onOpenBenchmark={() => setIsBenchmarkDrawerOpen(true)}
                 isBenchmarkCustomized={isAccountBenchmarkCustomized}
               />
@@ -1908,11 +1974,13 @@ export function WhoToBuildView(): JSX.Element {
                 <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
                   {showingBaseline
                     ? 'Baseline Global Rankings (Unbuilt Agents)'
-                    : generalTab === 'all'
-                      ? 'Ranked Pulls & Upgrades'
-                      : generalTab === 'vertical'
-                        ? 'Ranked Vertical Upgrades'
-                        : 'Ranked Build Priorities'}
+                    : focusTarget
+                      ? `Best Fixes for ${focusTarget.label} Coverage`
+                      : generalTab === 'all'
+                        ? 'Ranked Pulls & Upgrades'
+                        : generalTab === 'vertical'
+                          ? 'Ranked Vertical Upgrades'
+                          : 'Ranked Build Priorities'}
                 </h3>
                 <span className="font-mono-num text-xs text-[var(--text-secondary)]">
                   {needsMoreBuilt
@@ -2070,6 +2138,10 @@ export function WhoToBuildView(): JSX.Element {
                       builtIdSet={builtIdSet}
                       charactersById={charactersById}
                       sortBy={generalSortBy}
+                      focusTarget={focusTarget}
+                      accountStrengthSummary={
+                        advisorResult?.accountStrength ?? null
+                      }
                       inSim={rawWhatIfIds.includes(item.character.id)}
                       expanded={expandedOptionIds.has(item.option.id)}
                       onToggleExpand={() => toggleExpandOption(item.option.id)}

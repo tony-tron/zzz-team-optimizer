@@ -1522,6 +1522,8 @@ export function computeGeneralPullAdvisor(
               before: accountStrengthCtx.baselineSummary.overallScore,
               after: accountStrengthCtx.baselineSummary.overallScore,
               delta: 0,
+              elementDeltas: undefined,
+              pillarDeltas: undefined,
             }
           : accountStrengthCtx.evaluateHorizontalCandidate(candIdx, specInv, {
               precomputedTeamIds: candTeamIds,
@@ -1549,6 +1551,12 @@ export function computeGeneralPullAdvisor(
           accountStrengthAfter: asEval.after,
           deltaAccountStrength: asEval.delta,
           deltaAccountStrengthPerPull: roundToCent(asEval.delta / costDiv),
+          ...(asEval.elementDeltas
+            ? { accountStrengthElementDeltas: asEval.elementDeltas }
+            : {}),
+          ...(asEval.pillarDeltas
+            ? { accountStrengthPillarDeltas: asEval.pillarDeltas }
+            : {}),
           baselineSlotCount,
           evaluatedSlotCount,
           unlockedNewSquadSlot,
@@ -2027,6 +2035,12 @@ export function computeGeneralPullAdvisor(
             accountStrengthAfter: asEval.after,
             deltaAccountStrength: asEval.delta,
             deltaAccountStrengthPerPull: roundToCent(asEval.delta / costDiv),
+            ...(asEval.elementDeltas
+              ? { accountStrengthElementDeltas: asEval.elementDeltas }
+              : {}),
+            ...(asEval.pillarDeltas
+              ? { accountStrengthPillarDeltas: asEval.pillarDeltas }
+              : {}),
             baselineSlotCount,
             evaluatedSlotCount: baselineSlotCount,
             unlockedNewSquadSlot: false,

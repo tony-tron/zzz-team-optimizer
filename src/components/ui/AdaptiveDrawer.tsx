@@ -130,7 +130,7 @@ export function AdaptiveDrawer({
             {title ? (
               <h2
                 id={titleId}
-                className="font-display truncate text-base font-bold tracking-wide text-[var(--text-primary)]"
+                className="font-display text-base leading-snug font-bold tracking-wide break-words text-[var(--text-primary)]"
               >
                 {title}
               </h2>

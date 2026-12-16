@@ -15,6 +15,7 @@ import {
 } from '@/features/tier-list/tierListHelpers';
 import type {
   AccountBenchmarkConfig,
+  AccountStrengthSummary,
   AgentInvestment,
   Attribute,
   Character,
@@ -82,6 +83,19 @@ export type GeneralPullSortBy = 'deltaAccountStrengthPerPull' | 'deltaAccountStr
 
 export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
 
+export interface AccountStrengthFocusTarget {
+  kind: 'element' | 'pillar';
+  id: string;
+  label: string;
+}
+
+export interface AccountStrengthCellGain {
+  kind: 'element' | 'pillar';
+  id: string;
+  label: string;
+  delta: number;
+}
+
 export interface GeneralPullAdvisorFilterState {
   scope: GeneralPullTab;
   sortBy?: GeneralPullSortBy;
@@ -92,6 +106,7 @@ export interface GeneralPullAdvisorFilterState {
   attributes: readonly Attribute[];
   specialties: readonly Specialty[];
   agentIds?: readonly string[];
+  focusTarget?: AccountStrengthFocusTarget | null;
 }
 
 export interface RankedPullUpgradeItem {
@@ -496,6 +511,74 @@ export function filterWhoToBuildRecommendations(
   return items;
 }
 
+export function getOptionFocusCellDelta(
+  option: PullUpgradeOption,
+  focusTarget: AccountStrengthFocusTarget
+): number {
+  if (focusTarget.kind === 'element') {
+    return option.accountStrengthElementDeltas?.[focusTarget.id] ?? 0;
+  }
+  return option.accountStrengthPillarDeltas?.[focusTarget.id] ?? 0;
+}
+
+export function getOptionFocusCellDeltaPerPull(
+  option: PullUpgradeOption,
+  focusTarget: AccountStrengthFocusTarget
+): number {
+  const delta = getOptionFocusCellDelta(option, focusTarget);
+  const costDiv = option.pullCost > 0 ? option.pullCost : 1;
+  return Math.round((delta / costDiv) * 100) / 100;
+}
+
+export function getTopAccountStrengthCellGains(
+  option: PullUpgradeOption,
+  summary?: AccountStrengthSummary | null,
+  maxCount = 3,
+  minDelta = 0.35
+): AccountStrengthCellGain[] {
+  const gains: AccountStrengthCellGain[] = [];
+  const pillarLabelById = new Map(
+    (summary?.pillars ?? []).map((p) => [p.id, p.label])
+  );
+  const elementLabelById = new Map(
+    (summary?.elements ?? []).map((e) => [e.id, e.label])
+  );
+
+  for (const [id, delta] of Object.entries(
+    option.accountStrengthPillarDeltas ?? {}
+  )) {
+    if (typeof delta === 'number' && Number.isFinite(delta) && delta >= minDelta) {
+      gains.push({
+        kind: 'pillar',
+        id,
+        label: pillarLabelById.get(id) ?? id.charAt(0).toUpperCase() + id.slice(1),
+        delta,
+      });
+    }
+  }
+  for (const [id, delta] of Object.entries(
+    option.accountStrengthElementDeltas ?? {}
+  )) {
+    if (typeof delta === 'number' && Number.isFinite(delta) && delta >= minDelta) {
+      gains.push({
+        kind: 'element',
+        id,
+        label:
+          elementLabelById.get(id) ?? id.charAt(0).toUpperCase() + id.slice(1),
+        delta,
+      });
+    }
+  }
+
+  gains.sort(
+    (a, b) =>
+      b.delta - a.delta ||
+      (a.kind === 'pillar' ? 0 : 1) - (b.kind === 'pillar' ? 0 : 1) ||
+      a.label.localeCompare(b.label)
+  );
+  return gains.slice(0, maxCount);
+}
+
 export function filterAndSortGeneralPullOptions(
   options: readonly PullUpgradeOption[],
   charactersById: ReadonlyMap<string, Character>,
@@ -504,6 +587,7 @@ export function filterAndSortGeneralPullOptions(
   const query = filters.searchQuery.trim().toLowerCase();
   const sortBy: GeneralPullSortBy =
     filters.sortBy ?? 'deltaAccountStrengthPerPull';
+  const focusTarget = filters.focusTarget ?? null;
   const attrSet =
     filters.attributes.length > 0 ? new Set(filters.attributes) : null;
   const specSet =
@@ -530,12 +614,28 @@ export function filterAndSortGeneralPullOptions(
     if (filters.onlyReleased && !character.released) {
       continue;
     }
+    if (focusTarget && getOptionFocusCellDelta(option, focusTarget) <= 0.005) {
+      continue;
+    }
     eligible.push({ option, character });
   }
 
   eligible.sort((aEntry, bEntry) => {
     const a = aEntry.option;
     const b = bEntry.option;
+
+    if (focusTarget) {
+      const aFocus = getOptionFocusCellDelta(a, focusTarget);
+      const bFocus = getOptionFocusCellDelta(b, focusTarget);
+      const aFocusPerPull = getOptionFocusCellDeltaPerPull(a, focusTarget);
+      const bFocusPerPull = getOptionFocusCellDeltaPerPull(b, focusTarget);
+      const focusDiff =
+        sortBy === 'deltaAccountStrength'
+          ? bFocus - aFocus || bFocusPerPull - aFocusPerPull
+          : bFocusPerPull - aFocusPerPull || bFocus - aFocus;
+      if (focusDiff !== 0) return focusDiff;
+    }
+
     const primaryDiff =
       sortBy === 'deltaAccountStrength'
         ? (b.deltaAccountStrength ?? 0) - (a.deltaAccountStrength ?? 0) ||

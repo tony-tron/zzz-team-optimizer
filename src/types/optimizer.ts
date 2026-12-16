@@ -372,6 +372,8 @@ export interface PullUpgradeOption {
   accountStrengthAfter?: number;
   deltaAccountStrength?: number;
   deltaAccountStrengthPerPull?: number;
+  accountStrengthElementDeltas?: Record<string, number>;
+  accountStrengthPillarDeltas?: Record<string, number>;
 
   baselineTier?: string;
   baselineTierScore?: number;

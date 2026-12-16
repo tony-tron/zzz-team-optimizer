@@ -213,11 +213,14 @@ export function AccountBenchmarkDrawer({
       size="lg"
       title={
         <span className="inline-flex items-center gap-2">
-          <SettingsIcon size={18} className="text-[var(--accent-primary-text)]" />
-          <span>Account Benchmark &amp; Gauntlet</span>
+          <SettingsIcon
+            size={18}
+            className="shrink-0 text-[var(--accent-primary-text)]"
+          />
+          <span>Account Benchmark</span>
         </span>
       }
-      subtitle="Customize Evergreen Gauntlet matchups, diminishing-returns curve, pillars, and meta shift traits."
+      subtitle="Customize Evergreen Gauntlet matchups, precision mode, urgency curve, pillars, and meta shift traits."
       headerExtra={
         isCustomized ? (
           <Badge variant="accent" size="sm">
@@ -274,42 +277,96 @@ export function AccountBenchmarkDrawer({
         ) : null}
 
         {/* 1. Gauntlet & Curve Knobs */}
-        <section className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
+        <section className="space-y-3.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5">
           <div>
             <h3 className="text-xs font-semibold tracking-wider text-[var(--text-primary)] uppercase">
               Gauntlet &amp; Urgency Curve
             </h3>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Anchors Account Strength to 100.0 against all released agents at baseline
-              M0W0 investment.
+              Anchors Account Strength to 100.0 against all released agents at
+              baseline M0W0 investment.
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
-                Resistances / Slot
-              </label>
-              <div className="grid grid-cols-4 gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
-                {[0, 1, 2, 3].map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() =>
-                      setDraft((prev) => ({ ...prev, resistancesPerSlot: val }))
-                    }
-                    className={`cursor-pointer rounded-sm py-1 text-xs font-semibold transition-colors ${
-                      draft.resistancesPerSlot === val
-                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] border border-[var(--border-active)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+              Gauntlet Precision
+            </label>
+            <div
+              className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
+              data-testid="benchmark-gauntlet-mode"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => {
+                    const next = { ...prev };
+                    delete next.gauntletMode;
+                    return next;
+                  })
+                }
+                aria-pressed={draft.gauntletMode !== 'highPrecision'}
+                className={`cursor-pointer rounded-sm border px-2.5 py-2 text-left transition-colors ${
+                  draft.gauntletMode !== 'highPrecision'
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <div className="text-xs font-semibold">Standard (8 Rotations)</div>
+                <div className="mt-0.5 text-[11px] opacity-80">
+                  Single-weakness 6×4 core gauntlet · fastest
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    gauntletMode: 'highPrecision',
+                  }))
+                }
+                aria-pressed={draft.gauntletMode === 'highPrecision'}
+                className={`cursor-pointer rounded-sm border px-2.5 py-2 text-left transition-colors ${
+                  draft.gauntletMode === 'highPrecision'
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <div className="text-xs font-semibold">
+                  High Precision (2×8 Parallel)
+                </div>
+                <div className="mt-0.5 text-[11px] opacity-80">
+                  Core + Dual-Weakness shifted gauntlet (multi-element teams)
+                </div>
+              </button>
             </div>
+          </div>
 
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+              Resistances / Slot
+            </label>
+            <div className="grid grid-cols-4 gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
+              {[0, 1, 2, 3].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, resistancesPerSlot: val }))
+                  }
+                  className={`cursor-pointer rounded-sm py-1 text-xs font-semibold transition-colors ${
+                    draft.resistancesPerSlot === val
+                      ? 'border border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {val}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="space-y-1.5">
               <label
                 htmlFor="benchmark-span-input"
@@ -317,12 +374,12 @@ export function AccountBenchmarkDrawer({
               >
                 Urgency Span
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <input
                   id="benchmark-span-input"
                   type="number"
-                  min={0.5}
-                  max={50}
+                  min={2}
+                  max={15}
                   step={0.5}
                   value={draft.benchmarkSpan}
                   onChange={(e) =>
@@ -331,9 +388,9 @@ export function AccountBenchmarkDrawer({
                       benchmarkSpan: Number(e.target.value),
                     }))
                   }
-                  className="font-mono-num w-20 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="font-mono-num w-20 shrink-0 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 />
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {[
                     { v: 5.0, label: 'Steep' },
                     { v: 7.0, label: 'Bal' },
@@ -345,7 +402,7 @@ export function AccountBenchmarkDrawer({
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, benchmarkSpan: preset.v }))
                       }
-                      className={`cursor-pointer rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${
+                      className={`cursor-pointer rounded-sm border px-2 py-1 text-[11px] font-medium ${
                         Math.abs(draft.benchmarkSpan - preset.v) < 1e-6
                           ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                           : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -365,12 +422,12 @@ export function AccountBenchmarkDrawer({
               >
                 Overkill Slope (≥100)
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <input
                   id="benchmark-overkill-input"
                   type="number"
-                  min={0}
-                  max={2}
+                  min={0.05}
+                  max={1}
                   step={0.05}
                   value={draft.overkillSlope}
                   onChange={(e) =>
@@ -379,9 +436,9 @@ export function AccountBenchmarkDrawer({
                       overkillSlope: Number(e.target.value),
                     }))
                   }
-                  className="font-mono-num w-20 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="font-mono-num w-20 shrink-0 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 />
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {[0.2, 0.4, 0.65].map((preset) => (
                     <button
                       key={preset}
@@ -389,7 +446,7 @@ export function AccountBenchmarkDrawer({
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, overkillSlope: preset }))
                       }
-                      className={`font-mono-num cursor-pointer rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${
+                      className={`font-mono-num cursor-pointer rounded-sm border px-2 py-1 text-[11px] font-medium ${
                         Math.abs(draft.overkillSlope - preset) < 1e-6
                           ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                           : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'

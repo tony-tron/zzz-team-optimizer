@@ -1360,14 +1360,16 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     const xrayHtml = renderToStaticMarkup(
       createElement(AccountStrengthXRayBar, {
         summary: snapshot,
-        selectedAttributes: [],
-        selectedSpecialties: [],
+        focusTarget: { kind: 'pillar', id: 'rupture', label: 'Rupture' },
+        onSelectFocusTarget: () => {},
         isBenchmarkCustomized: true,
       })
     );
     expect(xrayHtml).toContain('account-strength-xray');
     expect(xrayHtml).toContain('Archetype Pillars');
     expect(xrayHtml).toContain('Custom Benchmark');
+    expect(xrayHtml).toContain('xray-focus-banner');
+    expect(xrayHtml).toContain('Focus: Rupture');
 
     const drawerHtml = renderToStaticMarkup(
       createElement(AccountBenchmarkDrawer, {
@@ -1381,7 +1383,39 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       })
     );
     expect(drawerHtml).toContain('Account Benchmark');
+    expect(drawerHtml).toContain('benchmark-gauntlet-mode');
+    expect(drawerHtml).toContain('High Precision (2×8 Parallel)');
     expect(drawerHtml).toContain('Evasive Assist Check');
+
+    // Impact-based X-Ray focus includes all roles (Support/Stun/etc.) with positive pillar delta
+    const sampleAdvisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      accountBenchmark: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+      includeHorizontal: true,
+      includeVertical: false,
+    });
+    const focusedAttack = filterAndSortGeneralPullOptions(
+      sampleAdvisor.options,
+      CHARS_BY_ID,
+      {
+        scope: 'horizontal',
+        sortBy: 'deltaAccountStrength',
+        includeTwoPulls: false,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+        focusTarget: { kind: 'pillar', id: 'attack', label: 'Attack' },
+      }
+    );
+    expect(focusedAttack.length).toBeGreaterThan(0);
+    for (let i = 1; i < focusedAttack.length; i++) {
+      const prev =
+        focusedAttack[i - 1]!.option.accountStrengthPillarDeltas?.attack ?? 0;
+      const curr =
+        focusedAttack[i]!.option.accountStrengthPillarDeltas?.attack ?? 0;
+      expect(prev).toBeGreaterThanOrEqual(curr);
+    }
 
     const endgameHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {

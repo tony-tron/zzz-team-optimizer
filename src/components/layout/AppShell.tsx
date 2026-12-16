@@ -57,7 +57,7 @@ export const APP_NAV_TABS: readonly AppNavTabItem[] = [
   {
     id: 'who-to-build',
     label: 'Who To Build',
-    shortLabel: 'Build',
+    shortLabel: 'Invest',
     icon: <WhoToBuildIcon size={18} />,
   },
   {
