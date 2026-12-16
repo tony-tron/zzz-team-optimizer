@@ -1,3 +1,4 @@
+import type { AccountBenchmarkConfig } from './accountBenchmark';
 import type { Character } from './character';
 import type {
   CalibrationOverrides,
@@ -83,6 +84,7 @@ export type WorkerRequestPayload =
       candidateIds: string[];
       whatIfCandidateIds?: string[];
       whatIfInvestments?: Record<string, AgentInvestment>;
+      accountBenchmark?: AccountBenchmarkConfig;
     }
   | {
       type: 'COMPUTE_GENERAL_PULL_ADVISOR';

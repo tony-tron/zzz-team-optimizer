@@ -1,4 +1,8 @@
 import type {
+  AccountBenchmarkConfig,
+  AccountStrengthSummary,
+} from './accountBenchmark';
+import type {
   Character,
   InvestmentContributionMode,
   InvestmentContributionSign,
@@ -299,6 +303,9 @@ export interface WhatIfSimulationResult {
   combinedBestTeams?: CompactTeamSummary[];
   pairedMetaTeamsCount?: number;
   pairedBestTeams?: CompactTeamSummary[];
+  accountStrengthBefore?: AccountStrengthSummary;
+  accountStrengthAfter?: AccountStrengthSummary;
+  deltaAccountStrength?: number;
   computeTimeMs: number;
 }
 
@@ -361,6 +368,11 @@ export interface PullUpgradeOption {
   characterMetaTeamsCount?: number;
   characterMaxTeamStrength?: number;
 
+  accountStrengthBefore?: number;
+  accountStrengthAfter?: number;
+  deltaAccountStrength?: number;
+  deltaAccountStrengthPerPull?: number;
+
   baselineTier?: string;
   baselineTierScore?: number;
   newTier?: string;
@@ -380,6 +392,7 @@ export interface PullUpgradeOption {
 
 export interface GeneralPullAdvisorRequest {
   tierListParams: TierListParams;
+  accountBenchmark?: AccountBenchmarkConfig;
   includeHorizontal?: boolean;
   includeVertical?: boolean;
   includeUnreleased?: boolean;
@@ -395,6 +408,7 @@ export interface GeneralPullAdvisorResult {
   baselineSlotCount: number;
   resolvedMetaThreshold: number;
   baselineTop3Lineup: DistinctTeamsCombination | null;
+  accountStrength?: AccountStrengthSummary;
   options: PullUpgradeOption[];
   horizontalOptions: PullUpgradeOption[];
   verticalOptions: PullUpgradeOption[];

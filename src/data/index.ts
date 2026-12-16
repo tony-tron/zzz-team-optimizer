@@ -45,3 +45,5 @@ export const DEFAULT_TIER_LIST_PARAMS: TierListParams = {
     { minScore: 0, tier: 'Tier 4' },
   ],
 };
+
+export { DEFAULT_ACCOUNT_BENCHMARK_CONFIG } from './accountBenchmark';

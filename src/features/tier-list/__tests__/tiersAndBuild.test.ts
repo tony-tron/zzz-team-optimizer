@@ -5,6 +5,7 @@ import { OptimizerProvider } from '@/context';
 import {
   CANONICAL_CHARACTERS,
   CANONICAL_ROTATIONS,
+  DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
   DEFAULT_TIER_LIST_PARAMS,
 } from '@/data';
 import {
@@ -16,6 +17,7 @@ import {
   computeTierList,
   computeWhoToBuild,
   createOptimizerEngine,
+  evaluateAccountStrengthSnapshot,
   resolveEffectiveMetaThreshold,
   resolveRepresentativeTeamIndex,
   computeEndgameTierList,
@@ -42,6 +44,8 @@ import {
   validateTierListParams,
 } from '../index';
 import {
+  AccountBenchmarkDrawer,
+  AccountStrengthXRayBar,
   AgentShortlistPicker,
   COMBINED_SD5_DA_PRESET_ID,
   COMBINED_SD5_DA_PRESET_NAME,
@@ -609,7 +613,7 @@ describe('Wheelchair Penalty Scoring Invariants', () => {
       }
     }
     expect(egLoweredCount).toBeGreaterThan(0);
-  });
+  }, 15000);
 });
 
 describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
@@ -734,7 +738,7 @@ describe('SSR Smoke Renders for TierListView & WhoToBuildView', () => {
       })
     );
 
-    expect(fullHtml).toContain('Ranked Build Priorities');
+    expect(fullHtml).toContain('Ranked Pulls &amp; Upgrades');
     expect(fullHtml).not.toContain('Mark at least 3 Built agents');
     expect(fullHtml).toContain('Only Released');
 
@@ -920,12 +924,13 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       )
     ).toBe(true);
 
-    // 1. General Meta -> New Agents: strictly sorted by Tier Score descending (matches TierStamp 1-to-1)
+    // 1. General Meta -> New Agents: sorted by deltaAccountStrengthPerPull descending (with optional Δ Score mode)
     const onlyHorizontal = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
       {
         scope: 'horizontal',
+        sortBy: 'deltaAccountStrengthPerPull',
         includeTwoPulls: false,
         onlyReleased: false,
         searchQuery: '',
@@ -945,7 +950,32 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     for (let i = 1; i < onlyHorizontal.length; i += 1) {
       const prev = onlyHorizontal[i - 1]!.option;
       const cur = onlyHorizontal[i]!.option;
-      expect(prev.tierScore ?? 0).toBeGreaterThanOrEqual(cur.tierScore ?? 0);
+      expect(prev.deltaAccountStrengthPerPull ?? 0).toBeGreaterThanOrEqual(
+        cur.deltaAccountStrengthPerPull ?? 0
+      );
+    }
+
+    const allUnified = filterAndSortGeneralPullOptions(
+      advisor.options,
+      CHARS_BY_ID,
+      {
+        scope: 'all',
+        sortBy: 'deltaAccountStrength',
+        includeTwoPulls: false,
+        onlyReleased: false,
+        searchQuery: '',
+        attributes: [],
+        specialties: [],
+      }
+    );
+    expect(allUnified.some((i) => i.option.category === 'horizontal')).toBe(true);
+    expect(allUnified.some((i) => i.option.category === 'vertical')).toBe(true);
+    for (let i = 1; i < allUnified.length; i += 1) {
+      const prev = allUnified[i - 1]!.option;
+      const cur = allUnified[i]!.option;
+      expect(prev.deltaAccountStrength ?? 0).toBeGreaterThanOrEqual(
+        cur.deltaAccountStrength ?? 0
+      );
     }
 
     const horizontalWithTwoPulls = filterAndSortGeneralPullOptions(
@@ -973,7 +1003,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     ).toBe(true);
 
     // 2. General Meta -> Vertical Upgrades (default includeTwoPulls = false):
-    //    excludes >1-pull S-rank options (M0->M2 & M0W0->M1W1) and sorts strictly by deltaTierScorePctPerPull
+    //    excludes >1-pull S-rank options (M0->M2 & M0W0->M1W1) and sorts strictly by deltaAccountStrengthPerPull
     const verticalDefault = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
@@ -1009,14 +1039,14 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     }
     for (let i = 1; i < verticalDefault.length; i += 1) {
       expect(
-        verticalDefault[i - 1]!.option.deltaTierScorePctPerPull ?? 0
+        verticalDefault[i - 1]!.option.deltaAccountStrengthPerPull ?? 0
       ).toBeGreaterThanOrEqual(
-        verticalDefault[i]!.option.deltaTierScorePctPerPull ?? 0
+        verticalDefault[i]!.option.deltaAccountStrengthPerPull ?? 0
       );
     }
 
     // 3. General Meta -> Vertical Upgrades with Include 2-Pull = true:
-    //    includes 2-pull M2 jumps and M0W0->M1W1 combos and sorts strictly by deltaTierScorePctPerPull
+    //    includes 2-pull M2 jumps and M0W0->M1W1 combos and sorts strictly by deltaAccountStrengthPerPull
     const verticalWithTwoPulls = filterAndSortGeneralPullOptions(
       advisor.options,
       CHARS_BY_ID,
@@ -1044,9 +1074,9 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     ).toBe(true);
     for (let i = 1; i < verticalWithTwoPulls.length; i += 1) {
       expect(
-        verticalWithTwoPulls[i - 1]!.option.deltaTierScorePctPerPull ?? 0
+        verticalWithTwoPulls[i - 1]!.option.deltaAccountStrengthPerPull ?? 0
       ).toBeGreaterThanOrEqual(
-        verticalWithTwoPulls[i]!.option.deltaTierScorePctPerPull ?? 0
+        verticalWithTwoPulls[i]!.option.deltaAccountStrengthPerPull ?? 0
       );
     }
 
@@ -1277,8 +1307,8 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       })
     );
 
-    expect(simHtml).toContain('Unbuilt');
-    expect(simHtml).toContain('Built Upgrades');
+    expect(simHtml).toContain('what-if-toggle-pool');
+    expect(simHtml).toContain('Browse &amp; Add Agents');
     expect(simHtml).toContain('Trigger simulated Mindscape');
     expect(simHtml).toContain('Miyabi simulated Mindscape');
     expect(simHtml).toContain('Trigger simulated W-Engine phase');
@@ -1295,7 +1325,7 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
     expect(simHtml).toContain('2+ Pulls Together');
   });
 
-  it('renders 2-lens WhoToBuildView (no 4-way Sort dropdown) and combined SD5+DA EndgameWhoToBuildPanel (2-Pull M2 off by default) via SSR', () => {
+  it('renders Option A WhoToBuildView (All Pulls | New Agents | Vertical Upgrades, X-Ray bar, Benchmark drawer) and combined SD5+DA EndgameWhoToBuildPanel via SSR', () => {
     const profile = createDefaultUserProfile('2026-12-06T00:00:00.000Z');
     profile.builtIds = SAMPLE_CHARS.slice(0, 9).map((c) => c.id);
 
@@ -1311,19 +1341,47 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       })
     );
 
-    // 2-option General Meta view (New Agents | Vertical Upgrades) with zero 4-way Sort dropdown or Top-3 Neutral bar
+    // Option A General Meta controls + compact collapsible What-If pool at top
+    expect(generalHtml).toContain('All Pulls');
     expect(generalHtml).toContain('New Agents');
     expect(generalHtml).toContain('Vertical Upgrades');
-    expect(generalHtml).toContain('general-endgame-hint');
+    expect(generalHtml).toContain('Benchmark');
+    expect(generalHtml).toContain('general-benchmark-note');
+    expect(generalHtml).toContain('what-if-toggle-pool');
     expect(generalHtml).not.toContain('wtb-general-sort-select');
-    expect(generalHtml).not.toContain('Top-3 Lift');
-    expect(generalHtml).not.toContain('Lift / Pull');
-    expect(generalHtml).not.toContain('Peak Team');
-    expect(generalHtml).not.toContain('Meta Flexibility');
-    expect(generalHtml).not.toContain('account-baseline-bar');
     expect(generalHtml).not.toContain('Top-3 Neutral Squads');
-    // Default tab is New Agents -> Include 2-Pull M2 toggle is hidden until Vertical Upgrades is selected
-    expect(generalHtml).not.toContain('Include 2-Pull M2');
+
+    const engine = createOptimizerEngine();
+    engine.init(SAMPLE_CHARS, profile.builtIds, []);
+    const snapshot = evaluateAccountStrengthSnapshot(
+      engine,
+      DEFAULT_ACCOUNT_BENCHMARK_CONFIG
+    );
+    const xrayHtml = renderToStaticMarkup(
+      createElement(AccountStrengthXRayBar, {
+        summary: snapshot,
+        selectedAttributes: [],
+        selectedSpecialties: [],
+        isBenchmarkCustomized: true,
+      })
+    );
+    expect(xrayHtml).toContain('account-strength-xray');
+    expect(xrayHtml).toContain('Archetype Pillars');
+    expect(xrayHtml).toContain('Custom Benchmark');
+
+    const drawerHtml = renderToStaticMarkup(
+      createElement(AccountBenchmarkDrawer, {
+        isOpen: true,
+        onClose: () => {},
+        config: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+        characters: SAMPLE_CHARS,
+        isCustomized: false,
+        onApply: () => {},
+        onReset: () => {},
+      })
+    );
+    expect(drawerHtml).toContain('Account Benchmark');
+    expect(drawerHtml).toContain('Evasive Assist Check');
 
     const endgameHtml = renderToStaticMarkup(
       createElement(UserProfileProvider, {

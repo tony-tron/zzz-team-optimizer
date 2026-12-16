@@ -690,7 +690,16 @@ export function solveDistinctTeams(
       };
     }
 
-    eligibleList.sort((a, b) => effs[b]! - effs[a]! || a - b);
+    let alreadySorted = true;
+    for (let i = 1; i < eligibleList.length; i++) {
+      if (effs[eligibleList[i]!]! > effs[eligibleList[i - 1]!]!) {
+        alreadySorted = false;
+        break;
+      }
+    }
+    if (!alreadySorted) {
+      eligibleList.sort((a, b) => effs[b]! - effs[a]! || a - b);
+    }
     slotOrder[s] = Int32Array.from(eligibleList);
     maxSlotEff[s] = effs[eligibleList[0]!]!;
     maxSlotBaseEff[s] = maxBase;
@@ -797,7 +806,10 @@ export function solveDistinctTeams(
     return sortedBaseMax[k - 1 - numOpts]!;
   })();
 
-  const perms = getAllPermutations(Array.from({ length: k }, (_, i) => i));
+  const allSlotsIdentical = uniqueGroups.length === 1;
+  const perms = allSlotsIdentical
+    ? [Array.from({ length: k }, (_, i) => i)]
+    : getAllPermutations(Array.from({ length: k }, (_, i) => i));
   const numPerms = perms.length;
 
   interface TopResultEntry {
@@ -922,12 +934,14 @@ export function solveDistinctTeams(
     for (let i = 0; i < k; i++) sortedPicked[i] = pickedTeams[i]!;
     sortedPicked.sort();
 
-    let key = '';
-    for (let i = 0; i < k; i++) {
-      key += (i === 0 ? '' : ',') + sortedPicked[i];
+    if (!allSlotsIdentical) {
+      let key = '';
+      for (let i = 0; i < k; i++) {
+        key += (i === 0 ? '' : ',') + sortedPicked[i];
+      }
+      if (visitedSets.has(key)) return;
+      visitedSets.add(key);
     }
-    if (visitedSets.has(key)) return;
-    visitedSets.add(key);
 
     let bestScore = -Infinity;
     let bestMin = -Infinity;
@@ -1171,6 +1185,9 @@ export function solveDistinctTeams(
 
       if (isLast) {
         evaluateLeaf();
+        if (allSlotsIdentical && (allowDupOpts || numOpts === 0) && limit === 1) {
+          break;
+        }
       } else {
         for (let w = 0; w < wordCount; w++) {
           nextUsed[w] = used[w]! | candMasksFlat[mOff + w]!;

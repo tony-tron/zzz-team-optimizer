@@ -1,3 +1,4 @@
+import type { AccountBenchmarkConfig } from './accountBenchmark';
 import type { ThemePreference } from './enums';
 import type { EndgamePreset } from './rotations';
 
@@ -85,6 +86,7 @@ export interface UserProfile {
   overrides: {
     characters: Record<string, Record<string, OverrideEntry>>;
     tierListParams?: OverrideEntry<TierListParams>;
+    accountBenchmark?: OverrideEntry<AccountBenchmarkConfig>;
   };
   investments?: Record<string, AgentInvestment>;
   applyInvestments?: boolean;

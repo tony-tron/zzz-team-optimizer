@@ -19,6 +19,8 @@ import {
 } from '@/engine';
 import {
   AttributeIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   CloseIcon,
   ResetIcon,
   SparklesIcon,
@@ -99,8 +101,42 @@ export function WhatIfPullSimulator({
 }: WhatIfPullSimulatorProps): JSX.Element {
   const [poolSearch, setPoolSearch] = useState<string>('');
   const [poolFilter, setPoolFilter] = useState<WhatIfPoolFilter>('unbuilt');
+  const [poolExpanded, setPoolExpanded] = useState<boolean>(false);
   const [showAllCombinedTeams, setShowAllCombinedTeams] = useState<boolean>(false);
   const [teamMatchMode, setTeamMatchMode] = useState<'any' | 'paired'>('any');
+
+  const isPoolVisible = poolExpanded || poolSearch.trim().length > 0;
+
+  const improvedAccountCells = useMemo(() => {
+    const before = simulation?.accountStrengthBefore;
+    const after = simulation?.accountStrengthAfter;
+    if (!before || !after) return { pillars: [], elements: [] };
+
+    const diffList = (
+      beforeList: typeof before.pillars,
+      afterList: typeof after.pillars
+    ) =>
+      afterList
+        .map((a) => {
+          const b = beforeList.find((item) => item.id === a.id);
+          const beforeScore = b?.score ?? 0;
+          const delta = Math.round((a.score - beforeScore) * 100) / 100;
+          return {
+            id: a.id,
+            label: a.label,
+            beforeScore,
+            afterScore: a.score,
+            delta,
+          };
+        })
+        .filter((d) => Math.abs(d.delta) >= 0.1)
+        .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
+
+    return {
+      pillars: diffList(before.pillars, after.pillars),
+      elements: diffList(before.elements, after.elements),
+    };
+  }, [simulation]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -435,73 +471,96 @@ export function WhatIfPullSimulator({
 
         {/* Unbuilt / Built Upgrades / Upcoming Picker */}
         <div className="space-y-2">
-          <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SearchInput
               value={poolSearch}
               onChange={setPoolSearch}
-              placeholder="Filter unbuilt, built, or upcoming..."
-              containerClassName="w-full"
+              placeholder="Search to add unbuilt, built, or upcoming..."
+              containerClassName="min-w-[200px] flex-1"
             />
-            <div className="overflow-x-auto pb-0.5">
-              <SegmentedControl<WhatIfPoolFilter>
-                ariaLabel="What-If candidate pool filter"
-                size="sm"
-                value={poolFilter}
-                onChange={setPoolFilter}
-                options={[
-                  { value: 'unbuilt', label: 'Unbuilt' },
-                  { value: 'built', label: 'Built Upgrades' },
-                  { value: 'upcoming', label: 'Upcoming' },
-                  { value: 'all', label: 'All' },
-                ]}
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setPoolExpanded((prev) => !prev)}
+              aria-expanded={isPoolVisible}
+              data-testid="what-if-toggle-pool"
+              className="st-touch-adaptive inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+            >
+              <span>
+                {isPoolVisible
+                  ? 'Hide Agent Pool'
+                  : `Browse & Add Agents (${poolCharacters.length})`}
+              </span>
+              {isPoolVisible ? (
+                <ChevronUpIcon size={13} />
+              ) : (
+                <ChevronDownIcon size={13} />
+              )}
+            </button>
           </div>
 
-          <div className="max-h-52 overflow-y-auto rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2">
-            {poolCharacters.length === 0 ? (
-              <div className="py-4 text-center text-xs text-[var(--text-muted)]">
-                No characters match this filter.
+          {isPoolVisible ? (
+            <>
+              <div className="overflow-x-auto pb-0.5">
+                <SegmentedControl<WhatIfPoolFilter>
+                  ariaLabel="What-If candidate pool filter"
+                  size="sm"
+                  value={poolFilter}
+                  onChange={setPoolFilter}
+                  options={[
+                    { value: 'unbuilt', label: 'Unbuilt' },
+                    { value: 'built', label: 'Built Upgrades' },
+                    { value: 'upcoming', label: 'Upcoming' },
+                    { value: 'all', label: 'All' },
+                  ]}
+                />
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {poolCharacters.map((char) => {
-                  const selected = selectedSet.has(char.id);
-                  const isBuilt = builtIdSet.has(char.id);
-                  return (
-                    <button
-                      key={char.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => onToggleCandidate(char.id)}
-                      className={[
-                        'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
-                        selected
-                          ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary-text)]'
-                          : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                      ].join(' ')}
-                    >
-                      <AttributeIcon
-                        attribute={char.attribute}
-                        size={13}
-                        useSemanticColor
-                      />
-                      <span>{char.name}</span>
-                      {isBuilt ? (
-                        <span className="rounded-sm bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] px-1 text-[10px] font-semibold text-[var(--status-info)]">
-                          Built
-                        </span>
-                      ) : !char.released ? (
-                        <span className="rounded-sm bg-[var(--accent-secondary-soft)] px-1 text-[10px] font-semibold text-[var(--accent-secondary)]">
-                          Upc
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+
+              <div className="max-h-52 overflow-y-auto rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2">
+                {poolCharacters.length === 0 ? (
+                  <div className="py-4 text-center text-xs text-[var(--text-muted)]">
+                    No characters match this filter.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {poolCharacters.map((char) => {
+                      const selected = selectedSet.has(char.id);
+                      const isBuilt = builtIdSet.has(char.id);
+                      return (
+                        <button
+                          key={char.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => onToggleCandidate(char.id)}
+                          className={[
+                            'st-touch-adaptive inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
+                            selected
+                              ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary-text)]'
+                              : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                          ].join(' ')}
+                        >
+                          <AttributeIcon
+                            attribute={char.attribute}
+                            size={13}
+                            useSemanticColor
+                          />
+                          <span>{char.name}</span>
+                          {isBuilt ? (
+                            <span className="rounded-sm bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] px-1 text-[10px] font-semibold text-[var(--status-info)]">
+                              Built
+                            </span>
+                          ) : !char.released ? (
+                            <span className="rounded-sm bg-[var(--accent-secondary-soft)] px-1 text-[10px] font-semibold text-[var(--accent-secondary)]">
+                              Upc
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          ) : null}
         </div>
 
         {/* Simulation Results */}
@@ -511,6 +570,91 @@ export function WhatIfPullSimulator({
           </div>
         ) : hasSelection && simulation ? (
           <div className="space-y-4" data-testid="what-if-results">
+            {simulation.accountStrengthBefore && simulation.accountStrengthAfter ? (
+              <div
+                className="rounded-sm border border-[var(--border-active)] bg-[color-mix(in_srgb,var(--accent-primary)_6%,var(--bg-elevated))] p-3"
+                data-testid="what-if-account-strength"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                      Account Strength Impact
+                    </div>
+                    <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-2 text-base font-bold text-[var(--text-primary)]">
+                      <span className="text-[var(--text-secondary)]">
+                        {simulation.accountStrengthBefore.overallScore.toFixed(1)}
+                      </span>
+                      <span className="text-[var(--text-muted)]">→</span>
+                      <span className="text-[var(--accent-primary-text)]">
+                        {simulation.accountStrengthAfter.overallScore.toFixed(1)}
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${
+                          (simulation.deltaAccountStrength ?? 0) > 0
+                            ? 'text-[var(--status-success)]'
+                            : (simulation.deltaAccountStrength ?? 0) < 0
+                              ? 'text-[var(--status-danger)]'
+                              : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        (
+                        {formatSignedDelta(
+                          simulation.deltaAccountStrength ?? 0,
+                          2
+                        )}
+                        )
+                      </span>
+                    </div>
+                  </div>
+                  {bundlePullEstimate.totalPullUnits > 0 ? (
+                    <div className="text-right">
+                      <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase">
+                        Efficiency
+                      </div>
+                      <div className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
+                        {formatSignedDelta(
+                          (simulation.deltaAccountStrength ?? 0) /
+                            bundlePullEstimate.totalPullUnits,
+                          2
+                        )}{' '}
+                        / pull
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                {improvedAccountCells.pillars.length > 0 ||
+                improvedAccountCells.elements.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {improvedAccountCells.pillars.map((cell) => (
+                      <Badge
+                        key={`p-${cell.id}`}
+                        variant={cell.delta > 0 ? 'success' : 'warning'}
+                        size="sm"
+                        mono
+                      >
+                        {cell.label}: {cell.beforeScore.toFixed(1)}→
+                        {cell.afterScore.toFixed(1)} (
+                        {formatSignedDelta(cell.delta, 1)})
+                      </Badge>
+                    ))}
+                    {improvedAccountCells.elements.map((cell) => (
+                      <Badge
+                        key={`e-${cell.id}`}
+                        variant={cell.delta > 0 ? 'info' : 'warning'}
+                        size="sm"
+                        mono
+                      >
+                        {cell.label}: {cell.beforeScore.toFixed(1)}→
+                        {cell.afterScore.toFixed(1)} (
+                        {formatSignedDelta(cell.delta, 1)})
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             {/* KPI Row */}
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">

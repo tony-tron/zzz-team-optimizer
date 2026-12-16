@@ -87,7 +87,8 @@ export class EngineWorkerHandler {
             request.params,
             request.candidateIds,
             request.whatIfCandidateIds,
-            request.whatIfInvestments
+            request.whatIfInvestments,
+            request.accountBenchmark
           );
           return this.ok(request.requestId, 'COMPUTE_WHO_TO_BUILD', data);
         }

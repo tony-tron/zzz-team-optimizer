@@ -1,7 +1,18 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.2.9",
+  "latestVersion": "4.3",
   "entries": [
+    {
+      "version": "4.3",
+      "date": "2026-12-16",
+      "categories": ["engine", "ui"],
+      "summary": "Account Strength (6×4 Evergreen Gauntlet) & unified General Meta pull rankings",
+      "details": [
+        "Added a 0–100+ Account Strength score powered by a balanced 24-matchup (6 elements × 4 archetype pillars across 8 rotations) Evergreen Gauntlet anchored to the full M0W0 released roster.",
+        "Unified General Meta Who To Build with an All Pulls view ranking New Agents and Built Vertical Upgrades head-to-head by Δ Account Strength per pull or total Δ Score, while preserving Tier Stamp and % Tier Score badges.",
+        "Added an interactive Account Strength X-Ray bar, moved the What-If Pull Simulator to the top of General Meta with live before/after coverage deltas, and added a customizable Benchmark drawer with optional meta-shift traits (including Evasive Assist)."
+      ]
+    },
     {
       "version": "4.2.9",
       "date": "2026-12-15",

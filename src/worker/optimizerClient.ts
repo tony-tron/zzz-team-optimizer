@@ -1,6 +1,7 @@
 import type {
   AbBalanceDiffRequest,
   AbBalanceDiffResult,
+  AccountBenchmarkConfig,
   AgentInvestment,
   CalibrationOverrides,
   Character,
@@ -237,7 +238,8 @@ export class OptimizerClient {
     params: TierListParamsInput,
     candidateIds: string[],
     whatIfCandidateIds?: string[],
-    whatIfInvestments?: Record<string, AgentInvestment>
+    whatIfInvestments?: Record<string, AgentInvestment>,
+    accountBenchmark?: AccountBenchmarkConfig
   ): Promise<WhoToBuildResult> {
     return this.request({
       type: 'COMPUTE_WHO_TO_BUILD',
@@ -245,6 +247,7 @@ export class OptimizerClient {
       candidateIds,
       whatIfCandidateIds,
       ...(whatIfInvestments ? { whatIfInvestments } : {}),
+      ...(accountBenchmark ? { accountBenchmark } : {}),
     });
   }
 

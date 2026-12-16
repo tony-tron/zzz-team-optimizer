@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { DEFAULT_TIER_LIST_PARAMS } from '@/data';
+import {
+  DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+  DEFAULT_TIER_LIST_PARAMS,
+} from '@/data';
 import { createDefaultUserProfile } from '@/schema';
 import {
   DEFAULT_SYNC_DEBOUNCE_MS,
@@ -152,6 +155,14 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
           baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
           editedAt: '2026-12-05T00:00:00.000Z',
         },
+        accountBenchmark: {
+          value: {
+            ...DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+            benchmarkSpan: 9.0,
+          },
+          baseAtEdit: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+          editedAt: '2026-12-02T00:00:00.000Z',
+        },
       },
       investments: {
         miyabi: { mindscape: 2, hasSigWEngine: true },
@@ -193,6 +204,14 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
           baseAtEdit: DEFAULT_TIER_LIST_PARAMS,
           editedAt: '2026-12-01T00:00:00.000Z',
         },
+        accountBenchmark: {
+          value: {
+            ...DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+            benchmarkSpan: 6.5,
+          },
+          baseAtEdit: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+          editedAt: '2026-12-05T06:00:00.000Z', // newer than guest
+        },
       },
       investments: {
         miyabi: { mindscape: 1 },
@@ -213,6 +232,7 @@ describe('Guest + Cloud Profile Merge & <200KB Size Guard', () => {
     expect(merged.overrides.characters.vivian?.baseStrength?.value).toBe(-2.5);
     expect(merged.overrides.characters.anby?.baseStrength?.value).toBe(2.5);
     expect(merged.overrides.tierListParams?.value.metaStrengthThreshold).toBe(14);
+    expect(merged.overrides.accountBenchmark?.value.benchmarkSpan).toBe(6.5);
     expect(merged.investments).toEqual({
       miyabi: { mindscape: 2, hasSigWEngine: true },
       'astra-yao': { hasSigWEngine: true },

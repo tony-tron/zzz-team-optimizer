@@ -14,6 +14,7 @@ import {
   getActiveEndgameThreeTeamRotations,
 } from '@/features/tier-list/tierListHelpers';
 import type {
+  AccountBenchmarkConfig,
   AgentInvestment,
   Attribute,
   Character,
@@ -73,14 +74,17 @@ export type WhatIfPoolFilter =
   | 'all'
   | 'released';
 
-export type GeneralPullTab = 'horizontal' | 'vertical';
-
 export type PullAdvisorScope = 'all' | 'horizontal' | 'vertical';
+
+export type GeneralPullTab = PullAdvisorScope;
+
+export type GeneralPullSortBy = 'deltaAccountStrengthPerPull' | 'deltaAccountStrength';
 
 export type EndgamePullSortBy = 'deltaSortScore' | 'deltaSortScorePerPull';
 
 export interface GeneralPullAdvisorFilterState {
   scope: GeneralPullTab;
+  sortBy?: GeneralPullSortBy;
   includeTwoPulls: boolean;
   onlyReleased: boolean;
   onlyOnBanner?: boolean;
@@ -498,6 +502,8 @@ export function filterAndSortGeneralPullOptions(
   filters: GeneralPullAdvisorFilterState
 ): RankedPullUpgradeItem[] {
   const query = filters.searchQuery.trim().toLowerCase();
+  const sortBy: GeneralPullSortBy =
+    filters.sortBy ?? 'deltaAccountStrengthPerPull';
   const attrSet =
     filters.attributes.length > 0 ? new Set(filters.attributes) : null;
   const specSet =
@@ -511,7 +517,7 @@ export function filterAndSortGeneralPullOptions(
   for (const option of options) {
     const character = charactersById.get(option.characterId);
     if (!character) continue;
-    if (option.category !== filters.scope) {
+    if (filters.scope !== 'all' && option.category !== filters.scope) {
       continue;
     }
     if (
@@ -530,20 +536,19 @@ export function filterAndSortGeneralPullOptions(
   eligible.sort((aEntry, bEntry) => {
     const a = aEntry.option;
     const b = bEntry.option;
-    if (filters.scope === 'horizontal') {
-      return (
-        (b.tierScore ?? 0) - (a.tierScore ?? 0) ||
-        (b.characterMaxTeamStrength ?? 0) - (a.characterMaxTeamStrength ?? 0) ||
-        (b.characterMetaTeamsCount ?? 0) - (a.characterMetaTeamsCount ?? 0) ||
-        a.id.localeCompare(b.id)
-      );
-    }
-
+    const primaryDiff =
+      sortBy === 'deltaAccountStrength'
+        ? (b.deltaAccountStrength ?? 0) - (a.deltaAccountStrength ?? 0) ||
+          (b.deltaAccountStrengthPerPull ?? 0) -
+            (a.deltaAccountStrengthPerPull ?? 0)
+        : (b.deltaAccountStrengthPerPull ?? 0) -
+            (a.deltaAccountStrengthPerPull ?? 0) ||
+          (b.deltaAccountStrength ?? 0) - (a.deltaAccountStrength ?? 0);
     return (
+      primaryDiff ||
+      (b.tierScore ?? 0) - (a.tierScore ?? 0) ||
       (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
-      (b.deltaTierScorePct ?? 0) - (a.deltaTierScorePct ?? 0) ||
-      (b.charDeltaMaxTeamStrength ?? 0) - (a.charDeltaMaxTeamStrength ?? 0) ||
-      (b.charDeltaMetaTeams ?? 0) - (a.charDeltaMetaTeams ?? 0) ||
+      b.deltaTop3PerPull - a.deltaTop3PerPull ||
       a.id.localeCompare(b.id)
     );
   });
@@ -917,4 +922,69 @@ export function estimateWhatIfBundleExpectedPulls(options: {
     totalPullUnits,
     totalExpectedPulls: Math.round(totalExpectedPulls * 100) / 100,
   };
+}
+
+export function validateAccountBenchmarkConfig(
+  config: AccountBenchmarkConfig
+): string[] {
+  const errors: string[] = [];
+
+  if (
+    !Number.isInteger(config.resistancesPerSlot) ||
+    config.resistancesPerSlot < 0 ||
+    config.resistancesPerSlot > 4
+  ) {
+    errors.push('Resistances per slot must be an integer between 0 and 4.');
+  }
+
+  if (
+    typeof config.benchmarkSpan !== 'number' ||
+    !Number.isFinite(config.benchmarkSpan) ||
+    config.benchmarkSpan < 0.5 ||
+    config.benchmarkSpan > 50
+  ) {
+    errors.push('Urgency Span must be between 0.5 and 50.');
+  }
+
+  if (
+    typeof config.overkillSlope !== 'number' ||
+    !Number.isFinite(config.overkillSlope) ||
+    config.overkillSlope < 0 ||
+    config.overkillSlope > 2
+  ) {
+    errors.push('Overkill Slope must be between 0 and 2.');
+  }
+
+  const enabledPillars = (config.pillars ?? []).filter(
+    (p) => p.enabled !== false
+  );
+  if (enabledPillars.length === 0) {
+    errors.push('At least 1 Archetype Pillar must be enabled.');
+  } else {
+    const validVariantCount = enabledPillars.filter((p) =>
+      p.variants.some(
+        (v) => typeof v.weight === 'number' && Number.isFinite(v.weight) && v.weight > 0
+      )
+    ).length;
+    if (validVariantCount === 0) {
+      errors.push(
+        'At least 1 enabled pillar must contain a variant with weight > 0.'
+      );
+    }
+  }
+
+  for (const trait of config.traits ?? []) {
+    if (!trait.enabled) continue;
+    if (
+      !Number.isInteger(trait.everyNSlots) ||
+      trait.everyNSlots < 1 ||
+      trait.everyNSlots > 24
+    ) {
+      errors.push(
+        `Trait "${trait.label}" cadence must be an integer between 1 and 24 slots.`
+      );
+    }
+  }
+
+  return errors;
 }
