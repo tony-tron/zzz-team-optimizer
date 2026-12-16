@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CANONICAL_CHARACTERS, CHARACTERS_BY_ID } from '@/data';
+import {
+  CANONICAL_CHARACTERS,
+  CHARACTERS_BY_ID,
+  DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+} from '@/data';
 import {
   CHARACTER_FIELD_RENAME_MAP,
   CURRENT_USER_SCHEMA_VERSION,
@@ -205,6 +209,69 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
     expect(
       legacyTierParamsProfile.profile.overrides.tierListParams?.value.wheelchairPenaltyTolerance
     ).toBe(0.5);
+
+    const validBenchProfile = migrateUserProfile({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: {
+        characters: {},
+        accountBenchmark: {
+          value: {
+            resistancesPerSlot: 3,
+            benchmarkSpan: 8.5,
+            overkillSlope: 0.35,
+            pillars: cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG.pillars),
+            traits: [
+              {
+                id: 'evasive-assist-shift',
+                label: 'Evasive Assist Check (Theorycraft)',
+                enabled: true,
+                everyNSlots: 3,
+                effects: [],
+              },
+            ],
+          },
+          baseAtEdit: cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG),
+          editedAt: '2026-12-16T00:00:00.000Z',
+        },
+      },
+    });
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.value
+        .resistancesPerSlot
+    ).toBe(3);
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.value.benchmarkSpan
+    ).toBe(8.5);
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.value.pillars.length
+    ).toBeGreaterThanOrEqual(4);
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.value.traits?.[0]
+        ?.enabled
+    ).toBe(true);
+
+    const invalidBenchProfile = migrateUserProfile({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: {
+        characters: {},
+        accountBenchmark: {
+          value: {
+            resistancesPerSlot: 9,
+            benchmarkSpan: 8.5,
+            overkillSlope: 0.35,
+            pillars: [],
+          },
+          baseAtEdit: {},
+          editedAt: '2026-12-16T00:00:00.000Z',
+        },
+      },
+    });
+    expect(invalidBenchProfile.profile.overrides.accountBenchmark).toBeUndefined();
+    expect(invalidBenchProfile.warnings.length).toBeGreaterThan(0);
   });
 });
 

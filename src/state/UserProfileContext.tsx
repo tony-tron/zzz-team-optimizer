@@ -18,6 +18,7 @@ import type {
 import {
   CANONICAL_CHARACTERS,
   CHARACTERS_BY_ID,
+  DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
 } from '@/data';
@@ -67,6 +68,7 @@ import {
   type SyncStatus,
 } from '@/services/firestoreSync';
 import type {
+  AccountBenchmarkConfig,
   AgentInvestment,
   MindscapeLevel,
   PotentialLevel,
@@ -92,12 +94,13 @@ export interface ProfileFieldsRestorePatch {
   investments?: Record<string, AgentInvestment> | undefined;
   overrides?: UserProfile['overrides'];
   tierListParams?: OverrideEntry<TierListParams> | TierListParams | undefined;
+  accountBenchmark?: OverrideEntry<AccountBenchmarkConfig> | AccountBenchmarkConfig | undefined;
   applyInvestments?: boolean | undefined;
 }
 
-function isTierListParamsOverrideEntry(
-  value: OverrideEntry<TierListParams> | TierListParams
-): value is OverrideEntry<TierListParams> {
+function isOverrideEntryValue<T>(
+  value: OverrideEntry<T> | T
+): value is OverrideEntry<T> {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -140,11 +143,14 @@ export function applyProfileFieldsRestorePatch(
       ...(next.overrides.tierListParams
         ? { tierListParams: cloneValue(next.overrides.tierListParams) }
         : {}),
+      ...(next.overrides.accountBenchmark
+        ? { accountBenchmark: cloneValue(next.overrides.accountBenchmark) }
+        : {}),
     };
     const raw = patch.tierListParams;
     if (raw === undefined) {
       delete nextOverrides.tierListParams;
-    } else if (isTierListParamsOverrideEntry(raw)) {
+    } else if (isOverrideEntryValue<TierListParams>(raw)) {
       nextOverrides.tierListParams = cloneValue(raw);
     } else if (deepEqualValues(raw, DEFAULT_TIER_LIST_PARAMS)) {
       delete nextOverrides.tierListParams;
@@ -152,6 +158,33 @@ export function applyProfileFieldsRestorePatch(
       nextOverrides.tierListParams = {
         value: cloneValue(raw),
         baseAtEdit: cloneValue(DEFAULT_TIER_LIST_PARAMS),
+        editedAt: now,
+      };
+    }
+    next.overrides = nextOverrides;
+  }
+
+  if ('accountBenchmark' in patch) {
+    const nextOverrides: UserProfile['overrides'] = {
+      characters: cloneValue(next.overrides.characters),
+      ...(next.overrides.tierListParams
+        ? { tierListParams: cloneValue(next.overrides.tierListParams) }
+        : {}),
+      ...(next.overrides.accountBenchmark
+        ? { accountBenchmark: cloneValue(next.overrides.accountBenchmark) }
+        : {}),
+    };
+    const raw = patch.accountBenchmark;
+    if (raw === undefined) {
+      delete nextOverrides.accountBenchmark;
+    } else if (isOverrideEntryValue<AccountBenchmarkConfig>(raw)) {
+      nextOverrides.accountBenchmark = cloneValue(raw);
+    } else if (deepEqualValues(raw, DEFAULT_ACCOUNT_BENCHMARK_CONFIG)) {
+      delete nextOverrides.accountBenchmark;
+    } else {
+      nextOverrides.accountBenchmark = {
+        value: cloneValue(raw),
+        baseAtEdit: cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG),
         editedAt: now,
       };
     }
@@ -198,6 +231,10 @@ export interface UserProfileContextValue {
   isTierListParamsCustomized: boolean;
   setTierListParams: (params: TierListParams) => void;
   resetTierListParams: () => void;
+  accountBenchmark: AccountBenchmarkConfig;
+  isAccountBenchmarkCustomized: boolean;
+  setAccountBenchmark: (config: AccountBenchmarkConfig) => void;
+  resetAccountBenchmark: () => void;
   customEndgamePresets: EndgamePreset[];
   upsertCustomEndgamePreset: (preset: EndgamePreset) => void;
   deleteCustomEndgamePreset: (presetId: string) => void;
@@ -858,6 +895,57 @@ export function UserProfileProvider({
     });
   }, [updateLocalProfile]);
 
+  const accountBenchmark = useMemo<AccountBenchmarkConfig>(
+    () => profile.overrides.accountBenchmark?.value ?? DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+    [profile.overrides.accountBenchmark]
+  );
+
+  const isAccountBenchmarkCustomized = profile.overrides.accountBenchmark !== undefined;
+
+  const setAccountBenchmark = useCallback(
+    (config: AccountBenchmarkConfig) => {
+      const now = new Date().toISOString();
+      updateLocalProfile((prev) => {
+        if (deepEqualValues(config, DEFAULT_ACCOUNT_BENCHMARK_CONFIG)) {
+          if (!prev.overrides.accountBenchmark) return prev;
+          const nextOverrides = { ...prev.overrides };
+          delete nextOverrides.accountBenchmark;
+          return {
+            ...prev,
+            overrides: nextOverrides,
+            updatedAt: now,
+          };
+        }
+        return {
+          ...prev,
+          overrides: {
+            ...prev.overrides,
+            accountBenchmark: {
+              value: config,
+              baseAtEdit: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+              editedAt: now,
+            },
+          },
+          updatedAt: now,
+        };
+      });
+    },
+    [updateLocalProfile]
+  );
+
+  const resetAccountBenchmark = useCallback(() => {
+    updateLocalProfile((prev) => {
+      if (!prev.overrides.accountBenchmark) return prev;
+      const nextOverrides = { ...prev.overrides };
+      delete nextOverrides.accountBenchmark;
+      return {
+        ...prev,
+        overrides: nextOverrides,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, [updateLocalProfile]);
+
   const customEndgamePresets = useMemo<EndgamePreset[]>(
     () => profile.customEndgamePresets ?? [],
     [profile.customEndgamePresets]
@@ -992,6 +1080,10 @@ export function UserProfileProvider({
       isTierListParamsCustomized,
       setTierListParams,
       resetTierListParams,
+      accountBenchmark,
+      isAccountBenchmarkCustomized,
+      setAccountBenchmark,
+      resetAccountBenchmark,
       customEndgamePresets,
       upsertCustomEndgamePreset,
       deleteCustomEndgamePreset,
@@ -1029,6 +1121,10 @@ export function UserProfileProvider({
       isTierListParamsCustomized,
       setTierListParams,
       resetTierListParams,
+      accountBenchmark,
+      isAccountBenchmarkCustomized,
+      setAccountBenchmark,
+      resetAccountBenchmark,
       customEndgamePresets,
       upsertCustomEndgamePreset,
       deleteCustomEndgamePreset,

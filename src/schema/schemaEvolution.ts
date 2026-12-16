@@ -2,6 +2,10 @@ import {
   ASSIST_TYPES,
   ATTRIBUTES,
   SPECIALTIES,
+  type AccountBenchmarkConfig,
+  type AccountBenchmarkPillar,
+  type AccountBenchmarkPillarVariant,
+  type AccountBenchmarkTrait,
   type AgentInvestment,
   type Attribute,
   type ChangelogCategory,
@@ -17,6 +21,7 @@ import {
   type RosterSortKey,
   type RosterSortPreference,
   type SelectableBuffOption,
+  type Specialty,
   type ThemePreference,
   type TierListBreakpoint,
   type TierListParams,
@@ -334,6 +339,159 @@ function sanitizeTierListParamsOverride(
 
   if (!isValidIsoTimestamp(rawOverride.editedAt)) {
     warnings.push('Repaired missing/invalid editedAt on overrides.tierListParams.');
+  }
+
+  return {
+    value: normalizedValue,
+    baseAtEdit,
+    editedAt,
+  };
+}
+
+function sanitizeAccountBenchmarkOverride(
+  rawOverride: unknown,
+  fallbackNow: string,
+  warnings: string[]
+): OverrideEntry<AccountBenchmarkConfig> | undefined {
+  if (rawOverride === undefined) return undefined;
+  if (!isPlainObject(rawOverride)) {
+    warnings.push('Dropped malformed overrides.accountBenchmark entry.');
+    return undefined;
+  }
+
+  const validateVariant = (raw: unknown): raw is AccountBenchmarkPillarVariant => {
+    if (!isPlainObject(raw)) return false;
+    if (typeof raw.id !== 'string' || !raw.id.trim()) return false;
+    if (typeof raw.label !== 'string' || !raw.label.trim()) return false;
+    if (
+      !isFiniteNumber(raw.weight) ||
+      !Number.isInteger(raw.weight) ||
+      raw.weight < 1 ||
+      raw.weight > 20
+    ) {
+      return false;
+    }
+    return validateEffectBlockArray(raw.effects, `accountBenchmark.variants.${raw.id}`).length === 0;
+  };
+
+  const validatePillar = (raw: unknown): raw is AccountBenchmarkPillar => {
+    if (!isPlainObject(raw)) return false;
+    if (typeof raw.id !== 'string' || !raw.id.trim()) return false;
+    if (typeof raw.label !== 'string' || !raw.label.trim()) return false;
+    if (typeof raw.enabled !== 'boolean') return false;
+    if (
+      raw.requiresSpecialty !== undefined &&
+      !SPECIALTY_SET.has(String(raw.requiresSpecialty))
+    ) {
+      return false;
+    }
+    if (!Array.isArray(raw.variants) || raw.variants.length === 0) return false;
+    return raw.variants.every(validateVariant);
+  };
+
+  const validateTrait = (raw: unknown): raw is AccountBenchmarkTrait => {
+    if (!isPlainObject(raw)) return false;
+    if (typeof raw.id !== 'string' || !raw.id.trim()) return false;
+    if (typeof raw.label !== 'string' || !raw.label.trim()) return false;
+    if (typeof raw.enabled !== 'boolean') return false;
+    if (
+      !isFiniteNumber(raw.everyNSlots) ||
+      !Number.isInteger(raw.everyNSlots) ||
+      raw.everyNSlots < 1 ||
+      raw.everyNSlots > 24
+    ) {
+      return false;
+    }
+    return validateEffectBlockArray(raw.effects, `accountBenchmark.traits.${raw.id}`).length === 0;
+  };
+
+  const validateConfig = (candidate: unknown): candidate is AccountBenchmarkConfig => {
+    if (!isPlainObject(candidate)) return false;
+    if (
+      !isFiniteNumber(candidate.resistancesPerSlot) ||
+      !Number.isInteger(candidate.resistancesPerSlot) ||
+      candidate.resistancesPerSlot < 0 ||
+      candidate.resistancesPerSlot > 3
+    ) {
+      return false;
+    }
+    if (
+      !isFiniteNumber(candidate.benchmarkSpan) ||
+      candidate.benchmarkSpan < 2 ||
+      candidate.benchmarkSpan > 15
+    ) {
+      return false;
+    }
+    if (
+      !isFiniteNumber(candidate.overkillSlope) ||
+      candidate.overkillSlope < 0.05 ||
+      candidate.overkillSlope > 1.0
+    ) {
+      return false;
+    }
+    if (!Array.isArray(candidate.pillars) || candidate.pillars.length === 0) {
+      return false;
+    }
+    if (!candidate.pillars.some((p) => isPlainObject(p) && p.enabled === true)) {
+      return false;
+    }
+    if (!candidate.pillars.every(validatePillar)) {
+      return false;
+    }
+    if (candidate.traits !== undefined) {
+      if (!Array.isArray(candidate.traits) || !candidate.traits.every(validateTrait)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const normalizeConfig = (raw: AccountBenchmarkConfig): AccountBenchmarkConfig => ({
+    resistancesPerSlot: Math.round(raw.resistancesPerSlot),
+    benchmarkSpan: raw.benchmarkSpan,
+    overkillSlope: raw.overkillSlope,
+    pillars: raw.pillars.map((p) => ({
+      id: p.id.trim(),
+      label: p.label.trim(),
+      ...(p.requiresSpecialty ? { requiresSpecialty: p.requiresSpecialty as Specialty } : {}),
+      enabled: p.enabled,
+      variants: p.variants.map((v) => ({
+        id: v.id.trim(),
+        label: v.label.trim(),
+        weight: Math.round(v.weight),
+        effects: cloneValue(v.effects),
+      })),
+    })),
+    ...(raw.traits
+      ? {
+          traits: raw.traits.map((t) => ({
+            id: t.id.trim(),
+            label: t.label.trim(),
+            enabled: t.enabled,
+            everyNSlots: Math.round(t.everyNSlots),
+            effects: cloneValue(t.effects),
+          })),
+        }
+      : {}),
+  });
+
+  const value = rawOverride.value;
+  if (!validateConfig(value)) {
+    warnings.push('Dropped invalid overrides.accountBenchmark.value.');
+    return undefined;
+  }
+
+  const normalizedValue = normalizeConfig(value);
+  const baseAtEdit = validateConfig(rawOverride.baseAtEdit)
+    ? normalizeConfig(rawOverride.baseAtEdit)
+    : cloneValue(normalizedValue);
+
+  const editedAt = isValidIsoTimestamp(rawOverride.editedAt)
+    ? rawOverride.editedAt
+    : fallbackNow;
+
+  if (!isValidIsoTimestamp(rawOverride.editedAt)) {
+    warnings.push('Repaired missing/invalid editedAt on overrides.accountBenchmark.');
   }
 
   return {
@@ -806,6 +964,11 @@ export function migrateUserProfile(
     now,
     warnings
   );
+  const accountBenchmark = sanitizeAccountBenchmarkOverride(
+    rawOverrides.accountBenchmark,
+    now,
+    warnings
+  );
   const customEndgamePresets = sanitizeCustomEndgamePresets(
     working.customEndgamePresets,
     warnings
@@ -865,6 +1028,7 @@ export function migrateUserProfile(
     overrides: {
       characters,
       ...(tierListParams ? { tierListParams } : {}),
+      ...(accountBenchmark ? { accountBenchmark } : {}),
     },
     ...(investments ? { investments } : {}),
     ...(applyInvestments !== undefined ? { applyInvestments } : {}),

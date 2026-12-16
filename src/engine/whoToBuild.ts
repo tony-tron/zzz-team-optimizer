@@ -1,4 +1,5 @@
 import type {
+  AccountBenchmarkConfig,
   AgentInvestment,
   CalibrationOverrides,
   Character,
@@ -35,6 +36,10 @@ import type {
   WhoToBuildRecommendation,
   WhoToBuildResult,
 } from '@/types';
+import {
+  createAccountStrengthAdvisorContext,
+  evaluateAccountStrengthSnapshot,
+} from './accountStrength';
 import { cloneMask, createMask, hasBit, popCount, setBit } from './bitset';
 import {
   buildNeutralSlotCacheFromIds,
@@ -57,6 +62,7 @@ import {
   normalizeInvestmentTierModifier,
   resolveActiveInvestmentModifiers,
   wEnginePhaseEntryKey,
+  type CharRuntimeParams,
   type ResolvedActiveInvestment,
   type TeamInstance,
 } from './team';
@@ -531,7 +537,8 @@ export function computeWhoToBuild(
   params: TierListParams,
   candidateIds: readonly string[],
   whatIfCandidateIds?: readonly string[],
-  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>
+  whatIfInvestments?: Readonly<Record<string, AgentInvestment>>,
+  accountBenchmark?: AccountBenchmarkConfig
 ): WhoToBuildResult {
   const t0 = performance.now();
   const baseBuiltMask = engine.getBuiltMask();
@@ -588,6 +595,11 @@ export function computeWhoToBuild(
   let whatIfSimulation: WhatIfSimulationResult | undefined;
   if (effectiveWhatIfIds.length > 0) {
     const wt0 = performance.now();
+    const accountStrengthBefore = evaluateAccountStrengthSnapshot(
+      engine,
+      accountBenchmark,
+      baseBuiltMask
+    );
 
     whatIfSimulation = withTemporaryInvestments(
       engine,
@@ -602,6 +614,15 @@ export function computeWhoToBuild(
             candidateIndexSet.add(idx);
           }
         }
+
+        const accountStrengthAfter = evaluateAccountStrengthSnapshot(
+          engine,
+          accountBenchmark,
+          combinedMask
+        );
+        const deltaAccountStrength = roundToCent(
+          accountStrengthAfter.overallScore - accountStrengthBefore.overallScore
+        );
 
         const combinedTierResult = computeTierList(engine, evalParams, {
           overrideBuiltMask: combinedMask,
@@ -712,6 +733,9 @@ export function computeWhoToBuild(
           ...(candidateIndexSet.size >= 2
             ? { pairedMetaTeamsCount, pairedBestTeams }
             : {}),
+          accountStrengthBefore,
+          accountStrengthAfter,
+          deltaAccountStrength,
           computeTimeMs: performance.now() - wt0,
         };
       }
@@ -738,6 +762,9 @@ function makeNeutralSlots(count: number): EndgameStageSlot[] {
 function sortPullUpgradeOptions(options: PullUpgradeOption[]): void {
   options.sort(
     (a, b) =>
+      (b.deltaAccountStrengthPerPull ?? 0) -
+        (a.deltaAccountStrengthPerPull ?? 0) ||
+      (b.deltaAccountStrength ?? 0) - (a.deltaAccountStrength ?? 0) ||
       b.deltaTop3PerPull - a.deltaTop3PerPull ||
       b.deltaTop3Strength - a.deltaTop3Strength ||
       (b.deltaTierScorePctPerPull ?? 0) - (a.deltaTierScorePctPerPull ?? 0) ||
@@ -853,6 +880,10 @@ export function computeGeneralPullAdvisor(
   );
   const tierWeight = req.tierListParams.tierScoreStrongerWeight;
   const flexCurve = resolveEffectiveMetaFlexibilityCurve(req.tierListParams);
+  const accountStrengthCtx = createAccountStrengthAdvisorContext(
+    engine,
+    req.accountBenchmark
+  );
 
   const horizontalOptions: PullUpgradeOption[] = [];
   const verticalOptions: PullUpgradeOption[] = [];
@@ -884,16 +915,45 @@ export function computeGeneralPullAdvisor(
       return slots;
     };
 
+    const baseBuiltStrengths = new Float64Array(builtPoolCount);
+    for (let p = 0; p < builtPoolCount; p++) {
+      baseBuiltStrengths[p] = strengths[builtTeamIds[p]!]!;
+    }
+    let bestBuiltPairSum = 0;
+    let bestBuiltPairMin = 0;
+    if (baselineSlotCount === 3 && builtPoolCount >= 2) {
+      const masksFlat = engine.getTeamMasksFlat();
+      const wordCount = engine.getWordCount();
+      for (let p1 = 0; p1 < builtPoolCount; p1++) {
+        const s1 = baseBuiltStrengths[p1]!;
+        if (s1 + s1 <= bestBuiltPairSum && s1 <= bestBuiltPairMin) break;
+        const off1 = builtTeamIds[p1]! * wordCount;
+        for (let p2 = p1 + 1; p2 < builtPoolCount; p2++) {
+          const s2 = baseBuiltStrengths[p2]!;
+          if (s1 + s2 <= bestBuiltPairSum && s2 <= bestBuiltPairMin) break;
+          const off2 = builtTeamIds[p2]! * wordCount;
+          let overlap = false;
+          for (let w = 0; w < wordCount; w++) {
+            if ((masksFlat[off1 + w]! & masksFlat[off2 + w]!) !== 0) {
+              overlap = true;
+              break;
+            }
+          }
+          if (!overlap) {
+            if (s1 + s2 > bestBuiltPairSum) bestBuiltPairSum = s1 + s2;
+            if (s2 > bestBuiltPairMin) bestBuiltPairMin = s2;
+            break;
+          }
+        }
+      }
+    }
+
     let cachedBaseBuiltDenoms: PoolTierDenominators | null = null;
     const getBaseBuiltDenoms = (): PoolTierDenominators => {
       if (!cachedBaseBuiltDenoms) {
-        const builtStrengths = new Float64Array(builtPoolCount);
-        for (let p = 0; p < builtPoolCount; p++) {
-          builtStrengths[p] = strengths[builtTeamIds[p]!]!;
-        }
         cachedBaseBuiltDenoms = computePoolTierDenominators(
           builtTeamIds,
-          builtStrengths,
+          baseBuiltStrengths,
           teamChars,
           n,
           req.tierListParams
@@ -973,50 +1033,139 @@ export function computeGeneralPullAdvisor(
       }
 
       const charAllTeams = engine.getCharTeamIds(candIdx);
+      const candTeamIdsList: number[] = [];
+      for (let m = 0; m < charAllTeams.length; m++) {
+        const tid = charAllTeams[m]!;
+        const cOff = tid * 3;
+        const i0 = teamChars[cOff]!;
+        const i1 = teamChars[cOff + 1]!;
+        const i2 = teamChars[cOff + 2]!;
 
-      for (const hSpec of horizSpecs) {
+        if (i0 !== candIdx && !hasBit(baseBuiltMask, i0)) continue;
+        if (i1 !== candIdx && !hasBit(baseBuiltMask, i1)) continue;
+        if (i2 !== candIdx && !hasBit(baseBuiltMask, i2)) continue;
+        candTeamIdsList.push(tid);
+      }
+      const candTeamIds = Int32Array.from(candTeamIdsList);
+      let firstSpecTeams: TeamInstance[] | null = null;
+      let firstSpecStrengths: Float64Array | null = null;
+      let firstSpecParam: CharRuntimeParams | null = null;
+
+      for (let specIdx = 0; specIdx < horizSpecs.length; specIdx++) {
+        const hSpec = horizSpecs[specIdx]!;
         const specInv = hSpec.specInv;
         const needsBaselineOverride =
           curInv.mindscape !== specInv.mindscape ||
           curInv.wEnginePhase !== specInv.wEnginePhase ||
           curInv.hasSigWEngine !== specInv.hasSigWEngine ||
           curInv.potential !== specInv.potential;
-        const baselineParam = needsBaselineOverride
-          ? buildCharRuntimeParams(char, candIdx, {
-              investment: specInv,
-              applyInvestments: true,
-              calibrationOverrides,
-            })
-          : null;
-        const localCacheCtx = baselineParam ? createFormulaCacheContext() : null;
 
-        // Scan ONLY C(N-1, 2) teams containing candIdx and filter to built teammates
+        // Scan ONLY filtered candidate teams containing candIdx with built teammates
         const candTeams: Array<{ tid: number; strength: number }> = [];
+        const specStrengthsInCandOrder = new Float64Array(candTeamIds.length);
         let candMetaCount = 0;
 
-        for (let m = 0; m < charAllTeams.length; m++) {
-          const tid = charAllTeams[m]!;
-          const cOff = tid * 3;
-          const i0 = teamChars[cOff]!;
-          const i1 = teamChars[cOff + 1]!;
-          const i2 = teamChars[cOff + 2]!;
+        if (specIdx === 0) {
+          const specParam = needsBaselineOverride
+            ? buildCharRuntimeParams(char, candIdx, {
+                investment: specInv,
+                applyInvestments: true,
+                calibrationOverrides,
+              })
+            : charParams[candIdx]!;
+          const localCacheCtx = needsBaselineOverride
+            ? createFormulaCacheContext()
+            : null;
 
-          if (i0 !== candIdx && !hasBit(baseBuiltMask, i0)) continue;
-          if (i1 !== candIdx && !hasBit(baseBuiltMask, i1)) continue;
-          if (i2 !== candIdx && !hasBit(baseBuiltMask, i2)) continue;
+          const buildTeamsNeeded = needsBaselineOverride || horizSpecs.length > 1;
+          firstSpecParam = specParam;
+          firstSpecTeams = buildTeamsNeeded
+            ? new Array<TeamInstance>(candTeamIds.length)
+            : null;
+          firstSpecStrengths = new Float64Array(candTeamIds.length);
 
-          const str = baselineParam
-            ? engine.computeTeamStrengthWithOverrideParam(
+          for (let j = 0; j < candTeamIds.length; j++) {
+            const tid = candTeamIds[j]!;
+            let str: number;
+            if (needsBaselineOverride) {
+              const res = engine.computeTeamStrengthWithOverrideParam(
                 tid,
                 candIdx,
-                baselineParam,
+                specParam,
                 localCacheCtx!
-              ).strength
-            : strengths[tid]!;
-          candTeams.push({ tid, strength: str });
+              );
+              str = res.strength;
+              firstSpecTeams![j] = res.team;
+            } else {
+              str = strengths[tid]!;
+              if (firstSpecTeams) {
+                firstSpecTeams[j] = engine.buildTeamInstance(tid);
+              }
+            }
+            firstSpecStrengths[j] = str;
+            specStrengthsInCandOrder[j] = str;
+            candTeams.push({ tid, strength: str });
+            if (!alreadyBuilt && str >= resolvedMetaThreshold) {
+              candMetaCount++;
+            }
+          }
+        } else {
+          const compiled = compileTargetInvestmentEvaluator(
+            char,
+            specInv,
+            calibrationOverrides
+          );
+          const tagsUnchanged =
+            firstSpecParam !== null &&
+            firstSpecTeams !== null &&
+            firstSpecStrengths !== null &&
+            areStringListsEqual(
+              firstSpecParam.effectiveTags,
+              compiled.effectiveTags
+            );
 
-          if (!alreadyBuilt && str >= resolvedMetaThreshold) {
-            candMetaCount++;
+          if (tagsUnchanged) {
+            const baseHasActive = firstSpecParam!.hasActiveInvestment;
+            for (let j = 0; j < candTeamIds.length; j++) {
+              const tid = candTeamIds[j]!;
+              const team = firstSpecTeams![j]!;
+              const oldSelf = baseHasActive
+                ? roundToCent(firstSpecParam!.evalInvestment(team))
+                : 0;
+              const str = roundToCent(
+                firstSpecStrengths![j]! - oldSelf + compiled.evalDelta(team)
+              );
+              specStrengthsInCandOrder[j] = str;
+              candTeams.push({ tid, strength: str });
+              if (!alreadyBuilt && str >= resolvedMetaThreshold) {
+                candMetaCount++;
+              }
+            }
+          } else {
+            const specParam = needsBaselineOverride
+              ? buildCharRuntimeParams(char, candIdx, {
+                  investment: specInv,
+                  applyInvestments: true,
+                  calibrationOverrides,
+                })
+              : null;
+            const localCacheCtx = specParam ? createFormulaCacheContext() : null;
+            for (let j = 0; j < candTeamIds.length; j++) {
+              const tid = candTeamIds[j]!;
+              const str = specParam
+                ? engine.computeTeamStrengthWithOverrideParam(
+                    tid,
+                    candIdx,
+                    specParam,
+                    localCacheCtx!
+                  ).strength
+                : strengths[tid]!;
+              specStrengthsInCandOrder[j] = str;
+              candTeams.push({ tid, strength: str });
+              if (!alreadyBuilt && str >= resolvedMetaThreshold) {
+                candMetaCount++;
+              }
+            }
           }
         }
 
@@ -1054,11 +1203,8 @@ export function computeGeneralPullAdvisor(
                 poolStrengths[p] = overrideByTid.get(tid) ?? strengths[tid]!;
               }
             } else {
-              for (let p = 0; p < builtPoolCount; p++) {
-                const tid = builtTeamIds[p]!;
-                poolTeamIds[p] = tid;
-                poolStrengths[p] = strengths[tid]!;
-              }
+              poolTeamIds.set(builtTeamIds, 0);
+              poolStrengths.set(baseBuiltStrengths, 0);
               for (let j = 0; j < candTeams.length; j++) {
                 const ct = candTeams[j]!;
                 poolTeamIds[builtPoolCount + j] = ct.tid;
@@ -1076,26 +1222,199 @@ export function computeGeneralPullAdvisor(
               );
             }
 
-            const candCache = buildNeutralSlotCacheFromIds(
-              engine,
-              evaluatedSlotCount,
-              poolTeamIds,
-              poolStrengths
-            );
-            newTop3Lineup =
-              solveDistinctTeams(
-                engine,
-                {
-                  slots: getNeutralSlots(evaluatedSlotCount),
-                  onlyIncludeBuilt: true,
-                  onlyIncludeReleased: false,
-                  maxOptions: 1,
-                },
-                {
-                  precomputedSlotCache: candCache,
-                  skipSlice: true,
+            const candBestStr = candTeams.length > 0 ? candTeams[0]!.strength : 0;
+            let canSkipTop3Solve = false;
+            if (
+              !alreadyBuilt &&
+              !unlockedNewSquadSlot &&
+              baselineTop3Lineup !== null
+            ) {
+              if (candTeams.length === 0) {
+                canSkipTop3Solve = true;
+              } else if (
+                evaluatedSlotCount === 3 &&
+                baselineSlotCount === 3 &&
+                builtPoolCount >= 2
+              ) {
+                const ubMin = Math.min(candBestStr, bestBuiltPairMin);
+                const ubTot = candBestStr + bestBuiltPairSum;
+                const ubSort = 0.5 * ubMin + (0.5 * ubTot) / 3;
+                canSkipTop3Solve =
+                  ubSort < baselineTop3Lineup.sortScore - 1e-6 ||
+                  (Math.abs(ubSort - baselineTop3Lineup.sortScore) <= 1e-6 &&
+                    ubTot <= baselineTop3Lineup.totalStrength - 1e-6);
+              } else {
+                const optimisticTop3Sort =
+                  evaluatedSlotCount > 0
+                    ? 0.5 * candBestStr +
+                      (0.5 *
+                        (candBestStr +
+                          (evaluatedSlotCount - 1) * baselinePeakStrength)) /
+                        evaluatedSlotCount
+                    : 0;
+                canSkipTop3Solve =
+                  optimisticTop3Sort <= baselineTop3Lineup.sortScore - 1e-6;
+              }
+            }
+
+            if (canSkipTop3Solve) {
+              newTop3Lineup = baselineTop3Lineup;
+            } else if (
+              !alreadyBuilt &&
+              !unlockedNewSquadSlot &&
+              baselineTop3Lineup !== null &&
+              evaluatedSlotCount === 3 &&
+              baselineSlotCount === 3 &&
+              builtPoolCount >= 2
+            ) {
+              const masksFlat = engine.getTeamMasksFlat();
+              const wordCount = engine.getWordCount();
+              let bestScore = baselineTop3Lineup.sortScore;
+              let bestMin = baselineTop3Lineup.minStrength;
+              let bestTot = baselineTop3Lineup.totalStrength;
+              let bestPick: Array<{ tid: number; str: number }> | null = null;
+
+              for (let ic = 0; ic < candTeams.length; ic++) {
+                const ct = candTeams[ic]!;
+                const vc = ct.strength;
+                const ubMin0 = vc < bestBuiltPairMin ? vc : bestBuiltPairMin;
+                const ubTot0 = vc + bestBuiltPairSum;
+                const ubScore0 = 0.5 * ubMin0 + (0.5 * ubTot0) / 3;
+                if (
+                  ubScore0 < bestScore - 1e-9 ||
+                  (Math.abs(ubScore0 - bestScore) <= 1e-9 &&
+                    ubTot0 < bestTot - 1e-9)
+                ) {
+                  break;
                 }
-              ).combinations[0] ?? null;
+                const cOffM = ct.tid * wordCount;
+
+                for (let p1 = 0; p1 < builtPoolCount; p1++) {
+                  const v1 = baseBuiltStrengths[p1]!;
+                  const ubMin1 = vc < v1 ? vc : v1;
+                  const ubTot1 = vc + v1 + v1;
+                  const ubScore1 = 0.5 * ubMin1 + (0.5 * ubTot1) / 3;
+                  if (
+                    ubScore1 < bestScore - 1e-9 ||
+                    (Math.abs(ubScore1 - bestScore) <= 1e-9 &&
+                      ubTot1 < bestTot - 1e-9)
+                  ) {
+                    break;
+                  }
+                  const tid1 = builtTeamIds[p1]!;
+                  const off1 = tid1 * wordCount;
+                  let ov1 = false;
+                  for (let w = 0; w < wordCount; w++) {
+                    if ((masksFlat[cOffM + w]! & masksFlat[off1 + w]!) !== 0) {
+                      ov1 = true;
+                      break;
+                    }
+                  }
+                  if (ov1) continue;
+
+                  for (let p2 = p1 + 1; p2 < builtPoolCount; p2++) {
+                    const v2 = baseBuiltStrengths[p2]!;
+                    const rTot = Math.round((vc + v1 + v2) * 1000) / 1000;
+                    const rMin =
+                      Math.round((vc < v2 ? vc : v2) * 1000) / 1000;
+                    const sc = 0.5 * rMin + (0.5 * rTot) / 3;
+                    if (
+                      sc < bestScore - 1e-9 ||
+                      (Math.abs(sc - bestScore) <= 1e-9 &&
+                        rTot < bestTot - 1e-9)
+                    ) {
+                      break;
+                    }
+                    const tid2 = builtTeamIds[p2]!;
+                    const off2 = tid2 * wordCount;
+                    let ov2 = false;
+                    for (let w = 0; w < wordCount; w++) {
+                      if (
+                        ((masksFlat[cOffM + w]! | masksFlat[off1 + w]!) &
+                          masksFlat[off2 + w]!) !==
+                        0
+                      ) {
+                        ov2 = true;
+                        break;
+                      }
+                    }
+                    if (ov2) continue;
+
+                    const isBetter =
+                      Math.abs(sc - bestScore) > 1e-9
+                        ? sc > bestScore
+                        : rTot !== bestTot
+                          ? rTot > bestTot
+                          : rMin > bestMin;
+                    if (isBetter) {
+                      bestScore = sc;
+                      bestMin = rMin;
+                      bestTot = rTot;
+                      bestPick = [
+                        { tid: ct.tid, str: vc },
+                        { tid: tid1, str: v1 },
+                        { tid: tid2, str: v2 },
+                      ];
+                    }
+                    break;
+                  }
+                }
+              }
+
+              if (bestPick) {
+                bestPick.sort((a, b) => b.str - a.str || a.tid - b.tid);
+                const neutralSlots3 = getNeutralSlots(3);
+                newTop3Lineup = {
+                  rank: 1,
+                  assignments: bestPick.map((item, sIdx) => {
+                    const cOff = item.tid * 3;
+                    const slot = neutralSlots3[sIdx]!;
+                    return {
+                      slotId: slot.id,
+                      slotName: slot.name,
+                      teamId: item.tid,
+                      characterIds: [
+                        characters[teamChars[cOff]!]!.id,
+                        characters[teamChars[cOff + 1]!]!.id,
+                        characters[teamChars[cOff + 2]!]!.id,
+                      ],
+                      baseStrength: item.str,
+                      slotBonus: 0,
+                      chosenBuffOptionId: undefined,
+                      chosenBuffOptionName: undefined,
+                      chosenBuffBonus: 0,
+                      effectiveStrength: Math.round(item.str * 1000) / 1000,
+                    };
+                  }),
+                  totalStrength: bestTot,
+                  minStrength: bestMin,
+                  sortScore: bestScore,
+                };
+              } else {
+                newTop3Lineup = baselineTop3Lineup;
+              }
+            } else {
+              const candCache = buildNeutralSlotCacheFromIds(
+                engine,
+                evaluatedSlotCount,
+                poolTeamIds,
+                poolStrengths
+              );
+              newTop3Lineup =
+                solveDistinctTeams(
+                  engine,
+                  {
+                    slots: getNeutralSlots(evaluatedSlotCount),
+                    onlyIncludeBuilt: true,
+                    onlyIncludeReleased: false,
+                    maxOptions: 1,
+                  },
+                  {
+                    precomputedSlotCache: candCache,
+                    skipSlice: true,
+                  }
+                ).combinations[0] ?? null;
+            }
           }
         }
 
@@ -1198,6 +1517,21 @@ export function computeGeneralPullAdvisor(
 
         const costDiv = hSpec.pullCost > 0 ? hSpec.pullCost : 1;
         const deltaTop3PerPull = roundToCent(deltaTop3Strength / costDiv);
+        const asEval = alreadyBuilt
+          ? {
+              before: accountStrengthCtx.baselineSummary.overallScore,
+              after: accountStrengthCtx.baselineSummary.overallScore,
+              delta: 0,
+              elementDeltas: undefined,
+              pillarDeltas: undefined,
+            }
+          : accountStrengthCtx.evaluateHorizontalCandidate(candIdx, specInv, {
+              precomputedTeamIds: candTeamIds,
+              precomputedStrengths: specStrengthsInCandOrder,
+              ...(specIdx === 0 && firstSpecTeams
+                ? { precomputedTeams: firstSpecTeams }
+                : {}),
+            });
 
         horizontalOptions.push({
           id: hSpec.id,
@@ -1213,6 +1547,16 @@ export function computeGeneralPullAdvisor(
           newTop3Strength,
           deltaTop3Strength,
           deltaTop3PerPull,
+          accountStrengthBefore: asEval.before,
+          accountStrengthAfter: asEval.after,
+          deltaAccountStrength: asEval.delta,
+          deltaAccountStrengthPerPull: roundToCent(asEval.delta / costDiv),
+          ...(asEval.elementDeltas
+            ? { accountStrengthElementDeltas: asEval.elementDeltas }
+            : {}),
+          ...(asEval.pillarDeltas
+            ? { accountStrengthPillarDeltas: asEval.pillarDeltas }
+            : {}),
           baselineSlotCount,
           evaluatedSlotCount,
           unlockedNewSquadSlot,
@@ -1285,7 +1629,10 @@ export function computeGeneralPullAdvisor(
     const getBuiltTeam = (p: number): TeamInstance => {
       let team = builtTeamCache[p];
       if (!team) {
-        team = engine.buildTeamInstance(builtTeamIds[p]!);
+        const tid = builtTeamIds[p]!;
+        team =
+          accountStrengthCtx.getBuiltTeamInstance(tid) ??
+          engine.buildTeamInstance(tid);
         builtTeamCache[p] = team;
       }
       return team;
@@ -1660,6 +2007,16 @@ export function computeGeneralPullAdvisor(
               };
             });
 
+          const asEval = accountStrengthCtx.evaluateVerticalUpgrade(
+            charIdx,
+            spec.toInvestment,
+            {
+              affectedPoolIndices,
+              afterCharStrengths,
+              tagsChanged,
+            }
+          );
+
           verticalOptions.push({
             id: spec.id,
             category: 'vertical',
@@ -1674,6 +2031,16 @@ export function computeGeneralPullAdvisor(
             newTop3Strength,
             deltaTop3Strength,
             deltaTop3PerPull,
+            accountStrengthBefore: asEval.before,
+            accountStrengthAfter: asEval.after,
+            deltaAccountStrength: asEval.delta,
+            deltaAccountStrengthPerPull: roundToCent(asEval.delta / costDiv),
+            ...(asEval.elementDeltas
+              ? { accountStrengthElementDeltas: asEval.elementDeltas }
+              : {}),
+            ...(asEval.pillarDeltas
+              ? { accountStrengthPillarDeltas: asEval.pillarDeltas }
+              : {}),
             baselineSlotCount,
             evaluatedSlotCount: baselineSlotCount,
             unlockedNewSquadSlot: false,
@@ -1740,6 +2107,7 @@ export function computeGeneralPullAdvisor(
     baselineSlotCount,
     resolvedMetaThreshold,
     baselineTop3Lineup,
+    accountStrength: accountStrengthCtx.baselineSummary,
     options,
     horizontalOptions,
     verticalOptions,

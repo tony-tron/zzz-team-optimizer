@@ -1541,6 +1541,30 @@ export class OptimizerEngine {
     return { strength, team };
   }
 
+  computeTeamStrengthWithCustomParams(
+    teamId: number,
+    customParamsByCharIdx: ReadonlyArray<CharRuntimeParams | undefined>,
+    localCacheCtx: FormulaCacheContext
+  ): { strength: number; team: TeamInstance } {
+    const off = teamId * 3;
+    const i0 = this.teamCharIndices[off]!;
+    const i1 = this.teamCharIndices[off + 1]!;
+    const i2 = this.teamCharIndices[off + 2]!;
+    const p0 = customParamsByCharIdx[i0] ?? this.charParams[i0]!;
+    const p1 = customParamsByCharIdx[i1] ?? this.charParams[i1]!;
+    const p2 = customParamsByCharIdx[i2] ?? this.charParams[i2]!;
+    const team = new TeamInstance(
+      p0,
+      p1,
+      p2,
+      localCacheCtx,
+      this.characters.length,
+      this.engineOverrides
+    );
+    const strength = this.computeFastStrengthForTeam(team, p0, p1, p2);
+    return { strength, team };
+  }
+
   getFilteredValidTeamIds(options: {
     onlyIncludeBuilt: boolean;
     onlyIncludeReleased: boolean;

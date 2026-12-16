@@ -15,7 +15,11 @@ import {
   type FilterPillOption,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
-import { getEffectiveAgentInvestment } from '@/engine';
+import { CANONICAL_ROTATIONS } from '@/data';
+import {
+  getEffectiveAgentInvestment,
+  resolveWEnginePhase,
+} from '@/engine';
 import { MetaThresholdInfoButton } from '@/features/tier-list/MetaThresholdControl';
 import {
   ATTRIBUTE_ICON_DEFS,
@@ -28,6 +32,7 @@ import {
   PlusIcon,
   ResetIcon,
   RosterIcon,
+  SettingsIcon,
   SparklesIcon,
   SpecialtyIcon,
   TeamsIcon,
@@ -46,26 +51,39 @@ import {
   type Specialty,
   type TierListParams,
   type TierListResult,
+  type AccountStrengthSummary,
   type WhoToBuildResult,
 } from '@/types';
+import { AccountBenchmarkDrawer } from './AccountBenchmarkDrawer';
+import { AccountStrengthXRayBar } from './AccountStrengthXRayBar';
 import { AgentShortlistPicker } from './AgentShortlistPicker';
 import { EndgameWhoToBuildPanel } from './EndgameWhoToBuildPanel';
 import { WhatIfPullSimulator } from './WhatIfPullSimulator';
 import {
+  COMBINED_SD5_DA_PRESET_ID,
+  COMBINED_SD5_DA_PRESET_NAME,
   buildBaselineRecommendationsFromTierList,
   buildDefaultWhatIfInvestment,
   buildEffectiveWhoToBuildCandidates,
+  buildEndgameAdvisorPresetCatalog,
   filterAndSortGeneralPullOptions,
   filterWhoToBuildRecommendations,
   formatAgentInvestmentShort,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
+  getOptionFocusCellDelta,
+  getOptionFocusCellDeltaPerPull,
+  getTopAccountStrengthCellGains,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,
   toggleWhatIfCandidate,
-  type GeneralPullTab,
+  type AccountStrengthFocusTarget,
+  type EndgamePullSortBy,
+  type GeneralPullSortBy,
+  type PullAdvisorScope,
   type RankedPullUpgradeItem,
   type RankedWhoToBuildItem,
+  type WhatIfPresetPick,
 } from './whoToBuildHelpers';
 
 function formatSignedNumber(value: number, decimals = 2): string {
@@ -111,7 +129,7 @@ function RecommendationCard({
     >
       <div className="space-y-3">
         {/* Top Header Row */}
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
@@ -120,7 +138,7 @@ function RecommendationCard({
               <button
                 type="button"
                 onClick={() => onOpenDetail(character.id)}
-                className="truncate text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+                className="text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
               >
                 {character.name}
               </button>
@@ -151,10 +169,10 @@ function RecommendationCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="flex flex-col items-end">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2 sm:justify-end sm:border-t-0 sm:pt-0">
+            <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0.5">
               <TierStamp tier={rec.tier} size="md" showFullLabel />
-              <span className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
                 {isBaselinePreview
                   ? `${rec.tier} baseline`
                   : `${rec.tier} for you`}
@@ -295,6 +313,9 @@ export function PullUpgradeOptionCard({
   item,
   builtIdSet,
   charactersById,
+  sortBy = 'deltaAccountStrengthPerPull',
+  focusTarget = null,
+  accountStrengthSummary = null,
   inSim,
   expanded,
   onToggleExpand,
@@ -307,6 +328,9 @@ export function PullUpgradeOptionCard({
   item: RankedPullUpgradeItem;
   builtIdSet: ReadonlySet<string>;
   charactersById: ReadonlyMap<string, { name: string }>;
+  sortBy?: GeneralPullSortBy;
+  focusTarget?: AccountStrengthFocusTarget | null;
+  accountStrengthSummary?: AccountStrengthSummary | null;
   inSim: boolean;
   expanded: boolean;
   onToggleExpand: () => void;
@@ -323,6 +347,44 @@ export function PullUpgradeOptionCard({
   const isVertical = opt.category === 'vertical';
   const badgeLabel = formatPullUpgradeBadgeLabel(opt, character);
   const topTeams = opt.topImprovedTeams.slice(0, 3);
+
+  const asBefore = opt.accountStrengthBefore ?? 0;
+  const asAfter = opt.accountStrengthAfter ?? 0;
+  const deltaAS = opt.deltaAccountStrength ?? 0;
+  const deltaASPerPull = opt.deltaAccountStrengthPerPull ?? deltaAS;
+  const focusDelta = focusTarget
+    ? getOptionFocusCellDelta(opt, focusTarget)
+    : null;
+  const focusDeltaPerPull = focusTarget
+    ? getOptionFocusCellDeltaPerPull(opt, focusTarget)
+    : null;
+  const primaryASValue = focusTarget
+    ? sortBy === 'deltaAccountStrength'
+      ? (focusDelta ?? 0)
+      : (focusDeltaPerPull ?? 0)
+    : sortBy === 'deltaAccountStrength'
+      ? deltaAS
+      : deltaASPerPull;
+  const primaryASSuffix = focusTarget
+    ? sortBy === 'deltaAccountStrength'
+      ? ` ${focusTarget.label}`
+      : ` / Pull · ${focusTarget.label}`
+    : sortBy === 'deltaAccountStrength'
+      ? ' Account'
+      : ' / Pull';
+  const topCellGains = getTopAccountStrengthCellGains(
+    opt,
+    accountStrengthSummary,
+    3,
+    0.35
+  );
+
+  const deltaASColor =
+    primaryASValue > 0.05
+      ? 'text-[var(--status-success)]'
+      : primaryASValue < -0.05
+        ? 'text-[var(--status-danger)]'
+        : 'text-[var(--text-secondary)]';
 
   const deltaTierPct = opt.deltaTierScorePct ?? 0;
   const deltaTierPctPerPull = opt.deltaTierScorePctPerPull ?? deltaTierPct;
@@ -366,10 +428,11 @@ export function PullUpgradeOptionCard({
     <Card
       padding="md"
       className="transition-colors hover:border-[var(--border-strong)]"
+      data-testid={`pull-option-card-${opt.id}`}
     >
       <div className="space-y-3">
-        {/* Top Header Row */}
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
+        {/* Top Header Row — stacks cleanly on phones so names & badges never crush */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono-num rounded-sm bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
@@ -378,7 +441,7 @@ export function PullUpgradeOptionCard({
               <button
                 type="button"
                 onClick={() => onOpenDetail(character.id)}
-                className="truncate text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
+                className="text-left text-base font-bold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-primary-text)] hover:underline"
               >
                 {character.name}
               </button>
@@ -447,7 +510,27 @@ export function PullUpgradeOptionCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-default)] pt-2 sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-3 sm:border-t-0 sm:pt-0">
+            <div
+              className="flex flex-col items-start sm:items-end"
+              data-testid="pull-option-account-strength"
+            >
+              <div className="flex items-baseline gap-1">
+                <span
+                  className={`font-mono-num text-sm font-bold ${deltaASColor}`}
+                >
+                  {formatSignedNumber(primaryASValue, 2)}
+                </span>
+                <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                  {primaryASSuffix}
+                </span>
+              </div>
+              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                Acct {asBefore.toFixed(1)} → {asAfter.toFixed(1)} (
+                {formatSignedNumber(deltaAS, 2)})
+              </span>
+            </div>
+
             {!isVertical && opt.tier ? (
               <div className="flex flex-col items-end">
                 <TierStamp tier={opt.tier} size="md" showFullLabel />
@@ -459,12 +542,12 @@ export function PullUpgradeOptionCard({
               <div className="flex flex-col items-end gap-1">
                 <div className="flex flex-wrap items-baseline justify-end gap-1.5">
                   <span
-                    className={`font-mono-num text-sm font-bold ${deltaPctColor}`}
+                    className={`font-mono-num text-xs font-semibold ${deltaPctColor}`}
                   >
                     {formatSignedPercent(deltaTierPct, 1)} Tier Score
                   </span>
                   {opt.pullCost > 0 && Math.abs(opt.pullCost - 1) > 1e-6 ? (
-                    <span className="font-mono-num text-xs font-semibold text-[var(--text-secondary)]">
+                    <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
                       ({formatSignedPercent(deltaTierPctPerPull, 1)} / Pull)
                     </span>
                   ) : null}
@@ -504,7 +587,25 @@ export function PullUpgradeOptionCard({
 
         {/* Primary KPIs Grid */}
         {!isVertical ? (
-          <div className="grid grid-cols-3 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs">
+          <div className="grid grid-cols-2 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs sm:grid-cols-4">
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Account Strength
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <span className="text-[var(--text-secondary)]">
+                  {asBefore.toFixed(1)}
+                </span>
+                <span className="mx-1 text-[var(--text-muted)]">→</span>
+                <span className="text-[var(--accent-primary-text)]">
+                  {asAfter.toFixed(1)}
+                </span>
+              </div>
+              <div className={`font-mono-num text-[11px] font-semibold ${deltaASColor}`}>
+                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)} / Pull)
+              </div>
+            </div>
+
             <div>
               <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
               <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--accent-primary-text)]">
@@ -533,7 +634,25 @@ export function PullUpgradeOptionCard({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 text-xs sm:grid-cols-4">
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Account Strength
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <span className="text-[var(--text-secondary)]">
+                  {asBefore.toFixed(1)}
+                </span>
+                <span className="mx-1 text-[var(--text-muted)]">→</span>
+                <span className="text-[var(--accent-primary-text)]">
+                  {asAfter.toFixed(1)}
+                </span>
+              </div>
+              <div className={`font-mono-num text-[11px] font-semibold ${deltaASColor}`}>
+                {formatSignedNumber(deltaAS, 2)} ({formatSignedNumber(deltaASPerPull, 2)} / Pull)
+              </div>
+            </div>
+
             <div>
               <div className="text-xs text-[var(--text-muted)]">Tier Score</div>
               <div className="font-mono-num mt-0.5 text-sm font-bold text-[var(--text-primary)]">
@@ -593,6 +712,36 @@ export function PullUpgradeOptionCard({
             </div>
           </div>
         )}
+
+        {topCellGains.length > 0 ? (
+          <div
+            className="flex flex-wrap items-center gap-1.5 text-[11px]"
+            data-testid="pull-option-coverage-gains"
+          >
+            <span className="font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              Top Gains:
+            </span>
+            {topCellGains.map((gain) => {
+              const isFocusedChip =
+                focusTarget?.kind === gain.kind && focusTarget.id === gain.id;
+              return (
+                <span
+                  key={`${gain.kind}:${gain.id}`}
+                  className={`font-mono-num inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-semibold ${
+                    isFocusedChip
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span>{gain.label}</span>
+                  <span className="text-[var(--status-success)]">
+                    +{gain.delta.toFixed(1)}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* Actions Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -769,6 +918,11 @@ export function WhoToBuildView(): JSX.Element {
     builtIdSet,
     setBuiltIds,
     tierListParams,
+    accountBenchmark,
+    isAccountBenchmarkCustomized,
+    setAccountBenchmark,
+    resetAccountBenchmark,
+    customEndgamePresets,
     investments,
     applyInvestments,
     setAgentInvestment,
@@ -783,8 +937,60 @@ export function WhoToBuildView(): JSX.Element {
     tierListParams.onlyIncludeReleased
   );
   const [onlyOnBanner, setOnlyOnBanner] = useState<boolean>(false);
-  const [generalTab, setGeneralTab] = useState<GeneralPullTab>('horizontal');
+  const [pullScope, setPullScope] = useState<PullAdvisorScope>('all');
+  const [pullSortMode, setPullSortMode] = useState<'perPull' | 'total'>(
+    'perPull'
+  );
   const [includeTwoPulls, setIncludeTwoPulls] = useState<boolean>(false);
+  const [isBenchmarkDrawerOpen, setIsBenchmarkDrawerOpen] = useState<boolean>(false);
+  const [isRotationDrawerOpen, setIsRotationDrawerOpen] = useState<boolean>(false);
+
+  const endgamePresetCatalog = useMemo(
+    () =>
+      buildEndgameAdvisorPresetCatalog(
+        CANONICAL_ROTATIONS.rotations,
+        customEndgamePresets
+      ),
+    [customEndgamePresets]
+  );
+
+  const [selectedEndgamePresetId, setSelectedEndgamePresetId] = useState<string>(
+    () => endgamePresetCatalog.defaultPresetId
+  );
+
+  const isEndgameCombinedMode =
+    endgamePresetCatalog.combinedPair.length >= 2 &&
+    selectedEndgamePresetId === COMBINED_SD5_DA_PRESET_ID;
+  const activeEndgameSinglePreset = useMemo(
+    () =>
+      endgamePresetCatalog.individualPresets.find(
+        (p) => p.id === selectedEndgamePresetId
+      ) ?? endgamePresetCatalog.individualPresets[0],
+    [endgamePresetCatalog.individualPresets, selectedEndgamePresetId]
+  );
+  const endgameTargetLabel = isEndgameCombinedMode
+    ? COMBINED_SD5_DA_PRESET_NAME
+    : (activeEndgameSinglePreset?.name ?? 'Active Endgame Rotation');
+  const isEndgameRotationCustomized =
+    selectedEndgamePresetId !== endgamePresetCatalog.defaultPresetId;
+
+  const [endgameStatus, setEndgameStatus] = useState<{
+    loading: boolean;
+    computeTimeMs?: number;
+  }>({ loading: false });
+  const handleEndgameStatusChange = useCallback(
+    (status: { loading: boolean; computeTimeMs?: number }) => {
+      setEndgameStatus(status);
+    },
+    []
+  );
+
+  const generalSortBy: GeneralPullSortBy =
+    pullSortMode === 'total'
+      ? 'deltaAccountStrength'
+      : 'deltaAccountStrengthPerPull';
+  const endgameSortBy: EndgamePullSortBy =
+    pullSortMode === 'total' ? 'deltaSortScore' : 'deltaSortScorePerPull';
 
   const onBannerCount = useMemo(
     () =>
@@ -807,6 +1013,8 @@ export function WhoToBuildView(): JSX.Element {
   const [selectedFilterAgentIds, setSelectedFilterAgentIds] = useState<
     string[]
   >([]);
+  const [focusTarget, setFocusTarget] =
+    useState<AccountStrengthFocusTarget | null>(null);
   const [showFiltersMobile, setShowFiltersMobile] = useState<boolean>(false);
   const [previewBaseline, setPreviewBaseline] = useState<boolean>(false);
   const [expandedOptionIds, setExpandedOptionIds] = useState<ReadonlySet<string>>(
@@ -920,13 +1128,27 @@ export function WhoToBuildView(): JSX.Element {
   );
 
   const handleSetWhatIfCandidates = useCallback(
-    (ids: string[]) => {
+    (
+      ids: string[],
+      presetInvestments?: Readonly<Record<string, AgentInvestment>>
+    ) => {
       const deduped = Array.from(new Set(ids)).slice(0, 8);
       setRawWhatIfIds(deduped);
       setWhatIfInvestments((prev) => {
         const next: Record<string, AgentInvestment> = {};
         for (const cid of deduped) {
-          if (prev[cid]) {
+          if (presetInvestments?.[cid]) {
+            const pInv = presetInvestments[cid]!;
+            const wPhase = resolveWEnginePhase(pInv, 0);
+            next[cid] = {
+              mindscape: pInv.mindscape ?? 0,
+              wEnginePhase: wPhase,
+              hasSigWEngine: wPhase >= 1,
+              ...(pInv.potential !== undefined
+                ? { potential: pInv.potential }
+                : {}),
+            };
+          } else if (!presetInvestments && prev[cid]) {
             next[cid] = prev[cid]!;
           } else {
             const char = charactersById.get(cid);
@@ -1082,6 +1304,7 @@ export function WhoToBuildView(): JSX.Element {
             ...tierListParams,
             onlyIncludeReleased: onlyReleased,
           },
+          accountBenchmark,
           includeHorizontal: true,
           includeVertical: true,
           includeUnreleased: !onlyReleased,
@@ -1103,6 +1326,7 @@ export function WhoToBuildView(): JSX.Element {
     wtbMode,
     onlyReleased,
     tierListParams,
+    accountBenchmark,
     engineRevision,
     computeGeneralPullAdvisor,
   ]);
@@ -1141,7 +1365,8 @@ export function WhoToBuildView(): JSX.Element {
           evalParams,
           soloCandidates,
           rawWhatIfIds.length > 0 ? rawWhatIfIds : undefined,
-          activeWhatIfInvestments
+          activeWhatIfInvestments,
+          accountBenchmark
         );
         if (seq !== wtbSeqRef.current) return;
         setWtbResult(res);
@@ -1179,6 +1404,7 @@ export function WhoToBuildView(): JSX.Element {
     effectiveCandidateIds,
     engineRevision,
     tierListParams,
+    accountBenchmark,
     previewBaseline,
   ]);
 
@@ -1220,7 +1446,8 @@ export function WhoToBuildView(): JSX.Element {
         advisorResult?.options ?? [],
         charactersById,
         {
-          scope: generalTab,
+          scope: pullScope,
+          sortBy: generalSortBy,
           includeTwoPulls,
           onlyReleased,
           onlyOnBanner,
@@ -1228,12 +1455,14 @@ export function WhoToBuildView(): JSX.Element {
           attributes: selectedAttributes,
           specialties: selectedSpecialties,
           agentIds: selectedFilterAgentIds,
+          focusTarget,
         }
       ),
     [
       advisorResult?.options,
       charactersById,
-      generalTab,
+      pullScope,
+      generalSortBy,
       includeTwoPulls,
       onlyReleased,
       onlyOnBanner,
@@ -1241,6 +1470,7 @@ export function WhoToBuildView(): JSX.Element {
       selectedAttributes,
       selectedSpecialties,
       selectedFilterAgentIds,
+      focusTarget,
     ]
   );
 
@@ -1284,11 +1514,74 @@ export function WhoToBuildView(): JSX.Element {
     ]
   );
 
+  const generalTopTwoPicks = useMemo<WhatIfPresetPick[]>(() => {
+    const picks: WhatIfPresetPick[] = [];
+    const seen = new Set<string>();
+    const addPick = (
+      characterId: string,
+      label?: string,
+      investment?: ResolvedAgentInvestment
+    ) => {
+      if (seen.has(characterId)) return;
+      seen.add(characterId);
+      picks.push({ characterId, label, investment });
+    };
+
+    for (const item of rankedPullOptions) {
+      addPick(
+        item.character.id,
+        formatPullUpgradeBadgeLabel(item.option, item.character),
+        item.option.toInvestment
+      );
+      if (picks.length >= 2) return picks;
+    }
+
+    if (advisorResult?.options) {
+      const sortedAll = filterAndSortGeneralPullOptions(
+        advisorResult.options,
+        charactersById,
+        {
+          scope: 'all',
+          sortBy: generalSortBy,
+          includeTwoPulls,
+          onlyReleased,
+          searchQuery: '',
+          attributes: [],
+          specialties: [],
+        }
+      );
+      for (const item of sortedAll) {
+        addPick(
+          item.character.id,
+          formatPullUpgradeBadgeLabel(item.option, item.character),
+          item.option.toInvestment
+        );
+        if (picks.length >= 2) return picks;
+      }
+    }
+
+    for (const item of sparseRankedItems) {
+      addPick(item.character.id);
+      if (picks.length >= 2) return picks;
+    }
+    return picks;
+  }, [
+    rankedPullOptions,
+    advisorResult?.options,
+    charactersById,
+    generalSortBy,
+    includeTwoPulls,
+    onlyReleased,
+    sparseRankedItems,
+  ]);
+
   const topUnbuiltFallbackIds = useMemo(
     () =>
       [...(advisorResult?.horizontalOptions ?? [])]
         .sort(
           (a, b) =>
+            (b.deltaAccountStrengthPerPull ?? 0) -
+              (a.deltaAccountStrengthPerPull ?? 0) ||
             (b.tierScore ?? 0) - (a.tierScore ?? 0) ||
             (b.characterMaxTeamStrength ?? 0) -
               (a.characterMaxTeamStrength ?? 0)
@@ -1327,7 +1620,8 @@ export function WhoToBuildView(): JSX.Element {
     searchQuery.trim().length > 0 ||
     selectedAttributes.length > 0 ||
     selectedSpecialties.length > 0 ||
-    selectedFilterAgentIds.length > 0;
+    selectedFilterAgentIds.length > 0 ||
+    (wtbMode === 'general' && focusTarget !== null);
 
   const resetFilters = () => {
     setOnlyOnBanner(false);
@@ -1335,13 +1629,15 @@ export function WhoToBuildView(): JSX.Element {
     setSelectedAttributes([]);
     setSelectedSpecialties([]);
     setSelectedFilterAgentIds([]);
+    setFocusTarget(null);
   };
 
   const activeFilterCount =
     (onlyOnBanner ? 1 : 0) +
     selectedAttributes.length +
     selectedSpecialties.length +
-    selectedFilterAgentIds.length;
+    selectedFilterAgentIds.length +
+    (wtbMode === 'general' && focusTarget ? 1 : 0);
 
   const hasNonZeroSoloRecommendations = sparseRankedItems.some(
     (item) => item.recommendation.maxTeamStrength > 0
@@ -1350,6 +1646,10 @@ export function WhoToBuildView(): JSX.Element {
   const computeTimeMs = needsMoreBuilt
     ? wtbResult?.computeTimeMs
     : advisorResult?.computeTimeMs;
+  const activeComputing =
+    wtbMode === 'general' ? computing : endgameStatus.loading;
+  const activeComputeTimeMs =
+    wtbMode === 'general' ? computeTimeMs : endgameStatus.computeTimeMs;
 
   return (
     <div className="space-y-4">
@@ -1371,7 +1671,7 @@ export function WhoToBuildView(): JSX.Element {
                     Baseline Preview
                   </Badge>
                 ) : null}
-                {wtbMode === 'general' && computing ? (
+                {activeComputing ? (
                   <Badge variant="info" dot>
                     Simulating
                   </Badge>
@@ -1380,9 +1680,9 @@ export function WhoToBuildView(): JSX.Element {
               {wtbMode === 'general' ? (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                   <span>
-                    Ranks unbuilt New Agents by Tier Score for your roster and
-                    Built agent Vertical Upgrades (+W1 / Mindscapes / Potential)
-                    by % Tier Score gain (Meta ≥{' '}
+                    Ranks New Agents and Built Vertical Upgrades together by{' '}
+                    <strong>Account Strength</strong> (0–100+ across the
+                    24-matchup Evergreen Gauntlet, Meta ≥{' '}
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {(
                         advisorResult?.resolvedMetaThreshold ??
@@ -1396,9 +1696,9 @@ export function WhoToBuildView(): JSX.Element {
                 </div>
               ) : (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Compares new agents and Built vertical upgrades head-to-head by
-                  exact marginal score gain and first-clear unlock across active
-                  Shiyu F5 + Deadly Assault rotations ({builtIds.length}{' '}
+                  Ranks New Agents and Built Vertical Upgrades together by{' '}
+                  <strong>% Score gain</strong> and first-clear unlock across{' '}
+                  <strong>{endgameTargetLabel}</strong> ({builtIds.length}{' '}
                   currently Built).
                 </p>
               )}
@@ -1415,6 +1715,29 @@ export function WhoToBuildView(): JSX.Element {
                   { value: 'endgame', label: 'Endgame Impact' },
                 ]}
               />
+              {wtbMode === 'general' ? (
+                <Button
+                  type="button"
+                  variant={isAccountBenchmarkCustomized ? 'primary' : 'outline'}
+                  size="sm"
+                  data-testid="open-account-benchmark-btn"
+                  leftIcon={<SettingsIcon size={14} />}
+                  onClick={() => setIsBenchmarkDrawerOpen(true)}
+                >
+                  Benchmark
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant={isEndgameRotationCustomized ? 'primary' : 'outline'}
+                  size="sm"
+                  data-testid="open-endgame-rotation-btn"
+                  leftIcon={<SettingsIcon size={14} />}
+                  onClick={() => setIsRotationDrawerOpen(true)}
+                >
+                  Rotation
+                </Button>
+              )}
               <InvestmentModeToggle
                 compact
                 applyInvestments={applyInvestments}
@@ -1427,218 +1750,245 @@ export function WhoToBuildView(): JSX.Element {
               <Badge variant="default" mono>
                 {poolCandidateIds.length} Unbuilt
               </Badge>
-              {wtbMode === 'general' && computeTimeMs !== undefined ? (
+              {activeComputeTimeMs !== undefined ? (
                 <Badge variant="outline" mono>
-                  {computeTimeMs.toFixed(1)} ms
+                  {activeComputeTimeMs.toFixed(wtbMode === 'general' ? 1 : 0)}{' '}
+                  ms
                 </Badge>
               ) : null}
             </div>
           </div>
 
-          {wtbMode === 'general' ? (
-            <>
-              {/* 2-Option New Agents | Vertical Upgrades, 2-Pull M2 & Release Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {!needsMoreBuilt ? (
-                    <>
-                      <SegmentedControl<GeneralPullTab>
-                        ariaLabel="General Meta recommendation view"
-                        size="sm"
-                        value={generalTab}
-                        onChange={setGeneralTab}
-                        options={[
-                          { value: 'horizontal', label: 'New Agents' },
-                          { value: 'vertical', label: 'Vertical Upgrades' },
-                        ]}
-                      />
+          {/* Shared Controls Row (All Pulls | New Agents | Vertical Upgrades, Sort Toggle, 2-Pull & Release Controls) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {wtbMode === 'endgame' || !needsMoreBuilt ? (
+                <>
+                  <SegmentedControl<PullAdvisorScope>
+                    ariaLabel="Pull recommendation view"
+                    size="sm"
+                    value={pullScope}
+                    onChange={setPullScope}
+                    options={[
+                      { value: 'all', label: 'All Pulls' },
+                      { value: 'horizontal', label: 'New Agents' },
+                      { value: 'vertical', label: 'Vertical Upgrades' },
+                    ]}
+                  />
 
-                      <button
-                        type="button"
-                        aria-pressed={includeTwoPulls}
-                        onClick={() => setIncludeTwoPulls((v) => !v)}
-                        className={[
-                          'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
-                          includeTwoPulls
-                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                            : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                        ].join(' ')}
-                      >
-                        <CheckIcon size={12} />
-                        <span>Include 2-Pull</span>
-                      </button>
-                    </>
-                  ) : null}
+                  <SegmentedControl<'perPull' | 'total'>
+                    ariaLabel="Pull sort metric"
+                    size="sm"
+                    value={pullSortMode}
+                    onChange={setPullSortMode}
+                    options={[
+                      { value: 'perPull', label: 'Δ / Pull' },
+                      { value: 'total', label: 'Δ Score' },
+                    ]}
+                  />
 
                   <button
                     type="button"
-                    aria-pressed={onlyReleased}
-                    onClick={() => setOnlyReleased((v) => !v)}
+                    aria-pressed={includeTwoPulls}
+                    onClick={() => setIncludeTwoPulls((v) => !v)}
                     className={[
-                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
-                      onlyReleased
+                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                      includeTwoPulls
                         ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                         : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
                     ].join(' ')}
                   >
-                    <CheckIcon size={13} />
-                    <span>Only Released</span>
+                    <CheckIcon size={12} />
+                    <span>Include 2-Pull</span>
                   </button>
-
-                  <button
-                    type="button"
-                    data-testid="wtb-on-banner-toggle"
-                    aria-pressed={onlyOnBanner}
-                    onClick={() => setOnlyOnBanner((v) => !v)}
-                    title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
-                    className={[
-                      'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
-                      onlyOnBanner
-                        ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
-                        : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
-                    ].join(' ')}
-                  >
-                    <SparklesIcon size={13} />
-                    <span>
-                      On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
-                    </span>
-                  </button>
-
-                  {isPhone ? (
-                    <Button
-                      variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
-                      size="sm"
-                      leftIcon={<FilterIcon size={14} />}
-                      onClick={() => setShowFiltersMobile((v) => !v)}
-                    >
-                      Filters
-                      {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-                    </Button>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<RosterIcon size={14} />}
-                    onClick={() => setActiveTab('roster')}
-                  >
-                    Edit Built Roster
-                  </Button>
-                </div>
-              </div>
-
-              {!needsMoreBuilt && generalTab === 'vertical' ? (
-                <p
-                  data-testid="vertical-pull-cost-note"
-                  className="text-xs text-[var(--text-muted)]"
-                >
-                  Ranked by % Tier Score per S-Rank Pull — Signature W-Engines average ~62 expected pulls (75/25) vs ~93 expected pulls (50/50) for Mindscapes.
-                </p>
+                </>
               ) : null}
 
-              {!needsMoreBuilt ? (
-                <p
-                  data-testid="general-endgame-hint"
-                  className="text-xs text-[var(--text-muted)]"
-                >
-                  Want a head-to-head <strong>All Pulls</strong> comparison of
-                  New Agents vs Vertical Upgrades? Switch to{' '}
-                  <button
-                    type="button"
-                    onClick={() => setWtbMode('endgame')}
-                    className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
-                  >
-                    Endgame Impact →
-                  </button>
-                </p>
-              ) : null}
+              <button
+                type="button"
+                aria-pressed={onlyReleased}
+                onClick={() => setOnlyReleased((v) => !v)}
+                className={[
+                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                  onlyReleased
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <CheckIcon size={13} />
+                <span>Only Released</span>
+              </button>
 
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="Filter pulls & upgrades by agent, W-Engine, faction, or tag..."
-                    containerClassName="min-w-[220px] flex-1"
-                  />
-                  {hasFilters ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leftIcon={<ResetIcon size={13} />}
-                      onClick={resetFilters}
-                    >
-                      Clear Filters
-                    </Button>
-                  ) : null}
-                </div>
+              <button
+                type="button"
+                data-testid="wtb-on-banner-toggle"
+                aria-pressed={onlyOnBanner}
+                onClick={() => setOnlyOnBanner((v) => !v)}
+                title="Show only currently featured S-Rank Exclusive & W-Engine banner agents/upgrades"
+                className={[
+                  'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-semibold transition-colors',
+                  onlyOnBanner
+                    ? 'border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] text-[var(--status-warning)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <SparklesIcon size={13} />
+                <span>
+                  On Banner (UP){onBannerCount > 0 ? ` (${onBannerCount})` : ''}
+                </span>
+              </button>
 
-                <AgentShortlistPicker
-                  characters={characters}
-                  charactersById={charactersById}
-                  builtIdSet={builtIdSet}
-                  selectedAgentIds={selectedFilterAgentIds}
-                  onAddAgent={handleAddFilterAgent}
-                  onRemoveAgent={handleRemoveFilterAgent}
-                  onClearAgents={handleClearFilterAgents}
-                />
-
-                {!isPhone || showFiltersMobile ? (
-                  <div className="space-y-2">
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Attribute
-                      </span>
-                      <FilterPillBar
-                        ariaLabel="Filter build recommendations by attribute"
-                        options={attributeOptions}
-                        selectedValues={selectedAttributes}
-                        onToggle={toggleAttribute}
-                        onReset={() => setSelectedAttributes([])}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                      <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Specialty
-                      </span>
-                      <FilterPillBar
-                        ariaLabel="Filter build recommendations by specialty"
-                        options={specialtyOptions}
-                        selectedValues={selectedSpecialties}
-                        onToggle={toggleSpecialty}
-                        onReset={() => setSelectedSpecialties([])}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              {isPhone ? (
                 <Button
-                  variant="outline"
+                  variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
                   size="sm"
-                  leftIcon={<RosterIcon size={14} />}
-                  onClick={() => setActiveTab('roster')}
+                  leftIcon={<FilterIcon size={14} />}
+                  onClick={() => setShowFiltersMobile((v) => !v)}
                 >
-                  Edit Built Roster
+                  Filters
+                  {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </Button>
-              </div>
-
-              <AgentShortlistPicker
-                characters={characters}
-                charactersById={charactersById}
-                builtIdSet={builtIdSet}
-                selectedAgentIds={selectedFilterAgentIds}
-                onAddAgent={handleAddFilterAgent}
-                onRemoveAgent={handleRemoveFilterAgent}
-                onClearAgents={handleClearFilterAgents}
-              />
+              ) : null}
             </div>
-          )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<RosterIcon size={14} />}
+                onClick={() => setActiveTab('roster')}
+              >
+                Edit Built Roster
+              </Button>
+            </div>
+          </div>
+
+          {(wtbMode === 'endgame' || !needsMoreBuilt) &&
+          (pullScope === 'vertical' || pullScope === 'all') ? (
+            <p
+              data-testid="vertical-pull-cost-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              Pull efficiency normalizes W-Engines (~62 expected pulls,
+              75/25) against Agent copies/Mindscapes (~93 expected pulls,
+              50/50) across{' '}
+              {wtbMode === 'general'
+                ? 'the Evergreen Gauntlet'
+                : 'the target Endgame rotation'}
+              .
+            </p>
+          ) : null}
+
+          {wtbMode === 'general' && !needsMoreBuilt ? (
+            <p
+              data-testid="general-benchmark-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              <strong>Evergreen Gauntlet (6×4):</strong> 100.0 = full M0W0
+              released roster across 24 balanced matchups.{' '}
+              <button
+                type="button"
+                onClick={() => setIsBenchmarkDrawerOpen(true)}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Customize Benchmark
+              </button>{' '}
+              or switch to{' '}
+              <button
+                type="button"
+                onClick={() => setWtbMode('endgame')}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Endgame Impact →
+              </button>{' '}
+              for active Shiyu / DA / Threshold buffs.
+            </p>
+          ) : wtbMode === 'endgame' ? (
+            <p
+              data-testid="endgame-rotation-note"
+              className="text-xs text-[var(--text-muted)]"
+            >
+              <strong>Target Rotation:</strong> {endgameTargetLabel} — active
+              boss matchups &amp; stage buffs.{' '}
+              <button
+                type="button"
+                onClick={() => setIsRotationDrawerOpen(true)}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                Configure Rotation
+              </button>{' '}
+              or switch to{' '}
+              <button
+                type="button"
+                onClick={() => setWtbMode('general')}
+                className="font-semibold text-[var(--accent-primary-text)] underline-offset-2 hover:underline"
+              >
+                General Meta →
+              </button>{' '}
+              for 24-matchup Evergreen Account Strength.
+            </p>
+          ) : null}
+
+          {/* Shared Filter Bar (General Meta & Endgame Impact) */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Filter pulls & upgrades by agent, W-Engine, faction, or tag..."
+                containerClassName="min-w-[220px] flex-1"
+              />
+              {hasFilters ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<ResetIcon size={13} />}
+                  onClick={resetFilters}
+                >
+                  Clear Filters
+                </Button>
+              ) : null}
+            </div>
+
+            <AgentShortlistPicker
+              characters={characters}
+              charactersById={charactersById}
+              builtIdSet={builtIdSet}
+              selectedAgentIds={selectedFilterAgentIds}
+              onAddAgent={handleAddFilterAgent}
+              onRemoveAgent={handleRemoveFilterAgent}
+              onClearAgents={handleClearFilterAgents}
+            />
+
+            {!isPhone || showFiltersMobile ? (
+              <div className="space-y-2">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Attribute
+                  </span>
+                  <FilterPillBar
+                    ariaLabel="Filter build recommendations by attribute"
+                    options={attributeOptions}
+                    selectedValues={selectedAttributes}
+                    onToggle={toggleAttribute}
+                    onReset={() => setSelectedAttributes([])}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                  <span className="w-20 shrink-0 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Specialty
+                  </span>
+                  <FilterPillBar
+                    ariaLabel="Filter build recommendations by specialty"
+                    options={specialtyOptions}
+                    selectedValues={selectedSpecialties}
+                    onToggle={toggleSpecialty}
+                    onReset={() => setSelectedSpecialties([])}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
 
@@ -1647,6 +1997,7 @@ export function WhoToBuildView(): JSX.Element {
           selectedWhatIfIds={rawWhatIfIds}
           whatIfInvestments={whatIfInvestments}
           onToggleWhatIf={handleToggleWhatIf}
+          onSetWhatIfCandidates={handleSetWhatIfCandidates}
           onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
           onClearWhatIf={handleClearWhatIf}
           includeUnreleased={!onlyReleased}
@@ -1656,8 +2007,22 @@ export function WhoToBuildView(): JSX.Element {
           onlyOnBanner={onlyOnBanner}
           onToggleOnlyOnBanner={() => setOnlyOnBanner((v) => !v)}
           onBannerCount={onBannerCount}
+          searchQuery={searchQuery}
+          selectedAttributes={selectedAttributes}
+          selectedSpecialties={selectedSpecialties}
           selectedFilterAgentIds={selectedFilterAgentIds}
           onClearFilterAgents={handleClearFilterAgents}
+          onClearAllFilters={resetFilters}
+          selectedPresetId={selectedEndgamePresetId}
+          onSelectPresetId={setSelectedEndgamePresetId}
+          pullScope={pullScope}
+          onSelectPullScope={setPullScope}
+          sortBy={endgameSortBy}
+          includeTwoPulls={includeTwoPulls}
+          isRotationDrawerOpen={isRotationDrawerOpen}
+          onOpenRotationDrawer={() => setIsRotationDrawerOpen(true)}
+          onCloseRotationDrawer={() => setIsRotationDrawerOpen(false)}
+          onComputeStatusChange={handleEndgameStatusChange}
         />
       ) : (
         <>
@@ -1720,9 +2085,51 @@ export function WhoToBuildView(): JSX.Element {
             </Card>
           ) : null}
 
-          {/* Main Split Workspace: Ranked Pull Priorities + Investment-Aware What-If Pull Simulator */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(390px,0.85fr)] xl:items-start">
-            {/* Left: Ranked New Agents / Vertical Upgrades */}
+          {/* Account Strength X-Ray & Top-Positioned What-If Pull Simulator + Ranked Pulls */}
+          <div className="space-y-4">
+            {!needsMoreBuilt && advisorResult?.accountStrength ? (
+              <AccountStrengthXRayBar
+                summary={advisorResult.accountStrength}
+                focusTarget={focusTarget}
+                onSelectFocusTarget={setFocusTarget}
+                onOpenBenchmark={() => setIsBenchmarkDrawerOpen(true)}
+                isBenchmarkCustomized={isAccountBenchmarkCustomized}
+              />
+            ) : null}
+
+            {/* Top: Investment-Aware Multi-Character "What-If Pull" Simulator */}
+            <section
+              aria-label="Multi-character What-If Pull simulator"
+              className="min-w-0"
+            >
+              <WhatIfPullSimulator
+                characters={characters}
+                charactersById={charactersById}
+                builtIdSet={builtIdSet}
+                selectedIds={rawWhatIfIds}
+                whatIfInvestments={whatIfInvestments}
+                currentInvestments={investments}
+                applyInvestments={applyInvestments}
+                onToggleCandidate={handleToggleWhatIf}
+                onSetCandidates={handleSetWhatIfCandidates}
+                onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
+                onClearSelection={handleClearWhatIf}
+                soloRecommendations={wtbResult?.recommendations ?? []}
+                topUnbuiltFallbackIds={topUnbuiltFallbackIds}
+                topPicks={generalTopTwoPicks}
+                simulation={wtbResult?.whatIfSimulation}
+                loading={computingWhatIf}
+                metaStrengthThreshold={
+                  advisorResult?.resolvedMetaThreshold ??
+                  tierList?.resolvedMetaThreshold ??
+                  tierListParams.metaStrengthThreshold
+                }
+                onOpenCharacterDetail={openCharacterDetail}
+                onJumpToTeam={jumpToTeamsWithCharacters}
+              />
+            </section>
+
+            {/* Bottom: Ranked Pulls / New Agents / Vertical Upgrades */}
             <section
               aria-label="Ranked pull and upgrade recommendations"
               className="min-w-0 space-y-3"
@@ -1731,16 +2138,22 @@ export function WhoToBuildView(): JSX.Element {
                 <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
                   {showingBaseline
                     ? 'Baseline Global Rankings (Unbuilt Agents)'
-                    : generalTab === 'vertical'
-                      ? 'Ranked Vertical Upgrades'
-                      : 'Ranked Build Priorities'}
+                    : focusTarget
+                      ? `Best Fixes for ${focusTarget.label} Coverage`
+                      : pullScope === 'all'
+                        ? 'Ranked Pulls & Upgrades'
+                        : pullScope === 'vertical'
+                          ? 'Ranked Vertical Upgrades'
+                          : 'Ranked Build Priorities'}
                 </h3>
                 <span className="font-mono-num text-xs text-[var(--text-secondary)]">
                   {needsMoreBuilt
                     ? `Showing ${sparseRankedItems.length} agents`
-                    : generalTab === 'vertical'
-                      ? `Showing ${rankedPullOptions.length} upgrades`
-                      : `Showing ${rankedPullOptions.length} agents`}
+                    : pullScope === 'all'
+                      ? `Showing ${rankedPullOptions.length} options`
+                      : pullScope === 'vertical'
+                        ? `Showing ${rankedPullOptions.length} upgrades`
+                        : `Showing ${rankedPullOptions.length} agents`}
                 </span>
               </div>
 
@@ -1845,9 +2258,11 @@ export function WhoToBuildView(): JSX.Element {
                 <Card>
                   <CardContent className="space-y-3 py-8 text-center">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      {generalTab === 'vertical'
+                      {pullScope === 'vertical'
                         ? 'No Built agent vertical upgrades match your active filters.'
-                        : 'No unbuilt New Agent recommendations match your active filters.'}
+                        : pullScope === 'all'
+                          ? 'No New Agents or vertical upgrades match your active filters.'
+                          : 'No unbuilt New Agent recommendations match your active filters.'}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       {hasFilters ? (
@@ -1864,16 +2279,16 @@ export function WhoToBuildView(): JSX.Element {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          setGeneralTab(
-                            generalTab === 'horizontal'
+                          setPullScope(
+                            pullScope === 'all'
                               ? 'vertical'
-                              : 'horizontal'
+                              : 'all'
                           )
                         }
                       >
-                        {generalTab === 'horizontal'
+                        {pullScope === 'all'
                           ? 'View Vertical Upgrades'
-                          : 'View New Agents'}
+                          : 'View All Pulls'}
                       </Button>
                     </div>
                   </CardContent>
@@ -1886,6 +2301,11 @@ export function WhoToBuildView(): JSX.Element {
                       item={item}
                       builtIdSet={builtIdSet}
                       charactersById={charactersById}
+                      sortBy={generalSortBy}
+                      focusTarget={focusTarget}
+                      accountStrengthSummary={
+                        advisorResult?.accountStrength ?? null
+                      }
                       inSim={rawWhatIfIds.includes(item.character.id)}
                       expanded={expandedOptionIds.has(item.option.id)}
                       onToggleExpand={() => toggleExpandOption(item.option.id)}
@@ -1899,40 +2319,19 @@ export function WhoToBuildView(): JSX.Element {
                 </div>
               )}
             </section>
-
-            {/* Right: Investment-Aware Multi-Character "What-If Pull" Simulator */}
-            <section
-              aria-label="Multi-character What-If Pull simulator"
-              className="min-w-0"
-            >
-              <WhatIfPullSimulator
-                characters={characters}
-                charactersById={charactersById}
-                builtIdSet={builtIdSet}
-                selectedIds={rawWhatIfIds}
-                whatIfInvestments={whatIfInvestments}
-                currentInvestments={investments}
-                applyInvestments={applyInvestments}
-                onToggleCandidate={handleToggleWhatIf}
-                onSetCandidates={handleSetWhatIfCandidates}
-                onUpdateWhatIfInvestment={handleUpdateWhatIfInvestment}
-                onClearSelection={handleClearWhatIf}
-                soloRecommendations={wtbResult?.recommendations ?? []}
-                topUnbuiltFallbackIds={topUnbuiltFallbackIds}
-                simulation={wtbResult?.whatIfSimulation}
-                loading={computingWhatIf}
-                metaStrengthThreshold={
-                  advisorResult?.resolvedMetaThreshold ??
-                  tierList?.resolvedMetaThreshold ??
-                  tierListParams.metaStrengthThreshold
-                }
-                onOpenCharacterDetail={openCharacterDetail}
-                onJumpToTeam={jumpToTeamsWithCharacters}
-              />
-            </section>
           </div>
         </>
       )}
+
+      <AccountBenchmarkDrawer
+        isOpen={isBenchmarkDrawerOpen}
+        onClose={() => setIsBenchmarkDrawerOpen(false)}
+        config={accountBenchmark}
+        characters={characters}
+        isCustomized={isAccountBenchmarkCustomized}
+        onApply={setAccountBenchmark}
+        onReset={resetAccountBenchmark}
+      />
     </div>
   );
 }

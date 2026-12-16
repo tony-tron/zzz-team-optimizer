@@ -16,6 +16,7 @@ import {
   migrateUserProfile,
 } from '@/schema';
 import type {
+  AccountBenchmarkConfig,
   AgentInvestment,
   EndgamePreset,
   OverrideEntry,
@@ -299,6 +300,18 @@ export function mergeGuestAndCloudProfiles(
     tierListParams = cloneValue(cloud.overrides.tierListParams);
   }
 
+  let accountBenchmark: OverrideEntry<AccountBenchmarkConfig> | undefined;
+  if (guest.overrides.accountBenchmark && cloud.overrides.accountBenchmark) {
+    accountBenchmark = pickNewerEntry(
+      guest.overrides.accountBenchmark,
+      cloud.overrides.accountBenchmark
+    );
+  } else if (guest.overrides.accountBenchmark) {
+    accountBenchmark = cloneValue(guest.overrides.accountBenchmark);
+  } else if (cloud.overrides.accountBenchmark) {
+    accountBenchmark = cloneValue(cloud.overrides.accountBenchmark);
+  }
+
   const customEndgamePresets = mergeEndgamePresets(
     guest.customEndgamePresets,
     cloud.customEndgamePresets
@@ -334,6 +347,7 @@ export function mergeGuestAndCloudProfiles(
     overrides: {
       characters: mergedCharacters,
       ...(tierListParams ? { tierListParams } : {}),
+      ...(accountBenchmark ? { accountBenchmark } : {}),
     },
     ...(investments ? { investments } : {}),
     ...(applyInvestments !== undefined ? { applyInvestments } : {}),

@@ -1064,11 +1064,11 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     }).combinations[0]!;
     expect(miyabiW1.newTop3Strength).toBe(roundToCent(coldTop3.totalStrength));
 
-    // Verify sorting order on unified options (deltaTop3PerPull descending)
+    // Verify sorting order on unified options (deltaAccountStrengthPerPull descending)
     for (let i = 1; i < advisor.options.length; i++) {
       expect(
-        advisor.options[i - 1]!.deltaTop3PerPull >=
-          advisor.options[i]!.deltaTop3PerPull
+        (advisor.options[i - 1]!.deltaAccountStrengthPerPull ?? 0) >=
+          (advisor.options[i]!.deltaAccountStrengthPerPull ?? 0)
       ).toBe(true);
     }
 
