@@ -21,6 +21,7 @@ import {
 import { compileFormula, lintFormula } from './expression';
 import {
   attributeListToBitmask,
+  type PerCharRuntimeContext,
   type TeamRuntimeContext,
 } from './expression/evaluator';
 
@@ -405,6 +406,514 @@ export function buildElementModFormula(
   return parts.length > 0 ? parts.join(' + ') : '0';
 }
 
+function makePerCharFieldGetter(
+  key: string
+): (p: PerCharRuntimeContext) => number {
+  switch (key) {
+    case 'atkBenefit':
+      return (p) => Number(p.atkBenefit) || 0;
+    case 'defBenefit':
+      return (p) => Number(p.defBenefit) || 0;
+    case 'hpBenefit':
+      return (p) => Number(p.hpBenefit) || 0;
+    case 'damageBonusBenefit':
+      return (p) => Number(p.damageBonusBenefit) || 0;
+    case 'critRateBenefit':
+      return (p) => Number(p.critRateBenefit) || 0;
+    case 'critDamageBenefit':
+      return (p) => Number(p.critDamageBenefit) || 0;
+    case 'defShredBenefit':
+      return (p) => Number(p.defShredBenefit) || 0;
+    case 'resShredBenefit':
+      return (p) => Number(p.resShredBenefit) || 0;
+    case 'sheerDamage':
+      return (p) => Number(p.sheerDamage) || 0;
+    case 'anomalyDamage':
+      return (p) => Number(p.anomalyDamage) || 0;
+    case 'anomalyBuildup':
+      return (p) => Number(p.anomalyBuildup) || 0;
+    case 'abloomDamage':
+      return (p) => Number(p.abloomDamage) || 0;
+    case 'damageFocus':
+      return (p) => Number(p.damageFocus) || 0;
+    case 'stunBuildup':
+      return (p) => Number(p.stunBuildup) || 0;
+    case 'ultimateFocus':
+      return (p) => Number(p.ultimateFocus) || 0;
+    case 'energyRegenBenefit':
+      return (p) => Number(p.energyRegenBenefit) || 0;
+    case 'lacerationDamageBonusBenefit':
+      return (p) => Number(p.lacerationDamageBonusBenefit) || 0;
+    case 'sharpDamageBonusBenefit':
+      return (p) => Number(p.sharpDamageBonusBenefit) || 0;
+    case 'basicAttack':
+      return (p) => Number(p.basicAttack) || 0;
+    case 'dashAttack':
+      return (p) => Number(p.dashAttack) || 0;
+    case 'dodgeCounter':
+      return (p) => Number(p.dodgeCounter) || 0;
+    case 'assistFollowup':
+      return (p) => Number(p.assistFollowup) || 0;
+    case 'specialAttack':
+      return (p) => Number(p.specialAttack) || 0;
+    case 'exSpecialAttack':
+      return (p) => Number(p.exSpecialAttack) || 0;
+    case 'chainAttack':
+      return (p) => Number(p.chainAttack) || 0;
+    case 'ultimate':
+      return (p) => Number(p.ultimate) || 0;
+    case 'support':
+      return (p) => Number(p.support) || 0;
+    case 'stun':
+      return (p) => Number(p.stun) || 0;
+    case 'attack':
+      return (p) => Number(p.attack) || 0;
+    case 'anomaly':
+      return (p) => Number(p.anomaly) || 0;
+    case 'defense':
+      return (p) => Number(p.defense) || 0;
+    case 'rupture':
+      return (p) => Number(p.rupture) || 0;
+    case 'armorer':
+      return (p) => Number(p.armorer) || 0;
+    case 'physical':
+      return (p) => Number(p.physical) || 0;
+    case 'fire':
+      return (p) => Number(p.fire) || 0;
+    case 'ice':
+      return (p) => Number(p.ice) || 0;
+    case 'electric':
+      return (p) => Number(p.electric) || 0;
+    case 'ether':
+      return (p) => Number(p.ether) || 0;
+    case 'wind':
+      return (p) => Number(p.wind) || 0;
+    case 'lumiflux':
+      return (p) => Number(p.lumiflux) || 0;
+    case 'defensiveAssist':
+      return (p) => Number(p.defensiveAssist) || 0;
+    case 'evasiveAssist':
+      return (p) => Number(p.evasiveAssist) || 0;
+    default:
+      return (p) => Number((p as unknown as Record<string, unknown>)[key]) || 0;
+  }
+}
+
+function makeTeamFieldGetter(key: string): (t: TeamRuntimeContext) => number {
+  switch (key) {
+    case 'AttackBenefit':
+      return (t) => Number(t.AttackBenefit) || 0;
+    case 'DefenseBenefit':
+      return (t) => Number(t.DefenseBenefit) || 0;
+    case 'HPBenefit':
+      return (t) => Number(t.HPBenefit) || 0;
+    case 'DamageBonusBenefit':
+      return (t) => Number(t.DamageBonusBenefit) || 0;
+    case 'CritRateBenefit':
+      return (t) => Number(t.CritRateBenefit) || 0;
+    case 'CritDamageBenefit':
+      return (t) => Number(t.CritDamageBenefit) || 0;
+    case 'DefenseShredBenefit':
+      return (t) => Number(t.DefenseShredBenefit) || 0;
+    case 'ResistanceShredBenefit':
+      return (t) => Number(t.ResistanceShredBenefit) || 0;
+    case 'SheerDamage':
+      return (t) => Number(t.SheerDamage) || 0;
+    case 'TotalAnomalyDamage':
+      return (t) => Number(t.TotalAnomalyDamage) || 0;
+    case 'TotalAnomalyBuildup':
+      return (t) => Number(t.TotalAnomalyBuildup) || 0;
+    case 'AbloomDamage':
+      return (t) => Number(t.AbloomDamage) || 0;
+    case 'StunDamageMultiplier':
+      return (t) => Number(t.StunDamageMultiplier) || 0;
+    case 'StunUptime':
+      return (t) => Number(t.StunUptime) || 0;
+    case 'StunBuildup':
+      return (t) => Number(t.StunBuildup) || 0;
+    case 'UltimateFocus':
+      return (t) => Number(t.UltimateFocus) || 0;
+    case 'EnergyRegenBenefit':
+      return (t) => Number(t.EnergyRegenBenefit) || 0;
+    case 'LacerationDamageBonusBenefit':
+      return (t) => Number(t.LacerationDamageBonusBenefit) || 0;
+    case 'SharpDamageBonusBenefit':
+      return (t) => Number(t.SharpDamageBonusBenefit) || 0;
+    case 'NumDefensiveAssist':
+      return (t) => Number(t.NumDefensiveAssist) || 0;
+    case 'NumEvasiveAssist':
+      return (t) => Number(t.NumEvasiveAssist) || 0;
+    case 'NumSupport':
+      return (t) => Number(t.NumSupport) || 0;
+    case 'NumStun':
+      return (t) => Number(t.NumStun) || 0;
+    case 'NumAttack':
+      return (t) => Number(t.NumAttack) || 0;
+    case 'NumAnomaly':
+      return (t) => Number(t.NumAnomaly) || 0;
+    case 'NumDefense':
+      return (t) => Number(t.NumDefense) || 0;
+    case 'NumRupture':
+      return (t) => Number(t.NumRupture) || 0;
+    case 'NumArmorer':
+      return (t) => Number(t.NumArmorer) || 0;
+    case 'NumPhysical':
+      return (t) => Number(t.NumPhysical) || 0;
+    case 'NumFire':
+      return (t) => Number(t.NumFire) || 0;
+    case 'NumIce':
+      return (t) => Number(t.NumIce) || 0;
+    case 'NumElectric':
+      return (t) => Number(t.NumElectric) || 0;
+    case 'NumEther':
+      return (t) => Number(t.NumEther) || 0;
+    case 'NumWind':
+      return (t) => Number(t.NumWind) || 0;
+    case 'NumLumiflux':
+      return (t) => Number(t.NumLumiflux) || 0;
+    case 'EtherVeilFocus':
+      return (t) => Number(t.EtherVeilFocus) || 0;
+    case 'HasAftershock':
+      return (t) => (t.HasAftershock ? 1 : 0);
+    case 'HasAttributeAnomaly':
+      return (t) => (t.HasAttributeAnomaly ? 1 : 0);
+    default:
+      return (t) => Number((t as unknown as Record<string, unknown>)[key]) || 0;
+  }
+}
+
+function makeTeamUptimeGetter(
+  source: UptimeSource,
+  durationSec: number
+): (t: TeamRuntimeContext) => number {
+  const dur = Number(formatCalibratedNumber(durationSec));
+  switch (source) {
+    case 'anomaly':
+      return (t) => t.AnomalyBuffUptime(dur);
+    case 'perAttributeAnomaly':
+      return (t) => t.PerAttributeAnomalyBuffUptime(dur);
+    case 'disorder':
+      return (t) => t.DisorderBuffUptime(dur);
+    case 'exSpecial':
+      return (t) => t.EXSpecialBuffUptime(dur);
+    case 'ultimate':
+      return (t) => t.UltimateBuffUptime(dur);
+    case 'stun':
+      return (t) => t.StunBuffUptime(dur);
+    case 'chain':
+      return (t) => t.ChainBuffUptime(dur);
+    case 'abloom':
+      return (t) => t.AbloomBuffUptime(dur);
+    case 'contamination':
+      return (t) => t.ContaminationBuffUptime(dur);
+  }
+}
+
+function tryCompileFastStatEffect(
+  block: StatEffectBlock,
+  compiledFormula: string,
+  options?: CompileEffectOptions
+): ((team: TeamRuntimeContext) => number) | null {
+  if (block.stat === 'stunDmgMultPct') {
+    return null;
+  }
+
+  const calVal = Number(
+    formatCalibratedNumber(
+      calibrateStatAmount(
+        block.stat,
+        block.amount,
+        options?.calibrationOverrides
+      )
+    )
+  );
+  if (!Number.isFinite(calVal) || calVal === 0) {
+    return () => 0;
+  }
+
+  let trigFn: ((team: TeamRuntimeContext) => number) | null = null;
+  const trig = block.trigger;
+  if (trig && trig.kind !== 'always') {
+    if (trig.kind === 'uptime') {
+      const baseFn = makeTeamUptimeGetter(trig.source, trig.durationSec);
+      const extraFns =
+        trig.additionalSources && trig.additionalSources.length > 0
+          ? trig.additionalSources.map((s) =>
+              makeTeamUptimeGetter(s.source, s.durationSec)
+            )
+          : null;
+      const hasStacks = trig.stacks !== undefined && trig.stacks !== 1;
+      const stacks = hasStacks
+        ? Number(formatCalibratedNumber(trig.stacks!))
+        : 1;
+      if (!extraFns) {
+        trigFn = hasStacks
+          ? (team) => baseFn(team) * stacks
+          : (team) => baseFn(team);
+      } else {
+        trigFn = (team) => {
+          let u = baseFn(team);
+          for (let i = 0; i < extraFns.length; i++) {
+            u += extraFns[i]!(team);
+          }
+          const clamped = u < 1 ? u : 1;
+          return hasStacks ? clamped * stacks : clamped;
+        };
+      }
+    } else if (trig.kind === 'stunWindow') {
+      const recMult = trig.includeRecoveryReductionBonus ? 0.11 : 0.1;
+      trigFn = (team) => (Number(team.StunUptime) || 0) * recMult;
+    } else if (trig.kind === 'squadThreshold') {
+      const metricVar = THRESHOLD_METRIC_MAP[trig.metric];
+      if (!metricVar) return null;
+      const getMetric = makeTeamFieldGetter(metricVar);
+      const threshVal = Number(formatCalibratedNumber(trig.value));
+      const op: string = trig.op;
+      if (op === '>=') {
+        trigFn = (team) => (getMetric(team) >= threshVal ? 1 : 0);
+      } else if (op === '>') {
+        trigFn = (team) => (getMetric(team) > threshVal ? 1 : 0);
+      } else if (op === '<=') {
+        trigFn = (team) => (getMetric(team) <= threshVal ? 1 : 0);
+      } else if (op === '<') {
+        trigFn = (team) => (getMetric(team) < threshVal ? 1 : 0);
+      } else if (op === '==') {
+        trigFn = (team) => (getMetric(team) === threshVal ? 1 : 0);
+      } else {
+        return null;
+      }
+    } else if (trig.kind === 'squadCountTable') {
+      const getCount = makeTeamFieldGetter(`Num${trig.specialty}`);
+      const table = trig.values.map((v) => Number(formatCalibratedNumber(v)));
+      trigFn = (team) => {
+        const idx = getCount(team);
+        return idx >= 0 && idx < table.length ? (table[idx] ?? 0) : 0;
+      };
+    } else {
+      return null;
+    }
+  }
+
+  if (block.stat === 'stunRecoveryReductionPct') {
+    return (team) => {
+      const t = trigFn ? trigFn(team) : 1;
+      if (t === 0) return 0;
+      const v = t * (Number(team.StunUptime) || 0) * calVal;
+      return Number.isFinite(v) ? v : 0;
+    };
+  }
+
+  const filter = block.filter;
+  const hasActions = Boolean(filter?.actions?.length);
+  const hasFilter =
+    Boolean(filter?.specialties?.length) ||
+    Boolean(filter?.attributes?.length) ||
+    hasActions ||
+    Boolean(filter?.tags?.length) ||
+    Boolean(filter?.assistTypes?.length);
+
+  if (block.stat === 'flatScore') {
+    if (block.scope === 'team' && !hasFilter) {
+      return trigFn
+        ? (team) => {
+            const v = trigFn(team) * calVal;
+            return Number.isFinite(v) ? v : 0;
+          }
+        : () => calVal;
+    }
+    if (
+      !(
+        block.scope === 'perMatchingAgent' ||
+        block.scope === 'bestMatchingAgent' ||
+        block.scope === 'fieldTimeDistributed' ||
+        block.scope === 'self'
+      ) ||
+      hasActions
+    ) {
+      return null;
+    }
+  }
+
+  const spec = STAT_CALIBRATIONS[block.stat];
+  if (!spec) return null;
+
+  if (block.scope === 'team' && !hasFilter && spec.teamVar) {
+    const getTeamVal = makeTeamFieldGetter(spec.teamVar);
+    return (team) => {
+      const t = trigFn ? trigFn(team) : 1;
+      if (t === 0) return 0;
+      const v = t * getTeamVal(team) * calVal;
+      return Number.isFinite(v) ? v : 0;
+    };
+  }
+
+  if (
+    (block.scope === 'perMatchingAgent' ||
+      block.scope === 'bestMatchingAgent' ||
+      block.scope === 'fieldTimeDistributed' ||
+      block.scope === 'self') &&
+    (block.stat === 'flatScore' || spec.perCharVar)
+  ) {
+    const isFlatPerChar = block.stat === 'flatScore';
+    const getPerChar = spec.perCharVar
+      ? makePerCharFieldGetter(spec.perCharVar)
+      : null;
+    const actionGetters = hasActions
+      ? filter!.actions!.map((a) =>
+          makePerCharFieldGetter(ACTION_CHAR_VAR_MAP[a])
+        )
+      : null;
+    const isActionDmgOnly = block.stat === 'dmgBonusPct';
+    const readCoreVal = isFlatPerChar
+      ? () => 1
+      : actionGetters
+        ? actionGetters.length === 1
+          ? isActionDmgOnly
+            ? (p: PerCharRuntimeContext) => actionGetters[0]!(p)
+            : (p: PerCharRuntimeContext) => actionGetters[0]!(p) * getPerChar!(p)
+          : isActionDmgOnly
+            ? (p: PerCharRuntimeContext) => {
+                let s = 0;
+                for (let i = 0; i < actionGetters.length; i++) {
+                  s += actionGetters[i]!(p);
+                }
+                return s;
+              }
+            : (p: PerCharRuntimeContext) => {
+                let s = 0;
+                for (let i = 0; i < actionGetters.length; i++) {
+                  s += actionGetters[i]!(p);
+                }
+                return s * getPerChar!(p);
+              }
+        : getPerChar!;
+
+    const selfName =
+      block.scope === 'self' ? options?.selfCharacterName : undefined;
+    const specGetters = filter?.specialties?.length
+      ? filter.specialties.map((s) => makePerCharFieldGetter(SPECIALTY_CHAR_FLAG[s]))
+      : null;
+    const attrGetters = filter?.attributes?.length
+      ? filter.attributes.map((a) => makePerCharFieldGetter(ATTRIBUTE_CHAR_FLAG[a]))
+      : null;
+    const assistGetters = filter?.assistTypes?.length
+      ? filter.assistTypes.map((a) => makePerCharFieldGetter(ASSIST_CHAR_FLAG[a]))
+      : null;
+    const tagNeedles = filter?.tags?.length ? filter.tags.slice() : null;
+
+    const matchChar = (p: PerCharRuntimeContext): number => {
+      if (selfName && p.name !== selfName) return 0;
+      let mult = 1;
+      if (specGetters) {
+        let sSum = 0;
+        if (specGetters.length === 1) {
+          sSum = specGetters[0]!(p);
+        } else {
+          for (let i = 0; i < specGetters.length; i++) {
+            sSum += specGetters[i]!(p);
+          }
+        }
+        if (sSum === 0) return 0;
+        mult *= sSum;
+      }
+      if (attrGetters) {
+        let aSum = 0;
+        if (attrGetters.length === 1) {
+          aSum = attrGetters[0]!(p);
+        } else {
+          for (let i = 0; i < attrGetters.length; i++) {
+            aSum += attrGetters[i]!(p);
+          }
+        }
+        if (aSum === 0) return 0;
+        mult *= aSum;
+      }
+      if (assistGetters) {
+        let ok = false;
+        for (let i = 0; i < assistGetters.length; i++) {
+          if (assistGetters[i]!(p) !== 0) {
+            ok = true;
+            break;
+          }
+        }
+        if (!ok) return 0;
+      }
+      if (tagNeedles) {
+        let ok = false;
+        const pTags = p.tags;
+        for (let i = 0; i < tagNeedles.length; i++) {
+          if (pTags.includes(tagNeedles[i]!)) {
+            ok = true;
+            break;
+          }
+        }
+        if (!ok) return 0;
+      }
+      return mult;
+    };
+
+    const isBest = block.scope === 'bestMatchingAgent';
+    const isFtd = block.scope === 'fieldTimeDistributed';
+    const crowdedByDamage = !isFlatPerChar && spec.crowdedByDamage;
+    let fallback: ((t: TeamRuntimeContext) => number) | null = null;
+
+    return (team) => {
+      const ti = team as unknown as {
+        p1?: PerCharRuntimeContext;
+        p2?: PerCharRuntimeContext;
+        p3?: PerCharRuntimeContext;
+        DamageCrowdingFactor?: number;
+      };
+      if (!ti.p1 || !ti.p2 || !ti.p3) {
+        if (!fallback) fallback = compileFormula(compiledFormula, 'team');
+        return fallback(team);
+      }
+      const t = trigFn ? trigFn(team) : 1;
+      if (t === 0) return 0;
+      const m1 = matchChar(ti.p1);
+      const m2 = matchChar(ti.p2);
+      const m3 = matchChar(ti.p3);
+      const r1 = m1 === 0 ? 0 : readCoreVal(ti.p1);
+      const r2 = m2 === 0 ? 0 : readCoreVal(ti.p2);
+      const r3 = m3 === 0 ? 0 : readCoreVal(ti.p3);
+      const s1 = m1 * r1 * calVal;
+      const s2 = m2 * r2 * calVal;
+      const s3 = m3 * r3 * calVal;
+
+      let core: number;
+      if (isBest) {
+        core = Math.max(s1, s2, s3);
+      } else {
+        const sum = s1 + s2 + s3;
+        if (isFtd) {
+          if (sum === 0) return 0;
+          const ftSum =
+            (m1 !== 0 && (isFlatPerChar || r1 > 0)
+              ? m1 * Math.max(0, ti.p1.fieldTime)
+              : 0) +
+            (m2 !== 0 && (isFlatPerChar || r2 > 0)
+              ? m2 * Math.max(0, ti.p2.fieldTime)
+              : 0) +
+            (m3 !== 0 && (isFlatPerChar || r3 > 0)
+              ? m3 * Math.max(0, ti.p3.fieldTime)
+              : 0);
+          const ftRatio = Math.max(2, ftSum) / 2;
+          const div = crowdedByDamage
+            ? Math.max(1, ftRatio * (ti.DamageCrowdingFactor ?? 1))
+            : ftRatio;
+          core = sum / div;
+        } else {
+          core = sum;
+        }
+      }
+      const res = t * core;
+      return Number.isFinite(res) ? res : 0;
+    };
+  }
+
+  return null;
+}
+
 export function compileEffectBlock(
   block: EffectBlock,
   options?: CompileEffectOptions
@@ -453,7 +962,9 @@ export function compileEffectBlock(
     }
     case 'statEffect': {
       const compiledFormula = buildStatEffectFormula(block, options);
-      const compiledFn = compileFormula(compiledFormula, 'team');
+      const compiledFn =
+        tryCompileFastStatEffect(block, compiledFormula, options) ??
+        compileFormula(compiledFormula, 'team');
       return {
         compiledFormula,
         evaluate: compiledFn,

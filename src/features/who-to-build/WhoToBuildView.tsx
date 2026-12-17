@@ -67,6 +67,7 @@ import {
   buildEffectiveWhoToBuildCandidates,
   buildEndgameAdvisorPresetCatalog,
   filterAndSortGeneralPullOptions,
+  filterSynergyDuos,
   filterWhoToBuildRecommendations,
   formatAgentInvestmentShort,
   formatPullUpgradeBadgeLabel,
@@ -1591,6 +1592,28 @@ export function WhoToBuildView(): JSX.Element {
     [advisorResult?.horizontalOptions]
   );
 
+  const filteredGeneralSynergyDuos = useMemo(
+    () =>
+      filterSynergyDuos(advisorResult?.synergyDuos, charactersById, {
+        onlyReleased,
+        onlyOnBanner,
+        searchQuery,
+        attributes: selectedAttributes,
+        specialties: selectedSpecialties,
+        agentIds: selectedFilterAgentIds,
+      }),
+    [
+      advisorResult?.synergyDuos,
+      charactersById,
+      onlyReleased,
+      onlyOnBanner,
+      searchQuery,
+      selectedAttributes,
+      selectedSpecialties,
+      selectedFilterAgentIds,
+    ]
+  );
+
   const toggleAttribute = (attr: Attribute) => {
     setSelectedAttributes((prev) =>
       prev.includes(attr) ? prev.filter((a) => a !== attr) : [...prev, attr]
@@ -1791,6 +1814,7 @@ export function WhoToBuildView(): JSX.Element {
                     type="button"
                     aria-pressed={includeTwoPulls}
                     onClick={() => setIncludeTwoPulls((v) => !v)}
+                    title="Include single-agent ~2-Pull stopping points (M0W1, M1W0, M0→M2, M0W0→M1W1). For 2-agent package deals, check Synergy Duos in the What-If Pull Simulator."
                     className={[
                       'st-touch-adaptive inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
                       includeTwoPulls
@@ -2117,6 +2141,7 @@ export function WhoToBuildView(): JSX.Element {
                 soloRecommendations={wtbResult?.recommendations ?? []}
                 topUnbuiltFallbackIds={topUnbuiltFallbackIds}
                 topPicks={generalTopTwoPicks}
+                synergyDuos={filteredGeneralSynergyDuos}
                 simulation={wtbResult?.whatIfSimulation}
                 loading={computingWhatIf}
                 metaStrengthThreshold={

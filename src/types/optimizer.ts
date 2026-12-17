@@ -392,12 +392,34 @@ export interface PullUpgradeOption {
   charDeltaMetaTeams?: number;
 }
 
+export interface SynergyDuoRecommendation {
+  id: string;
+  characterIds: [string, string];
+  investments: [ResolvedAgentInvestment, ResolvedAgentInvestment];
+  pullCost: number;
+  costLabel: string;
+  baselineScore: number;
+  deltaA: number;
+  deltaB: number;
+  separateDelta: number;
+  combinedDelta: number;
+  combinedPerPull: number;
+  totalSynergy: number;
+  squadSynergy: number;
+  synergyBonus: number;
+  beatsSoloPerPull: boolean;
+  bestTeammateId?: string;
+  bestSharedTeamStrength?: number;
+  unlockedFirstClear?: boolean;
+}
+
 export interface GeneralPullAdvisorRequest {
   tierListParams: TierListParams;
   accountBenchmark?: AccountBenchmarkConfig;
   includeHorizontal?: boolean;
   includeVertical?: boolean;
   includeUnreleased?: boolean;
+  includeSynergyDuos?: boolean;
   candidateIds?: string[];
   verticalCharacterIds?: string[];
   maxNeutralSlots?: number;
@@ -414,6 +436,7 @@ export interface GeneralPullAdvisorResult {
   options: PullUpgradeOption[];
   horizontalOptions: PullUpgradeOption[];
   verticalOptions: PullUpgradeOption[];
+  synergyDuos?: SynergyDuoRecommendation[];
   computeTimeMs: number;
 }
 
@@ -448,6 +471,7 @@ export interface EndgameWhoToBuildRequest {
   whatIfInvestments?: Record<string, AgentInvestment>;
   includeUnreleased?: boolean;
   includeVerticalUpgrades?: boolean;
+  includeSynergyDuos?: boolean;
   verticalCharacterIds?: string[];
 }
 
@@ -492,6 +516,7 @@ export interface EndgameWhoToBuildResult {
   recommendations: EndgameWhoToBuildEntry[];
   verticalRecommendations?: EndgameVerticalUpgradeEntry[];
   horizontalTwoPullRecommendations?: EndgameVerticalUpgradeEntry[];
+  synergyDuos?: SynergyDuoRecommendation[];
   whatIfResult?: {
     candidateIds: string[];
     whatIfInvestments?: Record<string, AgentInvestment>;

@@ -373,4 +373,80 @@ describe('Account Strength (6x4 Evergreen Gauntlet)', () => {
     expect(luciaOpt?.accountStrengthPillarDeltas?.rupture).toBeGreaterThan(1);
     expect(yixuanOpt?.accountStrengthElementDeltas?.ether).toBeDefined();
   });
+
+  it('computes General Meta super-additive Synergy Duos with exact What-If parity and honors includeSynergyDuos: false', () => {
+    const builtIds = [
+      'nicole',
+      'anby',
+      'billy',
+      'lycaon',
+      'soukaku',
+      'lucy',
+      'piper',
+      'pulchra',
+      'pan-yinhu',
+      'manato',
+      'pyrois',
+      'corin',
+      'anton',
+      'seth',
+      'miyabi',
+      'astra-yao',
+      'yanagi',
+      'caesar',
+    ];
+    const engine = createConfiguredEngine(builtIds);
+    const advisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      accountBenchmark: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+      includeHorizontal: true,
+      includeVertical: false,
+      includeUnreleased: false,
+    });
+
+    const duos = advisor.synergyDuos ?? [];
+    expect(duos.length).toBeGreaterThan(0);
+
+    for (let i = 0; i < duos.length; i++) {
+      const d = duos[i]!;
+      expect(d.synergyBonus).toBeGreaterThan(0.01);
+      expect(d.totalSynergy).toBeGreaterThanOrEqual(d.synergyBonus);
+      expect(d.squadSynergy).toBeGreaterThanOrEqual(d.synergyBonus);
+      expect(d.synergyBonus).toBeCloseTo(
+        Math.min(d.totalSynergy, d.squadSynergy),
+        2
+      );
+      if (i > 0) {
+        expect(duos[i - 1]!.synergyBonus).toBeGreaterThanOrEqual(
+          d.synergyBonus - 1e-6
+        );
+      }
+    }
+
+    const topDuo = duos[0]!;
+    const sim = computeWhoToBuild(
+      engine,
+      { ...DEFAULT_TIER_LIST_PARAMS, onlyIncludeReleased: true },
+      [...topDuo.characterIds],
+      [...topDuo.characterIds],
+      {
+        [topDuo.characterIds[0]]: topDuo.investments[0],
+        [topDuo.characterIds[1]]: topDuo.investments[1],
+      },
+      DEFAULT_ACCOUNT_BENCHMARK_CONFIG
+    );
+    expect(sim.whatIfSimulation?.deltaAccountStrength).toBe(
+      topDuo.combinedDelta
+    );
+
+    const noDuoAdvisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      accountBenchmark: DEFAULT_ACCOUNT_BENCHMARK_CONFIG,
+      includeHorizontal: true,
+      includeVertical: false,
+      includeUnreleased: false,
+      includeSynergyDuos: false,
+    });
+    expect(noDuoAdvisor.synergyDuos).toBeUndefined();
+  });
 });

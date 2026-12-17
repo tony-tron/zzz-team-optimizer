@@ -12,6 +12,7 @@ import type {
   AgentInvestment,
   Character,
   ResolvedAgentInvestment,
+  SynergyDuoRecommendation,
   WhatIfSimulationResult,
   WhoToBuildRecommendation,
 } from '@/types';
@@ -48,6 +49,7 @@ export interface WhatIfPullSimulatorProps {
   soloRecommendations: readonly WhoToBuildRecommendation[];
   topUnbuiltFallbackIds?: readonly string[];
   topPicks?: readonly WhatIfPresetPick[];
+  synergyDuos?: readonly SynergyDuoRecommendation[];
   simulation: WhatIfSimulationResult | undefined;
   loading: boolean;
   metaStrengthThreshold: number;
@@ -76,6 +78,7 @@ export function WhatIfPullSimulator({
   soloRecommendations,
   topUnbuiltFallbackIds,
   topPicks,
+  synergyDuos,
   simulation,
   loading,
   metaStrengthThreshold,
@@ -216,6 +219,8 @@ export function WhatIfPullSimulator({
       onUpdateWhatIfInvestment={onUpdateWhatIfInvestment}
       onClearSelection={onClearSelection}
       topPicks={effectiveTopPicks}
+      synergyDuos={synergyDuos}
+      synergyMetricMode="accountStrength"
       onOpenCharacterDetail={onOpenCharacterDetail}
     >
         {loading && hasSelection ? (

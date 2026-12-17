@@ -70,6 +70,10 @@ export interface SolveDistinctTeamsOptions {
   skipSlice?: boolean;
   /** Set true when poolStrengths inside precomputedSlotCache are not guaranteed to be sorted descending. */
   precomputedCacheUnsorted?: boolean;
+  /** Optional strict sortScore floor: reject lineups with sortScore <= minSortScoreFloor + 1e-9. */
+  minSortScoreFloor?: number;
+  /** Optional character bitmask that must be completely covered across the k assigned teams. */
+  requiredCharMask?: Uint32Array;
 }
 
 function buildPrecomputedSlotCacheFromIds(
@@ -705,21 +709,45 @@ export function solveDistinctTeams(
     maxSlotBaseEff[s] = maxBase;
   }
 
+  const minSortScoreFloor =
+    typeof options?.minSortScoreFloor === 'number' &&
+    Number.isFinite(options.minSortScoreFloor)
+      ? options.minSortScoreFloor
+      : undefined;
+  const requiredCharMask = options?.requiredCharMask;
+
   // Fast path for k = 1
   if (k === 1) {
     const order = slotOrder[0]!;
     const eff0 = slotEff[0]!;
-    const count = Math.min(limit, order.length);
-    const combinations: DistinctTeamsCombination[] = new Array(count);
+    const combinations: DistinctTeamsCombination[] = [];
     const slot0 = request.slots[0]!;
 
-    for (let idx = 0; idx < count; idx++) {
+    for (let idx = 0; idx < order.length; idx++) {
       const i = order[idx]!;
+      const tot = eff0[i]!;
+      if (minSortScoreFloor !== undefined && tot <= minSortScoreFloor + 1e-9) {
+        break;
+      }
+      if (requiredCharMask) {
+        const mOff = i * wordCount;
+        let matchesReq = true;
+        for (let w = 0; w < wordCount; w++) {
+          if (
+            (candMasksFlat[mOff + w]! & requiredCharMask[w]!) !==
+            requiredCharMask[w]!
+          ) {
+            matchesReq = false;
+            break;
+          }
+        }
+        if (!matchesReq) continue;
+      }
+
       const tid = candidateTeamIds[i]!;
       const cOff = tid * 3;
       const optIdx = bestOptIdx[i]!;
       const chosenOpt = optIdx >= 0 ? buffOptions[optIdx] : undefined;
-      const tot = eff0[i]!;
 
       const assignment: DistinctTeamsSlotAssignment = {
         slotId: slot0.id,
@@ -738,13 +766,14 @@ export function solveDistinctTeams(
         effectiveStrength: tot,
       };
 
-      combinations[idx] = {
-        rank: idx + 1,
+      combinations.push({
+        rank: combinations.length + 1,
         assignments: [assignment],
         totalStrength: tot,
         minStrength: tot,
         sortScore: tot,
-      };
+      });
+      if (combinations.length >= limit) break;
     }
 
     return {
@@ -1018,6 +1047,12 @@ export function solveDistinctTeams(
           continue;
         }
         if (
+          minSortScoreFloor !== undefined &&
+          permUpperScore <= minSortScoreFloor + 1e-9
+        ) {
+          continue;
+        }
+        if (
           bestPerm !== null &&
           compareMetrics(
             permUpperScore,
@@ -1058,6 +1093,12 @@ export function solveDistinctTeams(
     }
 
     if (bestPerm === null) return;
+    if (
+      minSortScoreFloor !== undefined &&
+      bestScore <= minSortScoreFloor + 1e-9
+    ) {
+      return;
+    }
 
     if (
       topResults.length >= limit &&
@@ -1115,57 +1156,288 @@ export function solveDistinctTeams(
     () => new Uint32Array(wordCount)
   );
 
+  const reqCharBits: number[] = [];
+  if (requiredCharMask) {
+    for (let w = 0; w < wordCount; w++) {
+      let word = requiredCharMask[w]!;
+      while (word !== 0) {
+        const lsb = word & -word;
+        const bitIdx = 31 - Math.clz32(lsb);
+        reqCharBits.push(w * 32 + bitIdx);
+        word ^= lsb;
+      }
+    }
+  }
+
+  const useFastTwoBitReq = reqCharBits.length >= 1 && reqCharBits.length <= 2;
+  const fullReqBits = useFastTwoBitReq ? (1 << reqCharBits.length) - 1 : 0;
+  let teamReqBits: Uint8Array | null = null;
+  let maxTeamReqPop = 0;
+  let reqCoverOrder: Int32Array[][] | null = null;
+  let reqAnyOrder: Int32Array[] | null = null;
+  let remCoverSum: Float64Array[] | null = null;
+  let remCoverMin: Float64Array[] | null = null;
+
+  if (useFastTwoBitReq) {
+    const c0 = reqCharBits[0]!;
+    const w0 = c0 >>> 5;
+    const m0 = (1 << (c0 & 31)) >>> 0;
+    const hasSecond = reqCharBits.length === 2;
+    const c1 = hasSecond ? reqCharBits[1]! : 0;
+    const w1 = c1 >>> 5;
+    const m1 = hasSecond ? ((1 << (c1 & 31)) >>> 0) : 0;
+
+    teamReqBits = new Uint8Array(n);
+    let orAllReqBits = 0;
+    for (let i = 0; i < n; i++) {
+      const mOff = i * wordCount;
+      let bits = (candMasksFlat[mOff + w0]! & m0) !== 0 ? 1 : 0;
+      if (hasSecond && (candMasksFlat[mOff + w1]! & m1) !== 0) {
+        bits |= 2;
+      }
+      if (bits !== 0) {
+        teamReqBits[i] = bits;
+        orAllReqBits |= bits;
+        const pop = bits === 3 ? 2 : 1;
+        if (pop > maxTeamReqPop) maxTeamReqPop = pop;
+      }
+    }
+
+    if (
+      (orAllReqBits & fullReqBits) !== fullReqBits ||
+      k * maxTeamReqPop < reqCharBits.length
+    ) {
+      return {
+        combinations: [],
+        candidateTeamsEvaluated: n,
+        computeTimeMs: performance.now() - t0,
+      };
+    }
+
+    reqCoverOrder = new Array(k);
+    reqAnyOrder = new Array(k);
+    const reqCoverMaxEff: Float64Array[] = new Array(k);
+
+    for (let s = 0; s < k; s++) {
+      let dupOf = -1;
+      for (let prev = 0; prev < s; prev++) {
+        if (slotSigs[prev] === slotSigs[s]) {
+          dupOf = prev;
+          break;
+        }
+      }
+      if (dupOf !== -1) {
+        reqCoverOrder[s] = reqCoverOrder[dupOf]!;
+        reqAnyOrder[s] = reqAnyOrder[dupOf]!;
+        reqCoverMaxEff[s] = reqCoverMaxEff[dupOf]!;
+        continue;
+      }
+
+      const ord = slotOrder[s]!;
+      const effs = slotEff[s]!;
+      const coverBuckets: number[][] = Array.from(
+        { length: fullReqBits + 1 },
+        () => []
+      );
+      const anyBucket: number[] = [];
+
+      for (let idx = 0; idx < ord.length; idx++) {
+        const tIdx = ord[idx]!;
+        const tb = teamReqBits[tIdx]!;
+        if (tb === 0) continue;
+        anyBucket.push(tIdx);
+        for (let m = 1; m <= fullReqBits; m++) {
+          if ((tb & m) === m) coverBuckets[m]!.push(tIdx);
+        }
+      }
+
+      const coverOrds: Int32Array[] = new Array(fullReqBits + 1);
+      const maxEffs = new Float64Array(fullReqBits + 1);
+      for (let m = 1; m <= fullReqBits; m++) {
+        const arr = coverBuckets[m]!;
+        coverOrds[m] = Int32Array.from(arr);
+        maxEffs[m] = arr.length > 0 ? effs[arr[0]!]! : -Infinity;
+      }
+      reqCoverOrder[s] = coverOrds;
+      reqAnyOrder[s] = Int32Array.from(anyBucket);
+      reqCoverMaxEff[s] = maxEffs;
+    }
+
+    remCoverSum = Array.from({ length: k }, () =>
+      new Float64Array(fullReqBits + 1).fill(-Infinity)
+    );
+    remCoverMin = Array.from({ length: k }, () =>
+      new Float64Array(fullReqBits + 1).fill(-Infinity)
+    );
+
+    for (let depth = 0; depth < k - 1; depth++) {
+      const rSumArr = remCoverSum[depth]!;
+      const rMinArr = remCoverMin[depth]!;
+      const baseRemSum = remMaxSum[depth]!;
+      const baseRemMin = remMaxMin[depth]!;
+
+      for (let m = 1; m <= fullReqBits; m++) {
+        let bestSum = -Infinity;
+        let bestMin = -Infinity;
+
+        for (let r = depth + 1; r < k; r++) {
+          const sr = searchSlots[r]!;
+          const cMax = reqCoverMaxEff[sr]![m]!;
+          if (!Number.isFinite(cMax)) continue;
+          const candSum = baseRemSum - maxSlotEff[sr]! + cMax;
+          const candMin = Math.min(baseRemMin, cMax);
+          if (candSum > bestSum) bestSum = candSum;
+          if (candMin > bestMin) bestMin = candMin;
+        }
+
+        if (m === 3 && k - 1 - depth >= 2) {
+          for (let r1 = depth + 1; r1 < k; r1++) {
+            const s1 = searchSlots[r1]!;
+            const c1 = reqCoverMaxEff[s1]![1]!;
+            if (!Number.isFinite(c1)) continue;
+            for (let r2 = depth + 1; r2 < k; r2++) {
+              if (r1 === r2) continue;
+              const s2 = searchSlots[r2]!;
+              const c2 = reqCoverMaxEff[s2]![2]!;
+              if (!Number.isFinite(c2)) continue;
+              const candSum =
+                baseRemSum - maxSlotEff[s1]! - maxSlotEff[s2]! + c1 + c2;
+              const candMin = Math.min(baseRemMin, c1, c2);
+              if (candSum > bestSum) bestSum = candSum;
+              if (candMin > bestMin) bestMin = candMin;
+            }
+          }
+        }
+
+        rSumArr[m] = bestSum;
+        rMinArr[m] = bestMin;
+      }
+    }
+  }
+
   function search(
     depth: number,
     curSum: number,
     curBaseSum: number,
     curMin: number,
-    prevPosInSameSlotGroup: number
+    prevPosInSameSlotGroup: number,
+    coveredBits: number
   ): void {
     const slot = searchSlots[depth]!;
-    const order = slotOrder[slot]!;
-    const orderLen = order.length;
+    const fullOrder = slotOrder[slot]!;
     const effs = slotEff[slot]!;
     const baseEffs = slotBaseEff[slot]!;
-    const startPos = sameAsPrevSlot[depth] === 1 ? prevPosInSameSlotGroup + 1 : 0;
     const remSum = remMaxSum[depth]!;
     const remBaseSum = remBaseMaxSum[depth]!;
     const remMin = remMaxMin[depth]!;
     const isLast = depth === k - 1;
+    const remAfter = k - 1 - depth;
     const used = usedStack[depth]!;
     const nextUsed = usedStack[depth + 1]!;
+
+    let order = fullOrder;
+    let useFullOrder = true;
+    if (useFastTwoBitReq) {
+      const missingBits = fullReqBits & ~coveredBits;
+      if (missingBits !== 0) {
+        if (remAfter === 0) {
+          order = reqCoverOrder![slot]![missingBits]!;
+          useFullOrder = false;
+        } else if (missingBits === 3 && maxTeamReqPop === 1 && remAfter === 1) {
+          order = reqAnyOrder![slot]!;
+          useFullOrder = false;
+        }
+      }
+    }
+
+    const orderLen = order.length;
+    const startPos =
+      useFullOrder &&
+      sameAsPrevSlot[depth] === 1 &&
+      prevPosInSameSlotGroup >= 0
+        ? prevPosInSameSlotGroup + 1
+        : 0;
+    const depthRemCoverSum = useFastTwoBitReq ? remCoverSum![depth]! : null;
+    const depthRemCoverMin = useFastTwoBitReq ? remCoverMin![depth]! : null;
 
     for (let pos = startPos; pos < orderLen; pos++) {
       const tIdx = order[pos]!;
       const candEff = effs[tIdx]!;
       const candBaseEff = baseEffs[tIdx]!;
 
-      if (topResults.length >= limit) {
+      const nextCovered = teamReqBits
+        ? coveredBits | teamReqBits[tIdx]!
+        : coveredBits;
+      const nextMissing = useFastTwoBitReq ? fullReqBits & ~nextCovered : 0;
+
+      if (topResults.length >= limit || minSortScoreFloor !== undefined) {
         const monoTot = curSum + candEff + remSum;
         let upperMin = Math.min(curMin, candEff, remMin);
         if (globalDistinctMinCap < upperMin) upperMin = globalDistinctMinCap;
         const monoScore = 0.5 * upperMin + 0.5 * (monoTot / k);
-        if (monoScore < thresholdScore - 1e-9) break;
-        if (
-          Math.abs(monoScore - thresholdScore) <= 1e-9 &&
-          monoTot < thresholdTot - 1e-9
+        if (topResults.length >= limit) {
+          if (monoScore < thresholdScore - 1e-9) break;
+          if (
+            Math.abs(monoScore - thresholdScore) <= 1e-9 &&
+            monoTot < thresholdTot - 1e-9
+          ) {
+            break;
+          }
+        } else if (
+          minSortScoreFloor !== undefined &&
+          monoScore <= minSortScoreFloor + 1e-9
         ) {
           break;
+        }
+
+        if (nextMissing !== 0) {
+          if (remAfter === 0) continue;
+          const covRemSum = depthRemCoverSum![nextMissing]!;
+          const covRemMin = depthRemCoverMin![nextMissing]!;
+          if (!Number.isFinite(covRemSum)) continue;
+          const tightTot = curSum + candEff + covRemSum;
+          let tightMin = Math.min(curMin, candEff, covRemMin);
+          if (globalDistinctMinCap < tightMin) tightMin = globalDistinctMinCap;
+          const tightScore = 0.5 * tightMin + 0.5 * (tightTot / k);
+          if (topResults.length >= limit) {
+            if (tightScore < thresholdScore - 1e-9) continue;
+            if (
+              Math.abs(tightScore - thresholdScore) <= 1e-9 &&
+              tightTot < thresholdTot - 1e-9
+            ) {
+              continue;
+            }
+          } else if (
+            minSortScoreFloor !== undefined &&
+            tightScore <= minSortScoreFloor + 1e-9
+          ) {
+            continue;
+          }
         }
 
         if (!allowDupOpts && numOpts > 0) {
           const upperDistinctTot = curBaseSum + candBaseEff + remBaseSum + maxGlobalOptSum;
           if (upperDistinctTot < monoTot) {
             const distinctScore = 0.5 * upperMin + 0.5 * (upperDistinctTot / k);
-            if (distinctScore < thresholdScore - 1e-9) continue;
-            if (
-              Math.abs(distinctScore - thresholdScore) <= 1e-9 &&
-              upperDistinctTot < thresholdTot - 1e-9
+            if (topResults.length >= limit) {
+              if (distinctScore < thresholdScore - 1e-9) continue;
+              if (
+                Math.abs(distinctScore - thresholdScore) <= 1e-9 &&
+                upperDistinctTot < thresholdTot - 1e-9
+              ) {
+                continue;
+              }
+            } else if (
+              minSortScoreFloor !== undefined &&
+              distinctScore <= minSortScoreFloor + 1e-9
             ) {
               continue;
             }
           }
         }
+      } else if (nextMissing !== 0) {
+        if (remAfter === 0) continue;
+        if (!Number.isFinite(depthRemCoverSum![nextMissing]!)) continue;
       }
 
       const mOff = tIdx * wordCount;
@@ -1184,20 +1456,45 @@ export function solveDistinctTeams(
       const nextMin = candEff < curMin ? candEff : curMin;
 
       if (isLast) {
+        if (requiredCharMask && !useFastTwoBitReq) {
+          let missingReq = false;
+          for (let w = 0; w < wordCount; w++) {
+            if (
+              ((used[w]! | candMasksFlat[mOff + w]!) & requiredCharMask[w]!) !==
+              requiredCharMask[w]!
+            ) {
+              missingReq = true;
+              break;
+            }
+          }
+          if (missingReq) continue;
+        }
         evaluateLeaf();
-        if (allSlotsIdentical && (allowDupOpts || numOpts === 0) && limit === 1) {
+        if (
+          allSlotsIdentical &&
+          (allowDupOpts || numOpts === 0) &&
+          limit === 1 &&
+          topResults.length >= 1
+        ) {
           break;
         }
       } else {
         for (let w = 0; w < wordCount; w++) {
           nextUsed[w] = used[w]! | candMasksFlat[mOff + w]!;
         }
-        search(depth + 1, nextSum, nextBaseSum, nextMin, pos);
+        search(
+          depth + 1,
+          nextSum,
+          nextBaseSum,
+          nextMin,
+          useFullOrder ? pos : -1,
+          nextCovered
+        );
       }
     }
   }
 
-  search(0, 0, 0, Infinity, -1);
+  search(0, 0, 0, Infinity, -1, 0);
 
   const combinations: DistinctTeamsCombination[] = topResults.map(
     (entry, idx) => {
