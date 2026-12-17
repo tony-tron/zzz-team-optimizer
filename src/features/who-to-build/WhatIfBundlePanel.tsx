@@ -28,13 +28,16 @@ import type {
   MindscapeLevel,
   PotentialLevel,
   ResolvedAgentInvestment,
+  SynergyDuoRecommendation,
   WEnginePhase,
 } from '@/types';
 import {
   buildDefaultWhatIfInvestment,
+  computeEndgameDeltaPct,
   estimateWhatIfBundleExpectedPulls,
   filterWhatIfPoolCharacters,
   formatAgentInvestmentShort,
+  formatEndgameSignedPct,
   getCharacterSigWEngineName,
   type WhatIfPoolFilter,
   type WhatIfPresetPick,
@@ -42,6 +45,7 @@ import {
 
 const MINDSCAPE_LEVELS: readonly MindscapeLevel[] = [0, 1, 2, 3, 4, 5, 6];
 const POTENTIAL_LEVELS: readonly PotentialLevel[] = [0, 1, 2, 3, 4, 5, 6];
+const DEFAULT_VISIBLE_SYNERGY_DUOS = 4;
 
 export interface WhatIfBundlePanelProps {
   title?: string;
@@ -70,6 +74,8 @@ export interface WhatIfBundlePanelProps {
   ) => void;
   onClearSelection: () => void;
   topPicks?: readonly WhatIfPresetPick[];
+  synergyDuos?: readonly SynergyDuoRecommendation[];
+  synergyMetricMode?: 'accountStrength' | 'endgame';
   onOpenCharacterDetail: (characterId: string) => void;
   children?: ReactNode;
 }
@@ -92,12 +98,15 @@ export function WhatIfBundlePanel({
   onUpdateWhatIfInvestment,
   onClearSelection,
   topPicks = [],
+  synergyDuos = [],
+  synergyMetricMode = 'accountStrength',
   onOpenCharacterDetail,
   children,
 }: WhatIfBundlePanelProps): JSX.Element {
   const [poolSearch, setPoolSearch] = useState<string>('');
   const [poolFilter, setPoolFilter] = useState<WhatIfPoolFilter>('unbuilt');
   const [poolExpanded, setPoolExpanded] = useState<boolean>(false);
+  const [showAllSynergyDuos, setShowAllSynergyDuos] = useState<boolean>(false);
 
   const isPoolVisible = poolExpanded || poolSearch.trim().length > 0;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -441,6 +450,179 @@ export function WhatIfBundlePanel({
               more agent to preview multi-Pull combos.
             </p>
           ) : null}
+
+          {(() => {
+            const validDuos = synergyDuos.filter(
+              (d) =>
+                charactersById.has(d.characterIds[0]) &&
+                charactersById.has(d.characterIds[1])
+            );
+            if (validDuos.length === 0) return null;
+
+            const visibleDuos = showAllSynergyDuos
+              ? validDuos
+              : validDuos.slice(0, DEFAULT_VISIBLE_SYNERGY_DUOS);
+            const hiddenCount = Math.max(
+              0,
+              validDuos.length - DEFAULT_VISIBLE_SYNERGY_DUOS
+            );
+
+            return (
+              <div
+                className="mt-3 border-t border-[var(--border-default)] pt-2.5"
+                data-testid="what-if-synergy-duos"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <SparklesIcon
+                      size={12}
+                      className="shrink-0 text-[var(--accent-primary-text)]"
+                    />
+                    <span className="text-[11px] font-bold tracking-wider text-[var(--text-primary)] uppercase">
+                      Synergy Duos
+                    </span>
+                    <Badge variant="outline" size="sm" mono>
+                      {validDuos.length}
+                    </Badge>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Super-additive 2-Pull squads
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className={
+                    showAllSynergyDuos && hiddenCount > 0
+                      ? 'mt-1.5 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1'
+                      : 'mt-1.5 flex flex-wrap gap-1.5'
+                  }
+                >
+                  {visibleDuos.map((duo) => {
+                    const [idA, idB] = duo.characterIds;
+                    const charA = charactersById.get(idA)!;
+                    const charB = charactersById.get(idB)!;
+                    const isSelectedDuo =
+                      selectedIds.length === 2 &&
+                      selectedSet.has(idA) &&
+                      selectedSet.has(idB);
+                    const mateName = duo.bestTeammateId
+                      ? (charactersById.get(duo.bestTeammateId)?.name ??
+                          duo.bestTeammateId)
+                      : undefined;
+
+                    let synLabel: string;
+                    let tooltipText: string;
+                    if (synergyMetricMode === 'endgame') {
+                      const synPct = computeEndgameDeltaPct(
+                        duo.synergyBonus,
+                        duo.baselineScore
+                      );
+                      const combPct = computeEndgameDeltaPct(
+                        duo.combinedDelta,
+                        duo.baselineScore
+                      );
+                      const aPct = computeEndgameDeltaPct(
+                        duo.deltaA,
+                        duo.baselineScore
+                      );
+                      const bPct = computeEndgameDeltaPct(
+                        duo.deltaB,
+                        duo.baselineScore
+                      );
+                      synLabel =
+                        synPct !== null
+                          ? `${formatEndgameSignedPct(synPct)} syn`
+                          : `+${duo.synergyBonus.toFixed(2)} syn`;
+                      const aText =
+                        aPct !== null
+                          ? formatEndgameSignedPct(aPct)
+                          : `+${duo.deltaA.toFixed(2)}`;
+                      const bText =
+                        bPct !== null
+                          ? formatEndgameSignedPct(bPct)
+                          : `+${duo.deltaB.toFixed(2)}`;
+                      const combText =
+                        combPct !== null
+                          ? formatEndgameSignedPct(combPct)
+                          : `+${duo.combinedDelta.toFixed(2)}`;
+                      tooltipText = `${charA.name} (${aText}) + ${charB.name} (${bText}) → ${combText} combined (+${duo.synergyBonus.toFixed(2)} squad synergy)${mateName ? ` · Best w/ ${mateName}${duo.bestSharedTeamStrength ? ` (${duo.bestSharedTeamStrength.toFixed(1)})` : ''}` : ''}`;
+                    } else {
+                      synLabel = `+${duo.synergyBonus.toFixed(2)} syn`;
+                      tooltipText = `${charA.name} (+${duo.deltaA.toFixed(2)}) + ${charB.name} (+${duo.deltaB.toFixed(2)}) → +${duo.combinedDelta.toFixed(2)} combined (+${duo.synergyBonus.toFixed(2)} squad synergy)${mateName ? ` · Best w/ ${mateName}${duo.bestSharedTeamStrength ? ` (${duo.bestSharedTeamStrength.toFixed(1)})` : ''}` : ''}`;
+                    }
+
+                    return (
+                      <button
+                        key={duo.id}
+                        type="button"
+                        data-testid={`what-if-synergy-duo-${idA}-${idB}`}
+                        aria-pressed={isSelectedDuo}
+                        title={tooltipText}
+                        onClick={() => {
+                          if (isSelectedDuo) {
+                            onClearSelection();
+                            return;
+                          }
+                          onSetCandidates([idA, idB], {
+                            [idA]: { ...duo.investments[0] },
+                            [idB]: { ...duo.investments[1] },
+                          });
+                        }}
+                        className={[
+                          'inline-flex cursor-pointer items-center gap-1 rounded-sm border px-2 py-1 text-xs transition-colors',
+                          isSelectedDuo
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        <AttributeIcon
+                          attribute={charA.attribute}
+                          size={11}
+                          useSemanticColor
+                        />
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {charA.name}
+                        </span>
+                        <span className="text-[var(--text-muted)]">+</span>
+                        <AttributeIcon
+                          attribute={charB.attribute}
+                          size={11}
+                          useSemanticColor
+                        />
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {charB.name}
+                        </span>
+                        <span className="font-mono-num ml-1 text-[11px] font-bold text-[var(--status-success)]">
+                          {synLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  {hiddenCount > 0 ? (
+                    <button
+                      type="button"
+                      data-testid="what-if-toggle-all-synergy-duos"
+                      onClick={() => setShowAllSynergyDuos((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--accent-primary-text)] transition-colors hover:border-[var(--border-active)]"
+                    >
+                      {showAllSynergyDuos ? (
+                        <>
+                          <span>Show less</span>
+                          <ChevronUpIcon size={12} />
+                        </>
+                      ) : (
+                        <>
+                          <span>+{hiddenCount} more</span>
+                          <ChevronDownIcon size={12} />
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Unbuilt / Built Upgrades / Upcoming Picker */}

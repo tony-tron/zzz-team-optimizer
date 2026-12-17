@@ -33,6 +33,7 @@ import type {
   EndgameWhoToBuildResult,
   ResolvedAgentInvestment,
   Specialty,
+  SynergyDuoRecommendation,
 } from '@/types';
 import { EndgameRotationDrawer } from './EndgameRotationDrawer';
 import {
@@ -47,6 +48,7 @@ import {
   buildEndgameAdvisorPresetCatalog,
   computeEndgameDeltaPct,
   estimateWhatIfBundleExpectedPulls,
+  filterSynergyDuos,
   formatAgentInvestmentShort,
   formatEndgamePresetShortTag,
   formatEndgameSignedPct,
@@ -302,6 +304,11 @@ export function EndgameWhoToBuildPanel({
   }, [onControlledCloseDrawer]);
 
   const [result, setResult] = useState<EndgameWhoToBuildResult | null>(null);
+  const [synergyDuos, setSynergyDuos] = useState<SynergyDuoRecommendation[]>([]);
+  const synergyDuosCacheRef = useRef<{
+    key: string;
+    duos: SynergyDuoRecommendation[];
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
@@ -379,11 +386,33 @@ export function EndgameWhoToBuildPanel({
     applyInvestments,
   ]);
 
+  const duoCacheKey = useMemo(() => {
+    const presetKey = isCombinedMode
+      ? presetCatalog.combinedPair.map((p) => p.id).join('+')
+      : (activeSinglePreset?.id ?? '');
+    return `${presetKey}|rev:${engineRevision}|unrel:${includeUnreleased ? 1 : 0}`;
+  }, [
+    isCombinedMode,
+    presetCatalog.combinedPair,
+    activeSinglePreset?.id,
+    engineRevision,
+    includeUnreleased,
+  ]);
+
   useEffect(() => {
     if (!ready) return;
     if (!isCombinedMode && !activeSinglePreset) return;
 
     const seq = ++computeSeqRef.current;
+    const reqDuoCacheKey = duoCacheKey;
+    const cachedDuos = synergyDuosCacheRef.current;
+    const isDuoCacheHit = cachedDuos?.key === reqDuoCacheKey;
+    if (isDuoCacheHit) {
+      setSynergyDuos(cachedDuos.duos);
+    } else {
+      setSynergyDuos([]);
+    }
+
     setLoading(true);
     setError(null);
 
@@ -412,9 +441,17 @@ export function EndgameWhoToBuildPanel({
       whatIfInvestments: activeWhatIfInvestments,
       includeUnreleased,
       includeVerticalUpgrades: true,
+      includeSynergyDuos: !isDuoCacheHit,
     })
       .then((res) => {
         if (seq !== computeSeqRef.current) return;
+        if (res.synergyDuos !== undefined) {
+          synergyDuosCacheRef.current = {
+            key: reqDuoCacheKey,
+            duos: res.synergyDuos,
+          };
+          setSynergyDuos(res.synergyDuos);
+        }
         setResult(res);
         setLoading(false);
       })
@@ -426,6 +463,7 @@ export function EndgameWhoToBuildPanel({
   }, [
     ready,
     engineRevision,
+    duoCacheKey,
     isCombinedMode,
     activeSinglePreset,
     presetCatalog.combinedPair,
@@ -434,6 +472,28 @@ export function EndgameWhoToBuildPanel({
     includeUnreleased,
     computeEndgameWhoToBuild,
   ]);
+
+  const filteredEndgameSynergyDuos = useMemo(
+    () =>
+      filterSynergyDuos(synergyDuos, charactersById, {
+        onlyReleased: !includeUnreleased,
+        onlyOnBanner,
+        searchQuery,
+        attributes: selectedAttributes,
+        specialties: selectedSpecialties,
+        agentIds: selectedFilterAgentIds,
+      }),
+    [
+      synergyDuos,
+      charactersById,
+      includeUnreleased,
+      onlyOnBanner,
+      searchQuery,
+      selectedAttributes,
+      selectedSpecialties,
+      selectedFilterAgentIds,
+    ]
+  );
 
   const unifiedOptions = useMemo(
     () =>
@@ -679,6 +739,8 @@ export function EndgameWhoToBuildPanel({
         onUpdateWhatIfInvestment={onUpdateWhatIfInvestment}
         onClearSelection={onClearWhatIf}
         topPicks={endgameTopTwoPicks}
+        synergyDuos={filteredEndgameSynergyDuos}
+        synergyMetricMode="endgame"
         onOpenCharacterDetail={openCharacterDetail}
       >
         {loading && selectedWhatIfIds.length > 0 && !result?.whatIfResult ? (

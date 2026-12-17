@@ -24,7 +24,7 @@ import {
 } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
 import { UserProfileProvider } from '@/state';
-import type { Character, TierListParams } from '@/types';
+import type { Character, SynergyDuoRecommendation, TierListParams } from '@/types';
 import {
   TierBoardTile,
   TierListView,
@@ -64,6 +64,7 @@ import {
   computeWhatIfSynergyComparisons,
   estimateWhatIfBundleExpectedPulls,
   filterAndSortGeneralPullOptions,
+  filterSynergyDuos,
   filterWhatIfPoolCharacters,
   filterWhoToBuildRecommendations,
   formatEndgameSignedPct,
@@ -2284,6 +2285,9 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     );
     expect(wtbHtml).toContain('data-testid="wtb-on-banner-toggle"');
     expect(wtbHtml).toContain('On Banner (UP) (2)');
+    expect(wtbHtml).toContain(
+      'For 2-agent package deals, check Synergy Duos in the What-If Pull Simulator.'
+    );
 
     const sunbringer = CHARS_BY_ID.get('sunbringer')!;
     const miyabi = CHARS_BY_ID.get('miyabi')!;
@@ -2438,5 +2442,174 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     expect(sigCardHtml).toContain('>UP<');
     expect(potentialCardHtml).not.toContain('data-testid="on-banner-badge"');
   });
+
+  it('renders Synergy Duos in WhatIfBundlePanel across accountStrength and endgame modes and filters duos by either member', () => {
+    const baseInv = {
+      mindscape: 0 as const,
+      wEnginePhase: 0 as const,
+      hasSigWEngine: false,
+    };
+    const releasedChars = CANONICAL_CHARACTERS.filter((c) => c.released);
+    const makeMockDuo = (
+      charA: Character,
+      charB: Character,
+      idx: number
+    ): SynergyDuoRecommendation => ({
+      id: `duo:${charA.id}+${charB.id}`,
+      characterIds: [charA.id, charB.id],
+      investments: [baseInv, baseInv],
+      pullCost: 2,
+      costLabel: '2 Pulls',
+      baselineScore: 10,
+      deltaA: 0.5,
+      deltaB: 0.4,
+      separateDelta: 0.9,
+      combinedDelta: 1.89 - idx * 0.1,
+      combinedPerPull: (1.89 - idx * 0.1) / 2,
+      totalSynergy: 0.99 - idx * 0.05,
+      squadSynergy: 0.99 - idx * 0.05,
+      synergyBonus: 0.99 - idx * 0.05,
+      beatsSoloPerPull: true,
+      bestTeammateId: releasedChars[14]?.id,
+      bestSharedTeamStrength: 18.4,
+    });
+
+    const sixDuos = Array.from({ length: 6 }, (_, idx) =>
+      makeMockDuo(releasedChars[idx * 2]!, releasedChars[idx * 2 + 1]!, idx)
+    );
+
+    const overflowHtml = renderToStaticMarkup(
+      createElement(WhatIfBundlePanel, {
+        characters: CANONICAL_CHARACTERS,
+        charactersById: CHARS_BY_ID,
+        builtIdSet: new Set<string>(),
+        selectedIds: [],
+        onToggleCandidate: () => {},
+        onSetCandidates: () => {},
+        onClearSelection: () => {},
+        onOpenCharacterDetail: () => {},
+        synergyDuos: sixDuos,
+        synergyMetricMode: 'accountStrength',
+      })
+    );
+    expect(overflowHtml).toContain('data-testid="what-if-synergy-duos"');
+    expect(overflowHtml).toContain('+0.99 syn');
+    expect(overflowHtml).toContain('data-testid="what-if-toggle-all-synergy-duos"');
+    expect(overflowHtml).toContain('+2 more');
+    for (let i = 0; i < 4; i++) {
+      const [idA, idB] = sixDuos[i]!.characterIds;
+      expect(overflowHtml).toContain(`data-testid="what-if-synergy-duo-${idA}-${idB}"`);
+    }
+    for (let i = 4; i < 6; i++) {
+      const [idA, idB] = sixDuos[i]!.characterIds;
+      expect(overflowHtml).not.toContain(`data-testid="what-if-synergy-duo-${idA}-${idB}"`);
+    }
+
+    const endgameTwoDuos = sixDuos.slice(0, 2);
+    const firstPair = endgameTwoDuos[0]!.characterIds;
+    const endgamePanelHtml = renderToStaticMarkup(
+      createElement(WhatIfBundlePanel, {
+        characters: CANONICAL_CHARACTERS,
+        charactersById: CHARS_BY_ID,
+        builtIdSet: new Set<string>(),
+        selectedIds: [...firstPair],
+        onToggleCandidate: () => {},
+        onSetCandidates: () => {},
+        onClearSelection: () => {},
+        onOpenCharacterDetail: () => {},
+        synergyDuos: endgameTwoDuos,
+        synergyMetricMode: 'endgame',
+      })
+    );
+    expect(endgamePanelHtml).toContain('data-testid="what-if-synergy-duos"');
+    expect(endgamePanelHtml).toContain('+9.9% syn');
+    expect(endgamePanelHtml).not.toContain('data-testid="what-if-toggle-all-synergy-duos"');
+    expect(endgamePanelHtml).toContain(
+      `data-testid="what-if-synergy-duo-${firstPair[0]}-${firstPair[1]}" aria-pressed="true"`
+    );
+
+    // filterSynergyDuos preserves cross-attribute/cross-specialty duos when either member matches,
+    // while onlyReleased requires both members to be released.
+    const onBannerChar = releasedChars.find((c) =>
+      isOnBannerPullOption(c, 'newAgent')
+    )!;
+    const partnerChar = releasedChars.find(
+      (c) =>
+        !isOnBannerPullOption(c, 'newAgent') &&
+        c.attribute !== onBannerChar.attribute &&
+        c.specialty !== onBannerChar.specialty
+    )!;
+    const otherPool = releasedChars.filter(
+      (c) =>
+        !isOnBannerPullOption(c, 'newAgent') &&
+        c.id !== partnerChar.id &&
+        c.attribute !== onBannerChar.attribute &&
+        c.specialty !== partnerChar.specialty
+    );
+    expect(otherPool.length).toBeGreaterThanOrEqual(2);
+    const [otherA, otherB] = otherPool;
+
+    const unreleasedPartner: Character = {
+      ...partnerChar,
+      id: 'mock-unreleased-synergy-partner',
+      name: 'Mock Unreleased Duo Partner',
+      released: false,
+    };
+    const filterCharsById = new Map(CHARS_BY_ID);
+    filterCharsById.set(unreleasedPartner.id, unreleasedPartner);
+
+    const duoCross = makeMockDuo(onBannerChar, partnerChar, 0);
+    const duoOther = makeMockDuo(otherA!, otherB!, 1);
+    const duoWithUnreleased = makeMockDuo(onBannerChar, unreleasedPartner, 2);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        attributes: [onBannerChar.attribute],
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        specialties: [partnerChar.specialty],
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        agentIds: [partnerChar.id],
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        onlyOnBanner: true,
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        searchQuery: `${onBannerChar.name} + ${partnerChar.name}`,
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoOther], filterCharsById, {
+        searchQuery: partnerChar.name,
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoWithUnreleased], filterCharsById, {
+        onlyReleased: true,
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id]);
+
+    expect(
+      filterSynergyDuos([duoCross, duoWithUnreleased], filterCharsById, {
+        onlyReleased: false,
+      }).map((d) => d.id)
+    ).toEqual([duoCross.id, duoWithUnreleased.id]);
+  });
 });
+
 

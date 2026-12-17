@@ -30,6 +30,7 @@ import type {
   PullUpgradeOption,
   ResolvedAgentInvestment,
   Specialty,
+  SynergyDuoRecommendation,
   TierListResult,
   WEnginePhase,
   WhatIfSimulationResult,
@@ -1142,4 +1143,93 @@ export function validateAccountBenchmarkConfig(
   }
 
   return errors;
+}
+
+export interface SynergyDuoFilterState {
+  onlyReleased?: boolean;
+  onlyOnBanner?: boolean;
+  searchQuery?: string;
+  attributes?: readonly Attribute[];
+  specialties?: readonly Specialty[];
+  agentIds?: readonly string[];
+}
+
+export function filterSynergyDuos(
+  duos: readonly SynergyDuoRecommendation[] | undefined,
+  charactersById: ReadonlyMap<string, Character>,
+  filters: SynergyDuoFilterState
+): SynergyDuoRecommendation[] {
+  if (!duos || duos.length === 0) return [];
+
+  const query = (filters.searchQuery ?? '').trim().toLowerCase();
+  const attrSet =
+    filters.attributes && filters.attributes.length > 0
+      ? new Set(filters.attributes)
+      : null;
+  const specSet =
+    filters.specialties && filters.specialties.length > 0
+      ? new Set(filters.specialties)
+      : null;
+  const agentIdSet =
+    filters.agentIds && filters.agentIds.length > 0
+      ? new Set(filters.agentIds)
+      : null;
+
+  const matchesCharQuery = (char: Character): boolean => {
+    const sigName = getCharacterSigWEngineName(char)?.toLowerCase() ?? '';
+    return (
+      char.name.toLowerCase().includes(query) ||
+      char.id.toLowerCase().includes(query) ||
+      char.attribute.toLowerCase().includes(query) ||
+      char.specialty.toLowerCase().includes(query) ||
+      char.faction.toLowerCase().includes(query) ||
+      sigName.includes(query) ||
+      char.tags.some((t) => t.toLowerCase().includes(query))
+    );
+  };
+
+  return duos.filter((duo) => {
+    const charA = charactersById.get(duo.characterIds[0]);
+    const charB = charactersById.get(duo.characterIds[1]);
+    if (!charA || !charB) return false;
+
+    if (filters.onlyReleased && (!charA.released || !charB.released)) {
+      return false;
+    }
+    if (
+      filters.onlyOnBanner &&
+      !isOnBannerPullOption(charA, 'newAgent') &&
+      !isOnBannerPullOption(charB, 'newAgent')
+    ) {
+      return false;
+    }
+    if (agentIdSet && !agentIdSet.has(charA.id) && !agentIdSet.has(charB.id)) {
+      return false;
+    }
+    if (
+      attrSet &&
+      !attrSet.has(charA.attribute) &&
+      !attrSet.has(charB.attribute)
+    ) {
+      return false;
+    }
+    if (
+      specSet &&
+      !specSet.has(charA.specialty) &&
+      !specSet.has(charB.specialty)
+    ) {
+      return false;
+    }
+    if (query) {
+      const combinedNames = `${charA.name} + ${charB.name}`.toLowerCase();
+      if (
+        !matchesCharQuery(charA) &&
+        !matchesCharQuery(charB) &&
+        !combinedNames.includes(query)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  });
 }

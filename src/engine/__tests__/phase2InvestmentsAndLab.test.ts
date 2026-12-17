@@ -969,6 +969,12 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       includeHorizontal: true,
       includeVertical: true,
     });
+    const singleAgentAdvisor = computeGeneralPullAdvisor(engine, {
+      tierListParams: DEFAULT_TIER_LIST_PARAMS,
+      includeHorizontal: true,
+      includeVertical: true,
+      includeSynergyDuos: false,
+    });
 
     expect(advisor.baselineSlotCount).toBe(3);
     expect(advisor.baselineTop3Strength).toBeGreaterThan(30);
@@ -991,9 +997,24 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     expect(advisor.options.length).toBe(
       advisor.horizontalOptions.length + advisor.verticalOptions.length
     );
+    expect(advisor.synergyDuos?.length).toBeGreaterThan(0);
+    expect(singleAgentAdvisor.synergyDuos).toBeUndefined();
+    expect(singleAgentAdvisor.options).toEqual(advisor.options);
 
-    // Performance budget: fast full-roster computation (< 150ms, allow generous 400ms CI margin while checking sanity)
-    expect(advisor.computeTimeMs).toBeLessThan(400);
+    // Performance budgets scale cleanly with unbuilt roster size U and S-rank duo pairs C(U_S, 2)
+    const builtSet = new Set(builtIds);
+    const unbuiltCount = roster.length - builtIds.length;
+    const unbuiltSRanks = roster.filter(
+      (c) =>
+        !builtSet.has(c.id) &&
+        c.rank === 'S' &&
+        !c.investmentModifiers?.isFreeInvestment
+    ).length;
+    const duoPairCount = (unbuiltSRanks * (unbuiltSRanks - 1)) / 2;
+    const maxSingleAgentMs = 300 + unbuiltCount * 10;
+    const maxWithDuosMs = maxSingleAgentMs + duoPairCount * 0.45;
+    expect(singleAgentAdvisor.computeTimeMs).toBeLessThan(maxSingleAgentMs);
+    expect(advisor.computeTimeMs).toBeLessThan(maxWithDuosMs);
 
     // Free M6W1 Pyrois must NOT have vertical upgrade options
     expect(
@@ -1621,6 +1642,102 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
     for (let t = 0; t < preStrengths.length; t++) {
       expect(postStrengths[t]).toBe(preStrengths[t]);
     }
+  });
+
+  it('computes super-additive Combined SD5+DA Endgame Synergy Duos matching What-If deltaSortScore and honors includeSynergyDuos: false', () => {
+    const builtIds = [
+      'nicole',
+      'anby',
+      'billy',
+      'lycaon',
+      'soukaku',
+      'lucy',
+      'piper',
+      'pulchra',
+      'pan-yinhu',
+      'manato',
+      'pyrois',
+      'jane-doe',
+      'yanagi',
+      'harumasa',
+      'ellen',
+    ];
+    const engine = createOptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, builtIds, []);
+
+    const active3 = CANONICAL_ROTATIONS.rotations.filter(
+      (r) => r.active && r.teamCount === 3
+    );
+    const combinedPresets = active3.map((preset) => ({
+      presetId: preset.id,
+      presetName: preset.name,
+      request: {
+        slots: preset.slots,
+        buffOptions: preset.buffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+      },
+    }));
+
+    const res = computeEndgameWhoToBuild(engine, {
+      presetId: '__combined__',
+      presetName: 'Combined SD5+DA',
+      request: combinedPresets[0]!.request,
+      combinedPresets,
+      includeUnreleased: false,
+      includeVerticalUpgrades: false,
+    });
+
+    const duos = res.synergyDuos ?? [];
+    expect(duos.length).toBeGreaterThan(0);
+
+    for (let i = 0; i < duos.length; i++) {
+      const d = duos[i]!;
+      expect(d.synergyBonus).toBeGreaterThan(0.01);
+      expect(d.totalSynergy).toBeGreaterThanOrEqual(d.synergyBonus);
+      expect(d.squadSynergy).toBeGreaterThanOrEqual(d.synergyBonus);
+      expect(d.synergyBonus).toBeCloseTo(
+        Math.min(d.totalSynergy, d.squadSynergy),
+        2
+      );
+      if (i > 0) {
+        expect(
+          Number(duos[i - 1]!.unlockedFirstClear ?? false)
+        ).toBeGreaterThanOrEqual(Number(d.unlockedFirstClear ?? false));
+      }
+    }
+
+    const topDuo = duos[0]!;
+    const wiRes = computeEndgameWhoToBuild(engine, {
+      presetId: '__combined__',
+      presetName: 'Combined SD5+DA',
+      request: combinedPresets[0]!.request,
+      combinedPresets,
+      whatIfCandidateIds: [...topDuo.characterIds],
+      whatIfInvestments: {
+        [topDuo.characterIds[0]]: topDuo.investments[0],
+        [topDuo.characterIds[1]]: topDuo.investments[1],
+      },
+      includeUnreleased: false,
+      includeVerticalUpgrades: false,
+      includeSynergyDuos: true,
+    });
+    expect(wiRes.whatIfResult?.deltaSortScore).toBe(topDuo.combinedDelta);
+    // Even when whatIfCandidateIds contains the top duo concurrently, synergyDuos stays invariant
+    expect(wiRes.synergyDuos?.find((d) => d.id === topDuo.id)?.combinedDelta).toBe(
+      topDuo.combinedDelta
+    );
+
+    const noDuos = computeEndgameWhoToBuild(engine, {
+      presetId: '__combined__',
+      presetName: 'Combined SD5+DA',
+      request: combinedPresets[0]!.request,
+      combinedPresets,
+      includeUnreleased: false,
+      includeVerticalUpgrades: false,
+      includeSynergyDuos: false,
+    });
+    expect(noDuos.synergyDuos).toBeUndefined();
   });
 
   it('evaluates Awakened Potential (P0-P6, free P6=0.00 baseline) monotonically, guards tagsToAdd, maintains cold/incremental parity, and emits Free P->P6 vertical upgrades', () => {

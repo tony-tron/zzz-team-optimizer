@@ -443,6 +443,429 @@ export function computePoolTierDenominators(
   return { metaThreshold, maxRepStrength, maxMeta, pairBest };
 }
 
+function countAtLeastDesc(sortedDesc: Float64Array, threshold: number): number {
+  let lo = 0;
+  let hi = sortedDesc.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sortedDesc[mid]! >= threshold) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+export interface IncrementalPoolTierDenominatorResolver {
+  baseDenoms: PoolTierDenominators;
+  resolveWithCandidate: (
+    candIdx: number,
+    candTeamIds: Int32Array,
+    candStrengths: Float64Array,
+    fullPoolTeamIds: Int32Array,
+    fullPoolStrengths: Float64Array
+  ) => PoolTierDenominators;
+}
+
+export function createIncrementalPoolTierDenominatorResolver(
+  builtTeamIds: Int32Array,
+  baseBuiltStrengths: Float64Array,
+  teamChars: ArrayLike<number>,
+  charCount: number,
+  params: TierListParams
+): IncrementalPoolTierDenominatorResolver {
+  const baseDenoms = computePoolTierDenominators(
+    builtTeamIds,
+    baseBuiltStrengths,
+    teamChars,
+    charCount,
+    params
+  );
+  const builtLen = builtTeamIds.length;
+  if (builtLen === 0) {
+    return {
+      baseDenoms,
+      resolveWithCandidate: (
+        _candIdx,
+        _candTeamIds,
+        _candStrengths,
+        fullPoolTeamIds,
+        fullPoolStrengths
+      ) =>
+        computePoolTierDenominators(
+          fullPoolTeamIds,
+          fullPoolStrengths,
+          teamChars,
+          charCount,
+          params
+        ),
+    };
+  }
+
+  const wcWeight = resolveEffectiveWheelchairPenaltyWeight(params);
+  const wcTol = resolveEffectiveWheelchairPenaltyTolerance(params);
+  const basePairBest = baseDenoms.pairBest;
+  const metaModeAuto = resolveEffectiveMetaMode(params) === 'auto';
+  const metaPct = Math.max(
+    0,
+    Math.min(1, params.metaAutoTopPercent ?? DEFAULT_META_AUTO_TOP_PERCENT)
+  );
+
+  const builtCharCounts = new Int32Array(charCount);
+  for (let p = 0; p < builtLen; p++) {
+    const off = builtTeamIds[p]! * 3;
+    builtCharCounts[teamChars[off]!]!++;
+    builtCharCounts[teamChars[off + 1]!]!++;
+    builtCharCounts[teamChars[off + 2]!]!++;
+  }
+
+  const builtIndices: number[] = [];
+  const builtCharSortedEffs: Array<Float64Array | null> = new Array(charCount).fill(
+    null
+  );
+  const builtCharRawStrs: Array<Float64Array | null> = basePairBest
+    ? new Array(charCount).fill(null)
+    : [];
+  const builtCharMatePks: Array<Int32Array | null> = basePairBest
+    ? new Array(charCount).fill(null)
+    : [];
+  const builtCharWritePos = new Int32Array(charCount);
+  for (let i = 0; i < charCount; i++) {
+    const cnt = builtCharCounts[i]!;
+    if (cnt > 0) {
+      builtIndices.push(i);
+      builtCharSortedEffs[i] = new Float64Array(cnt);
+      if (basePairBest) {
+        builtCharRawStrs[i] = new Float64Array(cnt);
+        builtCharMatePks[i] = new Int32Array(cnt);
+      }
+    }
+  }
+
+  const pairToBuiltChars = basePairBest ? new Map<number, number[]>() : null;
+  for (let p = 0; p < builtLen; p++) {
+    const str = baseBuiltStrengths[p]!;
+    const off = builtTeamIds[p]! * 3;
+    const i0 = teamChars[off]!;
+    const i1 = teamChars[off + 1]!;
+    const i2 = teamChars[off + 2]!;
+    if (basePairBest) {
+      const pk0 = pairBestKey(i1, i2, charCount);
+      const pk1 = pairBestKey(i0, i2, charCount);
+      const pk2 = pairBestKey(i0, i1, charCount);
+
+      const pos0 = builtCharWritePos[i0]!++;
+      builtCharRawStrs[i0]![pos0] = str;
+      builtCharMatePks[i0]![pos0] = pk0;
+      builtCharSortedEffs[i0]![pos0] = applyWheelchairPenalty(
+        str,
+        basePairBest[pk0]!,
+        wcWeight,
+        wcTol
+      );
+      let arr0 = pairToBuiltChars!.get(pk0);
+      if (!arr0) {
+        arr0 = [];
+        pairToBuiltChars!.set(pk0, arr0);
+      }
+      arr0.push(i0);
+
+      const pos1 = builtCharWritePos[i1]!++;
+      builtCharRawStrs[i1]![pos1] = str;
+      builtCharMatePks[i1]![pos1] = pk1;
+      builtCharSortedEffs[i1]![pos1] = applyWheelchairPenalty(
+        str,
+        basePairBest[pk1]!,
+        wcWeight,
+        wcTol
+      );
+      let arr1 = pairToBuiltChars!.get(pk1);
+      if (!arr1) {
+        arr1 = [];
+        pairToBuiltChars!.set(pk1, arr1);
+      }
+      arr1.push(i1);
+
+      const pos2 = builtCharWritePos[i2]!++;
+      builtCharRawStrs[i2]![pos2] = str;
+      builtCharMatePks[i2]![pos2] = pk2;
+      builtCharSortedEffs[i2]![pos2] = applyWheelchairPenalty(
+        str,
+        basePairBest[pk2]!,
+        wcWeight,
+        wcTol
+      );
+      let arr2 = pairToBuiltChars!.get(pk2);
+      if (!arr2) {
+        arr2 = [];
+        pairToBuiltChars!.set(pk2, arr2);
+      }
+      arr2.push(i2);
+    } else {
+      builtCharSortedEffs[i0]![builtCharWritePos[i0]!++] = str;
+      builtCharSortedEffs[i1]![builtCharWritePos[i1]!++] = str;
+      builtCharSortedEffs[i2]![builtCharWritePos[i2]!++] = str;
+    }
+  }
+
+  const builtCharBaseMeta = new Int32Array(charCount);
+  const builtCharRepStr = new Float64Array(charCount);
+  for (const i of builtIndices) {
+    const arr = builtCharSortedEffs[i]!;
+    arr.sort((a, b) => b - a);
+    builtCharBaseMeta[i] = countAtLeastDesc(arr, baseDenoms.metaThreshold);
+    const repIdx = resolveRepresentativeTeamIndex(arr.length, params);
+    const agg = resolveEffectiveTopTeamAggregation(params);
+    if (agg === 'nth' || repIdx === 0) {
+      builtCharRepStr[i] = arr[repIdx]!;
+    } else if (agg === 'mean') {
+      let sum = 0;
+      const k = repIdx + 1;
+      for (let t = 0; t < k; t++) sum += arr[t]!;
+      builtCharRepStr[i] = sum / k;
+    } else {
+      const k = repIdx + 1;
+      let weighted = 0;
+      let weightSum = 0;
+      for (let t = 0; t < k; t++) {
+        const w = k - t;
+        weighted += arr[t]! * w;
+        weightSum += w;
+      }
+      builtCharRepStr[i] = weighted / weightSum;
+    }
+  }
+
+  let thresholdScratch = new Float64Array(builtLen + 512);
+  let dirtyScratch = new Float64Array(builtLen + 256);
+  const candMateMax = new Float64Array(charCount);
+  const workPairBest = basePairBest ? new Float64Array(basePairBest) : null;
+  const dirtyPairKeys: number[] = [];
+  const dirtyCharFlags = new Uint8Array(charCount);
+
+  return {
+    baseDenoms,
+    resolveWithCandidate: (
+      candIdx,
+      candTeamIds,
+      candStrengths,
+      _fullPoolTeamIds,
+      fullPoolStrengths
+    ) => {
+      if (workPairBest && dirtyPairKeys.length > 0) {
+        for (let k = 0; k < dirtyPairKeys.length; k++) {
+          const pk = dirtyPairKeys[k]!;
+          workPairBest[pk] = basePairBest![pk]!;
+        }
+        dirtyPairKeys.length = 0;
+      }
+
+      const cLen = candTeamIds.length;
+      if (cLen === 0) return baseDenoms;
+
+      const candO1 = new Int32Array(cLen);
+      const candO2 = new Int32Array(cLen);
+      if (workPairBest) {
+        candMateMax.fill(-Infinity);
+      }
+
+      for (let j = 0; j < cLen; j++) {
+        const off = candTeamIds[j]! * 3;
+        const a = teamChars[off]!;
+        const b = teamChars[off + 1]!;
+        const c = teamChars[off + 2]!;
+        const o1 = a === candIdx ? b : a;
+        const o2 = c === candIdx ? b : c;
+        candO1[j] = o1;
+        candO2[j] = o2;
+
+        const str = candStrengths[j]!;
+        if (workPairBest) {
+          const pk = pairBestKey(o1, o2, charCount);
+          if (str > workPairBest[pk]!) {
+            dirtyPairKeys.push(pk);
+            workPairBest[pk] = str;
+            const affected = pairToBuiltChars!.get(pk);
+            if (affected) {
+              for (let u = 0; u < affected.length; u++) {
+                dirtyCharFlags[affected[u]!] = 1;
+              }
+            }
+          }
+          if (str > candMateMax[o1]!) candMateMax[o1] = str;
+          if (str > candMateMax[o2]!) candMateMax[o2] = str;
+        }
+      }
+
+      let metaThreshold = params.metaStrengthThreshold;
+      const fullLen = fullPoolStrengths.length;
+      if (metaModeAuto && fullLen > 0) {
+        if (thresholdScratch.length < fullLen) {
+          thresholdScratch = new Float64Array(fullLen);
+        }
+        thresholdScratch.set(fullPoolStrengths, 0);
+        const idx = Math.min(fullLen - 1, Math.max(0, Math.floor(fullLen * metaPct)));
+        const raw = kthLargestInFloat64Range(thresholdScratch, 0, fullLen, idx);
+        metaThreshold = Number(raw.toFixed(3));
+      }
+
+      const candEff = new Float64Array(cLen);
+      const extraByChar = new Map<number, number[]>();
+      let candMetaCount = 0;
+
+      for (let j = 0; j < cLen; j++) {
+        const str = candStrengths[j]!;
+        const o1 = candO1[j]!;
+        const o2 = candO2[j]!;
+        const effCand = workPairBest
+          ? applyWheelchairPenalty(
+              str,
+              workPairBest[pairBestKey(o1, o2, charCount)]!,
+              wcWeight,
+              wcTol
+            )
+          : str;
+        candEff[j] = effCand;
+        if (effCand >= metaThreshold) candMetaCount++;
+
+        const eff1 = workPairBest
+          ? applyWheelchairPenalty(str, candMateMax[o2]!, wcWeight, wcTol)
+          : str;
+        let arr1 = extraByChar.get(o1);
+        if (!arr1) {
+          arr1 = [];
+          extraByChar.set(o1, arr1);
+        }
+        arr1.push(eff1);
+
+        const eff2 = workPairBest
+          ? applyWheelchairPenalty(str, candMateMax[o1]!, wcWeight, wcTol)
+          : str;
+        let arr2 = extraByChar.get(o2);
+        if (!arr2) {
+          arr2 = [];
+          extraByChar.set(o2, arr2);
+        }
+        arr2.push(eff2);
+      }
+
+      let maxRepStrength = computeRepresentativeTeamStrengthFromFloat64Range(
+        candEff,
+        0,
+        cLen,
+        params
+      );
+      let maxMeta = Math.max(1, candMetaCount);
+      const sameThresh = metaThreshold === baseDenoms.metaThreshold;
+
+      for (const i of builtIndices) {
+        const extra = extraByChar.get(i);
+        if (workPairBest && dirtyCharFlags[i] === 1) {
+          dirtyCharFlags[i] = 0;
+          const rawArr = builtCharRawStrs[i]!;
+          const pkArr = builtCharMatePks[i]!;
+          const baseLen = rawArr.length;
+          const extraLen = extra ? extra.length : 0;
+          const totalLen = baseLen + extraLen;
+          if (dirtyScratch.length < totalLen) {
+            dirtyScratch = new Float64Array(totalLen);
+          }
+          let totalMeta = 0;
+          for (let t = 0; t < baseLen; t++) {
+            const v = applyWheelchairPenalty(
+              rawArr[t]!,
+              workPairBest[pkArr[t]!]!,
+              wcWeight,
+              wcTol
+            );
+            dirtyScratch[t] = v;
+            if (v >= metaThreshold) totalMeta++;
+          }
+          if (extra) {
+            for (let k = 0; k < extraLen; k++) {
+              const v = extra[k]!;
+              dirtyScratch[baseLen + k] = v;
+              if (v >= metaThreshold) totalMeta++;
+            }
+          }
+          if (totalMeta > maxMeta) maxMeta = totalMeta;
+          const rep = computeRepresentativeTeamStrengthFromFloat64Range(
+            dirtyScratch,
+            0,
+            totalLen,
+            params
+          );
+          if (rep > maxRepStrength) maxRepStrength = rep;
+          continue;
+        }
+
+        const baseArr = builtCharSortedEffs[i]!;
+        const baseLen = baseArr.length;
+        const baseMeta = sameThresh
+          ? builtCharBaseMeta[i]!
+          : countAtLeastDesc(baseArr, metaThreshold);
+
+        if (!extra) {
+          if (baseMeta > maxMeta) maxMeta = baseMeta;
+          if (builtCharRepStr[i]! > maxRepStrength) {
+            maxRepStrength = builtCharRepStr[i]!;
+          }
+          continue;
+        }
+
+        let extraMeta = 0;
+        let extraMax = -Infinity;
+        for (let k = 0; k < extra.length; k++) {
+          const v = extra[k]!;
+          if (v >= metaThreshold) extraMeta++;
+          if (v > extraMax) extraMax = v;
+        }
+        const totalMeta = baseMeta + extraMeta;
+        if (totalMeta > maxMeta) maxMeta = totalMeta;
+
+        const prevRepIdx = resolveRepresentativeTeamIndex(baseLen, params);
+        const nextRepIdx = resolveRepresentativeTeamIndex(
+          baseLen + extra.length,
+          params
+        );
+        if (
+          baseLen > nextRepIdx &&
+          nextRepIdx === prevRepIdx &&
+          extraMax <= baseArr[nextRepIdx]!
+        ) {
+          if (builtCharRepStr[i]! > maxRepStrength) {
+            maxRepStrength = builtCharRepStr[i]!;
+          }
+        } else {
+          const totalLen = baseLen + extra.length;
+          if (dirtyScratch.length < totalLen) {
+            dirtyScratch = new Float64Array(totalLen);
+          }
+          dirtyScratch.set(baseArr, 0);
+          for (let k = 0; k < extra.length; k++) {
+            dirtyScratch[baseLen + k] = extra[k]!;
+          }
+          const rep = computeRepresentativeTeamStrengthFromFloat64Range(
+            dirtyScratch,
+            0,
+            totalLen,
+            params
+          );
+          if (rep > maxRepStrength) maxRepStrength = rep;
+        }
+      }
+
+      return {
+        metaThreshold,
+        maxRepStrength,
+        maxMeta,
+        pairBest: workPairBest ?? basePairBest,
+      };
+    },
+  };
+}
+
 function resolveTier(
   tierScore: number,
   sortedBreakpoints: readonly TierListBreakpoint[]
