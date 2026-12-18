@@ -8,9 +8,11 @@
       "categories": [
         "rotations"
       ],
-      "summary": "Updated endgame rotation presets (1 preset).",
+      "summary": "Synced & calibrated Deadly Assault v3.4.2 (Newborn Chain / Ye Shiyuan the Thrall / Girtablullu)",
       "details": [
-        "Updated Deadly Assault (Knot of Rebirth / Ye Shiyuan the Thrall / Girtablullu)"
+        "Synced Deadly Assault v3.4.2 bosses: Newborn Chain - Nameless Kelim (Knot of Rebirth), Ye Shiyuan the Thrall, and Girtablullu (Wind-weak), automatically surfacing Deadly Assault as the latest Endgame tab.",
+        "Added & calibrated live EN Deadly Assault stage buffs in data/sampleBuffs.json and data/rotations.json: Pierce (Armorer Fire DMG +25%, Sharp DMG +25% field-time distributed, Stun DMG Mult +15%, Maim +300 Decibels), Ruinveil (Stun Daze +15%, per-agent Ultimate DMG +30% / CRIT DMG +40%), and Reverse Surge (2/3 Anomaly squad ATK +10%/+20%, Anomaly squad +10 Energy).",
+        "Upgraded active Deadly Assault boss mechanics for Ye Shiyuan the Thrall and Girtablullu from raw Tier 2 formulas to calibrated Tier 1 statEffect cards in both data/sampleBuffs.json and data/rotations.json."
       ]
     },
     {

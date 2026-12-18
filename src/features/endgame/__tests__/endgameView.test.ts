@@ -48,9 +48,9 @@ describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
     expect(shiyu5.slots).toHaveLength(3);
     expect(deadly.teamCount).toBe(3);
     expect(deadly.buffOptions?.map((b) => b.name)).toEqual([
-      'Temper',
-      'Encircle',
-      'Blazing Oblivion',
+      'Pierce',
+      'Ruinveil',
+      'Reverse Surge',
     ]);
     expect(threshold.teamCount).toBe(5);
     expect(threshold.slots).toHaveLength(5);
@@ -63,7 +63,7 @@ describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
     deadlyCopy.slots[0]!.weak.push('Electric');
     deadlyCopy.slots[0]!.name = 'Custom Boss Override';
     expect(canonicalDeadly.slots[0]!.weak).not.toContain('Electric');
-    expect(canonicalDeadly.slots[0]!.name).toBe('Newborn Chain - ???');
+    expect(canonicalDeadly.slots[0]!.name).toBe('Knot of Rebirth');
 
     expect(isPresetModified(deadly, canonicalDeadly)).toBe(false);
     expect(isPresetModified(deadlyCopy, canonicalDeadly)).toBe(true);
@@ -348,9 +348,9 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       ])
     ).toBe('deadly-assault');
 
-    // Current 3.4.1 canonical dataset has Shiyu F5 updated on 2026-12-11 vs DA on 2026-12-05
+    // Current 3.4.2 canonical dataset has DA updated on 2026-12-18 vs Shiyu F5 on 2026-12-11
     expect(getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)).toBe(
-      'shiyu-frontier-5'
+      'deadly-assault'
     );
   });
 
@@ -387,7 +387,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
 
     expect(buffHtml).toContain('buff-options-editor');
     expect(buffHtml).toContain('Allow Duplicate Buffs: ON');
-    expect(buffHtml).toContain('Temper');
+    expect(buffHtml).toContain('Pierce');
   });
 
   it('evaluates Endgame stage & selectable buff breakdowns with exact solver parity and renders TeamBreakdownDrawer cleanly', async () => {

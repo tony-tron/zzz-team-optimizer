@@ -426,8 +426,71 @@
           ],
           "effects": [
             {
-              "type": "formula",
-              "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.45 + StunDamageMultiplierOutsideWindow(0.3) + StunUptime*0.1*CritDamageBenefit*0.5 + Min(1, NumDefensiveAssist*0.5)"
+              "type": "statEffect",
+              "label": "Anti-Anomaly Boss Mechanic (Anomaly Buildup -45%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": -45
+            },
+            {
+              "type": "statEffect",
+              "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -45%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": -45
+            },
+            {
+              "type": "statEffect",
+              "label": "Outside/Inside Stun: Stun DMG Multiplier +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow",
+                "outsideWindow": true
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Stun Window: CRIT DMG +50%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 50
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5
             }
           ]
         },
@@ -441,49 +504,183 @@
           "resistant": [],
           "effects": [
             {
-              "type": "formula",
-              "expression": "PerAttributeAnomalyBuffUptime(30/2)*(TotalAnomalyDamage*0.08)*2 + Min(1, NumDefensiveAssist*0.5) + TotalAnomalyDamage*60/300"
+              "type": "statEffect",
+              "label": "Per Attribute Anomaly: Anomaly DMG +8% (15s ×2 stacks)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "perAttributeAnomaly",
+                "durationSec": 15,
+                "stacks": 2
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 8
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly Proficiency +60",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyProficiency",
+              "amount": 60
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5
             }
           ]
         }
       ],
       "buffOptions": [
         {
-          "id": "buff-atkbianstone",
-          "name": "ATK Bian Stone",
-          "description": "Armorer specialty Agents' DEF increases by 15%, and Sharp DMG increases by 25%. • When an Agent triggers Maim, they restore 300 Decibels, and the enemy's Stun DMG Multiplier increases by 15% for 10s. Repeated triggers reset the duration. The Decibel generation effect can trigger once every 10s.",
+          "id": "buff-pierce",
+          "name": "Pierce",
+          "description": "Armorer specialty Agents gain 25% Fire DMG and 25% Sharp DMG. After an attack hits an enemy, it increases their Stun DMG Multiplier by 15% for 10s. Repeated triggers reset the duration, and this effect cannot stack. • When an Agent triggers Maim, they restore 300 Decibels. This effect can trigger once every 10s.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-atkbianstone-opt-1",
-              "label": "TODO Unrecognized Buff (ATK Bian Stone) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Armorer · Fire DMG +25%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ],
+                "attributes": [
+                  "Fire"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer · Sharp DMG +25%",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sharpDmgPct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "label": "On Hit: Stun DMG Multiplier +15% (10s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Maim: +300 Decibels (10s CD)",
+              "scope": "bestMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "decibels",
+              "amount": 300
             }
           ]
         },
         {
-          "id": "buff-ruinfall",
-          "name": "Ruinfall",
-          "description": "Stun specialty Agents' Daze increases by 15%. • After an Agent uses an Ultimate, their DMG dealt increases by 30%, and CRIT DMG increases by 40% for 30s. Repeated triggers reset the duration.",
+          "id": "buff-ruinveil",
+          "name": "Ruinveil",
+          "description": "Stun specialty Agents' Daze increases by 15%. • After an Agent uses Ultimate, their DMG dealt increases by 30%, and CRIT DMG increases by 40% for 30s. Repeated triggers reset the duration.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-ruinfall-opt-2",
-              "label": "TODO Unrecognized Buff (Ruinfall) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Stun · Daze +15%",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Stun"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "stunBuildupPct",
+              "amount": 15
+            },
+            {
+              "type": "formula",
+              "expression": "PerChar('ultimateBuffUptime(30) * (damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
+              "label": "After Ultimate: Agent DMG +30% & CRIT DMG +40% (30s)"
             }
           ]
         },
         {
-          "id": "buff-countersurge",
-          "name": "Counter Surge",
+          "id": "buff-reversesurge",
+          "name": "Reverse Surge",
           "description": "If there are 2/3 Anomaly specialty Agents in your squad, the whole squad's ATK increases by 10%/20% respectively. • When an Agent inflicts an Attribute Anomaly on an enemy, the whole squad recovers 10 Energy. This effect can trigger once every 15s.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-countersurge-opt-3",
-              "label": "TODO Unrecognized Buff (Counter Surge) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "2/3 Anomaly · Squad ATK +10%/+20%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadCountTable",
+                "specialty": "Anomaly",
+                "values": [
+                  0,
+                  0,
+                  0.5,
+                  1
+                ]
+              },
+              "stat": "atkPct",
+              "amount": 20
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly: Squad +10 Energy (15s CD)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 15
+              },
+              "stat": "energyRegen",
+              "amount": 0.5
             }
           ]
         }
