@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-18",
   "rotations": [
     {
       "id": "shiyu-f4-current",
@@ -366,14 +366,15 @@
       "id": "deadly-assault-current",
       "mode": "deadly-assault",
       "name": "Deadly Assault",
-      "version": "3.2.11",
-      "updatedAt": "2026-12-05",
+      "version": "3.4.2",
+      "updatedAt": "2026-12-18",
       "active": true,
       "teamCount": 3,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Newborn Chain - ???",
+          "name": "Knot of Rebirth",
+          "bossName": "Knot of Rebirth",
           "weak": [
             "Fire"
           ],
@@ -409,288 +410,80 @@
               "expression": "Tags.includes('CounterAssist') * 0.5",
               "label": "Counter Assist Mechanic Bonus"
             }
-          ],
-          "bossName": "Newborn Chain - ???"
+          ]
         },
         {
           "id": "slot-2",
-          "name": "Phaethon of the Scorched Horizon",
+          "name": "Ye Shiyuan the Thrall",
+          "bossName": "Ye Shiyuan the Thrall",
           "weak": [
             "Ice",
+            "Physical",
             "Wind"
           ],
           "resistant": [
-            "Physical"
+            "Electric"
           ],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Anti-CRIT Boss Mechanic (CRIT DMG -125%)",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "critDmgPct",
-              "amount": -125
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 2
-              },
-              "stat": "flatScore",
-              "amount": 1
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly Stack: Abloom DMG +10% (5s ×3 stacks)",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 5,
-                "stacks": 3
-              },
-              "stat": "abloomDmgPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly Stack: CRIT DMG +25% (5s ×3 stacks)",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 5,
-                "stacks": 3
-              },
-              "stat": "critDmgPct",
-              "amount": 25
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly Stack: Boss Mechanic Bonus (5s ×3 stacks)",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 5,
-                "stacks": 3
-              },
-              "stat": "flatScore",
-              "amount": 0.25
+              "type": "formula",
+              "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.45 + StunDamageMultiplierOutsideWindow(0.3) + StunUptime*0.1*CritDamageBenefit*0.5 + Min(1, NumDefensiveAssist*0.5)"
             }
-          ],
-          "bossName": "Phaethon of the Scorched Horizon"
+          ]
         },
         {
           "id": "slot-3",
-          "name": "Etheric Other - Truvia",
+          "name": "Girtablullu",
+          "bossName": "Girtablullu",
           "weak": [
-            "Fire"
+            "Wind"
           ],
-          "resistant": [
-            "Ice"
-          ],
+          "resistant": [],
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Anomaly Buildup +10%",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly (10s) / Stun (20s): Anomaly DMG +30%",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 10,
-                "additionalSources": [
-                  {
-                    "source": "stun",
-                    "durationSec": 20
-                  }
-                ]
-              },
-              "stat": "anomalyDmgPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly (10s) / Stun (20s): Anomaly Buildup +5%",
-              "scope": "team",
-              "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 10,
-                "additionalSources": [
-                  {
-                    "source": "stun",
-                    "durationSec": 20
-                  }
-                ]
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": 5
+              "type": "formula",
+              "expression": "PerAttributeAnomalyBuffUptime(30/2)*(TotalAnomalyDamage*0.08)*2 + Min(1, NumDefensiveAssist*0.5) + TotalAnomalyDamage*60/300"
             }
-          ],
-          "bossName": "Etheric Other - Truvia"
+          ]
         }
       ],
       "buffOptions": [
         {
-          "id": "temper",
-          "name": "Temper",
+          "id": "buff-atkbianstone",
+          "name": "ATK Bian Stone",
+          "description": "Armorer specialty Agents' DEF increases by 15%, and Sharp DMG increases by 25%. • When an Agent triggers Maim, they restore 300 Decibels, and the enemy's Stun DMG Multiplier increases by 15% for 10s. Repeated triggers reset the duration. The Decibel generation effect can trigger once every 10s.",
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Armorer · DEF +7.5%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 7.5
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer · Fire DMG +35%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 35
-            },
-            {
-              "type": "formula",
-              "expression": "Min(1, CritRateFocus) * PerChar('lacerationDamageBonusBenefit * 0.1') / Max(1, (Max(2, PerChar('(lacerationDamageBonusBenefit > 0) * Max(0, fieldTime)')) / 2) * DamageCrowdingFactor)",
-              "label": "CRIT Hit: Laceration DMG +10% (5s)"
+              "type": "flat",
+              "id": "todo-atkbianstone-opt-1",
+              "label": "TODO Unrecognized Buff (ATK Bian Stone) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         },
         {
-          "id": "encircle",
-          "name": "Encircle",
+          "id": "buff-ruinfall",
+          "name": "Ruinfall",
+          "description": "Stun specialty Agents' Daze increases by 15%. • After an Agent uses an Ultimate, their DMG dealt increases by 30%, and CRIT DMG increases by 40% for 30s. Repeated triggers reset the duration.",
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Anomaly · ATK +15%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "atkPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Ice & Ether DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ],
-                "attributes": [
-                  "Ice",
-                  "Ether"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Abloom DMG +20%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "abloomDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "formula",
-              "expression": "DisorderFocus * 0.35",
-              "label": "Anomaly · Disorder DMG +35%"
+              "type": "flat",
+              "id": "todo-ruinfall-opt-2",
+              "label": "TODO Unrecognized Buff (Ruinfall) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         },
         {
-          "id": "blazing-oblivion",
-          "name": "Blazing Oblivion",
+          "id": "buff-countersurge",
+          "name": "Counter Surge",
+          "description": "If there are 2/3 Anomaly specialty Agents in your squad, the whole squad's ATK increases by 10%/20% respectively. • When an Agent inflicts an Attribute Anomaly on an enemy, the whole squad recovers 10 Energy. This effect can trigger once every 15s.",
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Fire DMG +20%",
-              "scope": "team",
-              "filter": {
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Fire Anomaly Buildup +10%",
-              "scope": "team",
-              "filter": {
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": 10
-            },
-            {
-              "type": "formula",
-              "expression": "Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20)",
-              "label": "Anomaly CRIT: Squad Anomaly DMG +20% (15s)"
+              "type": "flat",
+              "id": "todo-countersurge-opt-3",
+              "label": "TODO Unrecognized Buff (Counter Surge) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         }
