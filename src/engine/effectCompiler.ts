@@ -56,7 +56,7 @@ type UptimeTrigger = Extract<EffectTrigger, { kind: 'uptime' }>;
 
 function isPerAgentUptimeTrigger(
   trigger: EffectTrigger | undefined
-): trigger is UptimeTrigger {
+): trigger is UptimeTrigger & { perAgent: true } {
   if (!trigger || trigger.kind !== 'uptime' || !trigger.perAgent) return false;
   if (!PER_CHAR_UPTIME_FN_MAP[trigger.source]) return false;
   if (
