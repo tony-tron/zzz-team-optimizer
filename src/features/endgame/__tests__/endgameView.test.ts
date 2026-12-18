@@ -358,9 +358,22 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     const deadly = getCanonicalPresetForMode('deadly-assault');
     const charsById = new Map(CANONICAL_CHARACTERS.map((c) => [c.id, c]));
 
+    const slotWithFormula = {
+      ...deadly.slots[0]!,
+      effects: [
+        ...deadly.slots[0]!.effects,
+        {
+          type: 'formula' as const,
+          id: 'ssr-test-formula',
+          label: 'Custom Formula Smoke Check',
+          expression: 'DamageBonusBenefit * 0.25',
+        },
+      ],
+    };
+
     const cardHtml = renderToStaticMarkup(
       createElement(StageSlotCard, {
-        slot: deadly.slots[0]!,
+        slot: slotWithFormula,
         slotIndex: 0,
         characters: CANONICAL_CHARACTERS,
         charactersById: charsById,
