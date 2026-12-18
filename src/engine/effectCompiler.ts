@@ -47,6 +47,46 @@ const UPTIME_FN_MAP: Readonly<Record<UptimeSource, string>> = {
   contamination: 'ContaminationBuffUptime',
 };
 
+const PER_CHAR_UPTIME_FN_MAP: Readonly<Partial<Record<UptimeSource, string>>> = {
+  exSpecial: 'exSpecialBuffUptime',
+  ultimate: 'ultimateBuffUptime',
+};
+
+type UptimeTrigger = Extract<EffectTrigger, { kind: 'uptime' }>;
+
+function isPerAgentUptimeTrigger(
+  trigger: EffectTrigger | undefined
+): trigger is UptimeTrigger {
+  if (!trigger || trigger.kind !== 'uptime' || !trigger.perAgent) return false;
+  if (!PER_CHAR_UPTIME_FN_MAP[trigger.source]) return false;
+  if (
+    trigger.additionalSources &&
+    trigger.additionalSources.some((extra) => !PER_CHAR_UPTIME_FN_MAP[extra.source])
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function buildPerCharUptimeExpr(trigger: UptimeTrigger): string {
+  const fn = PER_CHAR_UPTIME_FN_MAP[trigger.source]!;
+  const base = `${fn}(${formatCalibratedNumber(trigger.durationSec)})`;
+  const combined =
+    trigger.additionalSources && trigger.additionalSources.length > 0
+      ? `Min(1, ${[
+          base,
+          ...trigger.additionalSources.map(
+            (extra) =>
+              `${PER_CHAR_UPTIME_FN_MAP[extra.source]!}(${formatCalibratedNumber(extra.durationSec)})`
+          ),
+        ].join(' + ')})`
+      : base;
+  if (trigger.stacks !== undefined && trigger.stacks !== 1) {
+    return `(${combined} * ${formatCalibratedNumber(trigger.stacks)})`;
+  }
+  return combined;
+}
+
 const THRESHOLD_METRIC_MAP: Readonly<Record<SquadThresholdMetric, string>> = {
   defensiveAssist: 'NumDefensiveAssist',
   evasiveAssist: 'NumEvasiveAssist',
@@ -128,6 +168,7 @@ function buildTriggerExpr(
 
   switch (trigger.kind) {
     case 'uptime': {
+      if (isPerAgentUptimeTrigger(trigger)) return null; // Emitted inside PerChar/MaxChar
       const fn = UPTIME_FN_MAP[trigger.source];
       const base = `${fn}(${formatCalibratedNumber(trigger.durationSec)})`;
       const combined =
@@ -158,6 +199,9 @@ function buildTriggerExpr(
     case 'squadCountTable': {
       const arr = `[${trigger.values.map(formatCalibratedNumber).join(', ')}]`;
       return `${arr}[Num${trigger.specialty}]`;
+    }
+    case 'squadTag': {
+      return `Tags.includes(${JSON.stringify(trigger.tag)})`;
     }
   }
 }
@@ -240,6 +284,9 @@ export function buildStatEffectFormula(
     options?.calibrationOverrides
   );
   const calibratedStr = formatCalibratedNumber(calibrated);
+  const perAgentUptimeExpr = isPerAgentUptimeTrigger(block.trigger)
+    ? buildPerCharUptimeExpr(block.trigger)
+    : null;
   const triggerExpr = buildTriggerExpr(block.trigger, block.stat);
   const filter = block.filter;
   const selfName =
@@ -248,6 +295,7 @@ export function buildStatEffectFormula(
   // Special Case 1: stunDmgMultPct
   if (block.stat === 'stunDmgMultPct') {
     const hasFilter =
+      Boolean(perAgentUptimeExpr) ||
       Boolean(filter?.specialties?.length) ||
       Boolean(filter?.attributes?.length) ||
       Boolean(filter?.actions?.length) ||
@@ -277,6 +325,7 @@ export function buildStatEffectFormula(
         : 'damageFocus + lacerationDamageBonusBenefit';
     const innerParts = [
       ...filterParts,
+      ...(perAgentUptimeExpr ? [perAgentUptimeExpr] : []),
       `(${actionExpr})`,
       calibratedStr,
     ];
@@ -303,13 +352,18 @@ export function buildStatEffectFormula(
     const filterParts = buildPerCharFilterParts(filter, selfName);
     if (
       block.scope === 'team' &&
+      !perAgentUptimeExpr &&
       filterParts.length === 0 &&
       !(filter?.actions && filter.actions.length > 0)
     ) {
       return wrapWithTrigger(calibratedStr, triggerExpr);
     }
     const wrapper = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
-    const innerParts = [...filterParts, calibratedStr];
+    const innerParts = [
+      ...filterParts,
+      ...(perAgentUptimeExpr ? [perAgentUptimeExpr] : []),
+      calibratedStr,
+    ];
     let core = `${wrapper}('${innerParts.join(' * ')}')`;
     if (block.scope === 'fieldTimeDistributed') {
       const ftParts = [...filterParts, 'Max(0, fieldTime)'];
@@ -320,6 +374,7 @@ export function buildStatEffectFormula(
 
   const spec = STAT_CALIBRATIONS[block.stat];
   const hasAgentOnlyFilter =
+    Boolean(perAgentUptimeExpr) ||
     Boolean(filter?.specialties?.length) ||
     Boolean(filter?.tags?.length) ||
     Boolean(filter?.assistTypes?.length);
@@ -359,7 +414,10 @@ export function buildStatEffectFormula(
   const wrapper = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
   const filterParts = buildPerCharFilterParts(filter, selfName);
   const actions = filter?.actions ?? [];
-  const innerParts: string[] = [...filterParts];
+  const innerParts: string[] = [
+    ...filterParts,
+    ...(perAgentUptimeExpr ? [perAgentUptimeExpr] : []),
+  ];
   const matchCheckParts: string[] = [...filterParts];
 
   if (actions.length > 0) {
@@ -632,33 +690,71 @@ function tryCompileFastStatEffect(
   }
 
   let trigFn: ((team: TeamRuntimeContext) => number) | null = null;
+  let perCharTrigFn: ((p: PerCharRuntimeContext) => number) | null = null;
   const trig = block.trigger;
   if (trig && trig.kind !== 'always') {
     if (trig.kind === 'uptime') {
-      const baseFn = makeTeamUptimeGetter(trig.source, trig.durationSec);
-      const extraFns =
-        trig.additionalSources && trig.additionalSources.length > 0
-          ? trig.additionalSources.map((s) =>
-              makeTeamUptimeGetter(s.source, s.durationSec)
-            )
-          : null;
-      const hasStacks = trig.stacks !== undefined && trig.stacks !== 1;
-      const stacks = hasStacks
-        ? Number(formatCalibratedNumber(trig.stacks!))
-        : 1;
-      if (!extraFns) {
-        trigFn = hasStacks
-          ? (team) => baseFn(team) * stacks
-          : (team) => baseFn(team);
-      } else {
-        trigFn = (team) => {
-          let u = baseFn(team);
-          for (let i = 0; i < extraFns.length; i++) {
-            u += extraFns[i]!(team);
-          }
-          const clamped = u < 1 ? u : 1;
-          return hasStacks ? clamped * stacks : clamped;
+      if (isPerAgentUptimeTrigger(trig)) {
+        const makePerCharGetter = (
+          source: UptimeSource,
+          durationSec: number
+        ): ((p: PerCharRuntimeContext) => number) => {
+          const dur = Number(formatCalibratedNumber(durationSec));
+          return source === 'exSpecial'
+            ? (p) => p.exSpecialBuffUptime(dur)
+            : (p) => p.ultimateBuffUptime(dur);
         };
+        const baseFn = makePerCharGetter(trig.source, trig.durationSec);
+        const extraFns =
+          trig.additionalSources && trig.additionalSources.length > 0
+            ? trig.additionalSources.map((s) =>
+                makePerCharGetter(s.source, s.durationSec)
+              )
+            : null;
+        const hasStacks = trig.stacks !== undefined && trig.stacks !== 1;
+        const stacks = hasStacks
+          ? Number(formatCalibratedNumber(trig.stacks!))
+          : 1;
+        if (!extraFns) {
+          perCharTrigFn = hasStacks
+            ? (p) => baseFn(p) * stacks
+            : (p) => baseFn(p);
+        } else {
+          perCharTrigFn = (p) => {
+            let u = baseFn(p);
+            for (let i = 0; i < extraFns.length; i++) {
+              u += extraFns[i]!(p);
+            }
+            const clamped = u < 1 ? u : 1;
+            return hasStacks ? clamped * stacks : clamped;
+          };
+        }
+      } else {
+        const baseFn = makeTeamUptimeGetter(trig.source, trig.durationSec);
+        const extraFns =
+          trig.additionalSources && trig.additionalSources.length > 0
+            ? trig.additionalSources.map((s) =>
+                makeTeamUptimeGetter(s.source, s.durationSec)
+              )
+            : null;
+        const hasStacks = trig.stacks !== undefined && trig.stacks !== 1;
+        const stacks = hasStacks
+          ? Number(formatCalibratedNumber(trig.stacks!))
+          : 1;
+        if (!extraFns) {
+          trigFn = hasStacks
+            ? (team) => baseFn(team) * stacks
+            : (team) => baseFn(team);
+        } else {
+          trigFn = (team) => {
+            let u = baseFn(team);
+            for (let i = 0; i < extraFns.length; i++) {
+              u += extraFns[i]!(team);
+            }
+            const clamped = u < 1 ? u : 1;
+            return hasStacks ? clamped * stacks : clamped;
+          };
+        }
       }
     } else if (trig.kind === 'stunWindow') {
       const recMult = trig.includeRecoveryReductionBonus ? 0.11 : 0.1;
@@ -689,12 +785,16 @@ function tryCompileFastStatEffect(
         const idx = getCount(team);
         return idx >= 0 && idx < table.length ? (table[idx] ?? 0) : 0;
       };
+    } else if (trig.kind === 'squadTag') {
+      const needle = trig.tag;
+      trigFn = (team) => (team.Tags.includes(needle) ? 1 : 0);
     } else {
       return null;
     }
   }
 
   if (block.stat === 'stunRecoveryReductionPct') {
+    if (perCharTrigFn) return null;
     return (team) => {
       const t = trigFn ? trigFn(team) : 1;
       if (t === 0) return 0;
@@ -706,6 +806,7 @@ function tryCompileFastStatEffect(
   const filter = block.filter;
   const hasActions = Boolean(filter?.actions?.length);
   const hasFilter =
+    Boolean(perCharTrigFn) ||
     Boolean(filter?.specialties?.length) ||
     Boolean(filter?.attributes?.length) ||
     hasActions ||
@@ -726,7 +827,8 @@ function tryCompileFastStatEffect(
         block.scope === 'perMatchingAgent' ||
         block.scope === 'bestMatchingAgent' ||
         block.scope === 'fieldTimeDistributed' ||
-        block.scope === 'self'
+        block.scope === 'self' ||
+        Boolean(perCharTrigFn)
       ) ||
       hasActions
     ) {
@@ -751,7 +853,8 @@ function tryCompileFastStatEffect(
     (block.scope === 'perMatchingAgent' ||
       block.scope === 'bestMatchingAgent' ||
       block.scope === 'fieldTimeDistributed' ||
-      block.scope === 'self') &&
+      block.scope === 'self' ||
+      Boolean(perCharTrigFn)) &&
     (block.stat === 'flatScore' || spec.perCharVar)
   ) {
     const isFlatPerChar = block.stat === 'flatScore';
@@ -876,9 +979,12 @@ function tryCompileFastStatEffect(
       const r1 = m1 === 0 ? 0 : readCoreVal(ti.p1);
       const r2 = m2 === 0 ? 0 : readCoreVal(ti.p2);
       const r3 = m3 === 0 ? 0 : readCoreVal(ti.p3);
-      const s1 = m1 * r1 * calVal;
-      const s2 = m2 * r2 * calVal;
-      const s3 = m3 * r3 * calVal;
+      const u1 = perCharTrigFn && m1 !== 0 ? perCharTrigFn(ti.p1) : 1;
+      const u2 = perCharTrigFn && m2 !== 0 ? perCharTrigFn(ti.p2) : 1;
+      const u3 = perCharTrigFn && m3 !== 0 ? perCharTrigFn(ti.p3) : 1;
+      const s1 = m1 * u1 * r1 * calVal;
+      const s2 = m2 * u2 * r2 * calVal;
+      const s3 = m3 * u3 * r3 * calVal;
 
       let core: number;
       if (isBest) {
@@ -1015,7 +1121,8 @@ function summarizeTrigger(trigger?: EffectTrigger): string {
       ].join(' + ');
       const stacksSuffix =
         trigger.stacks && trigger.stacks !== 1 ? ` x${trigger.stacks}` : '';
-      return `${sources}${stacksSuffix}: `;
+      const perAgentSuffix = trigger.perAgent ? ' [per-agent]' : '';
+      return `${sources}${stacksSuffix}${perAgentSuffix}: `;
     }
     case 'stunWindow':
       return trigger.outsideWindow ? 'Outside/Inside Stun: ' : 'Stun Window: ';
@@ -1023,6 +1130,8 @@ function summarizeTrigger(trigger?: EffectTrigger): string {
       return `If ${trigger.metric} ${trigger.op} ${trigger.value}: `;
     case 'squadCountTable':
       return `By ${trigger.specialty} count: `;
+    case 'squadTag':
+      return `If Tags includes "${trigger.tag}": `;
   }
 }
 

@@ -185,9 +185,26 @@
           "amount": 10
         },
         {
-          "type": "formula",
-          "expression": "Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20 + EnergyRegenBenefit * 0.80)",
-          "label": "Anomaly CRIT: +20 Energy (20s CD) & +60 AP (20s)"
+          "type": "statEffect",
+          "label": "Anomaly CRIT: Anomaly Proficiency +60 (20s)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "anomalyProficiency",
+          "amount": 60
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly CRIT: +20 Energy (20s CD)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "energyRegen",
+          "amount": 0.8
         }
       ]
     },
@@ -1056,7 +1073,7 @@
         {
           "type": "statEffect",
           "label": "Stun · Daze +15%",
-          "scope": "fieldTimeDistributed",
+          "scope": "perMatchingAgent",
           "filter": {
             "specialties": [
               "Stun"
@@ -1069,9 +1086,30 @@
           "amount": 15
         },
         {
-          "type": "formula",
-          "expression": "PerChar('ultimateBuffUptime(30) * (damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
-          "label": "After Ultimate: Agent DMG +30% & CRIT DMG +40% (30s)"
+          "type": "statEffect",
+          "label": "After Ultimate: Agent DMG +30% (30s)",
+          "scope": "perMatchingAgent",
+          "trigger": {
+            "kind": "uptime",
+            "source": "ultimate",
+            "durationSec": 30,
+            "perAgent": true
+          },
+          "stat": "dmgBonusPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "After Ultimate: Agent CRIT DMG +40% (30s)",
+          "scope": "perMatchingAgent",
+          "trigger": {
+            "kind": "uptime",
+            "source": "ultimate",
+            "durationSec": 30,
+            "perAgent": true
+          },
+          "stat": "critDmgPct",
+          "amount": 40
         }
       ]
     },
@@ -1857,9 +1895,15 @@
           "amount": 0.5
         },
         {
-          "type": "formula",
-          "expression": "Tags.includes('CounterAssist') * 0.5",
-          "label": "Counter Assist Mechanic Bonus"
+          "type": "statEffect",
+          "label": "Counter Assist Mechanic Bonus",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CounterAssist"
+          },
+          "stat": "flatScore",
+          "amount": 0.5
         }
       ],
       "subtitle": "Boss Mechanics",

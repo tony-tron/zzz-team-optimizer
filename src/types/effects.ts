@@ -59,6 +59,7 @@ export type EffectTrigger =
       source: UptimeSource;
       durationSec: number;
       stacks?: number;
+      perAgent?: boolean;
       additionalSources?: Array<{
         source: UptimeSource;
         durationSec: number;
@@ -79,6 +80,10 @@ export type EffectTrigger =
       kind: 'squadCountTable';
       specialty: Specialty;
       values: [number, number, number, number];
+    }
+  | {
+      kind: 'squadTag';
+      tag: string;
     };
 
 export type StatEffectKey =

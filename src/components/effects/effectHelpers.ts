@@ -348,6 +348,11 @@ export function createDefaultTrigger(kind: EffectTrigger['kind']): EffectTrigger
         specialty: 'Anomaly',
         values: [0, 0, 0.5, 1],
       };
+    case 'squadTag':
+      return {
+        kind: 'squadTag',
+        tag: 'CounterAssist',
+      };
   }
 }
 
@@ -708,6 +713,37 @@ function buildFilterConditionParts(filter?: EffectFilter): string[] {
   return parts;
 }
 
+function formatPerAgentUptimeFactor(
+  trigger: EffectTrigger | undefined
+): string | null {
+  if (!trigger || trigger.kind !== 'uptime' || !trigger.perAgent) return null;
+  const perCharMap: Partial<Record<UptimeSource, string>> = {
+    exSpecial: 'exSpecialBuffUptime',
+    ultimate: 'ultimateBuffUptime',
+  };
+  const baseFn = perCharMap[trigger.source];
+  if (!baseFn) return null;
+  if (
+    trigger.additionalSources &&
+    trigger.additionalSources.some((extra) => !perCharMap[extra.source])
+  ) {
+    return null;
+  }
+  const base = `${baseFn}(${trigger.durationSec})`;
+  const combined =
+    trigger.additionalSources && trigger.additionalSources.length > 0
+      ? `Min(1, ${[
+          base,
+          ...trigger.additionalSources.map(
+            (extra) => `${perCharMap[extra.source]!}(${extra.durationSec})`
+          ),
+        ].join(' + ')})`
+      : base;
+  return trigger.stacks && trigger.stacks > 1
+    ? `(${combined} * ${trigger.stacks})`
+    : combined;
+}
+
 function formatTriggerFactor(
   trigger: EffectTrigger | undefined,
   stat: StatEffectKey,
@@ -716,6 +752,7 @@ function formatTriggerFactor(
   if (!trigger || trigger.kind === 'always') return null;
 
   if (trigger.kind === 'uptime') {
+    if (formatPerAgentUptimeFactor(trigger)) return null;
     const fnMap: Record<UptimeSource, string> = {
       anomaly: 'AnomalyBuffUptime',
       perAttributeAnomaly: 'PerAttributeAnomalyBuffUptime',
@@ -796,6 +833,10 @@ function formatTriggerFactor(
     return `[${trigger.values.join(', ')}][${specNumMap[trigger.specialty]}]`;
   }
 
+  if (trigger.kind === 'squadTag') {
+    return `Tags.includes(${JSON.stringify(trigger.tag)})`;
+  }
+
   return null;
 }
 
@@ -822,7 +863,8 @@ export function formatStatEffectSummary(block: StatEffectBlock): string {
         block.trigger.stacks && block.trigger.stacks > 1
           ? ` ×${block.trigger.stacks}`
           : '';
-      parts.push(`${sources}${stacksSuffix}`);
+      const perAgentSuffix = block.trigger.perAgent ? ' · Per-Agent' : '';
+      parts.push(`${sources}${stacksSuffix}${perAgentSuffix}`);
     } else if (block.trigger.kind === 'stunWindow') {
       parts.push(block.trigger.outsideWindow ? 'Outside Stun' : 'In Stun Window');
     } else if (block.trigger.kind === 'squadThreshold') {
@@ -831,6 +873,8 @@ export function formatStatEffectSummary(block: StatEffectBlock): string {
       );
     } else if (block.trigger.kind === 'squadCountTable') {
       parts.push(`${block.trigger.specialty} Count Table`);
+    } else if (block.trigger.kind === 'squadTag') {
+      parts.push(`Squad Tag: ${block.trigger.tag}`);
     }
   }
   return parts.join(' · ');
@@ -909,12 +953,14 @@ export function buildCompiledEffectPreviewFallback(
 
   // StatEffectBlock compilation preview
   const filterParts = buildFilterConditionParts(block.filter);
+  const perAgentUptimeFactor = formatPerAgentUptimeFactor(block.trigger);
   const needsPerChar =
     block.scope === 'perMatchingAgent' ||
     block.scope === 'bestMatchingAgent' ||
     block.scope === 'fieldTimeDistributed' ||
     block.scope === 'self' ||
-    filterParts.length > 0;
+    filterParts.length > 0 ||
+    Boolean(perAgentUptimeFactor);
 
   let compiledFormula: string;
 
@@ -930,8 +976,12 @@ export function buildCompiledEffectPreviewFallback(
       ? statToPerCharExpression(block.stat, block.amount)
       : statToTeamExpression(block.stat, block.amount);
 
+    const prefixParts = [
+      ...filterParts,
+      ...(perAgentUptimeFactor ? [perAgentUptimeFactor] : []),
+    ];
     const perCharBody =
-      filterParts.length > 0 ? `${filterParts.join(' * ')} * (${coreExpr})` : coreExpr;
+      prefixParts.length > 0 ? `${prefixParts.join(' * ')} * (${coreExpr})` : coreExpr;
 
     let scopedExpr = perCharBody;
     if (needsPerChar) {

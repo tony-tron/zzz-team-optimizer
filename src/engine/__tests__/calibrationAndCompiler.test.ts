@@ -294,6 +294,54 @@ describe('Unit Calibration & Effect Compiler', () => {
     };
     expect(compileEffectBlock(tableBlock).evaluate(team)).toBeCloseTo(0.5 * 0.35, 6);
 
+    // 5b. StatEffect: squadTag (Tags.includes) & per-agent uptime (ultimateBuffUptime inside PerChar)
+    const tagBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      trigger: { kind: 'squadTag', tag: 'CounterAssist' },
+      stat: 'flatScore',
+      amount: 0.5,
+    };
+    expect(previewEffectBlock(tagBlock).compiledFormula).toBe(
+      'Tags.includes("CounterAssist") * 0.5'
+    );
+    expect(previewEffectBlock(tagBlock).diagnostics).toEqual([]);
+    expect(compileEffectBlock(tagBlock).evaluate(team)).toBeCloseTo(
+      team.Tags.includes('CounterAssist') ? 0.5 : 0,
+      6
+    );
+
+    const perAgentUltDmg: EffectBlock = {
+      type: 'statEffect',
+      scope: 'perMatchingAgent',
+      trigger: { kind: 'uptime', source: 'ultimate', durationSec: 30, perAgent: true },
+      stat: 'dmgBonusPct',
+      amount: 30,
+    };
+    const perAgentUltCrit: EffectBlock = {
+      type: 'statEffect',
+      scope: 'perMatchingAgent',
+      trigger: { kind: 'uptime', source: 'ultimate', durationSec: 30, perAgent: true },
+      stat: 'critDmgPct',
+      amount: 40,
+    };
+    expect(previewEffectBlock(perAgentUltDmg).compiledFormula).toBe(
+      "PerChar('ultimateBuffUptime(30) * damageBonusBenefit * 0.3')"
+    );
+    expect(previewEffectBlock(perAgentUltCrit).compiledFormula).toBe(
+      "PerChar('ultimateBuffUptime(30) * critDamageBenefit * 0.4')"
+    );
+    expect(previewEffectBlock(perAgentUltDmg).diagnostics).toEqual([]);
+    expect(previewEffectBlock(perAgentUltCrit).diagnostics).toEqual([]);
+    const legacyPerAgentFormula = compileEffectBlock({
+      type: 'formula',
+      expression:
+        "PerChar('ultimateBuffUptime(30) * (damageBonusBenefit * 0.30 + critDamageBenefit * 0.40)')",
+    });
+    expect(
+      compileEffectBlocks([perAgentUltDmg, perAgentUltCrit])(team)
+    ).toBeCloseTo(legacyPerAgentFormula.evaluate(team), 10);
+
     // 6. Disabled blocks are skipped
     expect(
       compileEffectBlocks([

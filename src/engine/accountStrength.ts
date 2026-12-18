@@ -1769,6 +1769,7 @@ function tryCompileDirectTripleBlock(
       const trig = block.trigger;
       if (trig && trig.kind !== 'always') {
         if (trig.kind === 'uptime') {
+          if (trig.perAgent) return null;
           const baseFn = makeDirectUptimeGetter(trig.source, trig.durationSec);
           const extraFns =
             trig.additionalSources && trig.additionalSources.length > 0
@@ -1901,6 +1902,14 @@ function tryCompileDirectTripleBlock(
               getSpecCount(p0) + getSpecCount(p1) + getSpecCount(p2);
             return idx >= 0 && idx < table.length ? (table[idx] ?? 0) : 0;
           };
+        } else if (trig.kind === 'squadTag') {
+          const needle = trig.tag;
+          trigFn = (p0, p1, p2) =>
+            p0.tags.includes(needle) ||
+            p1.tags.includes(needle) ||
+            p2.tags.includes(needle)
+              ? 1
+              : 0;
         } else {
           return null;
         }

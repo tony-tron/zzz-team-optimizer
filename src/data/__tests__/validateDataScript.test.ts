@@ -836,7 +836,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       'Girtablullu',
     ]);
     // Knot of Rebirth matched newborn-chain-mechanics (not newborn-chain-elements or TODO)
-    expect(daDec18.slots[0]!.effects.some((e) => e.type === 'formula')).toBe(true);
+    expect(daDec18.slots[0]!.effects.some((e) => e.type === 'statEffect')).toBe(true);
     expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
     expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth/i.test(u))).toBe(false);
 
