@@ -570,6 +570,7 @@ export function EffectBlockCard({
                     <option value="stunWindow">Stun Window</option>
                     <option value="squadThreshold">Squad Threshold</option>
                     <option value="squadCountTable">Specialty Count Table [0..3]</option>
+                    <option value="squadTag">Squad Has Tag (Tags.includes)</option>
                   </select>
                 </label>
 
@@ -584,11 +585,15 @@ export function EffectBlockCard({
                         value={block.trigger.source}
                         onChange={(e) => {
                           if (block.trigger?.kind !== 'uptime') return;
+                          const nextSource = e.target.value as UptimeSource;
+                          const supportsPerAgent =
+                            nextSource === 'exSpecial' || nextSource === 'ultimate';
                           onChange({
                             ...block,
                             trigger: {
                               ...block.trigger,
-                              source: e.target.value as UptimeSource,
+                              source: nextSource,
+                              ...(supportsPerAgent ? {} : { perAgent: undefined }),
                             },
                           });
                         }}
@@ -658,6 +663,37 @@ export function EffectBlockCard({
                         />
                       </label>
                     </div>
+
+                    {(block.trigger.source === 'exSpecial' ||
+                      block.trigger.source === 'ultimate') && (
+                      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] sm:col-span-3">
+                        <input
+                          type="checkbox"
+                          disabled={readOnly}
+                          checked={Boolean(block.trigger.perAgent)}
+                          onChange={(e) => {
+                            if (block.trigger?.kind !== 'uptime') return;
+                            onChange({
+                              ...block,
+                              trigger: {
+                                ...block.trigger,
+                                perAgent: e.target.checked ? true : undefined,
+                              },
+                            });
+                          }}
+                          className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--accent-primary)]"
+                        />
+                        <span>
+                          Per-agent uptime (evaluates{' '}
+                          <code className="font-mono-num text-[var(--text-primary)]">
+                            {block.trigger.source === 'exSpecial'
+                              ? 'exSpecialBuffUptime'
+                              : 'ultimateBuffUptime'}
+                          </code>{' '}
+                          inside <code className="font-mono-num">PerChar</code>)
+                        </span>
+                      </label>
+                    )}
 
                     {/* Optional Secondary Uptime Sources (combined via Min(1, src1 + src2)) */}
                     <div className="space-y-2 sm:col-span-3">
@@ -977,6 +1013,37 @@ export function EffectBlockCard({
                       ))}
                     </div>
                   </>
+                )}
+
+                {block.trigger?.kind === 'squadTag' && (
+                  <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+                    <span className="font-semibold text-[var(--text-secondary)]">
+                      Required Squad Tag (<code className="font-mono-num">Tags.includes</code>)
+                    </span>
+                    <input
+                      type="text"
+                      list={`squad-tag-options-${block.id ?? 'new'}`}
+                      disabled={readOnly}
+                      value={block.trigger.tag}
+                      placeholder="e.g. CounterAssist, EtherVeil, CritAnomaly"
+                      onChange={(e) => {
+                        if (block.trigger?.kind !== 'squadTag') return;
+                        onChange({
+                          ...block,
+                          trigger: {
+                            kind: 'squadTag',
+                            tag: e.target.value,
+                          },
+                        });
+                      }}
+                      className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                    />
+                    <datalist id={`squad-tag-options-${block.id ?? 'new'}`}>
+                      {KNOWN_TAGS.map((tag) => (
+                        <option key={tag} value={tag} />
+                      ))}
+                    </datalist>
+                  </label>
                 )}
               </div>
             </div>

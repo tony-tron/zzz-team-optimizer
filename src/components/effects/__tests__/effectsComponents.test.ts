@@ -265,6 +265,7 @@ describe('StatEffectBlock & EffectBlock Factory / Conversion Helpers', () => {
     const stunTrigger = createDefaultTrigger('stunWindow');
     const thresholdTrigger = createDefaultTrigger('squadThreshold');
     const countTableTrigger = createDefaultTrigger('squadCountTable');
+    const squadTagTrigger = createDefaultTrigger('squadTag');
 
     expect(uptimeTrigger).toEqual({
       kind: 'uptime',
@@ -282,6 +283,10 @@ describe('StatEffectBlock & EffectBlock Factory / Conversion Helpers', () => {
       kind: 'squadCountTable',
       specialty: 'Anomaly',
       values: [0, 0, 0.5, 1],
+    });
+    expect(squadTagTrigger).toEqual({
+      kind: 'squadTag',
+      tag: 'CounterAssist',
     });
   });
 
@@ -328,6 +333,25 @@ describe('StatEffectBlock & EffectBlock Factory / Conversion Helpers', () => {
       '(EtherVeilFocus > 0) * (HPBenefit * 0.6)'
     );
 
+    const tagBuff = createDefaultStatEffectBlock({
+      stat: 'flatScore',
+      amount: 0.5,
+      trigger: { kind: 'squadTag', tag: 'CounterAssist' },
+    });
+    expect(buildCompiledEffectPreviewFallback(tagBuff).compiledFormula).toBe(
+      'Tags.includes("CounterAssist") * (0.5)'
+    );
+
+    const perAgentUltBuff = createDefaultStatEffectBlock({
+      scope: 'perMatchingAgent',
+      stat: 'critDmgPct',
+      amount: 40,
+      trigger: { kind: 'uptime', source: 'ultimate', durationSec: 30, perAgent: true },
+    });
+    expect(buildCompiledEffectPreviewFallback(perAgentUltBuff).compiledFormula).toBe(
+      "PerChar('ultimateBuffUptime(30) * (critDamageBenefit * 0.4)')"
+    );
+
     const elemPreview = buildCompiledEffectPreviewFallback(
       createDefaultElementModBlock({ weak: ['Ice'], resistant: ['Physical'] })
     );
@@ -341,7 +365,7 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     const stageBuffs = filterSampleBuffs(all, { category: 'stageBuff' });
     const bossMechs = filterSampleBuffs(all, { category: 'bossMechanic' });
 
-    expect(stageBuffs.length).toBe(86);
+    expect(stageBuffs.length).toBe(89);
     expect(bossMechs.length).toBe(53);
 
     const butcher = filterSampleBuffs(all, {
@@ -499,7 +523,7 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
         onApplyEffects: () => {},
       })
     );
-    expect(html).toContain('Stage Buffs (86)');
+    expect(html).toContain('Stage Buffs (89)');
     expect(html).toContain('Boss Mechanics (53)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
   });

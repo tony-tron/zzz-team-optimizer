@@ -1,11 +1,30 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.3.1",
+  "latestVersion": "4.3.2",
   "entries": [
+    {
+      "version": "4.3.2",
+      "date": "2026-12-18",
+      "categories": [
+        "rotations",
+        "engine",
+        "ui"
+      ],
+      "summary": "Synced & calibrated Deadly Assault v3.4.2 + Tier 1 squadTag & per-agent uptime triggers",
+      "details": [
+        "Synced Deadly Assault v3.4.2 bosses: Newborn Chain - Nameless Kelim (Knot of Rebirth), Ye Shiyuan the Thrall, and Girtablullu (Wind-weak), automatically surfacing Deadly Assault as the latest Endgame tab.",
+        "Added Tier 1 Squad Has Tag (squadTag -> Tags.includes) and per-agent Uptime (uptime.perAgent -> ultimateBuffUptime / exSpecialBuffUptime inside PerChar) triggers across the compiler, schema validator, and EffectBlockCard editor.",
+        "Added & calibrated live EN Deadly Assault stage buffs in data/sampleBuffs.json and data/rotations.json as 100% Tier 1 statEffect cards: Pierce, Ruinveil (perMatchingAgent Stun Daze +15% for on/off-field stunners, plus split per-agent Ultimate DMG +30% and CRIT DMG +40%), and Reverse Surge.",
+        "Upgraded active Deadly Assault boss mechanics (Knot of Rebirth CounterAssist, Ye Shiyuan the Thrall, Girtablullu), Shiyu F5 Burning Embers Chain (CritAnomaly), and the CounterAssist benchmark block from Tier 2 formulas to Tier 1 statEffect cards."
+      ]
+    },
     {
       "version": "4.3.1",
       "date": "2026-12-16",
-      "categories": ["engine", "ui"],
+      "categories": [
+        "engine",
+        "ui"
+      ],
       "summary": "Super-additive Synergy Duos in the What-If Pull Simulator",
       "details": [
         "Added Synergy Duos quick-pick chips inside the shared What-If Pull Simulator for both General Meta and Endgame Impact, automatically detecting pairs of unbuilt S-Rank agents whose shared squads outperform both their individual gains and separate-team placements (synergyBonus = min(Syn_total, Syn_squad)).",
@@ -15,7 +34,10 @@
     {
       "version": "4.3",
       "date": "2026-12-16",
-      "categories": ["engine", "ui"],
+      "categories": [
+        "engine",
+        "ui"
+      ],
       "summary": "Account Strength (6×4 Evergreen Gauntlet) & unified General Meta pull rankings",
       "details": [
         "Added a 0–100+ Account Strength score powered by a balanced 24-matchup (6 elements × 4 archetype pillars across 8 rotations) Evergreen Gauntlet anchored to the full M0W0 released roster.",

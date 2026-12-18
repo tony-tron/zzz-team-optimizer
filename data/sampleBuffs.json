@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-18",
   "buffs": [
     {
       "id": "aberration",
@@ -185,9 +185,26 @@
           "amount": 10
         },
         {
-          "type": "formula",
-          "expression": "Tags.includes('CritAnomaly') * (TotalAnomalyDamage * 0.20 + EnergyRegenBenefit * 0.80)",
-          "label": "Anomaly CRIT: +20 Energy (20s CD) & +60 AP (20s)"
+          "type": "statEffect",
+          "label": "Anomaly CRIT: Anomaly Proficiency +60 (20s)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "anomalyProficiency",
+          "amount": 60
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly CRIT: +20 Energy (20s CD)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "energyRegen",
+          "amount": 0.8
         }
       ]
     },
@@ -849,6 +866,71 @@
       ]
     },
     {
+      "id": "pierce",
+      "name": "Pierce",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Armorer · Fire DMG +25%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ],
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 25
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer · Sharp DMG +25%",
+          "scope": "fieldTimeDistributed",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sharpDmgPct",
+          "amount": 25
+        },
+        {
+          "type": "statEffect",
+          "label": "On Hit: Stun DMG Multiplier +15% (10s)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "stunDmgMultPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "Maim: +300 Decibels (10s CD)",
+          "scope": "bestMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "decibels",
+          "amount": 300
+        }
+      ]
+    },
+    {
       "id": "pinnacle",
       "name": "Pinnacle",
       "category": "stageBuff",
@@ -944,6 +1026,90 @@
         {
           "type": "formula",
           "expression": "Tags.includes(\"EtherVeil\") * (AttackBenefit*0.375 + PerChar('(basicAttack+ultimate)*defShredBenefit*0.15')) + (NumSupport>0) * (PhysicalDamage*0.2 + CritDamageBenefit*0.4)"
+        }
+      ]
+    },
+    {
+      "id": "reverse-surge",
+      "name": "Reverse Surge",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "2/3 Anomaly · Squad ATK +10%/+20%",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadCountTable",
+            "specialty": "Anomaly",
+            "values": [
+              0,
+              0,
+              0.5,
+              1
+            ]
+          },
+          "stat": "atkPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly: Squad +10 Energy (15s CD)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 15
+          },
+          "stat": "energyRegen",
+          "amount": 0.5
+        }
+      ]
+    },
+    {
+      "id": "ruinveil",
+      "name": "Ruinveil",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Stun · Daze +15%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Stun"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "stunBuildupPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "After Ultimate: Agent DMG +30% (30s)",
+          "scope": "perMatchingAgent",
+          "trigger": {
+            "kind": "uptime",
+            "source": "ultimate",
+            "durationSec": 30,
+            "perAgent": true
+          },
+          "stat": "dmgBonusPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "After Ultimate: Agent CRIT DMG +40% (30s)",
+          "scope": "perMatchingAgent",
+          "trigger": {
+            "kind": "uptime",
+            "source": "ultimate",
+            "durationSec": 30,
+            "perAgent": true
+          },
+          "stat": "critDmgPct",
+          "amount": 40
         }
       ]
     },
@@ -1370,8 +1536,53 @@
       "category": "bossMechanic",
       "effects": [
         {
-          "type": "formula",
-          "expression": "PerAttributeAnomalyBuffUptime(30/2)*(TotalAnomalyDamage*0.08)*2 + Min(1, NumDefensiveAssist*0.5) + TotalAnomalyDamage*60/300"
+          "type": "statEffect",
+          "label": "Per Attribute Anomaly: Anomaly DMG +8% (15s ×2 stacks)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "perAttributeAnomaly",
+            "durationSec": 15,
+            "stacks": 2
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 8
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly Proficiency +60",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyProficiency",
+          "amount": 60
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 0.5
         }
       ],
       "subtitle": "Boss Mechanics",
@@ -1684,9 +1895,15 @@
           "amount": 0.5
         },
         {
-          "type": "formula",
-          "expression": "Tags.includes('CounterAssist') * 0.5",
-          "label": "Counter Assist Mechanic Bonus"
+          "type": "statEffect",
+          "label": "Counter Assist Mechanic Bonus",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CounterAssist"
+          },
+          "stat": "flatScore",
+          "amount": 0.5
         }
       ],
       "subtitle": "Boss Mechanics",
@@ -2095,8 +2312,71 @@
       "category": "bossMechanic",
       "effects": [
         {
-          "type": "formula",
-          "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.45 + StunDamageMultiplierOutsideWindow(0.3) + StunUptime*0.1*CritDamageBenefit*0.5 + Min(1, NumDefensiveAssist*0.5)"
+          "type": "statEffect",
+          "label": "Anti-Anomaly Boss Mechanic (Anomaly Buildup -45%)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": -45
+        },
+        {
+          "type": "statEffect",
+          "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -45%)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyDmgPct",
+          "amount": -45
+        },
+        {
+          "type": "statEffect",
+          "label": "Outside/Inside Stun: Stun DMG Multiplier +30%",
+          "scope": "team",
+          "trigger": {
+            "kind": "stunWindow",
+            "outsideWindow": true
+          },
+          "stat": "stunDmgMultPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Stun Window: CRIT DMG +50%",
+          "scope": "team",
+          "trigger": {
+            "kind": "stunWindow"
+          },
+          "stat": "critDmgPct",
+          "amount": 50
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 0.5
         }
       ],
       "subtitle": "Boss Mechanics",

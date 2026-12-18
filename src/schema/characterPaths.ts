@@ -443,6 +443,26 @@ export function validateEffectTrigger(trigger: unknown, pathLabel: string): stri
       if (t.stacks !== undefined && (!isFiniteNumber(t.stacks) || t.stacks < 0)) {
         errors.push(`${pathLabel}.trigger.stacks must be a non-negative finite number.`);
       }
+      if (t.perAgent !== undefined && typeof t.perAgent !== 'boolean') {
+        errors.push(`${pathLabel}.trigger.perAgent must be a boolean.`);
+      }
+      if (t.perAgent === true) {
+        const perAgentSources = new Set(['exSpecial', 'ultimate']);
+        if (!perAgentSources.has(String(t.source))) {
+          errors.push(
+            `${pathLabel}.trigger.perAgent is only supported for "exSpecial" and "ultimate" uptime sources.`
+          );
+        }
+        if (Array.isArray(t.additionalSources)) {
+          for (const extra of t.additionalSources) {
+            if (!perAgentSources.has(String(extra?.source))) {
+              errors.push(
+                `${pathLabel}.trigger.additionalSources with perAgent=true only supports "exSpecial" and "ultimate".`
+              );
+            }
+          }
+        }
+      }
       break;
     case 'stunWindow':
       if (t.outsideWindow !== undefined && typeof t.outsideWindow !== 'boolean') {
@@ -472,6 +492,11 @@ export function validateEffectTrigger(trigger: unknown, pathLabel: string): stri
       }
       if (!Array.isArray(t.values) || t.values.length !== 4 || !t.values.every(isFiniteNumber)) {
         errors.push(`${pathLabel}.trigger.values must be a 4-tuple of finite numbers.`);
+      }
+      break;
+    case 'squadTag':
+      if (typeof t.tag !== 'string' || t.tag.trim().length === 0) {
+        errors.push(`${pathLabel}.trigger.tag must be a non-empty string.`);
       }
       break;
     default:

@@ -697,7 +697,20 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       referenceDate: '2026-12-08',
     })!;
     expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault')?.slots).toHaveLength(3);
-    const seedDa = CANONICAL_ROTATIONS.rotations.find((r) => r.mode === 'deadly-assault')!;
+    const seedDa = {
+      id: 'deadly-assault-current',
+      mode: 'deadly-assault' as const,
+      name: 'Deadly Assault',
+      version: '3.4.1',
+      updatedAt: '2026-12-05',
+      active: true,
+      teamCount: 3 as const,
+      slots: [
+        { id: 'slot-1', name: 'Newborn Chain - ???', bossName: 'Newborn Chain - ???', weak: ['Fire' as const], resistant: ['Ice' as const], effects: [] },
+        { id: 'slot-2', name: 'Phaethon of the Scorched Horizon', bossName: 'Phaethon of the Scorched Horizon', weak: ['Ice' as const, 'Wind' as const], resistant: ['Physical' as const], effects: [] },
+        { id: 'slot-3', name: 'Etheric Other - Truvia', bossName: 'Etheric Other - Truvia', weak: ['Fire' as const], resistant: ['Ice' as const], effects: [] },
+      ],
+    };
     const pre341Rotations = {
       ...CANONICAL_ROTATIONS,
       updatedAt: '2026-12-05',
@@ -767,9 +780,9 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     ).toBe('2026-12-05');
     expect(resDec11.prBody).toContain('DEF +15%, Sharp DMG +20%. • Ignore 20% Fire RES.');
 
-    // Canonical rotations + sampleBuffs on 2026-12-11 are already synced (0 changes)
+    // Re-running on 2026-12-11 once synced to 3.4.1 is idempotent (0 changes)
     const resDec11Canonical = reconcileUpstreamRotations(
-      CANONICAL_ROTATIONS,
+      resDec11.updatedCatalog,
       CANONICAL_SAMPLE_BUFFS,
       feedDec11,
       { date: '2026-12-11', nextVersion: '4.2.10' }
@@ -799,7 +812,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     );
     expect(validateRepositoryData(tmp).errors).toEqual([]);
 
-    // On 2026-12-18, Deadly Assault transitions to 3.4.2 and resolves boss aliases to -mechanics (never -elements)
+    // On 2026-12-18, Deadly Assault transitions from 3.4.1 to 3.4.2 and resolves boss aliases to -mechanics (never -elements)
     const feedDec18 = buildBuhflipRotationFeed({
       sdPayload: [{ name: 'Critical Node', versions: sdVersions }],
       daPayload: daVersions,
@@ -808,7 +821,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       referenceDate: '2026-12-18',
     })!;
     const resDec18 = reconcileUpstreamRotations(
-      CANONICAL_ROTATIONS,
+      pre341Rotations,
       CANONICAL_SAMPLE_BUFFS,
       feedDec18,
       { date: '2026-12-18', nextVersion: '4.2.10' }
@@ -823,9 +836,18 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       'Girtablullu',
     ]);
     // Knot of Rebirth matched newborn-chain-mechanics (not newborn-chain-elements or TODO)
-    expect(daDec18.slots[0]!.effects.some((e) => e.type === 'formula')).toBe(true);
+    expect(daDec18.slots[0]!.effects.some((e) => e.type === 'statEffect')).toBe(true);
     expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
     expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth/i.test(u))).toBe(false);
+
+    // Canonical rotations + sampleBuffs on 2026-12-18 are already synced (0 changes)
+    const resDec18Canonical = reconcileUpstreamRotations(
+      CANONICAL_ROTATIONS,
+      CANONICAL_SAMPLE_BUFFS,
+      feedDec18,
+      { date: '2026-12-18', nextVersion: '4.3.3' }
+    );
+    expect(resDec18Canonical.changed).toBe(false);
   });
 });
 
