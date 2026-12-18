@@ -341,7 +341,7 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     const stageBuffs = filterSampleBuffs(all, { category: 'stageBuff' });
     const bossMechs = filterSampleBuffs(all, { category: 'bossMechanic' });
 
-    expect(stageBuffs.length).toBe(86);
+    expect(stageBuffs.length).toBe(89);
     expect(bossMechs.length).toBe(53);
 
     const butcher = filterSampleBuffs(all, {
@@ -499,7 +499,7 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
         onApplyEffects: () => {},
       })
     );
-    expect(html).toContain('Stage Buffs (86)');
+    expect(html).toContain('Stage Buffs (89)');
     expect(html).toContain('Boss Mechanics (53)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
   });

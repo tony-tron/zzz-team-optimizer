@@ -780,9 +780,9 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     ).toBe('2026-12-05');
     expect(resDec11.prBody).toContain('DEF +15%, Sharp DMG +20%. • Ignore 20% Fire RES.');
 
-    // Canonical rotations + sampleBuffs on 2026-12-11 are already synced (0 changes for Shiyu)
+    // Re-running on 2026-12-11 once synced to 3.4.1 is idempotent (0 changes)
     const resDec11Canonical = reconcileUpstreamRotations(
-      CANONICAL_ROTATIONS,
+      resDec11.updatedCatalog,
       CANONICAL_SAMPLE_BUFFS,
       feedDec11,
       { date: '2026-12-11', nextVersion: '4.2.10' }
