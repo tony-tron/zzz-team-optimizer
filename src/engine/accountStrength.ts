@@ -123,6 +123,10 @@ export function normalizeAccountBenchmarkConfig(
     typeof src.resistancesPerSlot === 'number' && Number.isFinite(src.resistancesPerSlot)
       ? Math.max(0, Math.min(4, Math.round(src.resistancesPerSlot)))
       : DEFAULT_ACCOUNT_BENCHMARK_CONFIG.resistancesPerSlot;
+  const resistantDmgPct =
+    src.resistantDmgPct === 20 || src.resistantDmgPct === 40
+      ? src.resistantDmgPct
+      : (DEFAULT_ACCOUNT_BENCHMARK_CONFIG.resistantDmgPct ?? 40);
   const benchmarkSpan =
     typeof src.benchmarkSpan === 'number' && Number.isFinite(src.benchmarkSpan)
       ? Math.max(0.5, src.benchmarkSpan)
@@ -172,6 +176,7 @@ export function normalizeAccountBenchmarkConfig(
 
   return {
     resistancesPerSlot,
+    resistantDmgPct,
     benchmarkSpan,
     overkillSlope,
     pillars,
@@ -1693,13 +1698,33 @@ function tryCompileDirectTripleBlock(
       const resStr = block.resistant.map((a) => a.toLowerCase()).join(', ');
       const weakMask = weakStr ? attributeListToBitmask(weakStr) : 0;
       const resMask = resStr ? attributeListToBitmask(resStr) : 0;
-      return (p0, p1, p2, _f0, _f1, _f2, _cf, bv0, bv1, bv2) =>
-        (weakMask !== 0
-          ? evalBuffMaskWithBv(p0, p1, p2, bv0, bv1, bv2, weakMask)
-          : 0) +
-        (resMask !== 0
-          ? evalNerfMaskWithBv(p0, p1, p2, bv0, bv1, bv2, resMask)
-          : 0);
+      const resDmgPct = block.resistantDmgPct ?? 20;
+      return (p0, p1, p2, f0, f1, f2, _cf, bv0, bv1, bv2) => {
+        const weakScore =
+          weakMask !== 0
+            ? evalBuffMaskWithBv(p0, p1, p2, bv0, bv1, bv2, weakMask)
+            : 0;
+        if (resMask === 0) return weakScore;
+        let nv0 = bv0;
+        let nv1 = bv1;
+        let nv2 = bv2;
+        if (resDmgPct !== 20) {
+          const mult = resDmgPct / 20 - 1;
+          nv0 =
+            resDmgPct === 40 && f0 >= 1
+              ? p0._nerf40Val
+              : bv0 + (p0._nerf40Val - p0._buffVal) * f0 * mult;
+          nv1 =
+            resDmgPct === 40 && f1 >= 1
+              ? p1._nerf40Val
+              : bv1 + (p1._nerf40Val - p1._buffVal) * f1 * mult;
+          nv2 =
+            resDmgPct === 40 && f2 >= 1
+              ? p2._nerf40Val
+              : bv2 + (p2._nerf40Val - p2._buffVal) * f2 * mult;
+        }
+        return weakScore + evalNerfMaskWithBv(p0, p1, p2, nv0, nv1, nv2, resMask);
+      };
     }
     case 'formula': {
       const expr = (block.expression ?? '').trim();
@@ -1797,14 +1822,28 @@ function tryCompileDirectTripleBlock(
           }
         } else if (trig.kind === 'stunWindow') {
           const recMult = trig.includeRecoveryReductionBonus ? 0.11 : 0.1;
-          trigFn = (p0, p1, p2) =>
-            (p0.stunBuildup +
-              p1.stunBuildup +
-              p2.stunBuildup +
-              p0.stunExtension +
-              p1.stunExtension +
-              p2.stunExtension) *
-            recMult;
+          const rawDur = !trig.outsideWindow ? trig.windowDurationSec : undefined;
+          const hasCustomDur =
+            typeof rawDur === 'number' &&
+            Number.isFinite(rawDur) &&
+            rawDur > 0 &&
+            rawDur !== 12;
+          if (hasCustomDur) {
+            const durRatio = Number(formatCalibratedNumber(rawDur / 12));
+            trigFn = (p0, p1, p2) =>
+              ((p0.stunBuildup + p1.stunBuildup + p2.stunBuildup) * durRatio +
+                (p0.stunExtension + p1.stunExtension + p2.stunExtension)) *
+              recMult;
+          } else {
+            trigFn = (p0, p1, p2) =>
+              (p0.stunBuildup +
+                p1.stunBuildup +
+                p2.stunBuildup +
+                p0.stunExtension +
+                p1.stunExtension +
+                p2.stunExtension) *
+              recMult;
+          }
         } else if (trig.kind === 'squadThreshold') {
           const threshVal = Number(formatCalibratedNumber(trig.value));
           const op: string = trig.op;
@@ -2198,6 +2237,7 @@ function buildPoolSlotData(
   const pillarByIdx = gauntlet.compiledPillarFns.map(() => new Float64Array(n));
   const traitByIdx = gauntlet.compiledTraitFns.map(() => new Float64Array(n));
   const canUseDirect = Boolean(directCtx && gauntlet.allDirectCompilable);
+  const resDmgPct = gauntlet.config.resistantDmgPct === 20 ? 20 : 40;
 
   for (let p = 0; p < n; p++) {
     const tid = teamIds[p]!;
@@ -2248,6 +2288,24 @@ function buildPoolSlotData(
             ? (p2.damageFocus * f2 + p2.stunBuildup + p2.anomalyBuildup) *
               dc.elementalModWeight
             : p2._buffVal;
+        const nv0 =
+          resDmgPct === 40
+            ? f0 < 1
+              ? bv0 + (p0._nerf40Val - p0._buffVal) * f0
+              : p0._nerf40Val
+            : bv0;
+        const nv1 =
+          resDmgPct === 40
+            ? f1 < 1
+              ? bv1 + (p1._nerf40Val - p1._buffVal) * f1
+              : p1._nerf40Val
+            : bv1;
+        const nv2 =
+          resDmgPct === 40
+            ? f2 < 1
+              ? bv2 + (p2._nerf40Val - p2._buffVal) * f2
+              : p2._nerf40Val
+            : bv2;
 
         for (let w = 0; w < gauntlet.uniqueWeakBitmasks.length; w++) {
           weakByMask[w]![p] = evalBuffMaskWithBv(
@@ -2265,9 +2323,9 @@ function buildPoolSlotData(
             p0,
             p1,
             p2,
-            bv0,
-            bv1,
-            bv2,
+            nv0,
+            nv1,
+            nv2,
             gauntlet.uniqueResBitmasks[r]!
           );
         }
@@ -2310,7 +2368,10 @@ function buildPoolSlotData(
       weakByMask[w]![p] = team.evalBuffMask(gauntlet.uniqueWeakBitmasks[w]!);
     }
     for (let r = 0; r < gauntlet.uniqueResBitmasks.length; r++) {
-      resByMask[r]![p] = team.evalNerfMask(gauntlet.uniqueResBitmasks[r]!);
+      resByMask[r]![p] = team.evalNerfMask(
+        gauntlet.uniqueResBitmasks[r]!,
+        resDmgPct
+      );
     }
     for (let pi = 0; pi < gauntlet.compiledPillarFns.length; pi++) {
       pillarByIdx[pi]![p] = gauntlet.compiledPillarFns[pi]!(team);
@@ -4776,6 +4837,25 @@ export function createAccountStrengthAdvisorContext(
                 ? (p2.damageFocus * f2 + p2.stunBuildup + p2.anomalyBuildup) *
                   elementalModWeight
                 : p2._buffVal;
+            const duoResDmgPct = gauntlet.config.resistantDmgPct === 20 ? 20 : 40;
+            const nv0 =
+              duoResDmgPct === 40
+                ? f0 < 1
+                  ? bv0 + (p0._nerf40Val - p0._buffVal) * f0
+                  : p0._nerf40Val
+                : bv0;
+            const nv1 =
+              duoResDmgPct === 40
+                ? f1 < 1
+                  ? bv1 + (p1._nerf40Val - p1._buffVal) * f1
+                  : p1._nerf40Val
+                : bv1;
+            const nv2 =
+              duoResDmgPct === 40
+                ? f2 < 1
+                  ? bv2 + (p2._nerf40Val - p2._buffVal) * f2
+                  : p2._nerf40Val
+                : bv2;
 
             for (let w = 0; w < numWeak; w++) {
               shWeakBufs[w]![shLen] = evalBuffMaskWithBv(
@@ -4793,9 +4873,9 @@ export function createAccountStrengthAdvisorContext(
                 p0,
                 p1,
                 p2,
-                bv0,
-                bv1,
-                bv2,
+                nv0,
+                nv1,
+                nv2,
                 gauntlet.uniqueResBitmasks[ri]!
               );
             }
@@ -4829,6 +4909,7 @@ export function createAccountStrengthAdvisorContext(
             }
           } else {
             const team = engine.buildTeamInstance(tid);
+            const duoResDmgPct = gauntlet.config.resistantDmgPct === 20 ? 20 : 40;
             for (let w = 0; w < numWeak; w++) {
               shWeakBufs[w]![shLen] = team.evalBuffMask(
                 gauntlet.uniqueWeakBitmasks[w]!
@@ -4836,7 +4917,8 @@ export function createAccountStrengthAdvisorContext(
             }
             for (let ri = 0; ri < numRes; ri++) {
               shResBufs[ri]![shLen] = team.evalNerfMask(
-                gauntlet.uniqueResBitmasks[ri]!
+                gauntlet.uniqueResBitmasks[ri]!,
+                duoResDmgPct
               );
             }
             for (let pi = 0; pi < gauntlet.compiledPillarFns.length; pi++) {

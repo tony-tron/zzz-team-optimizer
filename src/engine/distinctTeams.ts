@@ -3,10 +3,12 @@ import type {
   DistinctTeamsRequest,
   DistinctTeamsResult,
   DistinctTeamsSlotAssignment,
-  EffectBlock,
 } from '@/types';
 import { createMask, intersects, isSubset, setBit } from './bitset';
-import { compileEffectBlocks } from './effectCompiler';
+import {
+  compileEffectBlocks,
+  compileEndgameStageSlotEvaluator,
+} from './effectCompiler';
 import type { OptimizerEngine } from './scoring';
 import type { TeamInstance } from './team';
 
@@ -173,6 +175,9 @@ function buildPrecomputedSlotCacheFromIds(
     slotSigs[s] = JSON.stringify({
       weak: slot.weak,
       resistant: slot.resistant,
+      resistantDmgPct: slot.resistantDmgPct ?? 20,
+      stunDurationSec: slot.stunDurationSec ?? 12,
+      stunDmgMultPct: slot.stunDmgMultPct ?? 150,
       effects: slot.effects,
       pinned: pinnedSorted,
       banned: bannedSorted,
@@ -238,19 +243,9 @@ function buildPrecomputedSlotCacheFromIds(
       continue;
     }
 
-    const combinedEffects: EffectBlock[] = [];
-    if (slot.weak.length > 0 || slot.resistant.length > 0) {
-      combinedEffects.push({
-        type: 'elementMod',
-        weak: slot.weak,
-        resistant: slot.resistant,
-      });
-    }
-    combinedEffects.push(...slot.effects);
-    const hasSlotEffects = combinedEffects.some((e) => e.enabled !== false);
-    const evalSlot = hasSlotEffects
-      ? compileEffectBlocks(combinedEffects, { calibrationOverrides })
-      : null;
+    const evalSlot = compileEndgameStageSlotEvaluator(slot, {
+      calibrationOverrides,
+    });
 
     const hasPinOrBan = pinnedMask !== null || bannedMask !== null;
     if (!hasPinOrBan) {

@@ -288,27 +288,70 @@ export function AccountBenchmarkDrawer({
             </p>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
-              Resistances / Slot
-            </label>
-            <div className="grid grid-cols-4 gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
-              {[0, 1, 2, 3].map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() =>
-                    setDraft((prev) => ({ ...prev, resistancesPerSlot: val }))
-                  }
-                  className={`cursor-pointer rounded-sm py-1 text-xs font-semibold transition-colors ${
-                    draft.resistancesPerSlot === val
-                      ? 'border border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {val}
-                </button>
-              ))}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                Resistances / Slot
+              </label>
+              <div className="grid grid-cols-4 gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
+                {[0, 1, 2, 3].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, resistancesPerSlot: val }))
+                    }
+                    className={`cursor-pointer rounded-sm py-1 text-xs font-semibold transition-colors ${
+                      draft.resistancesPerSlot === val
+                        ? 'border border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                Resistance Tier
+              </label>
+              <div
+                className="grid grid-cols-2 gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-1"
+                role="group"
+                aria-label="Evergreen Gauntlet Resistance Tier"
+              >
+                {(
+                  [
+                    { value: 20 as const, label: '20% DMG' },
+                    { value: 40 as const, label: '40% DMG (Notorious)' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (draft.resistantDmgPct ?? 40) === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      data-benchmark-res-pct={opt.value}
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          resistantDmgPct: opt.value,
+                        }))
+                      }
+                      className={`cursor-pointer rounded-sm px-2 py-1 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

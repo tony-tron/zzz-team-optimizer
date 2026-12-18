@@ -295,6 +295,19 @@ function lintAst(
           return;
         }
 
+        if (fnName === 'Nerf') {
+          if (node.args.length < 1 || node.args.length > 2) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'SYNTAX_ERROR',
+              message: `'Nerf()' expects 1 or 2 arguments, got ${node.args.length}`,
+              start: node.start,
+              end: node.end,
+            });
+          }
+          return;
+        }
+
         if (node.args.length !== 1) {
           diagnostics.push({
             severity: 'error',

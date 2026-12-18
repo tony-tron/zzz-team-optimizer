@@ -1,4 +1,5 @@
 import { type JSX } from 'react';
+import { formatBossCombatProfileSubtext } from '@/components/effects';
 import {
   AdaptiveDrawer,
   AttributeBadge,
@@ -236,6 +237,13 @@ export function EndgameRotationDrawer({
                         const activeEffects = slot.effects.filter(
                           (b) => b.enabled !== false
                         );
+                        const profileSubtext = formatBossCombatProfileSubtext({
+                          resistant: slot.resistant,
+                          resistantDmgPct: slot.resistantDmgPct,
+                          stunDurationSec: slot.stunDurationSec,
+                          stunDmgMultPct: slot.stunDmgMultPct,
+                          includeDefaults: false,
+                        });
                         return (
                           <div
                             key={slot.id}
@@ -261,6 +269,11 @@ export function EndgameRotationDrawer({
                                 ) : null}
                               </div>
                             </div>
+                            {profileSubtext ? (
+                              <div className="mt-1 font-mono-num text-[11px] text-[var(--text-secondary)]">
+                                {profileSubtext}
+                              </div>
+                            ) : null}
                             {activeEffects.length > 0 ? (
                               <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--text-secondary)]">
                                 {activeEffects.map((block, bIdx) => (

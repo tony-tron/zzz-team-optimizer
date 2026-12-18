@@ -5,10 +5,18 @@ import {
   calibrateStatAmount,
   compileEffectBlock,
   compileEffectBlocks,
+  compileEndgameStageSlotEvaluator,
+  computeBossStunProfileDeltas,
+  computeEndgameStageBreakdown,
   createTeam,
   previewEffectBlock,
 } from '@/engine';
-import type { Character, EffectBlock, StatEffectKey } from '@/types';
+import type {
+  Character,
+  EffectBlock,
+  EndgameStageSlot,
+  StatEffectKey,
+} from '@/types';
 
 function makeChar(overrides: Partial<Character> & { id: string; name: string }): Character {
   return {
@@ -588,5 +596,323 @@ describe('Unit Calibration & Effect Compiler', () => {
     expect(
       compileEffectBlock(stunBlock).evaluate(createTeam([stunner1, stunner2, attackOn]))
     ).toBeCloseTo(0.2, 6);
+  });
+
+  it('distinguishes 20% vs 40% DMG RES in Nerf and elementMod while keeping Daze/Anomaly RES at 20%', () => {
+    const baseDmg = {
+      basicAttack: 1,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+    const zeroDmg = { ...baseDmg, basicAttack: 0 };
+    const baseBenefits = {
+      hp: 0,
+      atk: 0,
+      def: 0,
+      resShred: 0,
+      defShred: 0,
+      impact: 0,
+      critRate: 0,
+      critDamage: 0,
+      energyRegen: 0,
+      sharpnessRegen: 0,
+    };
+
+    const iceCarry = buildCharRuntimeParams(
+      makeChar({
+        id: 'ice-carry',
+        name: 'IceCarry',
+        attribute: 'Ice',
+        specialty: 'Attack',
+        fieldTime: 2,
+        stunBuildup: 0.5,
+        anomalyBuildup: 1,
+        damageBreakdown: baseDmg,
+        benefits: baseBenefits,
+      }),
+      0
+    );
+    const iceStunOnly = buildCharRuntimeParams(
+      makeChar({
+        id: 'ice-stun-only',
+        name: 'IceStunOnly',
+        attribute: 'Ice',
+        specialty: 'Stun',
+        fieldTime: 1,
+        stunBuildup: 2,
+        anomalyBuildup: 1,
+        damageBreakdown: zeroDmg,
+        benefits: baseBenefits,
+      }),
+      1
+    );
+    const fireSupport = buildCharRuntimeParams(
+      makeChar({
+        id: 'fire-sup',
+        name: 'FireSup',
+        attribute: 'Fire',
+        specialty: 'Support',
+        fieldTime: 0,
+        damageBreakdown: zeroDmg,
+        benefits: baseBenefits,
+      }),
+      2
+    );
+    const physSupport = buildCharRuntimeParams(
+      makeChar({
+        id: 'phys-sup',
+        name: 'PhysSup',
+        attribute: 'Physical',
+        specialty: 'Support',
+        fieldTime: 0,
+        damageBreakdown: zeroDmg,
+        benefits: baseBenefits,
+      }),
+      3
+    );
+
+    const dmgTeam = createTeam([iceCarry, fireSupport, physSupport]);
+    const nerf20 = dmgTeam.Nerf('ice', 20);
+    const nerf40 = dmgTeam.Nerf('ice', 40);
+    expect(nerf20).toBeLessThan(0);
+    expect(nerf40).toBeLessThan(nerf20);
+    expect(dmgTeam.Nerf('ice')).toBeCloseTo(nerf20, 8);
+
+    // Zero damage / pure Daze+Anomaly Ice unit keeps identical 20% Daze & Anomaly RES at 20% and 40% DMG tiers
+    const dazeOnlyTeam = createTeam([iceStunOnly, fireSupport, physSupport]);
+    expect(dazeOnlyTeam.Nerf('ice', 40)).toBeCloseTo(
+      dazeOnlyTeam.Nerf('ice', 20),
+      8
+    );
+
+    const elem40: EffectBlock = {
+      type: 'elementMod',
+      weak: ['Fire'],
+      resistant: ['Ice'],
+      resistantDmgPct: 40,
+    };
+    const elem20: EffectBlock = {
+      type: 'elementMod',
+      weak: ['Fire'],
+      resistant: ['Ice'],
+      resistantDmgPct: 20,
+    };
+    expect(previewEffectBlock(elem40).compiledFormula).toBe(
+      "Buff('fire') + Nerf('ice', 40)"
+    );
+    expect(previewEffectBlock(elem20).compiledFormula).toBe(
+      "Buff('fire') + Nerf('ice')"
+    );
+    expect(compileEffectBlock(elem40).evaluate(dmgTeam)).toBeCloseTo(
+      dmgTeam.Buff('fire') + nerf40,
+      8
+    );
+    expect(compileEffectBlock(elem20).evaluate(dmgTeam)).toBeCloseTo(
+      dmgTeam.Buff('fire') + nerf20,
+      8
+    );
+  });
+
+  it('models separated StunBuildup/StunExtension boss stun profiles and stunWindow.windowDurationSec', () => {
+    const d12m150 = computeBossStunProfileDeltas(12, 150);
+    expect(d12m150.buildupDelta).toBeCloseTo(0, 8);
+    expect(d12m150.extDelta).toBeCloseTo(0, 8);
+
+    const d12m125 = computeBossStunProfileDeltas(12, 125);
+    expect(d12m125.buildupDelta).toBeCloseTo(-0.25, 8);
+    expect(d12m125.extDelta).toBeCloseTo(-0.25, 8);
+
+    const d12m200 = computeBossStunProfileDeltas(12, 200);
+    expect(d12m200.buildupDelta).toBeCloseTo(0.5, 8);
+    expect(d12m200.extDelta).toBeCloseTo(0.5, 8);
+
+    const d15m150 = computeBossStunProfileDeltas(15, 150);
+    expect(d15m150.buildupDelta).toBeCloseTo(0.125, 8);
+    expect(d15m150.extDelta).toBeCloseTo(0, 8);
+
+    // On a short 7s 200% window, extending stun window keeps +0.50 delta while buildup drops to +1/12 (+0.0833)
+    const d7m200 = computeBossStunProfileDeltas(7, 200);
+    expect(d7m200.buildupDelta).toBeCloseTo(7 / 12 - 0.5, 8);
+    expect(d7m200.extDelta).toBeCloseTo(0.5, 8);
+    expect(d7m200.extDelta).toBeGreaterThan(d7m200.buildupDelta);
+
+    const zeroDmg = {
+      basicAttack: 0,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+    const carry = buildCharRuntimeParams(
+      makeChar({
+        id: 'stun-profile-carry',
+        name: 'Carry',
+        specialty: 'Attack',
+        attribute: 'Fire',
+        fieldTime: 2,
+        damageBreakdown: { ...zeroDmg, basicAttack: 2 },
+      }),
+      0
+    );
+    const buildupStunner = buildCharRuntimeParams(
+      makeChar({
+        id: 'buildup-stunner',
+        name: 'BuildupStunner',
+        specialty: 'Stun',
+        attribute: 'Electric',
+        fieldTime: 0,
+        stunBuildup: 2,
+        stunExtension: 0,
+        damageBreakdown: zeroDmg,
+      }),
+      1
+    );
+    const extStunner = buildCharRuntimeParams(
+      makeChar({
+        id: 'ext-stunner',
+        name: 'ExtStunner',
+        specialty: 'Stun',
+        attribute: 'Physical',
+        fieldTime: 0,
+        stunBuildup: 0,
+        stunExtension: 2,
+        damageBreakdown: zeroDmg,
+      }),
+      2
+    );
+
+    const otherSupport = buildCharRuntimeParams(
+      makeChar({
+        id: 'neutral-support',
+        name: 'NeutralSupport',
+        specialty: 'Support',
+        attribute: 'Ice',
+        fieldTime: 0,
+        damageBreakdown: zeroDmg,
+      }),
+      3
+    );
+    const team = createTeam([carry, buildupStunner, extStunner]);
+    expect(team.evalBossStunProfile(12, 150)).toBeCloseTo(0, 8);
+    expect(team.evalBossStunProfile(12, 125)).toBeLessThan(0);
+    expect(team.evalBossStunProfile(12, 200)).toBeGreaterThan(0);
+    expect(team.evalBossStunProfile(15, 150)).toBeGreaterThan(0);
+    expect(team.evalBossStunProfile(7, 200)).toBeGreaterThan(0);
+
+    // Pure extension vs pure buildup at 15s/150%: buildup benefits (+0.125) while extension stays 0
+    const buildupOnlyTeam = createTeam([carry, buildupStunner, otherSupport]);
+    const extOnlyTeam = createTeam([carry, extStunner, otherSupport]);
+    expect(buildupOnlyTeam.evalBossStunProfile(15, 150)).toBeGreaterThan(0);
+    expect(extOnlyTeam.evalBossStunProfile(15, 150)).toBeCloseTo(0, 8);
+    // At 7s/200%, extension gains far more per unit than buildup
+    expect(extOnlyTeam.evalBossStunProfile(7, 200)).toBeGreaterThan(
+      buildupOnlyTeam.evalBossStunProfile(7, 200)
+    );
+
+    // Tier 1 StatEffect stunWindow.windowDurationSec compilation parity
+    const mult7s200Block: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      stat: 'stunDmgMultPct',
+      amount: 50,
+      trigger: { kind: 'stunWindow', windowDurationSec: 7 },
+    };
+    expect(compileEffectBlock(mult7s200Block).evaluate(team)).toBeCloseTo(
+      team.evalBossStunProfile(7, 200),
+      8
+    );
+
+    // 0% multiplier + 15s windowDurationSec models a 150% boss with a 15s stun window
+    const zeroAmt15sBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      stat: 'stunDmgMultPct',
+      amount: 0,
+      trigger: { kind: 'stunWindow', windowDurationSec: 15 },
+    };
+    expect(compileEffectBlock(zeroAmt15sBlock).evaluate(team)).toBeCloseTo(
+      team.evalBossStunProfile(15, 150),
+      8
+    );
+
+    // outsideWindow ignores windowDurationSec
+    const outsideWithDurBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      stat: 'stunDmgMultPct',
+      amount: 25,
+      trigger: {
+        kind: 'stunWindow',
+        outsideWindow: true,
+        windowDurationSec: 7,
+      },
+    };
+    const outsidePlainBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      stat: 'stunDmgMultPct',
+      amount: 25,
+      trigger: { kind: 'stunWindow', outsideWindow: true },
+    };
+    expect(previewEffectBlock(outsideWithDurBlock).compiledFormula).toContain(
+      'StunDamageMultiplierOutsideWindow'
+    );
+    expect(compileEffectBlock(outsideWithDurBlock).evaluate(team)).toBeCloseTo(
+      compileEffectBlock(outsidePlainBlock).evaluate(team),
+      8
+    );
+
+    // Stage slot evaluator matches computeEndgameStageBreakdown with 40% RES + custom stun profile
+    const iceCarry = buildCharRuntimeParams(
+      makeChar({
+        id: 'ice-slot-carry',
+        name: 'IceSlotCarry',
+        specialty: 'Attack',
+        attribute: 'Ice',
+        fieldTime: 2,
+        damageBreakdown: { ...zeroDmg, basicAttack: 2 },
+      }),
+      4
+    );
+    const stageTeam = createTeam([iceCarry, buildupStunner, extStunner]);
+    const slot: EndgameStageSlot = {
+      id: 'test-slot',
+      name: 'Test Boss',
+      weak: ['Fire'],
+      resistant: ['Ice'],
+      resistantDmgPct: 40,
+      stunDurationSec: 7,
+      stunDmgMultPct: 200,
+      effects: [
+        {
+          type: 'statEffect',
+          label: 'CRIT DMG +20% (In 7s Stun)',
+          scope: 'team',
+          stat: 'critDmgPct',
+          amount: 20,
+          trigger: { kind: 'stunWindow', windowDurationSec: 7 },
+        },
+      ],
+    };
+    const fastSlotEval = compileEndgameStageSlotEvaluator(slot);
+    expect(fastSlotEval).not.toBeNull();
+    const bd = computeEndgameStageBreakdown(stageTeam, 0, { slot });
+    expect(bd.resistantDmgPct).toBe(40);
+    expect(bd.stunDurationSec).toBe(7);
+    expect(bd.stunDmgMultPct).toBe(200);
+    expect(bd.stunProfileDelta).toBeCloseTo(stageTeam.evalBossStunProfile(7, 200), 3);
+    expect(fastSlotEval!(stageTeam)).toBeCloseTo(bd.slotBonus, 3);
   });
 });

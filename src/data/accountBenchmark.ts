@@ -2,6 +2,7 @@ import type { AccountBenchmarkConfig } from '@/types';
 
 export const DEFAULT_ACCOUNT_BENCHMARK_CONFIG: AccountBenchmarkConfig = {
   resistancesPerSlot: 2,
+  resistantDmgPct: 40,
   benchmarkSpan: 7.0,
   overkillSlope: 0.4,
   pillars: [

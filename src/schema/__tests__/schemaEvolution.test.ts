@@ -251,6 +251,82 @@ describe('Schema Evolution & Forward-Migration Pipeline', () => {
       validBenchProfile.profile.overrides.accountBenchmark?.value.traits?.[0]
         ?.enabled
     ).toBe(true);
+    // Legacy benchmark omitting resistantDmgPct normalizes to 40
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.value.resistantDmgPct
+    ).toBe(40);
+    expect(
+      validBenchProfile.profile.overrides.accountBenchmark?.baseAtEdit.resistantDmgPct
+    ).toBe(40);
+
+    const invalidResBenchProfile = migrateUserProfile({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: {
+        characters: {},
+        accountBenchmark: {
+          value: {
+            resistancesPerSlot: 2,
+            resistantDmgPct: 30,
+            benchmarkSpan: 8.5,
+            overkillSlope: 0.35,
+            pillars: cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG.pillars),
+          },
+          baseAtEdit: {},
+          editedAt: '2026-12-16T00:00:00.000Z',
+        },
+      },
+    });
+    expect(invalidResBenchProfile.profile.overrides.accountBenchmark).toBeUndefined();
+    expect(
+      invalidResBenchProfile.warnings.some((w) => w.includes('accountBenchmark'))
+    ).toBe(true);
+
+    const customPresetProfile = migrateUserProfile({
+      schemaVersion: 1,
+      theme: 'dark',
+      builtIds: [],
+      overrides: { characters: {} },
+      customEndgamePresets: [
+        {
+          id: 'custom-boss-profile-check',
+          mode: 'custom',
+          name: 'Custom Boss Check',
+          active: false,
+          teamCount: 2,
+          slots: [
+            {
+              id: 'slot-1',
+              name: 'Notorious Boss',
+              weak: ['Fire'],
+              resistant: ['Ice'],
+              resistantDmgPct: 40,
+              stunDurationSec: 7,
+              stunDmgMultPct: 200,
+              effects: [],
+            },
+            {
+              id: 'slot-2',
+              name: 'Invalid Profile Fields',
+              weak: ['Electric'],
+              resistant: ['Physical'],
+              resistantDmgPct: 35,
+              stunDurationSec: -5,
+              stunDmgMultPct: 999,
+              effects: [],
+            },
+          ],
+        },
+      ],
+    });
+    const migratedCustom = customPresetProfile.profile.customEndgamePresets?.[0];
+    expect(migratedCustom?.slots[0]?.resistantDmgPct).toBe(40);
+    expect(migratedCustom?.slots[0]?.stunDurationSec).toBe(7);
+    expect(migratedCustom?.slots[0]?.stunDmgMultPct).toBe(200);
+    expect(migratedCustom?.slots[1]?.resistantDmgPct).toBeUndefined();
+    expect(migratedCustom?.slots[1]?.stunDurationSec).toBeUndefined();
+    expect(migratedCustom?.slots[1]?.stunDmgMultPct).toBeUndefined();
 
     const invalidBenchProfile = migrateUserProfile({
       schemaVersion: 1,

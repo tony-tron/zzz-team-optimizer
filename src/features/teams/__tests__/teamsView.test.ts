@@ -70,6 +70,23 @@ describe('Universal Buff ElementWeaknessBar <-> EffectBlock[] Synchronization', 
     expect(extractUniversalElementMod(blocks)).toEqual({
       weak: ['Fire', 'Ice'],
       resistant: ['Physical'],
+      resistantDmgPct: 20,
+    });
+
+    const blocks40: EffectBlock[] = [
+      {
+        type: 'elementMod',
+        id: 'elem-40',
+        enabled: true,
+        weak: ['Fire'],
+        resistant: ['Ice'],
+        resistantDmgPct: 40,
+      },
+    ];
+    expect(extractUniversalElementMod(blocks40)).toEqual({
+      weak: ['Fire'],
+      resistant: ['Ice'],
+      resistantDmgPct: 40,
     });
   });
 
@@ -83,6 +100,7 @@ describe('Universal Buff ElementWeaknessBar <-> EffectBlock[] Synchronization', 
     const added = syncElementModInEffects([formulaBlock], {
       weak: ['Ether'],
       resistant: ['Physical'],
+      resistantDmgPct: 40,
     });
     expect(added).toHaveLength(2);
     expect(added[0]).toMatchObject({
@@ -91,10 +109,11 @@ describe('Universal Buff ElementWeaknessBar <-> EffectBlock[] Synchronization', 
       enabled: true,
       weak: ['Ether'],
       resistant: ['Physical'],
+      resistantDmgPct: 40,
     });
     expect(added[1]).toBe(formulaBlock);
 
-    // 2. Update existing elementMod in-place without losing ID or formula block
+    // 2. Update existing elementMod in-place without losing ID, 40% resistance tier, or formula block
     const updated = syncElementModInEffects(added, {
       weak: ['Ice', 'Ether'],
       resistant: ['Fire'],
@@ -105,6 +124,7 @@ describe('Universal Buff ElementWeaknessBar <-> EffectBlock[] Synchronization', 
       id: UNIVERSAL_ELEMENT_MOD_ID,
       weak: ['Ice', 'Ether'],
       resistant: ['Fire'],
+      resistantDmgPct: 40,
     });
     expect(updated[1]).toBe(formulaBlock);
 

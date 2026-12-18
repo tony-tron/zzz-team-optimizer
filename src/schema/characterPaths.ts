@@ -474,6 +474,14 @@ export function validateEffectTrigger(trigger: unknown, pathLabel: string): stri
       ) {
         errors.push(`${pathLabel}.trigger.includeRecoveryReductionBonus must be a boolean.`);
       }
+      if (
+        t.windowDurationSec !== undefined &&
+        (!isFiniteNumber(t.windowDurationSec) ||
+          t.windowDurationSec <= 0 ||
+          t.windowDurationSec > 60)
+      ) {
+        errors.push(`${pathLabel}.trigger.windowDurationSec must be a finite number in (0, 60].`);
+      }
       break;
     case 'squadThreshold':
       if (!SQUAD_THRESHOLD_METRICS.has(String(t.metric))) {
@@ -536,6 +544,13 @@ export function validateEffectBlock(block: unknown, pathLabel: string): string[]
         !block.resistant.every((a) => ATTRIBUTE_SET.has(String(a)))
       ) {
         errors.push(`${pathLabel}.resistant must be an array of valid Attributes.`);
+      }
+      if (
+        block.resistantDmgPct !== undefined &&
+        block.resistantDmgPct !== 20 &&
+        block.resistantDmgPct !== 40
+      ) {
+        errors.push(`${pathLabel}.resistantDmgPct must be 20 or 40.`);
       }
       if (Array.isArray(block.weak) && Array.isArray(block.resistant)) {
         const weakSet = new Set(block.weak);

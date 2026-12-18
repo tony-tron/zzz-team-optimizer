@@ -30,7 +30,11 @@ import {
   resolveEngineConstant,
   type CalibrationOverrides,
 } from './calibration';
-import { compileEffectBlocks, previewEffectBlock } from './effectCompiler';
+import {
+  buildBossStunProfileFormula,
+  compileEffectBlocks,
+  previewEffectBlock,
+} from './effectCompiler';
 import {
   buildCharRuntimeParams,
   clearFormulaCacheContext,
@@ -106,6 +110,19 @@ export function computeEndgameStageBreakdown(
   calibrationOverrides?: CalibrationOverrides
 ): EndgameStageBreakdown {
   const { slot } = stageContext;
+  const resistantDmgPct = slot.resistantDmgPct === 40 ? 40 : 20;
+  const stunDurationSec =
+    typeof slot.stunDurationSec === 'number' &&
+    Number.isFinite(slot.stunDurationSec) &&
+    slot.stunDurationSec > 0
+      ? slot.stunDurationSec
+      : 12;
+  const stunDmgMultPct =
+    typeof slot.stunDmgMultPct === 'number' &&
+    Number.isFinite(slot.stunDmgMultPct)
+      ? slot.stunDmgMultPct
+      : 150;
+
   const weakRaw =
     slot.weak.length > 0
       ? compileEffectBlocks(
@@ -116,7 +133,14 @@ export function computeEndgameStageBreakdown(
   const resistantRaw =
     slot.resistant.length > 0
       ? compileEffectBlocks(
-          [{ type: 'elementMod', weak: [], resistant: slot.resistant }],
+          [
+            {
+              type: 'elementMod',
+              weak: [],
+              resistant: slot.resistant,
+              resistantDmgPct,
+            },
+          ],
           { calibrationOverrides }
         )(team)
       : 0;
@@ -126,12 +150,24 @@ export function computeEndgameStageBreakdown(
   const resistantPenalty = roundToMillis(resistantRaw);
   const elementMatchupTotal = roundToMillis(elementRaw);
 
+  const stunProfileRaw = team.evalBossStunProfile(
+    stunDurationSec,
+    stunDmgMultPct
+  );
+  const stunProfileDelta = roundToMillis(stunProfileRaw);
+  const stunProfileFormula = buildBossStunProfileFormula(
+    stunDurationSec,
+    stunDmgMultPct
+  );
+
   const stageEffectsEval = evaluateEffectBlocksBreakdown(
     slot.effects,
     team,
     calibrationOverrides
   );
-  const slotBonus = roundToMillis(elementRaw + stageEffectsEval.rawTotal);
+  const slotBonus = roundToMillis(
+    elementRaw + stunProfileRaw + stageEffectsEval.rawTotal
+  );
 
   const buffOptionEvals: EndgameBuffOptionEvaluation[] = (
     stageContext.buffOptions ?? []
@@ -169,6 +205,11 @@ export function computeEndgameStageBreakdown(
     ...(slot.bossName !== undefined ? { bossName: slot.bossName } : {}),
     weak: [...slot.weak],
     resistant: [...slot.resistant],
+    resistantDmgPct,
+    stunDurationSec,
+    stunDmgMultPct,
+    stunProfileDelta,
+    stunProfileFormula,
     weakBonus,
     resistantPenalty,
     elementMatchupTotal,

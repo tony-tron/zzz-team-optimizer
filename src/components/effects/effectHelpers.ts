@@ -15,6 +15,7 @@ import {
   type FormulaScope,
   type LintDiagnostic,
   type OverrideConflict,
+  type ResistantDmgPct,
   type SampleBuffCategory,
   type SampleBuffPreset,
   type Specialty,
@@ -23,6 +24,7 @@ import {
   type StatEffectKey,
   type UptimeSource,
 } from '@/types';
+import { computeBossStunProfileDeltas } from '@/engine/calibration';
 import { lintFormulaFallback } from './formulaHelpers';
 
 export interface StatEffectMeta {
@@ -317,6 +319,12 @@ export function createDefaultElementModBlock(
     overrides.weak ?? [],
     overrides.resistant ?? []
   );
+  const resistantDmgPct: ResistantDmgPct | undefined =
+    sanitized.resistant.length > 0 && overrides.resistantDmgPct === 40
+      ? 40
+      : sanitized.resistant.length > 0 && overrides.resistantDmgPct === 20
+        ? 20
+        : undefined;
   return {
     type: 'elementMod',
     id: overrides.id ?? createEffectBlockId('element'),
@@ -324,6 +332,7 @@ export function createDefaultElementModBlock(
     enabled: overrides.enabled ?? true,
     weak: sanitized.weak,
     resistant: sanitized.resistant,
+    ...(resistantDmgPct !== undefined ? { resistantDmgPct } : {}),
   };
 }
 
@@ -780,19 +789,42 @@ function formatTriggerFactor(
   }
 
   if (trigger.kind === 'stunWindow') {
+    const winDur =
+      !trigger.outsideWindow &&
+      typeof trigger.windowDurationSec === 'number' &&
+      Number.isFinite(trigger.windowDurationSec) &&
+      trigger.windowDurationSec > 0
+        ? trigger.windowDurationSec
+        : 12;
     if (stat === 'stunDmgMultPct') {
       const mult =
         trigger.includeRecoveryReductionBonus && !trigger.outsideWindow
           ? 1.1
           : 1;
       const bonus = roundReadable((amount / 100) * mult);
+      if (winDur !== 12 && !trigger.outsideWindow) {
+        const { buildupDelta, extDelta } = computeBossStunProfileDeltas(
+          winDur,
+          150 + bonus * 100
+        );
+        const b = roundReadable(buildupDelta);
+        const e = roundReadable(extDelta);
+        const terms: string[] = [];
+        if (b !== 0) terms.push(`StunBuildup * ${b < 0 ? `(${b})` : b}`);
+        if (e !== 0) terms.push(`StunExtension * ${e < 0 ? `(${e})` : e}`);
+        if (terms.length === 0) return '0';
+        const expr = terms.length === 2 ? `(${terms.join(' + ')})` : terms[0]!;
+        return `${expr} * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+      }
       return trigger.outsideWindow
         ? `StunDamageMultiplierOutsideWindow(${bonus})`
         : `StunDamageMultiplier(${bonus})`;
     }
-    return trigger.includeRecoveryReductionBonus
-      ? 'StunUptime * 0.11'
-      : 'StunUptime * 0.1';
+    const recStr = trigger.includeRecoveryReductionBonus ? '0.11' : '0.1';
+    if (winDur !== 12 && !trigger.outsideWindow) {
+      return `(StunBuildup * ${roundReadable(winDur / 12)} + StunExtension) * ${recStr}`;
+    }
+    return `StunUptime * ${recStr}`;
   }
 
   if (trigger.kind === 'squadThreshold') {
@@ -866,7 +898,18 @@ export function formatStatEffectSummary(block: StatEffectBlock): string {
       const perAgentSuffix = block.trigger.perAgent ? ' · Per-Agent' : '';
       parts.push(`${sources}${stacksSuffix}${perAgentSuffix}`);
     } else if (block.trigger.kind === 'stunWindow') {
-      parts.push(block.trigger.outsideWindow ? 'Outside Stun' : 'In Stun Window');
+      const winDur =
+        !block.trigger.outsideWindow &&
+        typeof block.trigger.windowDurationSec === 'number' &&
+        Number.isFinite(block.trigger.windowDurationSec) &&
+        block.trigger.windowDurationSec > 0
+          ? block.trigger.windowDurationSec
+          : 12;
+      const durLabel =
+        winDur !== 12
+          ? `In Stun Window (${roundReadable(winDur)}s)`
+          : 'In Stun Window';
+      parts.push(block.trigger.outsideWindow ? 'Outside Stun' : durLabel);
     } else if (block.trigger.kind === 'squadThreshold') {
       parts.push(
         `${SQUAD_THRESHOLD_METRIC_META[block.trigger.metric]} ${block.trigger.op} ${block.trigger.value}`
@@ -880,6 +923,56 @@ export function formatStatEffectSummary(block: StatEffectBlock): string {
   return parts.join(' · ');
 }
 
+export function formatBossCombatProfileSubtext(profile: {
+  resistant?: readonly Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
+  includeDefaults?: boolean;
+}): string {
+  const includeDefaults = profile.includeDefaults ?? false;
+  const hasResistant =
+    profile.resistant !== undefined
+      ? profile.resistant.length > 0
+      : profile.resistantDmgPct === 20 || profile.resistantDmgPct === 40;
+  const resPct: ResistantDmgPct | undefined = hasResistant
+    ? profile.resistantDmgPct === 40
+      ? 40
+      : 20
+    : undefined;
+  const dur =
+    typeof profile.stunDurationSec === 'number' &&
+    Number.isFinite(profile.stunDurationSec)
+      ? roundReadable(profile.stunDurationSec)
+      : 12;
+  const mult =
+    typeof profile.stunDmgMultPct === 'number' &&
+    Number.isFinite(profile.stunDmgMultPct)
+      ? roundReadable(profile.stunDmgMultPct)
+      : 150;
+
+  if (includeDefaults) {
+    const parts: string[] = [];
+    if (resPct !== undefined) {
+      parts.push(resPct === 40 ? '40% DMG RES (20% Daze/Anom)' : '20% RES');
+    }
+    parts.push(`${dur}s Stun · ${mult}% Mult`);
+    return parts.join(' · ');
+  }
+
+  const parts: string[] = [];
+  if (resPct === 40) {
+    parts.push('40% DMG RES');
+  }
+  if (dur !== 12) {
+    parts.push(`${dur}s Stun`);
+  }
+  if (mult !== 150) {
+    parts.push(`${mult}% Stun`);
+  }
+  return parts.join(' · ');
+}
+
 export function formatEffectBlockSummary(block: EffectBlock): string {
   if (block.label && block.label.trim().length > 0) {
     return block.label;
@@ -889,9 +982,11 @@ export function formatEffectBlockSummary(block: EffectBlock): string {
       return `Flat Score ${block.value >= 0 ? '+' : ''}${block.value}`;
     case 'elementMod': {
       const w = block.weak.length > 0 ? `Weak: ${block.weak.join(', ')}` : 'Weak: —';
+      const rPrefix =
+        block.resistantDmgPct === 40 ? 'Resist (40% DMG)' : 'Resist';
       const r =
         block.resistant.length > 0
-          ? `Resist: ${block.resistant.join(', ')}`
+          ? `${rPrefix}: ${block.resistant.join(', ')}`
           : 'Resist: —';
       return `${w} · ${r}`;
     }
@@ -925,16 +1020,24 @@ export function buildCompiledEffectPreviewFallback(
 
   if (block.type === 'elementMod') {
     const clean = sanitizeElementModifiers(block.weak, block.resistant);
+    const resPct: ResistantDmgPct = block.resistantDmgPct === 40 ? 40 : 20;
     const exprParts: string[] = [];
     if (clean.weak.length > 0) {
       exprParts.push(`Buff('${clean.weak.map((a) => a.toLowerCase()).join(', ')}')`);
     }
     if (clean.resistant.length > 0) {
-      exprParts.push(`Nerf('${clean.resistant.map((a) => a.toLowerCase()).join(', ')}')`);
+      const resStr = clean.resistant.map((a) => a.toLowerCase()).join(', ');
+      exprParts.push(
+        resPct !== 20 ? `Nerf('${resStr}', ${resPct})` : `Nerf('${resStr}')`
+      );
     }
+    const resLabel =
+      resPct === 40
+        ? 'Resistant (-40% DMG, -20% Daze/Anom)'
+        : 'Resistant (-20% DMG)';
     return {
       compiledFormula: exprParts.length > 0 ? exprParts.join(' + ') : '0',
-      summary: `Weak (+20% DMG): ${clean.weak.length ? clean.weak.join(', ') : 'None'} | Resistant (-20% DMG): ${clean.resistant.length ? clean.resistant.join(', ') : 'None'}`,
+      summary: `Weak (+20% DMG): ${clean.weak.length ? clean.weak.join(', ') : 'None'} | ${resLabel}: ${clean.resistant.length ? clean.resistant.join(', ') : 'None'}`,
       diagnostics: [],
     };
   }
@@ -964,16 +1067,30 @@ export function buildCompiledEffectPreviewFallback(
 
   let compiledFormula: string;
 
-  if (
-    block.trigger?.kind === 'stunWindow' &&
-    block.stat === 'stunDmgMultPct' &&
-    !needsPerChar
-  ) {
+  const stunTrigger =
+    block.trigger?.kind === 'stunWindow' ? block.trigger : null;
+  const outsideStunWindow = Boolean(stunTrigger?.outsideWindow);
+  const winDur =
+    stunTrigger &&
+    !outsideStunWindow &&
+    typeof stunTrigger.windowDurationSec === 'number' &&
+    Number.isFinite(stunTrigger.windowDurationSec) &&
+    stunTrigger.windowDurationSec > 0
+      ? stunTrigger.windowDurationSec
+      : 12;
+  const hasCustomDuration = Boolean(stunTrigger) && winDur !== 12 && !outsideStunWindow;
+
+  if (stunTrigger && block.stat === 'stunDmgMultPct' && !needsPerChar) {
     compiledFormula =
-      formatTriggerFactor(block.trigger, block.stat, block.amount) ?? '0';
+      formatTriggerFactor(stunTrigger, block.stat, block.amount) ?? '0';
   } else {
+    const isZeroBossWindow =
+      Boolean(stunTrigger) &&
+      block.stat === 'stunDmgMultPct' &&
+      hasCustomDuration &&
+      block.amount === 0;
     const coreExpr = needsPerChar
-      ? statToPerCharExpression(block.stat, block.amount)
+      ? statToPerCharExpression(block.stat, isZeroBossWindow ? 100 : block.amount)
       : statToTeamExpression(block.stat, block.amount);
 
     const prefixParts = [
@@ -1003,7 +1120,19 @@ export function buildCompiledEffectPreviewFallback(
       }
     }
 
-    const triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
+    let triggerFactor: string | null;
+    if (stunTrigger && block.stat === 'stunDmgMultPct') {
+      const recStr = stunTrigger.includeRecoveryReductionBonus ? '0.11' : '0.1';
+      triggerFactor = outsideStunWindow
+        ? null
+        : isZeroBossWindow
+          ? `StunBuildup * ${roundReadable((winDur / 12 - 1) * 0.5)} * ${recStr}`
+          : hasCustomDuration
+            ? `(StunBuildup * ${roundReadable(winDur / 12)} + StunExtension) * ${recStr}`
+            : `StunUptime * ${recStr}`;
+    } else {
+      triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
+    }
     compiledFormula = triggerFactor
       ? `${triggerFactor} * (${scopedExpr})`
       : scopedExpr;
@@ -1026,6 +1155,10 @@ export interface BossBuffGroupEntry {
   presets: SampleBuffPreset[];
   hasElementMod: boolean;
   hasMechanics: boolean;
+  hasResistant?: boolean;
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
 }
 
 export function filterSampleBuffs(
@@ -1060,6 +1193,85 @@ export function filterSampleBuffs(
   });
 }
 
+function extractPresetsCombatProfile(presets: readonly SampleBuffPreset[]): {
+  weak: Attribute[];
+  resistant: Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
+  sawElementMod: boolean;
+  nonElementEffects: EffectBlock[];
+} {
+  const collectedWeak: Attribute[] = [];
+  const collectedResistant: Attribute[] = [];
+  const nonElementEffects: EffectBlock[] = [];
+  let sawElementMod = false;
+  let resPct: ResistantDmgPct | undefined;
+  let stunDur: number | undefined;
+  let stunMult: number | undefined;
+
+  for (const preset of presets) {
+    if (
+      resPct === undefined &&
+      (preset.resistantDmgPct === 20 || preset.resistantDmgPct === 40)
+    ) {
+      resPct = preset.resistantDmgPct;
+    }
+    if (
+      stunDur === undefined &&
+      typeof preset.stunDurationSec === 'number' &&
+      Number.isFinite(preset.stunDurationSec)
+    ) {
+      stunDur = preset.stunDurationSec;
+    }
+    if (
+      stunMult === undefined &&
+      typeof preset.stunDmgMultPct === 'number' &&
+      Number.isFinite(preset.stunDmgMultPct)
+    ) {
+      stunMult = preset.stunDmgMultPct;
+    }
+
+    for (const eff of preset.effects) {
+      const labeled = {
+        ...eff,
+        label:
+          eff.label ??
+          `${preset.name}${preset.subtitle ? ` — ${preset.subtitle}` : ''}`,
+      };
+      if (labeled.type === 'elementMod') {
+        sawElementMod = true;
+        for (const w of labeled.weak) {
+          if (!collectedWeak.includes(w)) collectedWeak.push(w);
+        }
+        for (const r of labeled.resistant) {
+          if (!collectedResistant.includes(r)) collectedResistant.push(r);
+        }
+        if (labeled.resistantDmgPct === 40) {
+          resPct = 40;
+        } else if (labeled.resistantDmgPct === 20 && resPct === undefined) {
+          resPct = 20;
+        }
+      } else {
+        nonElementEffects.push(labeled);
+      }
+    }
+  }
+
+  const sanitized = sanitizeElementModifiers(collectedWeak, collectedResistant);
+  return {
+    weak: sanitized.weak,
+    resistant: sanitized.resistant,
+    ...(sanitized.resistant.length > 0 && resPct !== undefined
+      ? { resistantDmgPct: resPct }
+      : {}),
+    ...(stunDur !== undefined ? { stunDurationSec: stunDur } : {}),
+    ...(stunMult !== undefined ? { stunDmgMultPct: stunMult } : {}),
+    sawElementMod,
+    nonElementEffects,
+  };
+}
+
 export function groupSampleBuffsByBoss(
   buffs: readonly SampleBuffPreset[]
 ): BossBuffGroupEntry[] {
@@ -1087,23 +1299,45 @@ export function groupSampleBuffsByBoss(
     const hasMechanics = presets.some((p) =>
       p.effects.some((e) => e.type !== 'elementMod')
     );
+    const profile = extractPresetsCombatProfile(presets);
     groups.push({
       bossGroup,
       title: presets[0]?.name ?? bossGroup,
       presets,
       hasElementMod,
       hasMechanics,
+      hasResistant: profile.resistant.length > 0,
+      ...(profile.resistantDmgPct !== undefined
+        ? { resistantDmgPct: profile.resistantDmgPct }
+        : {}),
+      ...(profile.stunDurationSec !== undefined
+        ? { stunDurationSec: profile.stunDurationSec }
+        : {}),
+      ...(profile.stunDmgMultPct !== undefined
+        ? { stunDmgMultPct: profile.stunDmgMultPct }
+        : {}),
     });
   }
 
   if (ungrouped.length > 0) {
     for (const preset of ungrouped) {
+      const profile = extractPresetsCombatProfile([preset]);
       groups.push({
         bossGroup: null,
         title: preset.name,
         presets: [preset],
         hasElementMod: preset.effects.some((e) => e.type === 'elementMod'),
         hasMechanics: preset.effects.some((e) => e.type !== 'elementMod'),
+        hasResistant: profile.resistant.length > 0,
+        ...(profile.resistantDmgPct !== undefined
+          ? { resistantDmgPct: profile.resistantDmgPct }
+          : {}),
+        ...(profile.stunDurationSec !== undefined
+          ? { stunDurationSec: profile.stunDurationSec }
+          : {}),
+        ...(profile.stunDmgMultPct !== undefined
+          ? { stunDmgMultPct: profile.stunDmgMultPct }
+          : {}),
       });
     }
   }
@@ -1121,56 +1355,44 @@ export function buildFullBossEffectsPayload(
   effects: EffectBlock[];
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
 } {
   const presets = allBuffs.filter((b) => b.bossGroup === bossGroup);
-  const rawEffects = presets.flatMap((p) =>
-    p.effects.map((eff) => ({
-      ...eff,
-      label: eff.label ?? `${p.name}${p.subtitle ? ` — ${p.subtitle}` : ''}`,
-    }))
-  );
+  const profile = extractPresetsCombatProfile(presets);
 
-  // Merge elementMods across the group into a single clean sanitized weak/resistant pair
-  // while keeping non-elementMod effects in order.
-  const collectedWeak: Attribute[] = [];
-  const collectedResistant: Attribute[] = [];
-  const nonElementEffects: EffectBlock[] = [];
-  let sawElementMod = false;
-
-  for (const effect of rawEffects) {
-    if (effect.type === 'elementMod') {
-      sawElementMod = true;
-      for (const w of effect.weak) {
-        if (!collectedWeak.includes(w)) collectedWeak.push(w);
-      }
-      for (const r of effect.resistant) {
-        if (!collectedResistant.includes(r)) collectedResistant.push(r);
-      }
-    } else {
-      nonElementEffects.push(effect);
-    }
-  }
-
-  const sanitized = sanitizeElementModifiers(collectedWeak, collectedResistant);
   const mergedEffects: EffectBlock[] = [];
-  if (sawElementMod) {
+  if (profile.sawElementMod) {
     mergedEffects.push(
       createDefaultElementModBlock({
         label: `${presets[0]?.name ?? bossGroup} — Element Modifiers`,
-        weak: sanitized.weak,
-        resistant: sanitized.resistant,
+        weak: profile.weak,
+        resistant: profile.resistant,
+        resistantDmgPct: profile.resistantDmgPct,
       })
     );
   }
-  mergedEffects.push(...cloneEffectBlocksWithIds(nonElementEffects, bossGroup));
+  mergedEffects.push(
+    ...cloneEffectBlocksWithIds(profile.nonElementEffects, bossGroup)
+  );
 
   return {
     bossGroup,
     name: presets[0]?.name ?? bossGroup,
     presets,
     effects: mergedEffects,
-    weak: sanitized.weak,
-    resistant: sanitized.resistant,
+    weak: profile.weak,
+    resistant: profile.resistant,
+    ...(profile.resistantDmgPct !== undefined
+      ? { resistantDmgPct: profile.resistantDmgPct }
+      : {}),
+    ...(profile.stunDurationSec !== undefined
+      ? { stunDurationSec: profile.stunDurationSec }
+      : {}),
+    ...(profile.stunDmgMultPct !== undefined
+      ? { stunDmgMultPct: profile.stunDmgMultPct }
+      : {}),
   };
 }
 
@@ -1318,7 +1540,7 @@ function blockComparableString(block: EffectBlock): string {
     case 'flat':
       return `flat:${block.value}`;
     case 'elementMod':
-      return `elementMod:weak=[${block.weak.join(',')}]:res=[${block.resistant.join(',')}]`;
+      return `elementMod:weak=[${block.weak.join(',')}]:res=[${block.resistant.join(',')}]:resPct=${block.resistant.length > 0 ? (block.resistantDmgPct ?? 20) : 0}`;
     case 'statEffect':
       return formatStatEffectSummary(block);
     case 'formula':

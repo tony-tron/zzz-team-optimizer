@@ -1,4 +1,4 @@
-import { ATTRIBUTES, type Attribute } from '@/types';
+import { ATTRIBUTES, type Attribute, type ResistantDmgPct } from '@/types';
 import { AttributeGlyph, getAttributeCssVars } from './AttributeBadge';
 import {
   cycleAttributeModifier,
@@ -10,7 +10,9 @@ import {
 export interface ElementWeaknessBarProps {
   weak: readonly Attribute[];
   resistant: readonly Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
   onChange: (next: { weak: Attribute[]; resistant: Attribute[] }) => void;
+  onChangeResistantDmgPct?: (pct: ResistantDmgPct) => void;
   compact?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
@@ -22,7 +24,9 @@ export interface ElementWeaknessBarProps {
 export function ElementWeaknessBar({
   weak,
   resistant,
+  resistantDmgPct = 20,
   onChange,
+  onChangeResistantDmgPct,
   compact = false,
   disabled = false,
   readOnly = false,
@@ -35,6 +39,11 @@ export function ElementWeaknessBar({
   const resistantSet = new Set(sanitized.resistant);
   const isLocked = disabled || readOnly;
   const hasAny = sanitized.weak.length > 0 || sanitized.resistant.length > 0;
+  const resPct: ResistantDmgPct = resistantDmgPct === 40 ? 40 : 20;
+  const resistTooltip =
+    resPct === 40
+      ? '40% DMG RES · 20% Daze & Anomaly RES'
+      : '20% DMG, Daze & Anomaly RES';
 
   const handleToggleWeak = (attribute: Attribute) => {
     if (isLocked) return;
@@ -58,6 +67,41 @@ export function ElementWeaknessBar({
     onChange({ weak: [], resistant: [] });
   };
 
+  const resistanceTierToggle =
+    onChangeResistantDmgPct && !readOnly ? (
+      <div
+        className="inline-flex items-center rounded border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5 text-[11px]"
+        role="group"
+        aria-label="Resistance DMG tier"
+      >
+        {([20, 40] as const).map((pct) => {
+          const active = resPct === pct;
+          return (
+            <button
+              key={pct}
+              type="button"
+              disabled={isLocked}
+              aria-pressed={active}
+              data-resist-pct={pct}
+              onClick={() => onChangeResistantDmgPct(pct)}
+              title={
+                pct === 40
+                  ? '40% DMG RES (20% Daze & Anomaly RES)'
+                  : '20% DMG, Daze & Anomaly RES'
+              }
+              className={`rounded px-1.5 py-0.5 font-mono-num font-semibold transition-colors ${
+                active
+                  ? 'bg-[rgba(239,68,68,0.18)] text-[var(--status-danger)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              } ${isLocked ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'}`}
+            >
+              {pct}%
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
   if (compact) {
     return (
       <div
@@ -65,13 +109,14 @@ export function ElementWeaknessBar({
         data-testid="element-weakness-bar"
       >
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-display font-bold tracking-wider text-[var(--text-secondary)]">
               {label ?? 'Element Modifiers'}
             </span>
             <span className="font-mono-num text-[var(--text-muted)]">
-              Tap to cycle: Neutral → Weak → Resist
+              Tap to cycle: Neutral → Weak → Resist ({resPct === 40 ? '-40% DMG' : '-20%'})
             </span>
+            {resistanceTierToggle}
           </div>
           {showClear && hasAny && !isLocked && (
             <button
@@ -227,12 +272,16 @@ export function ElementWeaknessBar({
 
       {/* Resistant Row */}
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-        <div className="flex w-28 shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--status-danger)]">
+        <div
+          className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--status-danger)] sm:w-48"
+          title={resistTooltip}
+        >
           <span
             className="inline-block h-2 w-2 rounded-full bg-[var(--status-danger)]"
             aria-hidden="true"
           />
-          <span>RESIST (-20%)</span>
+          <span>{resPct === 40 ? 'RESIST (-40% DMG)' : 'RESIST (-20%)'}</span>
+          {resistanceTierToggle}
         </div>
         <div
           className="flex flex-1 flex-wrap gap-1.5"

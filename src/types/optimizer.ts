@@ -120,6 +120,11 @@ export interface EndgameStageBreakdown {
   bossName?: string;
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct: 20 | 40;
+  stunDurationSec: number;
+  stunDmgMultPct: number;
+  stunProfileDelta: number;
+  stunProfileFormula: string;
   weakBonus: number;
   resistantPenalty: number;
   elementMatchupTotal: number;

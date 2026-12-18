@@ -4,9 +4,11 @@ import type {
   Attribute,
   Character,
   EffectBlock,
+  ElementModEffectBlock,
   EndgameMode,
   EndgamePreset,
   EndgameStageSlot,
+  ResistantDmgPct,
   SampleBuffPreset,
   SelectableBuffOption,
 } from '@/types';
@@ -62,11 +64,19 @@ export const MAX_PINS_PER_STAGE = 3;
 export function cloneEffectBlock(block: EffectBlock): EffectBlock {
   if (block.type === 'elementMod') {
     const sanitized = sanitizeElementModifiers(block.weak, block.resistant);
-    return {
-      ...block,
+    const cloned: ElementModEffectBlock = {
+      type: 'elementMod',
+      ...(block.id !== undefined ? { id: block.id } : {}),
+      ...(block.label !== undefined ? { label: block.label } : {}),
+      ...(block.enabled !== undefined ? { enabled: block.enabled } : {}),
       weak: [...sanitized.weak],
       resistant: [...sanitized.resistant],
+      ...(sanitized.resistant.length > 0 &&
+      (block.resistantDmgPct === 20 || block.resistantDmgPct === 40)
+        ? { resistantDmgPct: block.resistantDmgPct }
+        : {}),
     };
+    return cloned;
   }
   if (block.type === 'statEffect') {
     return {
@@ -109,6 +119,18 @@ export function cloneStageSlot(slot: EndgameStageSlot): EndgameStageSlot {
     ...(slot.bossName !== undefined ? { bossName: slot.bossName } : {}),
     weak: [...sanitized.weak],
     resistant: [...sanitized.resistant],
+    ...(sanitized.resistant.length > 0 &&
+    (slot.resistantDmgPct === 20 || slot.resistantDmgPct === 40)
+      ? { resistantDmgPct: slot.resistantDmgPct }
+      : {}),
+    ...(typeof slot.stunDurationSec === 'number' &&
+    Number.isFinite(slot.stunDurationSec)
+      ? { stunDurationSec: slot.stunDurationSec }
+      : {}),
+    ...(typeof slot.stunDmgMultPct === 'number' &&
+    Number.isFinite(slot.stunDmgMultPct)
+      ? { stunDmgMultPct: slot.stunDmgMultPct }
+      : {}),
     effects: slot.effects.map(cloneEffectBlock),
     ...(slot.pinnedCharacterIds && slot.pinnedCharacterIds.length > 0
       ? { pinnedCharacterIds: [...slot.pinnedCharacterIds] }
@@ -299,6 +321,7 @@ function normalizeEffectBlockForCompare(block: EffectBlock): Record<string, unkn
       enabled: block.enabled !== false,
       weak: clean.weak,
       resistant: clean.resistant,
+      resistantDmgPct: clean.resistant.length > 0 ? (block.resistantDmgPct ?? 20) : 20,
     };
   }
   if (block.type === 'formula') {
@@ -315,7 +338,19 @@ function normalizeEffectBlockForCompare(block: EffectBlock): Record<string, unkn
     enabled: block.enabled !== false,
     scope: block.scope,
     filter: block.filter ?? null,
-    trigger: block.trigger ?? { kind: 'always' },
+    trigger:
+      block.trigger?.kind === 'stunWindow'
+        ? {
+            kind: 'stunWindow',
+            outsideWindow: Boolean(block.trigger.outsideWindow),
+            includeRecoveryReductionBonus: Boolean(
+              block.trigger.includeRecoveryReductionBonus
+            ),
+            windowDurationSec: block.trigger.outsideWindow
+              ? 12
+              : (block.trigger.windowDurationSec ?? 12),
+          }
+        : (block.trigger ?? { kind: 'always' }),
     stat: block.stat,
     amount: block.amount,
   };
@@ -329,6 +364,9 @@ function normalizeSlotForCompare(slot: EndgameStageSlot): Record<string, unknown
     bossName: slot.bossName ?? '',
     weak: clean.weak,
     resistant: clean.resistant,
+    resistantDmgPct: clean.resistant.length > 0 ? (slot.resistantDmgPct ?? 20) : 20,
+    stunDurationSec: slot.stunDurationSec ?? 12,
+    stunDmgMultPct: slot.stunDmgMultPct ?? 150,
     effects: slot.effects.map(normalizeEffectBlockForCompare),
     pinned: [...(slot.pinnedCharacterIds ?? [])],
     banned: [...(slot.bannedCharacterIds ?? [])],
@@ -471,6 +509,7 @@ export function applySampleBuffToSlot(
   const collectedResistant: Attribute[] = [];
   const nonElementEffects: EffectBlock[] = [];
   let hadElementMod = false;
+  let elemResPct: ResistantDmgPct | undefined;
 
   for (const eff of appliedEffects) {
     if (eff.type === 'elementMod') {
@@ -481,6 +520,11 @@ export function applySampleBuffToSlot(
       for (const r of eff.resistant) {
         if (!collectedResistant.includes(r)) collectedResistant.push(r);
       }
+      if (eff.resistantDmgPct === 40) {
+        elemResPct = 40;
+      } else if (eff.resistantDmgPct === 20 && elemResPct === undefined) {
+        elemResPct = 20;
+      }
     } else {
       nonElementEffects.push(cloneEffectBlock(eff));
     }
@@ -490,25 +534,44 @@ export function applySampleBuffToSlot(
   const metaResistant = meta.resistant ?? collectedResistant;
   const hasMetaElements =
     hadElementMod || metaWeak.length > 0 || metaResistant.length > 0;
+  const metaResPct = meta.resistantDmgPct ?? elemResPct;
+  const metaStunDur = meta.stunDurationSec;
+  const metaStunMult = meta.stunDmgMultPct;
+  const {
+    resistantDmgPct: _prevResPct,
+    stunDurationSec: _prevStunDur,
+    stunDmgMultPct: _prevStunMult,
+    ...restSlot
+  } = slot;
 
   if (meta.mode === 'fullBoss') {
     const clean = sanitizeElementModifiers(metaWeak, metaResistant);
     return {
-      ...slot,
+      ...restSlot,
       name: meta.label,
       bossName: meta.label,
       weak: clean.weak,
       resistant: clean.resistant,
+      ...(clean.resistant.length > 0 && metaResPct !== undefined
+        ? { resistantDmgPct: metaResPct }
+        : {}),
+      ...(metaStunDur !== undefined ? { stunDurationSec: metaStunDur } : {}),
+      ...(metaStunMult !== undefined ? { stunDmgMultPct: metaStunMult } : {}),
       effects: nonElementEffects,
     };
   }
 
-  const nextWeak = hasMetaElements
-    ? sanitizeElementModifiers(metaWeak, metaResistant).weak
-    : slot.weak;
-  const nextResistant = hasMetaElements
-    ? sanitizeElementModifiers(metaWeak, metaResistant).resistant
-    : slot.resistant;
+  const cleanNext = hasMetaElements
+    ? sanitizeElementModifiers(metaWeak, metaResistant)
+    : { weak: slot.weak, resistant: slot.resistant };
+  const nextWeak = cleanNext.weak;
+  const nextResistant = cleanNext.resistant;
+  const nextResPct =
+    nextResistant.length > 0
+      ? (metaResPct ?? slot.resistantDmgPct)
+      : undefined;
+  const nextStunDur = metaStunDur ?? slot.stunDurationSec;
+  const nextStunMult = metaStunMult ?? slot.stunDmgMultPct;
 
   const isBossElementsOnly =
     meta.presets.some((p) => p.category === 'bossMechanic') &&
@@ -516,10 +579,13 @@ export function applySampleBuffToSlot(
     nonElementEffects.length === 0;
 
   return {
-    ...slot,
+    ...restSlot,
     ...(meta.bossGroup && !slot.bossName ? { bossName: meta.label } : {}),
     weak: nextWeak,
     resistant: nextResistant,
+    ...(nextResPct !== undefined ? { resistantDmgPct: nextResPct } : {}),
+    ...(nextStunDur !== undefined ? { stunDurationSec: nextStunDur } : {}),
+    ...(nextStunMult !== undefined ? { stunDmgMultPct: nextStunMult } : {}),
     effects: isBossElementsOnly
       ? slot.effects
       : [...slot.effects, ...nonElementEffects],

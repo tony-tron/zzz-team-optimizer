@@ -114,9 +114,9 @@ export const DEFAULT_FORMULA_SYMBOL_DOCS: readonly FormulaSymbolDoc[] = [
     name: 'Nerf',
     scope: 'team',
     kind: 'function',
-    signature: "Nerf('attr1, attr2')",
-    description: 'Evaluates enemy elemental resistance penalty (with Lumiflux wildcard support).',
-    example: "Nerf('physical')",
+    signature: "Nerf('attr1, attr2', dmgResPct?)",
+    description: 'Evaluates enemy elemental resistance penalty (default 20% DMG RES; pass 40 for 40% DMG RES / 20% Daze & Anomaly RES, with Lumiflux wildcard support).',
+    example: "Nerf('physical', 40)",
   },
   {
     name: 'Tags.includes',

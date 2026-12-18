@@ -6,6 +6,7 @@ import type {
   Attribute,
   EffectBlock,
   ElementModEffectBlock,
+  ResistantDmgPct,
   Specialty,
   TeamFilterQuery,
 } from '@/types';
@@ -300,21 +301,35 @@ export function countActiveTeamFilters(state: TeamFilterState): number {
 export function extractUniversalElementMod(blocks: readonly EffectBlock[]): {
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct: ResistantDmgPct;
 } {
   const weak: Attribute[] = [];
   const resistant: Attribute[] = [];
+  let resistantDmgPct: ResistantDmgPct = 20;
   for (const block of blocks) {
     if (block.type === 'elementMod' && block.enabled !== false) {
       weak.push(...block.weak);
       resistant.push(...block.resistant);
+      if (block.resistantDmgPct === 40 && block.resistant.length > 0) {
+        resistantDmgPct = 40;
+      }
     }
   }
-  return sanitizeElementModifiers(weak, resistant);
+  const clean = sanitizeElementModifiers(weak, resistant);
+  return {
+    weak: clean.weak,
+    resistant: clean.resistant,
+    resistantDmgPct: clean.resistant.length > 0 ? resistantDmgPct : 20,
+  };
 }
 
 export function syncElementModInEffects(
   blocks: readonly EffectBlock[],
-  next: { weak: readonly Attribute[]; resistant: readonly Attribute[] }
+  next: {
+    weak: readonly Attribute[];
+    resistant: readonly Attribute[];
+    resistantDmgPct?: ResistantDmgPct;
+  }
 ): EffectBlock[] {
   const clean = sanitizeElementModifiers(next.weak, next.resistant);
   const isEmpty = clean.weak.length === 0 && clean.resistant.length === 0;
@@ -324,6 +339,14 @@ export function syncElementModInEffects(
   }
 
   const firstIdx = blocks.findIndex((block) => block.type === 'elementMod');
+  const existingBlock =
+    firstIdx >= 0 ? (blocks[firstIdx] as ElementModEffectBlock) : undefined;
+  const resolvedResPct: ResistantDmgPct | undefined =
+    clean.resistant.length > 0
+      ? (next.resistantDmgPct ??
+        (existingBlock?.resistantDmgPct === 40 ? 40 : 20))
+      : undefined;
+
   if (firstIdx === -1) {
     const newBlock: ElementModEffectBlock = {
       type: 'elementMod',
@@ -332,6 +355,7 @@ export function syncElementModInEffects(
       enabled: true,
       weak: clean.weak,
       resistant: clean.resistant,
+      ...(resolvedResPct === 40 ? { resistantDmgPct: 40 } : {}),
     };
     return [newBlock, ...blocks];
   }
@@ -342,11 +366,13 @@ export function syncElementModInEffects(
     if (block.type !== 'elementMod') {
       nextBlocks.push(block);
     } else if (i === firstIdx) {
+      const { resistantDmgPct: _oldPct, ...restBlock } = block;
       nextBlocks.push({
-        ...block,
+        ...restBlock,
         enabled: true,
         weak: clean.weak,
         resistant: clean.resistant,
+        ...(resolvedResPct === 40 ? { resistantDmgPct: 40 } : {}),
       });
     }
   }
@@ -372,6 +398,7 @@ export function applySampleBuffToUniversalEffects(
       next = syncElementModInEffects(next, {
         weak: incomingElementBlock.weak,
         resistant: incomingElementBlock.resistant,
+        resistantDmgPct: incomingElementBlock.resistantDmgPct,
       });
     }
     return [...next, ...incomingNonElementBlocks];
@@ -389,6 +416,7 @@ export function applySampleBuffToUniversalEffects(
     return syncElementModInEffects(currentBlocks, {
       weak: incomingElementBlock.weak,
       resistant: incomingElementBlock.resistant,
+      resistantDmgPct: incomingElementBlock.resistantDmgPct,
     });
   }
 

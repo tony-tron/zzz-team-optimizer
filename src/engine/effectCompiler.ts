@@ -6,6 +6,8 @@ import type {
   EffectBlock,
   EffectFilter,
   EffectTrigger,
+  EndgameStageSlot,
+  ResistantDmgPct,
   Specialty,
   SquadThresholdMetric,
   StatEffectBlock,
@@ -15,7 +17,9 @@ import type {
 import {
   STAT_CALIBRATIONS,
   calibrateStatAmount,
+  computeBossStunProfileDeltas,
   formatCalibratedNumber,
+  resolveEngineConstant,
   type CalibrationOverrides,
 } from './calibration';
 import { compileFormula, lintFormula } from './expression';
@@ -160,6 +164,19 @@ const ASSIST_CHAR_FLAG: Readonly<Record<AssistType, string>> = {
   Evasive: 'evasiveAssist',
 };
 
+function formatSignedFactor(val: number): string {
+  const s = formatCalibratedNumber(val);
+  return val < 0 && !s.startsWith('(') ? `(${s})` : s;
+}
+
+function resolveStunWindowDuration(
+  trigger: Extract<EffectTrigger, { kind: 'stunWindow' }>
+): number {
+  if (trigger.outsideWindow) return 12;
+  const dur = trigger.windowDurationSec;
+  return typeof dur === 'number' && Number.isFinite(dur) && dur > 0 ? dur : 12;
+}
+
 function buildTriggerExpr(
   trigger: EffectTrigger | undefined,
   stat: StatEffectKey
@@ -188,9 +205,12 @@ function buildTriggerExpr(
     }
     case 'stunWindow': {
       if (stat === 'stunDmgMultPct') return null; // Handled directly by StunDamageMultiplier*
-      return trigger.includeRecoveryReductionBonus
-        ? 'StunUptime * 0.11'
-        : 'StunUptime * 0.1';
+      const recStr = trigger.includeRecoveryReductionBonus ? '0.11' : '0.1';
+      const winDur = resolveStunWindowDuration(trigger);
+      if (winDur !== 12) {
+        return `(StunBuildup * ${formatCalibratedNumber(winDur / 12)} + StunExtension) * ${recStr}`;
+      }
+      return `StunUptime * ${recStr}`;
     }
     case 'squadThreshold': {
       const metricVar = THRESHOLD_METRIC_MAP[trigger.metric];
@@ -307,9 +327,28 @@ export function buildStatEffectFormula(
     const outsideWindow = isStunWin && Boolean(trig.outsideWindow);
     const includeRecovery =
       isStunWin && Boolean(trig.includeRecoveryReductionBonus);
+    const winDur = isStunWin ? resolveStunWindowDuration(trig) : 12;
+    const hasCustomDuration = winDur !== 12 && !outsideWindow;
 
     if (block.scope === 'team' && !hasFilter) {
       const mult = includeRecovery && !outsideWindow ? calibrated * 1.1 : calibrated;
+      if (hasCustomDuration) {
+        const { buildupDelta, extDelta } = computeBossStunProfileDeltas(
+          winDur,
+          150 + mult * 100
+        );
+        const buildupStr = formatCalibratedNumber(buildupDelta);
+        const extStr = formatCalibratedNumber(extDelta);
+        let core = '0';
+        if (buildupStr !== '0' && extStr !== '0') {
+          core = `(StunBuildup * ${formatSignedFactor(buildupDelta)} + StunExtension * ${formatSignedFactor(extDelta)}) * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+        } else if (buildupStr !== '0') {
+          core = `StunBuildup * ${formatSignedFactor(buildupDelta)} * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+        } else if (extStr !== '0') {
+          core = `StunExtension * ${formatSignedFactor(extDelta)} * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+        }
+        return wrapWithTrigger(core, triggerExpr);
+      }
       const fnName = outsideWindow
         ? 'StunDamageMultiplierOutsideWindow'
         : 'StunDamageMultiplier';
@@ -323,15 +362,22 @@ export function buildStatEffectFormula(
       filter?.actions && filter.actions.length > 0
         ? filter.actions.map((a) => ACTION_CHAR_VAR_MAP[a]).join(' + ')
         : 'damageFocus + lacerationDamageBonusBenefit';
+    const isZeroBossWindow = hasCustomDuration && calibrated === 0;
+    const recStr = includeRecovery ? '0.11' : '0.1';
+    const zeroWindowBuildupDelta = (winDur / 12 - 1) * 0.5;
     const innerParts = [
       ...filterParts,
       ...(perAgentUptimeExpr ? [perAgentUptimeExpr] : []),
       `(${actionExpr})`,
-      calibratedStr,
+      isZeroBossWindow ? '1' : calibratedStr,
     ];
     const stunMultPrefix = outsideWindow
       ? null
-      : `StunUptime * ${includeRecovery ? '0.11' : '0.1'}`;
+      : isZeroBossWindow
+        ? `StunBuildup * ${formatSignedFactor(zeroWindowBuildupDelta)} * ${recStr}`
+        : hasCustomDuration
+          ? `(StunBuildup * ${formatCalibratedNumber(winDur / 12)} + StunExtension) * ${recStr}`
+          : `StunUptime * ${recStr}`;
     let combinedCore = `${wrapper}('${innerParts.join(' * ')}')`;
     if (block.scope === 'fieldTimeDistributed') {
       const ftParts = [...filterParts, `((${actionExpr}) > 0)`, 'Max(0, fieldTime)'];
@@ -452,14 +498,20 @@ export function buildStatEffectFormula(
 
 export function buildElementModFormula(
   weak: readonly Attribute[],
-  resistant: readonly Attribute[]
+  resistant: readonly Attribute[],
+  resistantDmgPct: ResistantDmgPct | number = 20
 ): string {
   const parts: string[] = [];
   if (weak.length > 0) {
     parts.push(`Buff('${weak.map((a) => a.toLowerCase()).join(', ')}')`);
   }
   if (resistant.length > 0) {
-    parts.push(`Nerf('${resistant.map((a) => a.toLowerCase()).join(', ')}')`);
+    const resList = resistant.map((a) => a.toLowerCase()).join(', ');
+    parts.push(
+      resistantDmgPct !== 20
+        ? `Nerf('${resList}', ${formatCalibratedNumber(resistantDmgPct)})`
+        : `Nerf('${resList}')`
+    );
   }
   return parts.length > 0 ? parts.join(' + ') : '0';
 }
@@ -758,7 +810,16 @@ function tryCompileFastStatEffect(
       }
     } else if (trig.kind === 'stunWindow') {
       const recMult = trig.includeRecoveryReductionBonus ? 0.11 : 0.1;
-      trigFn = (team) => (Number(team.StunUptime) || 0) * recMult;
+      const winDur = resolveStunWindowDuration(trig);
+      if (winDur !== 12) {
+        const durRatio = Number(formatCalibratedNumber(winDur / 12));
+        trigFn = (team) =>
+          ((Number(team.StunBuildup) || 0) * durRatio +
+            (Number(team.StunExtension) || 0)) *
+          recMult;
+      } else {
+        trigFn = (team) => (Number(team.StunUptime) || 0) * recMult;
+      }
     } else if (trig.kind === 'squadThreshold') {
       const metricVar = THRESHOLD_METRIC_MAP[trig.metric];
       if (!metricVar) return null;
@@ -1040,9 +1101,11 @@ export function compileEffectBlock(
       };
     }
     case 'elementMod': {
+      const resDmgPct = block.resistantDmgPct ?? 20;
       const compiledFormula = buildElementModFormula(
         block.weak,
-        block.resistant
+        block.resistant,
+        resDmgPct
       );
       if (block.weak.length === 0 && block.resistant.length === 0) {
         return { compiledFormula: '0', evaluate: () => 0 };
@@ -1061,8 +1124,8 @@ export function compileEffectBlock(
             : 0) +
           (resMask !== 0
             ? team.evalNerfMask
-              ? team.evalNerfMask(resMask)
-              : team.Nerf(resStr)
+              ? team.evalNerfMask(resMask, resDmgPct)
+              : team.Nerf(resStr, resDmgPct)
             : 0),
       };
     }
@@ -1109,6 +1172,113 @@ export function compileEffectBlocks(
   };
 }
 
+export function buildBossStunProfileFormula(
+  stunDurationSec = 12,
+  stunDmgMultPct = 150
+): string {
+  const dur =
+    typeof stunDurationSec === 'number' &&
+    Number.isFinite(stunDurationSec) &&
+    stunDurationSec > 0
+      ? stunDurationSec
+      : 12;
+  const mult =
+    typeof stunDmgMultPct === 'number' && Number.isFinite(stunDmgMultPct)
+      ? stunDmgMultPct
+      : 150;
+  if (dur === 12 && mult === 150) return '0';
+  if (dur === 12) {
+    return `StunDamageMultiplier(${formatCalibratedNumber((mult - 150) / 100)})`;
+  }
+  const { buildupDelta, extDelta } = computeBossStunProfileDeltas(dur, mult);
+  const buildupStr = formatCalibratedNumber(buildupDelta);
+  const extStr = formatCalibratedNumber(extDelta);
+  if (buildupStr === '0' && extStr === '0') return '0';
+  if (extStr === '0') {
+    return `StunBuildup * ${formatSignedFactor(buildupDelta)} * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+  }
+  if (buildupStr === '0') {
+    return `StunExtension * ${formatSignedFactor(extDelta)} * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+  }
+  return `(StunBuildup * ${formatSignedFactor(buildupDelta)} + StunExtension * ${formatSignedFactor(extDelta)}) * 0.1 * (TotalDamageFocus + LacerationDamageBonusBenefit)`;
+}
+
+export function compileEndgameStageSlotEvaluator(
+  slot: EndgameStageSlot,
+  options?: CompileEffectOptions
+): ((team: TeamRuntimeContext) => number) | null {
+  const weakStr = slot.weak.map((a) => a.toLowerCase()).join(', ');
+  const resStr = slot.resistant.map((a) => a.toLowerCase()).join(', ');
+  const weakMask = weakStr ? attributeListToBitmask(weakStr) : 0;
+  const resMask = resStr ? attributeListToBitmask(resStr) : 0;
+  const resDmgPct = slot.resistantDmgPct === 40 ? 40 : 20;
+
+  const stunDur =
+    typeof slot.stunDurationSec === 'number' &&
+    Number.isFinite(slot.stunDurationSec) &&
+    slot.stunDurationSec > 0
+      ? slot.stunDurationSec
+      : 12;
+  const stunMult =
+    typeof slot.stunDmgMultPct === 'number' &&
+    Number.isFinite(slot.stunDmgMultPct)
+      ? slot.stunDmgMultPct
+      : 150;
+  const { buildupDelta, extDelta } = computeBossStunProfileDeltas(
+    stunDur,
+    stunMult
+  );
+  const hasCustomStunProfile =
+    Math.abs(buildupDelta) > 1e-12 || Math.abs(extDelta) > 1e-12;
+  const defaultStunWinFactor = hasCustomStunProfile
+    ? resolveEngineConstant('stunWindowFactor')
+    : 0;
+
+  const hasActiveEffects = slot.effects.some((e) => e.enabled !== false);
+  const effectsFn = hasActiveEffects
+    ? compileEffectBlocks(slot.effects, options)
+    : null;
+
+  if (
+    weakMask === 0 &&
+    resMask === 0 &&
+    !hasCustomStunProfile &&
+    effectsFn === null
+  ) {
+    return null;
+  }
+
+  return (team) => {
+    let sum = 0;
+    if (weakMask !== 0) {
+      sum += team.evalBuffMask
+        ? team.evalBuffMask(weakMask)
+        : team.Buff(weakStr);
+    }
+    if (resMask !== 0) {
+      sum += team.evalNerfMask
+        ? team.evalNerfMask(resMask, resDmgPct)
+        : team.Nerf(resStr, resDmgPct);
+    }
+    if (hasCustomStunProfile) {
+      const wf =
+        typeof team.stunWindowFactor === 'number'
+          ? team.stunWindowFactor
+          : defaultStunWinFactor;
+      sum +=
+        ((Number(team.StunBuildup) || 0) * buildupDelta +
+          (Number(team.StunExtension) || 0) * extDelta) *
+        wf *
+        ((Number(team.TotalDamageFocus) || 0) +
+          (Number(team.LacerationDamageBonusBenefit) || 0));
+    }
+    if (effectsFn !== null) {
+      sum += effectsFn(team);
+    }
+    return sum;
+  };
+}
+
 function summarizeTrigger(trigger?: EffectTrigger): string {
   if (!trigger || trigger.kind === 'always') return '';
   switch (trigger.kind) {
@@ -1124,8 +1294,11 @@ function summarizeTrigger(trigger?: EffectTrigger): string {
       const perAgentSuffix = trigger.perAgent ? ' [per-agent]' : '';
       return `${sources}${stacksSuffix}${perAgentSuffix}: `;
     }
-    case 'stunWindow':
-      return trigger.outsideWindow ? 'Outside/Inside Stun: ' : 'Stun Window: ';
+    case 'stunWindow': {
+      if (trigger.outsideWindow) return 'Outside/Inside Stun: ';
+      const winDur = resolveStunWindowDuration(trigger);
+      return winDur !== 12 ? `Stun Window (${winDur}s): ` : 'Stun Window: ';
+    }
     case 'squadThreshold':
       return `If ${trigger.metric} ${trigger.op} ${trigger.value}: `;
     case 'squadCountTable':
@@ -1180,14 +1353,17 @@ export function previewEffectBlock(
       };
     }
     case 'elementMod': {
+      const resDmgPct = block.resistantDmgPct ?? 20;
       const compiledFormula = buildElementModFormula(
         block.weak,
-        block.resistant
+        block.resistant,
+        resDmgPct
       );
       const parts: string[] = [];
       if (block.weak.length > 0) parts.push(`Weak: ${block.weak.join(', ')}`);
       if (block.resistant.length > 0) {
-        parts.push(`Resistant: ${block.resistant.join(', ')}`);
+        const resSuffix = resDmgPct === 40 ? ' (40% DMG)' : '';
+        parts.push(`Resistant${resSuffix}: ${block.resistant.join(', ')}`);
       }
       return {
         compiledFormula,

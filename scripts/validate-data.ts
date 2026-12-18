@@ -368,6 +368,37 @@ export function validateRepositoryData(
                 );
               }
             }
+            if (
+              slot.resistantDmgPct !== undefined &&
+              slot.resistantDmgPct !== 20 &&
+              slot.resistantDmgPct !== 40
+            ) {
+              errors.push(
+                `rotations.json[${presetLabel}].slots[${slot.id}].resistantDmgPct must be 20 or 40.`
+              );
+            }
+            if (
+              slot.stunDurationSec !== undefined &&
+              (typeof slot.stunDurationSec !== 'number' ||
+                !Number.isFinite(slot.stunDurationSec) ||
+                slot.stunDurationSec <= 0 ||
+                slot.stunDurationSec > 60)
+            ) {
+              errors.push(
+                `rotations.json[${presetLabel}].slots[${slot.id}].stunDurationSec must be in (0, 60].`
+              );
+            }
+            if (
+              slot.stunDmgMultPct !== undefined &&
+              (typeof slot.stunDmgMultPct !== 'number' ||
+                !Number.isFinite(slot.stunDmgMultPct) ||
+                slot.stunDmgMultPct < 100 ||
+                slot.stunDmgMultPct > 500)
+            ) {
+              errors.push(
+                `rotations.json[${presetLabel}].slots[${slot.id}].stunDmgMultPct must be in [100, 500].`
+              );
+            }
             validateEffectListStrict(
               slot.effects,
               `rotations.json[${presetLabel}].slots[${slot.id}].effects`,
@@ -439,6 +470,37 @@ export function validateRepositoryData(
         if (!VALID_SAMPLE_BUFF_CATEGORIES.has(buff.category)) {
           errors.push(
             `sampleBuffs.json[${buffLabel}]: invalid category "${String(buff.category)}".`
+          );
+        }
+        if (
+          buff.resistantDmgPct !== undefined &&
+          buff.resistantDmgPct !== 20 &&
+          buff.resistantDmgPct !== 40
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].resistantDmgPct must be 20 or 40.`
+          );
+        }
+        if (
+          buff.stunDurationSec !== undefined &&
+          (typeof buff.stunDurationSec !== 'number' ||
+            !Number.isFinite(buff.stunDurationSec) ||
+            buff.stunDurationSec <= 0 ||
+            buff.stunDurationSec > 60)
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].stunDurationSec must be in (0, 60].`
+          );
+        }
+        if (
+          buff.stunDmgMultPct !== undefined &&
+          (typeof buff.stunDmgMultPct !== 'number' ||
+            !Number.isFinite(buff.stunDmgMultPct) ||
+            buff.stunDmgMultPct < 100 ||
+            buff.stunDmgMultPct > 500)
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].stunDmgMultPct must be in [100, 500].`
           );
         }
         validateEffectListStrict(

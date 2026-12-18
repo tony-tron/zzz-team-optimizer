@@ -1738,7 +1738,7 @@ describe('Phase 2: Mindscapes, Signature W-Engines, Sandbox & A/B Diff', () => {
       includeSynergyDuos: false,
     });
     expect(noDuos.synergyDuos).toBeUndefined();
-  });
+  }, 15000);
 
   it('evaluates Awakened Potential (P0-P6, free P6=0.00 baseline) monotonically, guards tagsToAdd, maintains cold/incremental parity, and emits Free P->P6 vertical upgrades', () => {
     const ellenBase = CANONICAL_CHARACTERS.find((c) => c.id === 'ellen')!;

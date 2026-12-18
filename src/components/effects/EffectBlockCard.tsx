@@ -42,6 +42,7 @@ interface NumericFieldProps {
   onCommit: (nextValue: number) => void;
   step?: number;
   min?: number;
+  max?: number;
   disabled?: boolean;
   className?: string;
 }
@@ -51,11 +52,19 @@ function NumericField({
   onCommit,
   step = 1,
   min,
+  max,
   disabled = false,
   className = '',
 }: NumericFieldProps) {
   const [draft, setDraft] = useState<string>(String(value));
   const [focused, setFocused] = useState<boolean>(false);
+
+  const clampVal = (num: number): number => {
+    let out = num;
+    if (min !== undefined) out = Math.max(min, out);
+    if (max !== undefined) out = Math.min(max, out);
+    return out;
+  };
 
   useEffect(() => {
     if (!focused) {
@@ -68,6 +77,7 @@ function NumericField({
       type="number"
       step={step}
       min={min}
+      max={max}
       disabled={disabled}
       value={focused ? draft : String(value)}
       onFocus={() => {
@@ -82,7 +92,7 @@ function NumericField({
         }
         const parsed = Number(raw);
         if (Number.isFinite(parsed)) {
-          onCommit(min !== undefined ? Math.max(min, parsed) : parsed);
+          onCommit(clampVal(parsed));
         }
       }}
       onBlur={() => {
@@ -91,7 +101,7 @@ function NumericField({
         if (draft.trim() === '' || !Number.isFinite(parsed)) {
           setDraft(String(value));
         } else {
-          const normalized = min !== undefined ? Math.max(min, parsed) : parsed;
+          const normalized = clampVal(parsed);
           onCommit(normalized);
           setDraft(String(normalized));
         }
@@ -307,7 +317,7 @@ export function EffectBlockCard({
 
           {/* Type & Tier Badge */}
           <span
-            className={`rounded border px-2 py-0.5 text-xs font-semibold ${badge.badgeClass}`}
+            className={`shrink-0 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-semibold ${badge.badgeClass}`}
           >
             {badge.tier} · {badge.label}
           </span>
@@ -458,12 +468,20 @@ export function EffectBlockCard({
           <ElementWeaknessBar
             weak={block.weak}
             resistant={block.resistant}
+            resistantDmgPct={block.resistantDmgPct ?? 20}
             readOnly={readOnly}
             onChange={(next) =>
               onChange({
                 ...block,
                 weak: next.weak,
                 resistant: next.resistant,
+                ...(next.resistant.length === 0 ? { resistantDmgPct: undefined } : {}),
+              })
+            }
+            onChangeResistantDmgPct={(pct) =>
+              onChange({
+                ...block,
+                resistantDmgPct: pct,
               })
             }
           />
@@ -826,43 +844,121 @@ export function EffectBlockCard({
                 )}
 
                 {block.trigger?.kind === 'stunWindow' && (
-                  <div className="flex flex-wrap items-center gap-4 sm:col-span-2 sm:pt-5">
-                    <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
-                      <input
-                        type="checkbox"
-                        disabled={readOnly}
-                        checked={Boolean(block.trigger.outsideWindow)}
-                        onChange={(e) => {
-                          if (block.trigger?.kind !== 'stunWindow') return;
-                          onChange({
-                            ...block,
-                            trigger: {
-                              ...block.trigger,
-                              outsideWindow: e.target.checked,
-                            },
-                          });
-                        }}
-                      />
-                      <span>Applies Outside Stun Window</span>
-                    </label>
-                    <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
-                      <input
-                        type="checkbox"
-                        disabled={readOnly}
-                        checked={Boolean(block.trigger.includeRecoveryReductionBonus)}
-                        onChange={(e) => {
-                          if (block.trigger?.kind !== 'stunWindow') return;
-                          onChange({
-                            ...block,
-                            trigger: {
-                              ...block.trigger,
-                              includeRecoveryReductionBonus: e.target.checked,
-                            },
-                          });
-                        }}
-                      />
-                      <span>Include Stun Recovery Reduction</span>
-                    </label>
+                  <div className="space-y-3 sm:col-span-2 sm:pt-3">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                        <input
+                          type="checkbox"
+                          disabled={readOnly}
+                          checked={Boolean(block.trigger.outsideWindow)}
+                          onChange={(e) => {
+                            if (block.trigger?.kind !== 'stunWindow') return;
+                            onChange({
+                              ...block,
+                              trigger: {
+                                ...block.trigger,
+                                outsideWindow: e.target.checked,
+                                ...(e.target.checked
+                                  ? { windowDurationSec: undefined }
+                                  : {}),
+                              },
+                            });
+                          }}
+                        />
+                        <span>Applies Outside Stun Window</span>
+                      </label>
+                      <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                        <input
+                          type="checkbox"
+                          disabled={readOnly}
+                          checked={Boolean(block.trigger.includeRecoveryReductionBonus)}
+                          onChange={(e) => {
+                            if (block.trigger?.kind !== 'stunWindow') return;
+                            onChange({
+                              ...block,
+                              trigger: {
+                                ...block.trigger,
+                                includeRecoveryReductionBonus: e.target.checked,
+                              },
+                            });
+                          }}
+                        />
+                        <span>Include Stun Recovery Reduction</span>
+                      </label>
+                    </div>
+
+                    {!block.trigger.outsideWindow && (
+                      <div className="rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--text-secondary)]">
+                            Stun Window Duration (s)
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {[7, 12, 15].map((sec) => {
+                              const currentDur =
+                                block.trigger?.kind === 'stunWindow'
+                                  ? (block.trigger.windowDurationSec ?? 12)
+                                  : 12;
+                              const active = currentDur === sec;
+                              return (
+                                <button
+                                  key={sec}
+                                  type="button"
+                                  disabled={readOnly}
+                                  data-stun-window-preset={sec}
+                                  onClick={() => {
+                                    if (block.trigger?.kind !== 'stunWindow') return;
+                                    onChange({
+                                      ...block,
+                                      trigger: {
+                                        ...block.trigger,
+                                        windowDurationSec:
+                                          sec === 12 ? undefined : sec,
+                                      },
+                                    });
+                                  }}
+                                  className={`min-h-[32px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
+                                    active
+                                      ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                                  } ${readOnly ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'}`}
+                                >
+                                  {sec}s
+                                </button>
+                              );
+                            })}
+                            <NumericField
+                              min={1}
+                              max={60}
+                              step={1}
+                              disabled={readOnly}
+                              value={block.trigger.windowDurationSec ?? 12}
+                              onCommit={(nextDur) => {
+                                if (block.trigger?.kind !== 'stunWindow') return;
+                                const clamped = Math.min(60, Math.max(1, nextDur));
+                                onChange({
+                                  ...block,
+                                  trigger: {
+                                    ...block.trigger,
+                                    windowDurationSec:
+                                      clamped === 12 ? undefined : clamped,
+                                  },
+                                });
+                              }}
+                              className="font-mono-num min-h-[32px] w-16 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            />
+                            <span className="font-mono-num text-[var(--text-muted)]">
+                              s
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                          Uses separated StunBuildup &amp; StunExtension deltas. A
+                          0% multiplier delta with a non-12s duration models a
+                          150% Stun DMG boss with a non-standard window.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 
