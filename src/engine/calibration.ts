@@ -346,3 +346,18 @@ export function resolveEngineConstant(
   }
   return ENGINE_CONSTANT_SPECS[key].defaultValue;
 }
+
+export function computeBossStunProfileDeltas(
+  stunDurationSec = 12,
+  stunDmgMultPct = 150
+): { buildupDelta: number; extDelta: number } {
+  const d =
+    Number.isFinite(stunDurationSec) && stunDurationSec > 0
+      ? stunDurationSec
+      : 12;
+  const m = Number.isFinite(stunDmgMultPct) ? stunDmgMultPct : 150;
+  return {
+    buildupDelta: (d / 12) * (m / 100 - 1) - 0.5,
+    extDelta: (m - 150) / 100,
+  };
+}

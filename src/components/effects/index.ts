@@ -65,6 +65,7 @@ export {
   createEffectBlockId,
   cycleAttributeModifier,
   filterSampleBuffs,
+  formatBossCombatProfileSubtext,
   formatConflictValue,
   formatEffectBlockSummary,
   formatStatEffectSummary,

@@ -53,7 +53,10 @@ import {
   solveDistinctTeams,
   type PrecomputedEndgameSlotCache,
 } from './distinctTeams';
-import { compileEffectBlocks } from './effectCompiler';
+import {
+  compileEffectBlocks,
+  compileEndgameStageSlotEvaluator,
+} from './effectCompiler';
 import { roundToCent, type OptimizerEngine } from './scoring';
 import {
   buildCharRuntimeParams,
@@ -2597,22 +2600,11 @@ function evaluateEndgameVerticalRecommendations(
       );
     }
     if (!compiledSlotEvaluators) {
-      compiledSlotEvaluators = uniqueSlotIndices.map((s) => {
-        const slot = baseDistinctReq.slots[s]!;
-        const combined: EffectBlock[] = [];
-        if (slot.weak.length > 0 || slot.resistant.length > 0) {
-          combined.push({
-            type: 'elementMod',
-            weak: slot.weak,
-            resistant: slot.resistant,
-          });
-        }
-        combined.push(...slot.effects);
-        const hasActive = combined.some((e) => e.enabled !== false);
-        return hasActive
-          ? compileEffectBlocks(combined, { calibrationOverrides })
-          : null;
-      });
+      compiledSlotEvaluators = uniqueSlotIndices.map((s) =>
+        compileEndgameStageSlotEvaluator(baseDistinctReq.slots[s]!, {
+          calibrationOverrides,
+        })
+      );
     }
   };
 

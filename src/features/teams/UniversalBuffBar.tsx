@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import {
   EffectBlockListEditor,
   ElementWeaknessBar,
@@ -20,7 +20,7 @@ import {
   SparklesIcon,
   TrashIcon,
 } from '@/icons';
-import type { Attribute, EffectBlock } from '@/types';
+import type { Attribute, EffectBlock, ResistantDmgPct } from '@/types';
 import {
   applySampleBuffToUniversalEffects,
   extractUniversalElementMod,
@@ -56,6 +56,21 @@ export function UniversalBuffBar({
     [universalEffects]
   );
 
+  const [preferredResistPct, setPreferredResistPct] = useState<ResistantDmgPct>(
+    elementMod.resistantDmgPct
+  );
+
+  useEffect(() => {
+    if (elementMod.resistant.length > 0) {
+      setPreferredResistPct(elementMod.resistantDmgPct);
+    }
+  }, [elementMod.resistant.length, elementMod.resistantDmgPct]);
+
+  const activeResistPct =
+    elementMod.resistant.length > 0
+      ? elementMod.resistantDmgPct
+      : preferredResistPct;
+
   const activeBlockCount = useMemo(
     () => universalEffects.filter((b) => b.enabled !== false).length,
     [universalEffects]
@@ -69,7 +84,25 @@ export function UniversalBuffBar({
     weak: Attribute[];
     resistant: Attribute[];
   }) => {
-    onChange(syncElementModInEffects(universalEffects, next));
+    onChange(
+      syncElementModInEffects(universalEffects, {
+        ...next,
+        resistantDmgPct: next.resistant.length > 0 ? activeResistPct : undefined,
+      })
+    );
+  };
+
+  const handleResistantDmgPctChange = (pct: ResistantDmgPct) => {
+    setPreferredResistPct(pct);
+    if (elementMod.weak.length > 0 || elementMod.resistant.length > 0) {
+      onChange(
+        syncElementModInEffects(universalEffects, {
+          weak: elementMod.weak,
+          resistant: elementMod.resistant,
+          resistantDmgPct: pct,
+        })
+      );
+    }
   };
 
   const handleApplySampleBuff = (
@@ -84,6 +117,9 @@ export function UniversalBuffBar({
     );
     onChange(next);
     setAppliedPresetLabel(meta.label);
+    if (meta.resistantDmgPct === 20 || meta.resistantDmgPct === 40) {
+      setPreferredResistPct(meta.resistantDmgPct);
+    }
     if (incomingEffects.some((b) => b.type !== 'elementMod')) {
       setExpanded(true);
     }
@@ -91,6 +127,7 @@ export function UniversalBuffBar({
 
   const handleClearUniversalBuffs = () => {
     setAppliedPresetLabel(null);
+    setPreferredResistPct(20);
     onChange([]);
   };
 
@@ -141,7 +178,8 @@ export function UniversalBuffBar({
 
           {elementMod.resistant.length > 0 ? (
             <Badge variant="danger">
-              Resist: {elementMod.resistant.join(', ')}
+              Resist{elementMod.resistantDmgPct === 40 ? ' (-40% DMG)' : ''}:{' '}
+              {elementMod.resistant.join(', ')}
             </Badge>
           ) : null}
 
@@ -180,7 +218,9 @@ export function UniversalBuffBar({
           <ElementWeaknessBar
             weak={elementMod.weak}
             resistant={elementMod.resistant}
+            resistantDmgPct={activeResistPct}
             onChange={handleElementModChange}
+            onChangeResistantDmgPct={handleResistantDmgPctChange}
             compact={isPhone || isFoldable}
             showClear={true}
             label="Enemy Element Weakness / Resistance"

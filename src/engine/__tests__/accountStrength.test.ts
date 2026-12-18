@@ -449,4 +449,54 @@ describe('Account Strength (6x4 Evergreen Gauntlet)', () => {
     });
     expect(noDuoAdvisor.synergyDuos).toBeUndefined();
   });
+
+  it('defaults Evergreen Gauntlet resistantDmgPct to 40 and matches direct vs slow paths at both 40% and 20%', () => {
+    expect(DEFAULT_ACCOUNT_BENCHMARK_CONFIG.resistantDmgPct).toBe(40);
+
+    const released = CANONICAL_CHARACTERS.filter((c) => c.released);
+    const built = released.slice(0, 12).map((c) => c.id);
+    const engine = createConfiguredEngine(built);
+
+    const cfg40 = cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG);
+    cfg40.resistancesPerSlot = 2;
+    cfg40.resistantDmgPct = 40;
+
+    const cfg20 = cloneValue(DEFAULT_ACCOUNT_BENCHMARK_CONFIG);
+    cfg20.resistancesPerSlot = 2;
+    cfg20.resistantDmgPct = 20;
+
+    const snap40 = evaluateAccountStrengthSnapshot(engine, cfg40);
+    const snap20 = evaluateAccountStrengthSnapshot(engine, cfg20);
+    const totalSort40 = snap40.rotations.reduce((sum, r) => sum + r.sortScore, 0);
+    const totalSort20 = snap20.rotations.reduce((sum, r) => sum + r.sortScore, 0);
+    expect(totalSort40).toBeLessThan(totalSort20);
+
+    // Force slow compiler path by adding an enabled no-op Tier 2 formula trait
+    const forceSlowPathTrait = {
+      id: 'noop-slow-path-check',
+      label: 'Noop Slow Path',
+      enabled: true,
+      everyNSlots: 1,
+      effects: [{ type: 'formula' as const, expression: '0' }],
+    };
+
+    const slowCfg40 = cloneValue(cfg40);
+    slowCfg40.traits = [...(slowCfg40.traits ?? []), forceSlowPathTrait];
+    const slowCfg20 = cloneValue(cfg20);
+    slowCfg20.traits = [...(slowCfg20.traits ?? []), forceSlowPathTrait];
+
+    const slowSnap40 = evaluateAccountStrengthSnapshot(engine, slowCfg40);
+    const slowSnap20 = evaluateAccountStrengthSnapshot(engine, slowCfg20);
+
+    expect(slowSnap40.overallScore).toBeCloseTo(snap40.overallScore, 6);
+    expect(slowSnap40.rotations[0]!.sortScore).toBeCloseTo(
+      snap40.rotations[0]!.sortScore,
+      6
+    );
+    expect(slowSnap20.overallScore).toBeCloseTo(snap20.overallScore, 6);
+    expect(slowSnap20.rotations[0]!.sortScore).toBeCloseTo(
+      snap20.rotations[0]!.sortScore,
+      6
+    );
+  });
 });

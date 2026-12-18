@@ -52,6 +52,8 @@ export type SquadThresholdMetric =
   | 'hasAftershock'
   | 'hasAttributeAnomaly';
 
+export type ResistantDmgPct = 20 | 40;
+
 export type EffectTrigger =
   | { kind: 'always' }
   | {
@@ -69,6 +71,7 @@ export type EffectTrigger =
       kind: 'stunWindow';
       outsideWindow?: boolean;
       includeRecoveryReductionBonus?: boolean;
+      windowDurationSec?: number;
     }
   | {
       kind: 'squadThreshold';
@@ -125,6 +128,7 @@ export interface ElementModEffectBlock {
   enabled?: boolean;
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
 }
 
 export interface StatEffectBlock {

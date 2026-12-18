@@ -831,14 +831,23 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       (r) => r.mode === 'deadly-assault'
     )!;
     expect(daDec18.slots.map((s) => s.name)).toEqual([
-      'Knot of Rebirth',
+      'Newborn Chain - Nameless Kelim',
       'Ye Shiyuan the Thrall',
       'Girtablullu',
     ]);
-    // Knot of Rebirth matched newborn-chain-mechanics (not newborn-chain-elements or TODO)
+    expect(daDec18.slots[0]!.resistantDmgPct).toBe(40);
+    expect(daDec18.slots[0]!.stunDurationSec).toBe(12);
+    expect(daDec18.slots[0]!.stunDmgMultPct).toBe(125);
+    expect(daDec18.slots[1]!.resistantDmgPct).toBe(40);
+    expect(daDec18.slots[1]!.stunDurationSec).toBe(12);
+    expect(daDec18.slots[1]!.stunDmgMultPct).toBe(200);
+    expect(daDec18.slots[2]!.resistantDmgPct).toBeUndefined();
+    expect(daDec18.slots[2]!.stunDurationSec).toBe(12);
+    expect(daDec18.slots[2]!.stunDmgMultPct).toBe(150);
+    // Knot of Rebirth normalized to Newborn Chain - Nameless Kelim and matched newborn-chain-mechanics (not newborn-chain-elements or TODO)
     expect(daDec18.slots[0]!.effects.some((e) => e.type === 'statEffect')).toBe(true);
     expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
-    expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth/i.test(u))).toBe(false);
+    expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth|Newborn Chain/i.test(u))).toBe(false);
 
     // Canonical rotations + sampleBuffs on 2026-12-18 are already synced (0 changes)
     const resDec18Canonical = reconcileUpstreamRotations(

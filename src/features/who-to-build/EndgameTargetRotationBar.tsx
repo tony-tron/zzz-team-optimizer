@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { formatBossCombatProfileSubtext } from '@/components/effects';
 import { Badge, Card, CardContent } from '@/components/ui';
 import {
   AttributeIcon,
@@ -275,29 +276,46 @@ export function EndgameTargetRotationBar({
                     ) : null}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    {preset.slots.map((slot) => (
-                      <span
-                        key={slot.id}
-                        title={
-                          slot.resistant.length > 0
-                            ? `${slot.bossName ?? slot.name} · Res: ${slot.resistant.join(', ')}`
-                            : (slot.bossName ?? slot.name)
-                        }
-                        className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                      >
-                        {slot.weak.map((attr) => (
-                          <AttributeIcon
-                            key={attr}
-                            attribute={attr}
-                            size={11}
-                            useSemanticColor
-                          />
-                        ))}
-                        <span className="max-w-[140px] truncate">
-                          {slot.bossName ?? slot.name}
+                    {preset.slots.map((slot) => {
+                      const profileSubtext = formatBossCombatProfileSubtext({
+                        resistant: slot.resistant,
+                        resistantDmgPct: slot.resistantDmgPct,
+                        stunDurationSec: slot.stunDurationSec,
+                        stunDmgMultPct: slot.stunDmgMultPct,
+                        includeDefaults: false,
+                      });
+                      const titleParts = [slot.bossName ?? slot.name];
+                      if (slot.resistant.length > 0) {
+                        titleParts.push(`Res: ${slot.resistant.join(', ')}`);
+                      }
+                      if (profileSubtext) {
+                        titleParts.push(profileSubtext);
+                      }
+                      return (
+                        <span
+                          key={slot.id}
+                          title={titleParts.join(' · ')}
+                          className="inline-flex flex-wrap items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                        >
+                          {slot.weak.map((attr) => (
+                            <AttributeIcon
+                              key={attr}
+                              attribute={attr}
+                              size={11}
+                              useSemanticColor
+                            />
+                          ))}
+                          <span className="max-w-[140px] truncate">
+                            {slot.bossName ?? slot.name}
+                          </span>
+                          {profileSubtext ? (
+                            <span className="font-mono-num text-[10px] text-[var(--accent-primary-text)]">
+                              · {profileSubtext}
+                            </span>
+                          ) : null}
                         </span>
-                      </span>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -310,6 +328,13 @@ export function EndgameTargetRotationBar({
                 result?.baselineCombination?.assignments.find(
                   (a) => a.slotId === slot.id
                 ) ?? result?.baselineCombination?.assignments[idx];
+              const profileSubtext = formatBossCombatProfileSubtext({
+                resistant: slot.resistant,
+                resistantDmgPct: slot.resistantDmgPct,
+                stunDurationSec: slot.stunDurationSec,
+                stunDmgMultPct: slot.stunDmgMultPct,
+                includeDefaults: false,
+              });
 
               return (
                 <div
@@ -348,6 +373,11 @@ export function EndgameTargetRotationBar({
                       </span>
                     ) : null}
                   </div>
+                  {profileSubtext ? (
+                    <div className="mt-1 font-mono-num text-[10px] text-[var(--text-secondary)]">
+                      {profileSubtext}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

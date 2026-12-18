@@ -1,7 +1,22 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.3.2",
+  "latestVersion": "4.3.3",
   "entries": [
+    {
+      "version": "4.3.3",
+      "date": "2026-12-18",
+      "categories": [
+        "engine",
+        "rotations",
+        "ui"
+      ],
+      "summary": "Per-boss resistance tiers (20%/40% DMG RES), separated StunBuildup/StunExtension stun profiles, Tier 1 Stun Window durations, Evergreen Gauntlet 40% RES, and Nameless Kelim rename",
+      "details": [
+        "Modeled asymmetric elemental resistances per boss and stage (20% DMG/Daze/Anomaly RES for Shiyu and early DA bosses vs. 40% DMG RES / 20% Daze & Anomaly RES for Notorious DA bosses), updated Evergreen Gauntlet default resistance to 40% DMG RES, and exposed 20%/40% toggles on ElementWeaknessBar and AccountBenchmarkDrawer.",
+        "Added per-boss stunWindow duration (s) & Stun DMG Multiplier (%) combat profiles on stages and SampleBuffPresets with separate StunBuildup vs. StunExtension scaling — preserving exact window extension value on short 7s 200% burst bosses like Marionette and Miasmic Jane while accurately crediting longer 15s windows and 125%/200% multipliers.",
+        "Added an optional Stun Window duration control directly inside Tier 1 Stat Buff cards, surfaced concise boss combat profile subtext and dedicated TeamBreakdownDrawer rows outside Stage Effects & Mechanics, and renamed 'Knot of Rebirth' / 'Newborn Chain - ???' to 'Newborn Chain - Nameless Kelim'."
+      ]
+    },
     {
       "version": "4.3.2",
       "date": "2026-12-18",

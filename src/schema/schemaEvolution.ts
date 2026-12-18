@@ -416,6 +416,13 @@ function sanitizeAccountBenchmarkOverride(
       return false;
     }
     if (
+      candidate.resistantDmgPct !== undefined &&
+      candidate.resistantDmgPct !== 20 &&
+      candidate.resistantDmgPct !== 40
+    ) {
+      return false;
+    }
+    if (
       !isFiniteNumber(candidate.benchmarkSpan) ||
       candidate.benchmarkSpan < 2 ||
       candidate.benchmarkSpan > 15
@@ -448,6 +455,7 @@ function sanitizeAccountBenchmarkOverride(
 
   const normalizeConfig = (raw: AccountBenchmarkConfig): AccountBenchmarkConfig => ({
     resistancesPerSlot: Math.round(raw.resistancesPerSlot),
+    resistantDmgPct: raw.resistantDmgPct === 20 ? 20 : 40,
     benchmarkSpan: raw.benchmarkSpan,
     overkillSlope: raw.overkillSlope,
     pillars: raw.pillars.map((p) => ({
@@ -531,6 +539,23 @@ function sanitizeEndgameSlot(rawSlot: unknown): EndgameStageSlot | null {
 
   if (typeof rawSlot.bossName === 'string' && rawSlot.bossName.length > 0) {
     slot.bossName = rawSlot.bossName;
+  }
+  if (rawSlot.resistantDmgPct === 20 || rawSlot.resistantDmgPct === 40) {
+    slot.resistantDmgPct = rawSlot.resistantDmgPct;
+  }
+  if (
+    isFiniteNumber(rawSlot.stunDurationSec) &&
+    rawSlot.stunDurationSec > 0 &&
+    rawSlot.stunDurationSec <= 60
+  ) {
+    slot.stunDurationSec = rawSlot.stunDurationSec;
+  }
+  if (
+    isFiniteNumber(rawSlot.stunDmgMultPct) &&
+    rawSlot.stunDmgMultPct >= 100 &&
+    rawSlot.stunDmgMultPct <= 500
+  ) {
+    slot.stunDmgMultPct = rawSlot.stunDmgMultPct;
   }
   if (
     Array.isArray(rawSlot.pinnedCharacterIds) &&

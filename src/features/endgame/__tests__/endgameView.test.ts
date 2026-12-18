@@ -63,7 +63,7 @@ describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
     deadlyCopy.slots[0]!.weak.push('Electric');
     deadlyCopy.slots[0]!.name = 'Custom Boss Override';
     expect(canonicalDeadly.slots[0]!.weak).not.toContain('Electric');
-    expect(canonicalDeadly.slots[0]!.name).toBe('Knot of Rebirth');
+    expect(canonicalDeadly.slots[0]!.name).toBe('Newborn Chain - Nameless Kelim');
 
     expect(isPresetModified(deadly, canonicalDeadly)).toBe(false);
     expect(isPresetModified(deadlyCopy, canonicalDeadly)).toBe(true);
@@ -434,9 +434,23 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       expect(stageBd.chosenBuffBonus).toBe(0);
       expect(stageBd.effectiveStrength).toBe(assignment.effectiveStrength);
       expect(stageBd.stageEffects).toHaveLength(slot.effects.length);
+      expect(stageBd.stunDurationSec).toBe(slot.stunDurationSec ?? 12);
+      expect(stageBd.stunDmgMultPct).toBe(slot.stunDmgMultPct ?? 150);
+      expect(typeof stageBd.stunProfileDelta).toBe('number');
+      if (slot.resistant.length > 0) {
+        expect(stageBd.resistantDmgPct).toBe(slot.resistantDmgPct ?? 20);
+      }
       expect(
         Math.round((stageBd.weakBonus + stageBd.resistantPenalty) * 1000) / 1000
       ).toBeCloseTo(stageBd.elementMatchupTotal, 2);
+      expect(
+        Math.round(
+          (stageBd.elementMatchupTotal +
+            stageBd.stunProfileDelta +
+            stageBd.stageEffectsTotal) *
+            1000
+        ) / 1000
+      ).toBeCloseTo(stageBd.slotBonus, 2);
     });
 
     const shiyuAssignment0 = shiyuCombo.assignments[0]!;
@@ -470,6 +484,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(shiyuDrawerHtml).toContain(`Score Breakdown — ${shiyuSlot0.name}`);
     expect(shiyuDrawerHtml).toContain('endgame-stage-breakdown');
     expect(shiyuDrawerHtml).toContain('Elemental Matchup (Weak / Resistant)');
+    expect(shiyuDrawerHtml).toContain('endgame-boss-stun-profile-breakdown');
+    expect(shiyuDrawerHtml).toContain('Boss Stun Profile');
     expect(shiyuDrawerHtml).toContain('Stage Buffs &amp; Boss Mechanics');
     for (const eff of shiyuSlot0.effects) {
       if (eff.label) {
@@ -508,6 +524,27 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       expect(stageBd.slotBonus).toBe(assignment.slotBonus);
       expect(stageBd.chosenBuffBonus).toBe(assignment.chosenBuffBonus);
       expect(stageBd.effectiveStrength).toBe(assignment.effectiveStrength);
+      expect(typeof stageBd.stunProfileDelta).toBe('number');
+      if (sIdx === 0) {
+        expect(stageBd.resistantDmgPct).toBe(40);
+        expect(stageBd.stunDurationSec).toBe(12);
+        expect(stageBd.stunDmgMultPct).toBe(125);
+      } else if (sIdx === 1) {
+        expect(stageBd.resistantDmgPct).toBe(40);
+        expect(stageBd.stunDurationSec).toBe(12);
+        expect(stageBd.stunDmgMultPct).toBe(200);
+      } else if (sIdx === 2) {
+        expect(stageBd.stunDurationSec).toBe(12);
+        expect(stageBd.stunDmgMultPct).toBe(150);
+      }
+      expect(
+        Math.round(
+          (stageBd.elementMatchupTotal +
+            stageBd.stunProfileDelta +
+            stageBd.stageEffectsTotal) *
+            1000
+        ) / 1000
+      ).toBeCloseTo(stageBd.slotBonus, 2);
       expect(stageBd.buffOptions).toHaveLength(
         (deadly.buffOptions ?? []).length
       );
@@ -544,6 +581,10 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
 
     expect(daDrawerHtml).toContain(`Score Breakdown — ${daSlot0.name}`);
     expect(daDrawerHtml).toContain('endgame-stage-breakdown');
+    expect(daDrawerHtml).toContain('endgame-boss-stun-profile-breakdown');
+    expect(daDrawerHtml).toContain('Boss Stun Profile');
+    expect(daDrawerHtml).toContain('12s Stun · 125% Mult');
+    expect(daDrawerHtml).toContain('Resist (40% DMG):');
     expect(daDrawerHtml).toContain('endgame-selectable-buff-breakdown');
     expect(daDrawerHtml).toContain('All Selectable Buff Options on This Squad');
     for (const opt of deadly.buffOptions ?? []) {

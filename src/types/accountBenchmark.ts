@@ -1,4 +1,4 @@
-import type { EffectBlock } from './effects';
+import type { EffectBlock, ResistantDmgPct } from './effects';
 import type { Specialty } from './enums';
 
 export interface AccountBenchmarkPillarVariant {
@@ -26,6 +26,7 @@ export interface AccountBenchmarkTrait {
 
 export interface AccountBenchmarkConfig {
   resistancesPerSlot: number;
+  resistantDmgPct?: ResistantDmgPct;
   benchmarkSpan: number;
   overkillSlope: number;
   pillars: AccountBenchmarkPillar[];

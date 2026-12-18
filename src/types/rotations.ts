@@ -1,4 +1,4 @@
-import type { EffectBlock } from './effects';
+import type { EffectBlock, ResistantDmgPct } from './effects';
 import type { Attribute } from './enums';
 
 export type EndgameMode =
@@ -13,6 +13,9 @@ export interface EndgameStageSlot {
   bossName?: string;
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
   effects: EffectBlock[];
   pinnedCharacterIds?: string[];
   bannedCharacterIds?: string[];
@@ -52,6 +55,9 @@ export interface SampleBuffPreset {
   subtitle?: string;
   category: SampleBuffCategory;
   bossGroup?: string;
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
   effects: EffectBlock[];
 }
 

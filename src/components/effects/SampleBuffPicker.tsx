@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
 import { CANONICAL_SAMPLE_BUFFS } from '@/data';
-import type { Attribute, EffectBlock, SampleBuffPreset } from '@/types';
+import type {
+  Attribute,
+  EffectBlock,
+  ResistantDmgPct,
+  SampleBuffPreset,
+} from '@/types';
 import { AttributeGlyph, getAttributeCssVars } from './AttributeBadge';
 import {
   buildFullBossEffectsPayload,
   cloneEffectBlocksWithIds,
   filterSampleBuffs,
+  formatBossCombatProfileSubtext,
   groupSampleBuffsByBoss,
   sanitizeElementModifiers,
   type SampleBuffFilterCategory,
@@ -19,6 +25,9 @@ export interface SampleBuffApplyMeta {
   bossGroup?: string;
   weak?: Attribute[];
   resistant?: Attribute[];
+  resistantDmgPct?: ResistantDmgPct;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
 }
 
 export interface SampleBuffPickerProps {
@@ -67,7 +76,9 @@ function PresetEffectPreview({ preset }: { preset: SampleBuffPreset }) {
               )}
               {clean.resistant.length > 0 && (
                 <span className="inline-flex flex-wrap items-center gap-1 rounded border border-[var(--status-danger)] bg-[rgba(239,68,68,0.1)] px-1.5 py-0.5 text-[var(--status-danger)]">
-                  <span className="font-semibold">Resist:</span>
+                  <span className="font-semibold">
+                    Resist{eff.resistantDmgPct === 40 ? ' (-40% DMG)' : ''}:
+                  </span>
                   {clean.resistant.map((attr) => {
                     const { colorVar } = getAttributeCssVars(attr);
                     return (
@@ -184,6 +195,9 @@ export function SampleBuffPicker({
     );
 
     const elemBlock = cloned.find((e) => e.type === 'elementMod');
+    const resDmgPct =
+      (elemBlock?.type === 'elementMod' ? elemBlock.resistantDmgPct : undefined) ??
+      preset.resistantDmgPct;
     onSelectPreset?.(preset);
     onApplyEffects(cloned, {
       mode: 'preset',
@@ -194,6 +208,13 @@ export function SampleBuffPicker({
       weak: elemBlock?.type === 'elementMod' ? elemBlock.weak : undefined,
       resistant:
         elemBlock?.type === 'elementMod' ? elemBlock.resistant : undefined,
+      ...(resDmgPct !== undefined ? { resistantDmgPct: resDmgPct } : {}),
+      ...(preset.stunDurationSec !== undefined
+        ? { stunDurationSec: preset.stunDurationSec }
+        : {}),
+      ...(preset.stunDmgMultPct !== undefined
+        ? { stunDmgMultPct: preset.stunDmgMultPct }
+        : {}),
     });
 
     if (closeOnApply && presentation !== 'inline') {
@@ -214,6 +235,15 @@ export function SampleBuffPicker({
       bossGroup,
       weak: payload.weak,
       resistant: payload.resistant,
+      ...(payload.resistantDmgPct !== undefined
+        ? { resistantDmgPct: payload.resistantDmgPct }
+        : {}),
+      ...(payload.stunDurationSec !== undefined
+        ? { stunDurationSec: payload.stunDurationSec }
+        : {}),
+      ...(payload.stunDmgMultPct !== undefined
+        ? { stunDmgMultPct: payload.stunDmgMultPct }
+        : {}),
     });
 
     if (closeOnApply && presentation !== 'inline') {
@@ -314,6 +344,18 @@ export function SampleBuffPicker({
               const groupHasFullBoss =
                 fullGroupPresets.length > 1 ||
                 (group.hasElementMod && group.hasMechanics);
+              const bossProfileSubtext =
+                group.stunDurationSec !== undefined ||
+                group.stunDmgMultPct !== undefined ||
+                group.resistantDmgPct !== undefined
+                  ? formatBossCombatProfileSubtext({
+                      resistant: group.hasResistant ? ['Ice'] : [],
+                      resistantDmgPct: group.resistantDmgPct,
+                      stunDurationSec: group.stunDurationSec,
+                      stunDmgMultPct: group.stunDmgMultPct,
+                      includeDefaults: true,
+                    })
+                  : '';
 
               return (
                 <div
@@ -330,6 +372,14 @@ export function SampleBuffPicker({
                         Boss Group · {fullGroupPresets.length} part
                         {fullGroupPresets.length === 1 ? '' : 's'}
                       </span>
+                      {bossProfileSubtext && (
+                        <span
+                          data-testid={`boss-profile-subtext-${group.bossGroup}`}
+                          className="font-mono-num text-xs text-[var(--text-secondary)]"
+                        >
+                          {bossProfileSubtext}
+                        </span>
+                      )}
                     </div>
 
                     {groupHasFullBoss && (

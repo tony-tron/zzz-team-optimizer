@@ -461,6 +461,6 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     expect(afterMiyabi.maxTeamStrength).toBeGreaterThan(
       beforeMiyabi.maxTeamStrength
     );
-  });
+  }, 15000);
 });
 

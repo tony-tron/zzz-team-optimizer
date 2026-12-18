@@ -486,7 +486,20 @@ export function TeamBreakdownDrawer({
 
                     <div className="flex items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs">
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[var(--text-secondary)]">Resist:</span>
+                        <span
+                          className="text-[var(--text-secondary)]"
+                          title={
+                            stageBreakdown.resistantDmgPct === 40 &&
+                            stageBreakdown.resistant.length > 0
+                              ? '40% DMG RES · 20% Daze & Anomaly RES'
+                              : undefined
+                          }
+                        >
+                          {stageBreakdown.resistantDmgPct === 40 &&
+                          stageBreakdown.resistant.length > 0
+                            ? 'Resist (40% DMG):'
+                            : 'Resist:'}
+                        </span>
                         {stageBreakdown.resistant.length > 0 ? (
                           stageBreakdown.resistant.map((attr) => (
                             <AttributeBadge
@@ -498,6 +511,12 @@ export function TeamBreakdownDrawer({
                         ) : (
                           <span className="text-[var(--text-muted)]">None</span>
                         )}
+                        {stageBreakdown.resistantDmgPct === 40 &&
+                          stageBreakdown.resistant.length > 0 && (
+                            <span className="text-[11px] text-[var(--text-muted)]">
+                              (20% Daze/Anom)
+                            </span>
+                          )}
                       </div>
                       <span
                         className={`font-mono-num shrink-0 font-semibold ${getDeltaColorClass(
@@ -508,6 +527,36 @@ export function TeamBreakdownDrawer({
                       </span>
                     </div>
                   </div>
+                )}
+              </div>
+
+              {/* Boss Stun Profile (Duration & Stun DMG Multiplier) */}
+              <div
+                className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
+                data-testid="endgame-boss-stun-profile-breakdown"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Boss Stun Profile
+                    </span>
+                    <span className="font-mono-num rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+                      {stageBreakdown.stunDurationSec}s Stun ·{' '}
+                      {stageBreakdown.stunDmgMultPct}% Mult
+                    </span>
+                  </div>
+                  <span
+                    className={`font-mono-num text-sm font-bold ${getDeltaColorClass(
+                      stageBreakdown.stunProfileDelta
+                    )}`}
+                  >
+                    {formatSignedNumber(stageBreakdown.stunProfileDelta)}
+                  </span>
+                </div>
+                {showMath && (
+                  <code className="font-mono-num mt-1.5 block overflow-x-auto rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    {stageBreakdown.stunProfileFormula}
+                  </code>
                 )}
               </div>
 

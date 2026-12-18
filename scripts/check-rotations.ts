@@ -32,6 +32,9 @@ export interface UpstreamRotationSlotInput {
   bossName?: string;
   weak?: string[];
   resistant?: string[];
+  resistantDmgPct?: 20 | 40;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
   buffNames?: string[];
   buffDescriptions?: Record<string, string>;
 }
@@ -97,6 +100,12 @@ const BUHFLIP_ELEMENTS: readonly Attribute[] = [
 
 const BOSS_NAME_ALIASES: Record<string, string> = {
   knotofrebirth: 'newbornchain',
+  newbornchainnamelesskelim: 'newbornchain',
+};
+
+const CANONICAL_BOSS_DISPLAY_NAMES: Record<string, string> = {
+  knotofrebirth: 'Newborn Chain - Nameless Kelim',
+  newbornchain: 'Newborn Chain - Nameless Kelim',
 };
 
 function normalizeKey(value: string): string {
@@ -106,6 +115,11 @@ function normalizeKey(value: string): string {
 function canonicalBossKey(value: string): string {
   const key = normalizeKey(value);
   return BOSS_NAME_ALIASES[key] ?? key;
+}
+
+function normalizeBossDisplayName(rawName: string): string {
+  const key = normalizeKey(rawName);
+  return CANONICAL_BOSS_DISPLAY_NAMES[key] ?? rawName;
 }
 
 function parseIsoDateUtc(iso: string): Date | null {
@@ -227,10 +241,12 @@ export function selectActiveBuhflipPhase(
 function extractWeakResistantFromMults(mults: unknown): {
   weak: Attribute[];
   resistant: Attribute[];
+  resistantDmgPct?: 20 | 40;
 } {
   if (!Array.isArray(mults)) return { weak: [], resistant: [] };
   const weak: Attribute[] = [];
   const resistant: Attribute[] = [];
+  let maxResistVal = 0;
   for (let i = 0; i < BUHFLIP_ELEMENTS.length && i < mults.length; i++) {
     const val = Number(mults[i]);
     const attr = BUHFLIP_ELEMENTS[i]!;
@@ -239,9 +255,18 @@ function extractWeakResistantFromMults(mults: unknown): {
       weak.push(attr);
     } else if (val > 1) {
       resistant.push(attr);
+      if (val > maxResistVal) {
+        maxResistVal = val;
+      }
     }
   }
-  return { weak, resistant };
+  const resistantDmgPct: (20 | 40) | undefined =
+    resistant.length > 0 ? (maxResistVal >= 1.35 ? 40 : 20) : undefined;
+  return {
+    weak,
+    resistant,
+    ...(resistantDmgPct !== undefined ? { resistantDmgPct } : {}),
+  };
 }
 
 function extractBuhflipBuffInfo(
@@ -379,11 +404,11 @@ export function buildBuhflipRotationFeed(input: {
           if (sides.length === 0) return null;
 
           const slots: UpstreamRotationSlotInput[] = sides.map((side, idx) => {
-            const bossName =
+            const rawBossName =
               pickPrimarySideBoss(side, enemiesMap) ?? `Side ${idx + 1}`;
-            const { weak, resistant } = extractWeakResistantFromMults(
-              side.sideElementMult
-            );
+            const bossName = normalizeBossDisplayName(rawBossName);
+            const { weak, resistant, resistantDmgPct } =
+              extractWeakResistantFromMults(side.sideElementMult);
             const buffId = perSideBuff
               ? (buffIds[idx] ?? buffIds[mainIdx])
               : (buffIds[mainIdx] ?? buffIds[0]);
@@ -396,6 +421,7 @@ export function buildBuhflipRotationFeed(input: {
               bossName,
               weak,
               resistant,
+              ...(resistantDmgPct !== undefined ? { resistantDmgPct } : {}),
               buffNames: buffInfo ? [buffInfo.name] : [],
               ...(buffInfo?.description
                 ? { buffDescriptions: { [buffInfo.name]: buffInfo.description } }
@@ -463,19 +489,22 @@ export function buildBuhflipRotationFeed(input: {
                   | { name?: unknown; elementMult?: unknown }
                   | undefined)
               : undefined;
-            const bossName =
+            const rawBossName =
               typeof enemyInfo?.name === 'string' && enemyInfo.name.trim()
                 ? enemyInfo.name.trim()
                 : enemyId || `Boss ${idx + 1}`;
-            const { weak, resistant } = extractWeakResistantFromMults(
-              enemyRef?.customElementMult ?? enemyInfo?.elementMult
-            );
+            const bossName = normalizeBossDisplayName(rawBossName);
+            const { weak, resistant, resistantDmgPct } =
+              extractWeakResistantFromMults(
+                enemyRef?.customElementMult ?? enemyInfo?.elementMult
+              );
 
             return {
               name: bossName,
               bossName,
               weak,
               resistant,
+              ...(resistantDmgPct !== undefined ? { resistantDmgPct } : {}),
               buffNames: [],
             };
           }
@@ -590,6 +619,56 @@ function findMatchingSampleBuff(
   return null;
 }
 
+interface BossCombatProfile {
+  resistantDmgPct?: 20 | 40;
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
+}
+
+function findBossCombatProfile(
+  rawName: string,
+  sampleBuffs: readonly SampleBuffPreset[]
+): BossCombatProfile {
+  const needle = canonicalBossKey(rawName);
+  if (!needle) return {};
+
+  const profile: BossCombatProfile = {};
+  for (const buff of sampleBuffs) {
+    if (buff.category !== 'bossMechanic') continue;
+    if (!matchesBuffCandidate(buff, needle, true)) continue;
+
+    if (profile.resistantDmgPct === undefined) {
+      if (buff.resistantDmgPct === 20 || buff.resistantDmgPct === 40) {
+        profile.resistantDmgPct = buff.resistantDmgPct;
+      } else {
+        const elemBlock = buff.effects.find((e) => e.type === 'elementMod');
+        if (
+          elemBlock &&
+          elemBlock.type === 'elementMod' &&
+          (elemBlock.resistantDmgPct === 20 || elemBlock.resistantDmgPct === 40)
+        ) {
+          profile.resistantDmgPct = elemBlock.resistantDmgPct;
+        }
+      }
+    }
+    if (
+      profile.stunDurationSec === undefined &&
+      typeof buff.stunDurationSec === 'number' &&
+      Number.isFinite(buff.stunDurationSec)
+    ) {
+      profile.stunDurationSec = buff.stunDurationSec;
+    }
+    if (
+      profile.stunDmgMultPct === undefined &&
+      typeof buff.stunDmgMultPct === 'number' &&
+      Number.isFinite(buff.stunDmgMultPct)
+    ) {
+      profile.stunDmgMultPct = buff.stunDmgMultPct;
+    }
+  }
+  return profile;
+}
+
 function makeUnrecognizedBuffTodo(buffName: string, idSuffix: string): EffectBlock {
   return {
     type: 'flat',
@@ -608,6 +687,9 @@ function presetSignature(preset: EndgamePreset): string {
       bossName: s.bossName ?? '',
       weak: [...s.weak].sort(),
       resistant: [...s.resistant].sort(),
+      resistantDmgPct: s.resistant.length > 0 ? (s.resistantDmgPct ?? 20) : null,
+      stunDurationSec: s.stunDurationSec ?? 12,
+      stunDmgMultPct: s.stunDmgMultPct ?? 150,
       effectLabels: s.effects.map((e) => e.label ?? e.id ?? e.type),
     })),
     buffOptions: (preset.buffOptions ?? []).map((b) => b.name).sort(),
@@ -670,6 +752,10 @@ export function reconcileUpstreamRotations(
     }
 
     const mappedSlots: EndgameStageSlot[] = incoming.slots.map((slot, idx) => {
+      const normalizedSlotName = normalizeBossDisplayName(slot.name);
+      const normalizedBossName = slot.bossName
+        ? normalizeBossDisplayName(slot.bossName)
+        : undefined;
       const weak = normalizeAttributes(slot.weak);
       const resistant = normalizeAttributes(slot.resistant).filter(
         (attr) => !weak.includes(attr)
@@ -688,15 +774,15 @@ export function reconcileUpstreamRotations(
         } else {
           const desc = slot.buffDescriptions?.[buffName];
           unrecognizedBuffs.push(
-            `${incoming.mode} / ${slot.name}: ${buffName}${desc ? ` — ${desc}` : ''}`
+            `${incoming.mode} / ${normalizedSlotName}: ${buffName}${desc ? ` — ${desc}` : ''}`
           );
           effects.push(makeUnrecognizedBuffTodo(buffName, `s${idx + 1}`));
         }
       }
 
-      if (incoming.mode === 'deadly-assault' && slot.bossName) {
+      if (incoming.mode === 'deadly-assault' && normalizedBossName) {
         const matchedBoss = findMatchingSampleBuff(
-          slot.bossName,
+          normalizedBossName,
           sampleBuffsCatalog.buffs,
           'bossMechanic'
         );
@@ -706,17 +792,41 @@ export function reconcileUpstreamRotations(
           );
           effects.push(...cloneEffectBlocks(nonElementBlocks));
         } else {
-          unrecognizedBuffs.push(`${incoming.mode} / ${slot.name}: ${slot.bossName}`);
-          effects.push(makeUnrecognizedBuffTodo(slot.bossName, `s${idx + 1}`));
+          unrecognizedBuffs.push(
+            `${incoming.mode} / ${normalizedSlotName}: ${normalizedBossName}`
+          );
+          effects.push(makeUnrecognizedBuffTodo(normalizedBossName, `s${idx + 1}`));
         }
       }
 
+      const bossLookupName = normalizedBossName ?? normalizedSlotName;
+      const catalogProfile = bossLookupName
+        ? findBossCombatProfile(bossLookupName, sampleBuffsCatalog.buffs)
+        : {};
+      const resolvedResistantDmgPct =
+        resistant.length > 0
+          ? (slot.resistantDmgPct ?? catalogProfile.resistantDmgPct)
+          : undefined;
+      const resolvedStunDurationSec =
+        slot.stunDurationSec ?? catalogProfile.stunDurationSec;
+      const resolvedStunDmgMultPct =
+        slot.stunDmgMultPct ?? catalogProfile.stunDmgMultPct;
+
       return {
         id: existing?.slots[idx]?.id ?? `slot-${idx + 1}`,
-        name: slot.name,
-        ...(slot.bossName ? { bossName: slot.bossName } : {}),
+        name: normalizedSlotName,
+        ...(normalizedBossName ? { bossName: normalizedBossName } : {}),
         weak,
         resistant,
+        ...(resolvedResistantDmgPct !== undefined
+          ? { resistantDmgPct: resolvedResistantDmgPct }
+          : {}),
+        ...(resolvedStunDurationSec !== undefined
+          ? { stunDurationSec: resolvedStunDurationSec }
+          : {}),
+        ...(resolvedStunDmgMultPct !== undefined
+          ? { stunDmgMultPct: resolvedStunDmgMultPct }
+          : {}),
         effects,
       };
     });

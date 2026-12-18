@@ -1393,6 +1393,9 @@
       "id": "dead-end-butcher-elements",
       "name": "Dead End Butcher",
       "category": "bossMechanic",
+      "bossGroup": "dead-end-butcher",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1403,26 +1406,31 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "dead-end-butcher"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "dead-end-butcher-mechanics",
       "name": "Dead End Butcher",
       "category": "bossMechanic",
+      "bossGroup": "dead-end-butcher",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "(CritDamageBenefit*0.25 - TotalAnomalyDamage*0.15)*4"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "dead-end-butcher"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "discordant-solo-vesper-elements",
       "name": "Discordant Solo - Vesper",
       "category": "bossMechanic",
+      "bossGroup": "discordant-solo-vesper",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1433,29 +1441,35 @@
           "resistant": [
             "Ice",
             "Fire"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "discordant-solo-vesper"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "discordant-solo-vesper-mechanics",
       "name": "Discordant Solo - Vesper",
       "category": "bossMechanic",
+      "bossGroup": "discordant-solo-vesper",
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "TotalAnomalyBuildup*0.0375 + TotalAnomalyDamage*0.3 + Min(1, EtherVeilFocus)*StunDamageMultiplierOutsideWindow(0.3) + (NumDefensiveAssist >= 2)"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "discordant-solo-vesper"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "etheric-other-truvia",
       "name": "Etheric Other - Truvia",
       "category": "bossMechanic",
+      "bossGroup": "etheric-other-truvia",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1464,7 +1478,8 @@
           ],
           "resistant": [
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         },
         {
           "type": "statEffect",
@@ -1513,13 +1528,15 @@
           "amount": 5
         }
       ],
-      "subtitle": "Element Modifiers + Mechanics",
-      "bossGroup": "etheric-other-truvia"
+      "subtitle": "Element Modifiers + Mechanics"
     },
     {
       "id": "girtablullu-elements",
       "name": "Girtablullu",
       "category": "bossMechanic",
+      "bossGroup": "girtablullu",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1527,13 +1544,15 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "girtablullu"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "girtablullu-mechanics",
       "name": "Girtablullu",
       "category": "bossMechanic",
+      "bossGroup": "girtablullu",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "statEffect",
@@ -1585,13 +1604,15 @@
           "amount": 0.5
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "girtablullu"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "girtablullu-elements-2",
       "name": "Girtablullu",
       "category": "bossMechanic",
+      "bossGroup": "girtablullu",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1601,26 +1622,31 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "girtablullu"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "girtablullu-mechanics-2",
       "name": "Girtablullu",
       "category": "bossMechanic",
+      "bossGroup": "girtablullu",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "(TotalAnomalyDamage*0.075 + VortexFocus*0.05 + 1 + StunUptime*0.1*(TotalAnomalyDamage*0.05+DamageBonusBenefit*0.1))*AnomalyBuffUptime(10)*3"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "girtablullu"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "infernal-revenant-elements",
       "name": "Infernal Revenant",
       "category": "bossMechanic",
+      "bossGroup": "infernal-revenant",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1630,29 +1656,35 @@
           ],
           "resistant": [
             "Physical"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "infernal-revenant"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "infernal-revenant-mechanics",
       "name": "Infernal Revenant",
       "category": "bossMechanic",
+      "bossGroup": "infernal-revenant",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.75 + Min(1, NumDefensiveAssist*0.5)"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "infernal-revenant"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "kusarikku-elements",
       "name": "Kusarikku",
       "category": "bossMechanic",
+      "bossGroup": "kusarikku",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1662,29 +1694,34 @@
           ],
           "resistant": [
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "kusarikku"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "kusarikku-mechanics",
       "name": "Kusarikku",
       "category": "bossMechanic",
+      "bossGroup": "kusarikku",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "-TotalAnomalyDamage*0.4 + (Min(1, NumDefensiveAssist*0.5)*2 + StunBuffUptime(30)*2)*LacerationDamageBonusBenefit*0.1 + Min(1, NumDefensiveAssist*0.5) + Tags.includes('CounterAssist')*0.5"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "kusarikku"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "marionette-elements",
       "name": "Marionette",
       "category": "bossMechanic",
+      "bossGroup": "marionette",
+      "stunDurationSec": 7,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "elementMod",
@@ -1695,26 +1732,31 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "marionette"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "marionette-mechanics",
       "name": "Marionette",
       "category": "bossMechanic",
+      "bossGroup": "marionette",
+      "stunDurationSec": 7,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "formula",
           "expression": "StunUptime * 0.25 + (IceDamage + EtherDamage) * 0.25"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "marionette"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "miasma-priest-elements",
       "name": "Miasma Priest",
       "category": "bossMechanic",
+      "bossGroup": "miasma-priest",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1723,29 +1765,35 @@
           ],
           "resistant": [
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasma-priest"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "miasma-priest-mechanics",
       "name": "Miasma Priest",
       "category": "bossMechanic",
+      "bossGroup": "miasma-priest",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.2 + CritDamageBenefit*0.6 + (NumDefensiveAssist >= 2)"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "miasma-priest"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "miasmic-doppelganger-the-defector-elements",
       "name": "Miasmic Doppelganger - The Defector",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-doppelganger-the-defector",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "elementMod",
@@ -1755,16 +1803,20 @@
           ],
           "resistant": [
             "Ether"
-          ]
+          ],
+          "resistantDmgPct": 20
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasmic-doppelganger-the-defector"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "miasmic-fiend-unfathomable-elements",
       "name": "Miasmic Fiend - Unfathomable",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-fiend-unfathomable",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "elementMod",
@@ -1774,29 +1826,35 @@
           ],
           "resistant": [
             "Fire"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasmic-fiend-unfathomable"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "miasmic-fiend-unfathomable-mechanics",
       "name": "Miasmic Fiend - Unfathomable",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-fiend-unfathomable",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "formula",
           "expression": "TotalAnomalyDamage * 0.5"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "miasmic-fiend-unfathomable"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "miasmic-jane-elements",
       "name": "Miasmic - Jane",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-jane",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 7,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "elementMod",
@@ -1805,16 +1863,20 @@
           ],
           "resistant": [
             "Ether"
-          ]
+          ],
+          "resistantDmgPct": 20
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasmic-jane"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "miasmic-terror-raptor-elements",
       "name": "Miasmic Terror Raptor",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-terror-raptor",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "elementMod",
@@ -1824,16 +1886,20 @@
           ],
           "resistant": [
             "Ether"
-          ]
+          ],
+          "resistantDmgPct": 20
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasmic-terror-raptor"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "miasmic-thracian-elements",
       "name": "Miasmic Thracian",
       "category": "bossMechanic",
+      "bossGroup": "miasmic-thracian",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1842,16 +1908,20 @@
           ],
           "resistant": [
             "Electric"
-          ]
+          ],
+          "resistantDmgPct": 20
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "miasmic-thracian"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "newborn-chain-elements",
-      "name": "Newborn Chain - ???",
+      "name": "Newborn Chain - Nameless Kelim",
       "category": "bossMechanic",
+      "bossGroup": "newborn-chain",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "elementMod",
@@ -1860,16 +1930,19 @@
           ],
           "resistant": [
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "newborn-chain"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "newborn-chain-mechanics",
-      "name": "Newborn Chain - ???",
+      "name": "Newborn Chain - Nameless Kelim",
       "category": "bossMechanic",
+      "bossGroup": "newborn-chain",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "statEffect",
@@ -1906,13 +1979,15 @@
           "amount": 0.5
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "newborn-chain"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "notorious-dead-end-butcher-elements",
       "name": "Notorious - Dead End Butcher",
       "category": "bossMechanic",
+      "bossGroup": "notorious-dead-end-butcher",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1923,26 +1998,31 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "notorious-dead-end-butcher"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "notorious-dead-end-butcher-mechanics",
       "name": "Notorious - Dead End Butcher",
       "category": "bossMechanic",
+      "bossGroup": "notorious-dead-end-butcher",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "TotalAnomalyDamage * 0.5 + DisorderFocus * 0.25"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "notorious-dead-end-butcher"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "notorious-pompey-elements",
       "name": "Notorious - Pompey",
       "category": "bossMechanic",
+      "bossGroup": "notorious-pompey",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1951,29 +2031,35 @@
           ],
           "resistant": [
             "Electric"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "notorious-pompey"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "notorious-pompey-mechanics",
       "name": "Notorious - Pompey",
       "category": "bossMechanic",
+      "bossGroup": "notorious-pompey",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "(Min(1, NumDefensiveAssist*0.5) + ChainBuffUptime(20/3)) * (CritDamageBenefit*0.15)*3 - TotalAnomalyDamage*0.3"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "notorious-pompey"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "phaethon-of-the-scorched-horizon-elements",
       "name": "Phaethon of the Scorched Horizon",
       "category": "bossMechanic",
+      "bossGroup": "phaethon-of-the-scorched-horizon",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -1983,16 +2069,19 @@
           ],
           "resistant": [
             "Physical"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "phaethon-of-the-scorched-horizon"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "phaethon-of-the-scorched-horizon-mechanics",
       "name": "Phaethon of the Scorched Horizon",
       "category": "bossMechanic",
+      "bossGroup": "phaethon-of-the-scorched-horizon",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "statEffect",
@@ -2057,13 +2146,16 @@
           "amount": 0.25
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "phaethon-of-the-scorched-horizon"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "primordial-nightmare-elements",
       "name": "Primordial Nightmare",
       "category": "bossMechanic",
+      "bossGroup": "primordial-nightmare",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -2073,55 +2165,65 @@
           "resistant": [
             "Ether",
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "primordial-nightmare"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "primordial-nightmare-mechanics",
       "name": "Primordial Nightmare",
       "category": "bossMechanic",
+      "bossGroup": "primordial-nightmare",
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.2"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "primordial-nightmare"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "sacrifice-bringer-mechanics",
       "name": "Sacrifice - Bringer",
       "category": "bossMechanic",
+      "bossGroup": "sacrifice-bringer",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "(NumIce - NumPhysical) * 0.5"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "sacrifice-bringer"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "sacrifice-bringer-mechanics-2",
       "name": "Sacrifice - Bringer",
       "category": "bossMechanic",
+      "bossGroup": "sacrifice-bringer",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "TotalAnomalyBuildup* 0.5 * AttackBenefit * 0.25"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "sacrifice-bringer"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "sanguine-sweeper-elements",
       "name": "Sanguine Sweeper",
       "category": "bossMechanic",
+      "bossGroup": "sanguine-sweeper",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -2131,29 +2233,35 @@
           ],
           "resistant": [
             "Fire"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "sanguine-sweeper"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "sanguine-sweeper-mechanics",
       "name": "Sanguine Sweeper",
       "category": "bossMechanic",
+      "bossGroup": "sanguine-sweeper",
+      "stunDurationSec": 15,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "TotalAnomalyDamage*0.5 + TotalAnomalyBuildup * 0.075 + StunUptime*0.1*(TotalAnomalyDamage*0.15 + TotalAnomalyBuildup*0.0375 + DamageBonusBenefit*0.15)"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "sanguine-sweeper"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "scorpse-elements",
       "name": "Scorpse",
       "category": "bossMechanic",
+      "bossGroup": "scorpse",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "elementMod",
@@ -2163,16 +2271,20 @@
           ],
           "resistant": [
             "Fire"
-          ]
+          ],
+          "resistantDmgPct": 20
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "scorpse"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "the-defiler-elements",
       "name": "The Defiler",
       "category": "bossMechanic",
+      "bossGroup": "the-defiler",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "elementMod",
@@ -2182,29 +2294,35 @@
           ],
           "resistant": [
             "Ice"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "the-defiler"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "the-defiler-mechanics",
       "name": "The Defiler",
       "category": "bossMechanic",
+      "bossGroup": "the-defiler",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
       "effects": [
         {
           "type": "formula",
           "expression": "Min(1, NumDefensiveAssist*0.5)*(CritDamageBenefit*0.3 + PhysicalDamage*0.3 + ElectricDamage*0.3 + 0.25) - TotalAnomalyDamage*0.25"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "the-defiler"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "typhon-destroyer",
       "name": "Typhon Destroyer",
       "category": "bossMechanic",
+      "bossGroup": "typhon-destroyer",
+      "resistantDmgPct": 20,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "elementMod",
@@ -2214,20 +2332,23 @@
           ],
           "resistant": [
             "Fire"
-          ]
+          ],
+          "resistantDmgPct": 20
         },
         {
           "type": "formula",
           "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25"
         }
       ],
-      "subtitle": "Element Modifiers + Mechanics",
-      "bossGroup": "typhon-destroyer"
+      "subtitle": "Element Modifiers + Mechanics"
     },
     {
       "id": "unknown-corruption-complex-elements",
       "name": "Unknown Corruption Complex",
       "category": "bossMechanic",
+      "bossGroup": "unknown-corruption-complex",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -2238,26 +2359,31 @@
           "resistant": []
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "unknown-corruption-complex"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "unknown-corruption-complex-mechanics",
       "name": "Unknown Corruption Complex",
       "category": "bossMechanic",
+      "bossGroup": "unknown-corruption-complex",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "UltimateFocus*0.65 + CritDamageBenefit"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "unknown-corruption-complex"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "wandering-hunter-elements",
       "name": "Wandering Hunter",
       "category": "bossMechanic",
+      "bossGroup": "wandering-hunter",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "elementMod",
@@ -2267,29 +2393,35 @@
           ],
           "resistant": [
             "Physical"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "wandering-hunter"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "wandering-hunter-mechanics",
       "name": "Wandering Hunter",
       "category": "bossMechanic",
+      "bossGroup": "wandering-hunter",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
       "effects": [
         {
           "type": "formula",
           "expression": "-DefenseShredBenefit * 0.4 + SheerDamage * 0.35"
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "wandering-hunter"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "ye-shiyuan-the-thrall-elements",
       "name": "Ye Shiyuan The Thrall",
       "category": "bossMechanic",
+      "bossGroup": "ye-shiyuan-the-thrall",
+      "resistantDmgPct": 40,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "elementMod",
@@ -2300,16 +2432,19 @@
           ],
           "resistant": [
             "Electric"
-          ]
+          ],
+          "resistantDmgPct": 40
         }
       ],
-      "subtitle": "Element Modifiers",
-      "bossGroup": "ye-shiyuan-the-thrall"
+      "subtitle": "Element Modifiers"
     },
     {
       "id": "ye-shiyuan-the-thrall-mechanics",
       "name": "Ye Shiyuan The Thrall",
       "category": "bossMechanic",
+      "bossGroup": "ye-shiyuan-the-thrall",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 200,
       "effects": [
         {
           "type": "statEffect",
@@ -2379,8 +2514,7 @@
           "amount": 0.5
         }
       ],
-      "subtitle": "Boss Mechanics",
-      "bossGroup": "ye-shiyuan-the-thrall"
+      "subtitle": "Boss Mechanics"
     },
     {
       "id": "unnamed-boss-mechanic-1",

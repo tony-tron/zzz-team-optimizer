@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   EffectBlockListEditor,
   ElementWeaknessBar,
   SampleBuffPicker,
+  formatBossCombatProfileSubtext,
   formatEffectBlockSummary,
 } from '@/components/effects';
 import { Badge, Button, Card } from '@/components/ui';
@@ -19,6 +20,69 @@ import {
   cloneStageSlot,
   isStageSlotModified,
 } from './endgameHelpers';
+
+interface ClampedNumericInputProps {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  ariaLabel: string;
+  onCommit: (val: number) => void;
+}
+
+function ClampedNumericInput({
+  value,
+  min,
+  max,
+  step = 1,
+  ariaLabel,
+  onCommit,
+}: ClampedNumericInputProps) {
+  const [draft, setDraft] = useState<string>(String(value));
+  const [focused, setFocused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(String(value));
+    }
+  }, [value, focused]);
+
+  return (
+    <input
+      type="number"
+      aria-label={ariaLabel}
+      min={min}
+      max={max}
+      step={step}
+      value={focused ? draft : String(value)}
+      onFocus={() => {
+        setFocused(true);
+        setDraft(String(value));
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        if (raw.trim() === '') return;
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
+          onCommit(parsed);
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        const parsed = Number(draft);
+        if (draft.trim() === '' || !Number.isFinite(parsed)) {
+          setDraft(String(value));
+        } else {
+          const clamped = Math.min(max, Math.max(min, parsed));
+          onCommit(clamped);
+          setDraft(String(clamped));
+        }
+      }}
+      className="font-mono-num min-h-[32px] w-16 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+    />
+  );
+}
 
 export interface StageSlotCardProps {
   slot: EndgameStageSlot;
@@ -128,15 +192,138 @@ export function StageSlotCard({
       <ElementWeaknessBar
         weak={slot.weak}
         resistant={slot.resistant}
+        resistantDmgPct={slot.resistantDmgPct ?? 20}
         label="Stage Weak / Resist"
         onChange={({ weak, resistant }) =>
           onChange({
             ...slot,
             weak,
             resistant,
+            ...(resistant.length === 0 ? { resistantDmgPct: undefined } : {}),
+          })
+        }
+        onChangeResistantDmgPct={(pct) =>
+          onChange({
+            ...slot,
+            resistantDmgPct: pct,
           })
         }
       />
+
+      {/* Boss Combat Profile (Stun Window & Multiplier, outside Stage Effects) */}
+      <div
+        className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
+        data-testid={`stage-boss-profile-${slot.id}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+          <span className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
+            Boss Stun Profile
+          </span>
+          <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+            {formatBossCombatProfileSubtext({
+              resistant: slot.resistant,
+              resistantDmgPct: slot.resistantDmgPct,
+              stunDurationSec: slot.stunDurationSec,
+              stunDmgMultPct: slot.stunDmgMultPct,
+              includeDefaults: true,
+            })}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs">
+            <span className="font-semibold text-[var(--text-secondary)]">
+              Stun Window
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {[7, 12, 15].map((sec) => {
+                const currentDur = slot.stunDurationSec ?? 12;
+                const active = currentDur === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    data-slot-stun-dur={sec}
+                    onClick={() =>
+                      onChange({
+                        ...slot,
+                        stunDurationSec: sec,
+                      })
+                    }
+                    className={`min-h-[30px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {sec}s
+                  </button>
+                );
+              })}
+              <ClampedNumericInput
+                value={slot.stunDurationSec ?? 12}
+                min={1}
+                max={60}
+                step={1}
+                ariaLabel={`Stage ${slotIndex + 1} stun window duration seconds`}
+                onCommit={(val) =>
+                  onChange({
+                    ...slot,
+                    stunDurationSec: val,
+                  })
+                }
+              />
+              <span className="font-mono-num text-[var(--text-muted)]">s</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs">
+            <span className="font-semibold text-[var(--text-secondary)]">
+              Stun Mult
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {[125, 150, 200].map((mult) => {
+                const currentMult = slot.stunDmgMultPct ?? 150;
+                const active = currentMult === mult;
+                return (
+                  <button
+                    key={mult}
+                    type="button"
+                    data-slot-stun-mult={mult}
+                    onClick={() =>
+                      onChange({
+                        ...slot,
+                        stunDmgMultPct: mult,
+                      })
+                    }
+                    className={`min-h-[30px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {mult}%
+                  </button>
+                );
+              })}
+              <ClampedNumericInput
+                value={slot.stunDmgMultPct ?? 150}
+                min={100}
+                max={500}
+                step={5}
+                ariaLabel={`Stage ${slotIndex + 1} stun DMG multiplier percent`}
+                onCommit={(val) =>
+                  onChange({
+                    ...slot,
+                    stunDmgMultPct: val,
+                  })
+                }
+              />
+              <span className="font-mono-num text-[var(--text-muted)]">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Collapsible EffectBlockListEditor */}
       <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)]">

@@ -236,7 +236,7 @@ export interface TeamRuntimeContext {
   PerChar(calcExpression: string): number;
   MaxChar(calcExpression: string): number;
   Buff(attributes: string): number;
-  Nerf(attributes: string): number;
+  Nerf(attributes: string, resistantDmgPct?: number): number;
   evalPerCharCompiled?(
     expr: string,
     fn: CompiledFormula<PerCharRuntimeContext>
@@ -246,7 +246,9 @@ export interface TeamRuntimeContext {
     fn: CompiledFormula<PerCharRuntimeContext>
   ): number;
   evalBuffMask?(attrMask: number): number;
-  evalNerfMask?(attrMask: number): number;
+  evalNerfMask?(attrMask: number, resistantDmgPct?: number): number;
+  evalBossStunProfile?(stunDurationSec: number, stunDmgMultPct: number): number;
+  readonly stunWindowFactor?: number;
 }
 
 export type EvalContext = TeamRuntimeContext | PerCharRuntimeContext;
@@ -596,6 +598,25 @@ function compileNode<C extends EvalContext>(node: AstNode): NodeEvaluator<C> {
             const fn = (ctx as unknown as Record<string, unknown>)[fnName];
             if (typeof fn !== 'function') return 0;
             return (fn as (a: unknown) => unknown).call(ctx, arg0Fn(ctx));
+          };
+        }
+
+        if (
+          fnName === 'Nerf' &&
+          node.args.length === 2 &&
+          node.args[0]!.kind === 'StringLiteral'
+        ) {
+          const lit = node.args[0]!.value;
+          if (!lit) return () => 0;
+          const mask = attributeListToBitmask(lit);
+          const pctFn = argFns[1]!;
+          return (ctx) => {
+            const team = ctx as unknown as TeamRuntimeContext;
+            const pct = toJsNumber(pctFn(ctx));
+            if (typeof team.evalNerfMask === 'function') {
+              return team.evalNerfMask(mask, pct);
+            }
+            return typeof team.Nerf === 'function' ? team.Nerf(lit, pct) : 0;
           };
         }
 

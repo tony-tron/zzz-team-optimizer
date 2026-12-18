@@ -1094,6 +1094,14 @@ export function validateAccountBenchmarkConfig(
   }
 
   if (
+    config.resistantDmgPct !== undefined &&
+    config.resistantDmgPct !== 20 &&
+    config.resistantDmgPct !== 40
+  ) {
+    errors.push('Resistance DMG tier must be 20% or 40%.');
+  }
+
+  if (
     typeof config.benchmarkSpan !== 'number' ||
     !Number.isFinite(config.benchmarkSpan) ||
     config.benchmarkSpan < 0.5 ||

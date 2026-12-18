@@ -22,6 +22,9 @@
           "resistant": [
             "Electric"
           ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "statEffect",
@@ -88,6 +91,9 @@
           "resistant": [
             "Ice"
           ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "statEffect",
@@ -166,6 +172,9 @@
           "resistant": [
             "Ice"
           ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
           "effects": [
             {
               "type": "statEffect",
@@ -234,6 +243,9 @@
             "Ice",
             "Electric"
           ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "statEffect",
@@ -307,6 +319,9 @@
             "Ether",
             "Physical"
           ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "statEffect",
@@ -390,14 +405,17 @@
       "slots": [
         {
           "id": "slot-1",
-          "name": "Knot of Rebirth",
-          "bossName": "Knot of Rebirth",
+          "name": "Newborn Chain - Nameless Kelim",
+          "bossName": "Newborn Chain - Nameless Kelim",
           "weak": [
             "Fire"
           ],
           "resistant": [
             "Ice"
           ],
+          "resistantDmgPct": 40,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
           "effects": [
             {
               "type": "statEffect",
@@ -447,6 +465,9 @@
           "resistant": [
             "Electric"
           ],
+          "resistantDmgPct": 40,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
           "effects": [
             {
               "type": "statEffect",
@@ -525,6 +546,8 @@
             "Wind"
           ],
           "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "statEffect",
@@ -743,6 +766,7 @@
         {
           "id": "slot-1",
           "name": "Primordial Nightmare",
+          "bossName": "Primordial Nightmare",
           "weak": [
             "Physical"
           ],
@@ -750,6 +774,9 @@
             "Ether",
             "Ice"
           ],
+          "resistantDmgPct": 40,
+          "stunDurationSec": 15,
+          "stunDmgMultPct": 150,
           "effects": [
             {
               "type": "formula",
@@ -761,8 +788,7 @@
               "value": -1,
               "label": "Final Boss"
             }
-          ],
-          "bossName": "Primordial Nightmare"
+          ]
         },
         {
           "id": "slot-2",

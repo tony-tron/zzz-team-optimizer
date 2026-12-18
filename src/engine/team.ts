@@ -625,6 +625,7 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly hasActiveInvestment: boolean;
   readonly resolvedInvestment: ResolvedActiveInvestment;
   _buffVal: number;
+  _nerf40Val: number;
   _dynamicTargetShares?: DynamicAttributeTargetShare[];
 
   // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
@@ -838,6 +839,8 @@ export function buildCharRuntimeParams(
     hasActiveInvestment,
     resolvedInvestment,
     _buffVal: (damageFocus + stunBuildup + anomalyBuildup) * elementalModWeight,
+    _nerf40Val:
+      (damageFocus * 2 + stunBuildup + anomalyBuildup) * elementalModWeight,
 
     name: character.name,
     specialty,
@@ -1018,6 +1021,8 @@ export function applyDamageCrowding(
 
   p._buffVal =
     (p.damageFocus + p.stunBuildup + p.anomalyBuildup) * elementalModWeight;
+  p._nerf40Val =
+    (p.damageFocus * 2 + p.stunBuildup + p.anomalyBuildup) * elementalModWeight;
 
   return p;
 }
@@ -1145,7 +1150,8 @@ export class TeamInstance implements TeamRuntimeContext {
 
   private readonly cacheCtx: FormulaCacheContext;
   private readonly rosterSize: number;
-  private readonly stunWindowFactor: number;
+  readonly stunWindowFactor: number;
+  private readonly elementalModWeight: number;
 
   constructor(
     globalP1: CharRuntimeParams,
@@ -1175,6 +1181,7 @@ export class TeamInstance implements TeamRuntimeContext {
       'elementalModWeight',
       engineOverrides
     );
+    this.elementalModWeight = elementalModWeight;
 
     const rawOnFieldDamage =
       globalP1.onFieldDamage + globalP2.onFieldDamage + globalP3.onFieldDamage;
@@ -1733,7 +1740,7 @@ export class TeamInstance implements TeamRuntimeContext {
     return this.evalBuffMask(attributeListToBitmask(attributes));
   }
 
-  evalNerfMask(attrMask: number): number {
+  evalNerfMask(attrMask: number, resistantDmgPct = 20): number {
     if (attrMask === 0) return 0;
     let total = 0;
     const p1 = this.p1;
@@ -1744,16 +1751,57 @@ export class TeamInstance implements TeamRuntimeContext {
     const c2 = (attrMask & p2._attrBit) !== 0;
     const c3 = (attrMask & p3._attrBit) !== 0;
 
-    if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._buffVal;
-    if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._buffVal;
-    if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._buffVal;
+    if (resistantDmgPct === 40) {
+      if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._nerf40Val;
+      if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._nerf40Val;
+      if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._nerf40Val;
+    } else if (resistantDmgPct === 20) {
+      if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._buffVal;
+      if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._buffVal;
+      if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._buffVal;
+    } else {
+      const dmgRatio = Number.isFinite(resistantDmgPct) ? resistantDmgPct / 20 : 1;
+      const w = this.elementalModWeight;
+      if (c1 && (!p1._isLumiflux || (c2 && c3))) {
+        total -= (p1.damageFocus * dmgRatio + p1.stunBuildup + p1.anomalyBuildup) * w;
+      }
+      if (c2 && (!p2._isLumiflux || (c1 && c3))) {
+        total -= (p2.damageFocus * dmgRatio + p2.stunBuildup + p2.anomalyBuildup) * w;
+      }
+      if (c3 && (!p3._isLumiflux || (c1 && c2))) {
+        total -= (p3.damageFocus * dmgRatio + p3.stunBuildup + p3.anomalyBuildup) * w;
+      }
+    }
 
     return total;
   }
 
-  Nerf(attributes: string): number {
+  Nerf(attributes: string, resistantDmgPct = 20): number {
     if (!attributes) return 0;
-    return this.evalNerfMask(attributeListToBitmask(attributes));
+    return this.evalNerfMask(attributeListToBitmask(attributes), resistantDmgPct);
+  }
+
+  evalBossStunProfile(stunDurationSec = 12, stunDmgMultPct = 150): number {
+    const dur =
+      typeof stunDurationSec === 'number' &&
+      Number.isFinite(stunDurationSec) &&
+      stunDurationSec > 0
+        ? stunDurationSec
+        : 12;
+    const mult =
+      typeof stunDmgMultPct === 'number' && Number.isFinite(stunDmgMultPct)
+        ? stunDmgMultPct
+        : 150;
+    const buildupDelta = (dur / 12) * (mult / 100 - 1) - 0.5;
+    const extDelta = (mult - 150) / 100;
+    if (Math.abs(buildupDelta) <= 1e-12 && Math.abs(extDelta) <= 1e-12) {
+      return 0;
+    }
+    return (
+      (this.StunBuildup * buildupDelta + this.StunExtension * extDelta) *
+      this.stunWindowFactor *
+      (this.TotalDamageFocus + this.LacerationDamageBonusBenefit)
+    );
   }
 
   calculateBuff(calcExpression: string): number {

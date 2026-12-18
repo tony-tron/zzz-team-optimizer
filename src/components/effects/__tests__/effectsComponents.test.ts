@@ -387,13 +387,23 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     expect(defilerGroup).toBeDefined();
     expect(defilerGroup?.hasElementMod).toBe(true);
     expect(defilerGroup?.hasMechanics).toBe(true);
+    expect(defilerGroup?.hasResistant).toBe(true);
+    expect(defilerGroup?.resistantDmgPct).toBe(40);
+    expect(defilerGroup?.stunDurationSec).toBe(12);
+    expect(defilerGroup?.stunDmgMultPct).toBe(125);
     expect(defilerGroup?.presets).toHaveLength(2);
 
     const payload = buildFullBossEffectsPayload(all, 'the-defiler');
     expect(payload.weak).toEqual(['Physical', 'Electric']);
     expect(payload.resistant).toEqual(['Ice']);
+    expect(payload.resistantDmgPct).toBe(40);
+    expect(payload.stunDurationSec).toBe(12);
+    expect(payload.stunDmgMultPct).toBe(125);
     expect(payload.effects).toHaveLength(2);
     expect(payload.effects[0]?.type).toBe('elementMod');
+    if (payload.effects[0]?.type === 'elementMod') {
+      expect(payload.effects[0].resistantDmgPct).toBe(40);
+    }
     expect(payload.effects[1]?.type).toBe('formula');
   });
 });
@@ -508,12 +518,41 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
       createElement(ElementWeaknessBar, {
         weak: ['Fire'],
         resistant: ['Ice'],
+        resistantDmgPct: 40,
         compact: true,
         onChange: () => {},
+        onChangeResistantDmgPct: () => {},
       })
     );
     expect(compactHtml).toContain('+W');
     expect(compactHtml).toContain('-R');
+    expect(compactHtml).toContain('-40% DMG');
+    expect(compactHtml).toContain('data-resist-pct="40"');
+
+    const res40SplitHtml = renderToStaticMarkup(
+      createElement(ElementWeaknessBar, {
+        weak: ['Fire'],
+        resistant: ['Ice'],
+        resistantDmgPct: 40,
+        onChange: () => {},
+        onChangeResistantDmgPct: () => {},
+      })
+    );
+    expect(res40SplitHtml).toContain('RESIST (-40% DMG)');
+
+    const stunDurCardHtml = renderToStaticMarkup(
+      createElement(EffectBlockCard, {
+        block: createDefaultStatEffectBlock({
+          stat: 'stunDmgMultPct',
+          amount: 0,
+          trigger: { kind: 'stunWindow', windowDurationSec: 15 },
+        }),
+        onChange: () => {},
+      })
+    );
+    expect(stunDurCardHtml).toContain('Stun Window Duration (s)');
+    expect(stunDurCardHtml).toContain('data-stun-window-preset="15"');
+    expect(stunDurCardHtml).toContain('In Stun Window (15s)');
   });
 
   it('renders SampleBuffPicker with Stage Buffs, Boss Mechanics, and Apply Full Boss button', () => {
@@ -526,6 +565,8 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
     expect(html).toContain('Stage Buffs (89)');
     expect(html).toContain('Boss Mechanics (53)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
+    expect(html).toContain('Newborn Chain - Nameless Kelim');
+    expect(html).toContain('40% DMG RES (20% Daze/Anom) · 12s Stun · 125% Mult');
   });
 
   it('renders ConflictDiffCard for numeric and formula conflicts with all 3 action buttons', () => {
