@@ -153,7 +153,7 @@ export function TeamScoreBreakdownPanel({
 
   return (
     <div
-      className="space-y-3.5"
+      className="@container min-w-0 space-y-3.5"
       data-testid="team-score-breakdown-panel"
     >
       {/* Ordered 3-Agent Squad Header + Total Strength + Crowding Factor */}
@@ -192,7 +192,7 @@ export function TeamScoreBreakdownPanel({
         </div>
 
         {/* Ordered Squad Slots 1 -> 2 -> 3 */}
-        <div className="grid grid-cols-1 gap-1.5 min-[1400px]:grid-cols-3">
+        <div className="grid grid-cols-1 gap-1.5 @[440px]:grid-cols-3">
           {slotAgents.map((slot, idx) => {
             const name = slot.char?.name ?? slot.id;
             const qa = slot.char?.focus.quickAssist ?? 0;
@@ -566,7 +566,7 @@ export function TeamScoreBreakdownPanel({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-1.5 @[440px]:grid-cols-3">
               {slotAgents.map((slot, idx) => {
                 const agentDelta = breakdown.sumInvestmentByAgent[idx as 0 | 1 | 2];
                 const detail = breakdown.investmentDetailsByAgent?.[idx];

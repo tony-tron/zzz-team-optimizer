@@ -513,7 +513,7 @@ export function CharacterDetailPanel({
     <div
       data-testid="character-detail-panel"
       data-character-id={character.id}
-      className="space-y-4"
+      className="@container min-w-0 space-y-4"
     >
       {/* 1. Identity & Tier Header */}
       <Card variant="elevated" padding="sm" className="space-y-3">
@@ -577,7 +577,7 @@ export function CharacterDetailPanel({
         </div>
 
         {/* Metadata tags */}
-        <dl className="grid grid-cols-1 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 text-xs sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 text-xs @[440px]:grid-cols-3">
           <div>
             <dt className="text-[var(--text-muted)]">Faction</dt>
             <dd className="font-medium text-[var(--text-primary)]">{character.faction}</dd>
@@ -954,7 +954,7 @@ export function CharacterDetailPanel({
           Core Subjective Model Stats
         </h4>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 @[440px]:grid-cols-2">
           <StatFieldInput
             label="Base Strength"
             value={character.baseStrength}
@@ -1194,7 +1194,7 @@ export function CharacterDetailPanel({
             </Badge>
             {damageCustomized ? (
               <span
-                className="h-2 w-2 rounded-full bg-[var(--accent-primary)]"
+                className="h-2 w-2 rounded-full bg-[var(--accent-primary)] ring-1 ring-[var(--border-active)]"
                 title="Has customized Damage Breakdown fields"
               />
             ) : null}
@@ -1207,7 +1207,7 @@ export function CharacterDetailPanel({
         </button>
 
         {damageBreakdownOpen ? (
-          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 @[440px]:grid-cols-2">
             {DAMAGE_BREAKDOWN_FIELDS.map((field) => (
               <StatFieldInput
                 key={field.key}
@@ -1249,7 +1249,7 @@ export function CharacterDetailPanel({
             </Badge>
             {focusCustomized ? (
               <span
-                className="h-2 w-2 rounded-full bg-[var(--accent-primary)]"
+                className="h-2 w-2 rounded-full bg-[var(--accent-primary)] ring-1 ring-[var(--border-active)]"
                 title="Has customized Focus fields"
               />
             ) : null}
@@ -1258,7 +1258,7 @@ export function CharacterDetailPanel({
         </button>
 
         {focusOpen ? (
-          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 @[440px]:grid-cols-2">
             {CHARACTER_FOCUS_FIELDS.map((field) => (
               <StatFieldInput
                 key={field.key}
@@ -1298,7 +1298,7 @@ export function CharacterDetailPanel({
             </Badge>
             {benefitsCustomized ? (
               <span
-                className="h-2 w-2 rounded-full bg-[var(--accent-primary)]"
+                className="h-2 w-2 rounded-full bg-[var(--accent-primary)] ring-1 ring-[var(--border-active)]"
                 title="Has customized Benefits fields"
               />
             ) : null}
@@ -1311,7 +1311,7 @@ export function CharacterDetailPanel({
         </button>
 
         {benefitsOpen ? (
-          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-default)] p-3 @[440px]:grid-cols-2">
             {CHARACTER_BENEFITS_FIELDS.map((field) => {
               const isDamageBonus = field.key === 'damageBonus';
               const rawValue = character.benefits[field.key];

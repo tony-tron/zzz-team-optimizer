@@ -491,7 +491,7 @@ export function AccountBenchmarkDrawer({
                             enabled: e.target.checked,
                           }))
                         }
-                        className="accent-[var(--accent-primary)]"
+                        className="accent-[var(--border-active)]"
                       />
                       <input
                         type="text"
@@ -707,7 +707,7 @@ export function AccountBenchmarkDrawer({
                                 enabled: e.target.checked,
                               }))
                             }
-                            className="accent-[var(--accent-primary)]"
+                            className="accent-[var(--border-active)]"
                           />
                           <input
                             type="text"

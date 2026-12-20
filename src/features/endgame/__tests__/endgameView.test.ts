@@ -316,6 +316,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(html).toContain('Only Built (5)');
     expect(html).toContain('Min Team Strength');
     expect(html).toContain('Max Combinations');
+    expect(html).not.toContain('min-[600px]:grid-cols-2');
+    expect(html).toContain('min-[1080px]:grid-cols-2');
     for (const slot of latestPreset.slots) {
       expect(html).toContain(slot.name);
     }
@@ -385,6 +387,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     );
 
     expect(cardHtml).toContain('stage-slot-card-1');
+    expect(cardHtml).toContain('@container');
+    expect(cardHtml).toContain('col-span-full');
     expect(cardHtml).toContain('Compiled Math');
     expect(cardHtml).toContain('formula-chip-bar');
     expect(cardHtml).toContain('element-weakness-bar');

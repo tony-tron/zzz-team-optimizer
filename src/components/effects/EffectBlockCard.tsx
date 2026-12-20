@@ -306,8 +306,8 @@ function EffectFilterEditor({
       </div>
 
       {/* Assist Types & Tags */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
+      <div className="grid grid-cols-1 gap-3 @[480px]:grid-cols-2">
+        <div className="min-w-0 space-y-1">
           <div className="font-semibold text-[var(--text-muted)]">
             Assist Types
           </div>
@@ -339,7 +339,7 @@ function EffectFilterEditor({
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="font-semibold text-[var(--text-muted)]">Tags</div>
           <div className="flex flex-wrap gap-1.5">
             {KNOWN_TAGS.map((tag) => {
@@ -375,7 +375,7 @@ function EffectFilterEditor({
                 onChange={(e) => setCustomTagInput(e.target.value)}
                 placeholder="Custom tag..."
                 aria-label="Add custom filter tag"
-                className="min-h-[36px] flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                className="min-h-[36px] min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
               />
               <button
                 type="button"
@@ -496,7 +496,7 @@ export function EffectBlockCard({
       data-testid="effect-block-card"
       data-block-type={block.type}
       data-enabled={String(isEnabled)}
-      className={`rounded-md border bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-opacity ${
+      className={`@container min-w-0 rounded-md border bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-opacity ${
         isEnabled
           ? 'border-[var(--border-default)]'
           : 'border-dashed border-[var(--border-default)] opacity-65'
@@ -553,7 +553,7 @@ export function EffectBlockCard({
               onChange={(e) => handleLabelChange(e.target.value)}
               placeholder={summaryText}
               aria-label="Effect label"
-              className="min-h-[36px] min-w-[160px] flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] hover:border-[var(--border-default)] focus:border-[var(--border-active)] focus:bg-[var(--bg-canvas)] focus:outline-none"
+              className="min-h-[36px] min-w-[120px] w-full flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] hover:border-[var(--border-default)] focus:border-[var(--border-active)] focus:bg-[var(--bg-canvas)] focus:outline-none"
             />
           )}
         </div>
@@ -709,8 +709,8 @@ export function EffectBlockCard({
         {block.type === 'statEffect' && (
           <div className="space-y-3">
             {/* Primary Row: Stat, In-Game Amount, Scope */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs">
+            <div className="grid grid-cols-1 gap-3 @[540px]:grid-cols-3">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   Stat Effect
                 </span>
@@ -724,7 +724,7 @@ export function EffectBlockCard({
                       stat: nextStat,
                     });
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="min-h-[44px] sm:min-h-[38px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 >
                   {STAT_EFFECT_KEYS.map((key) => (
                     <option key={key} value={key}>
@@ -734,11 +734,11 @@ export function EffectBlockCard({
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   In-Game Amount ({STAT_EFFECT_META[block.stat].unit})
                 </span>
-                <div className="flex items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
+                <div className="flex min-w-0 items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
                   <NumericField
                     step={STAT_EFFECT_META[block.stat].step}
                     disabled={readOnly}
@@ -749,15 +749,15 @@ export function EffectBlockCard({
                         amount: nextAmount,
                       })
                     }
-                    className="font-mono-num min-h-[44px] sm:min-h-[38px] w-full border-0 bg-transparent px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none"
+                    className="font-mono-num min-h-[44px] sm:min-h-[38px] w-full min-w-0 border-0 bg-transparent px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none"
                   />
-                  <span className="font-mono-num border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono-num shrink-0 border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs text-[var(--text-secondary)]">
                     {STAT_EFFECT_META[block.stat].unit}
                   </span>
                 </div>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   Target Scope
                 </span>
@@ -770,7 +770,7 @@ export function EffectBlockCard({
                       scope: e.target.value as EffectScope,
                     })
                   }
-                  className="min-h-[44px] sm:min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="min-h-[44px] sm:min-h-[38px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 >
                   {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
                     .filter((sc) => sc !== 'self' || allowSelfScope || block.scope === 'self')
@@ -822,8 +822,8 @@ export function EffectBlockCard({
                     data-testid={`additional-bonus-row-${bonusIdx}`}
                     className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
                   >
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-                      <label className="flex flex-col gap-1 text-xs">
+                    <div className="grid grid-cols-1 gap-2.5 @[560px]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.15fr)_auto] @[560px]:items-end">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Bonus Stat #{bonusIdx + 2}
                         </span>
@@ -841,7 +841,7 @@ export function EffectBlockCard({
                               additionalBonuses: nextBonuses,
                             });
                           }}
-                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         >
                           {STAT_EFFECT_KEYS.map((key) => (
                             <option key={key} value={key}>
@@ -851,11 +851,11 @@ export function EffectBlockCard({
                         </select>
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Amount ({bonusMeta.unit})
                         </span>
-                        <div className="flex items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
+                        <div className="flex min-w-0 items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
                           <NumericField
                             step={bonusMeta.step}
                             disabled={readOnly}
@@ -871,15 +871,15 @@ export function EffectBlockCard({
                                 additionalBonuses: nextBonuses,
                               });
                             }}
-                            className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full border-0 bg-transparent px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none"
+                            className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full min-w-0 border-0 bg-transparent px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none"
                           />
-                          <span className="font-mono-num border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1.5 text-xs text-[var(--text-secondary)]">
+                          <span className="font-mono-num shrink-0 border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1.5 text-xs text-[var(--text-secondary)]">
                             {bonusMeta.unit}
                           </span>
                         </div>
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Target Scope
                         </span>
@@ -898,7 +898,7 @@ export function EffectBlockCard({
                               additionalBonuses: nextBonuses,
                             });
                           }}
-                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         >
                           {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
                             .filter(
@@ -1032,8 +1032,8 @@ export function EffectBlockCard({
 
             {/* Trigger Row */}
             <div className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="flex flex-col gap-1 text-xs">
+              <div className="grid grid-cols-1 gap-2.5 @[540px]:grid-cols-3">
+                <label className="flex min-w-0 flex-col gap-1 text-xs">
                   <span className="font-semibold text-[var(--text-secondary)]">
                     Condition / Trigger
                   </span>
@@ -1047,7 +1047,7 @@ export function EffectBlockCard({
                         trigger: createDefaultTrigger(kind),
                       });
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                    className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                   >
                     <option value="always">Always Active</option>
                     <option value="uptime">Trigger Uptime (Duration)</option>
@@ -1060,7 +1060,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'uptime' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Uptime Source
                       </span>
@@ -1081,7 +1081,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {(Object.keys(UPTIME_SOURCE_META) as UptimeSource[]).map(
                           (src) => (
@@ -1093,8 +1093,8 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex flex-col gap-1 text-xs">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Duration (s)
                         </span>
@@ -1113,11 +1113,11 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Stacks (opt)
                         </span>
@@ -1143,14 +1143,14 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
                     </div>
 
                     {(block.trigger.source === 'exSpecial' ||
                       block.trigger.source === 'ultimate') && (
-                      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] sm:col-span-3">
+                      <label className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-secondary)] @[540px]:col-span-3">
                         <input
                           type="checkbox"
                           disabled={readOnly}
@@ -1165,7 +1165,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--accent-primary)]"
+                          className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--border-active)]"
                         />
                         <span>
                           Per-agent uptime (evaluates{' '}
@@ -1180,13 +1180,13 @@ export function EffectBlockCard({
                     )}
 
                     {/* Optional Secondary Uptime Sources (combined via Min(1, src1 + src2)) */}
-                    <div className="space-y-2 sm:col-span-3">
+                    <div className="min-w-0 space-y-2 @[540px]:col-span-3">
                       {(block.trigger.additionalSources ?? []).map((extra, extraIdx) => (
                         <div
                           key={`${extra.source}-${extraIdx}`}
-                          className="grid grid-cols-1 gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2 sm:grid-cols-[1fr_120px_auto] sm:items-end"
+                          className="grid grid-cols-1 gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2 @[500px]:grid-cols-[minmax(0,1fr)_120px_auto] @[500px]:items-end"
                         >
-                          <label className="flex flex-col gap-1 text-xs">
+                          <label className="flex min-w-0 flex-col gap-1 text-xs">
                             <span className="font-semibold text-[var(--text-secondary)]">
                               + Combined Uptime Source (capped at 100%)
                             </span>
@@ -1210,7 +1210,7 @@ export function EffectBlockCard({
                                   },
                                 });
                               }}
-                              className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                              className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                             >
                               {(Object.keys(UPTIME_SOURCE_META) as UptimeSource[]).map(
                                 (src) => (
@@ -1222,7 +1222,7 @@ export function EffectBlockCard({
                             </select>
                           </label>
 
-                          <label className="flex flex-col gap-1 text-xs">
+                          <label className="flex min-w-0 flex-col gap-1 text-xs">
                             <span className="font-semibold text-[var(--text-secondary)]">
                               Duration (s)
                             </span>
@@ -1248,7 +1248,7 @@ export function EffectBlockCard({
                                   },
                                 });
                               }}
-                              className="font-mono-num min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                              className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                             />
                           </label>
 
@@ -1310,12 +1310,13 @@ export function EffectBlockCard({
                 )}
 
                 {block.trigger?.kind === 'stunWindow' && (
-                  <div className="space-y-3 sm:col-span-2 sm:pt-3">
+                  <div className="min-w-0 space-y-3 @[540px]:col-span-2 @[540px]:pt-3">
                     <div className="flex flex-wrap items-center gap-4">
                       <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
                         <input
                           type="checkbox"
                           disabled={readOnly}
+                          className="accent-[var(--border-active)]"
                           checked={Boolean(block.trigger.outsideWindow)}
                           onChange={(e) => {
                             if (block.trigger?.kind !== 'stunWindow') return;
@@ -1337,6 +1338,7 @@ export function EffectBlockCard({
                         <input
                           type="checkbox"
                           disabled={readOnly}
+                          className="accent-[var(--border-active)]"
                           checked={Boolean(block.trigger.includeRecoveryReductionBonus)}
                           onChange={(e) => {
                             if (block.trigger?.kind !== 'stunWindow') return;
@@ -1385,7 +1387,7 @@ export function EffectBlockCard({
                                   }}
                                   className={`min-h-[32px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
                                     active
-                                      ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                                       : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                                   } ${readOnly ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'}`}
                                 >
@@ -1430,7 +1432,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'squadThreshold' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Squad Metric
                       </span>
@@ -1447,7 +1449,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {(
                           Object.keys(
@@ -1461,8 +1463,8 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex flex-col gap-1 text-xs">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Operator
                         </span>
@@ -1479,7 +1481,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         >
                           <option value=">=">&gt;=</option>
                           <option value="==">==</option>
@@ -1487,7 +1489,7 @@ export function EffectBlockCard({
                         </select>
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Value
                         </span>
@@ -1505,7 +1507,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
                     </div>
@@ -1514,7 +1516,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'squadCountTable' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Count Specialty
                       </span>
@@ -1531,7 +1533,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {SPECIALTIES.map((spec) => (
                           <option key={spec} value={spec}>
@@ -1541,9 +1543,9 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid min-w-0 grid-cols-2 gap-1.5 @[320px]:grid-cols-4">
                       {([0, 1, 2, 3] as const).map((cnt) => (
-                        <label key={cnt} className="flex flex-col gap-1 text-xs">
+                        <label key={cnt} className="flex min-w-0 flex-col gap-1 text-xs">
                           <span className="font-mono-num text-[var(--text-muted)]">
                             {cnt}×
                           </span>
@@ -1569,7 +1571,7 @@ export function EffectBlockCard({
                                 },
                               });
                             }}
-                            className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                           />
                         </label>
                       ))}
@@ -1578,7 +1580,7 @@ export function EffectBlockCard({
                 )}
 
                 {block.trigger?.kind === 'squadTag' && (
-                  <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+                  <label className="flex min-w-0 flex-col gap-1 text-xs @[540px]:col-span-2">
                     <span className="font-semibold text-[var(--text-secondary)]">
                       Required Squad Tag (<code className="font-mono-num">Tags.includes</code>)
                     </span>
@@ -1598,7 +1600,7 @@ export function EffectBlockCard({
                           },
                         });
                       }}
-                      className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                      className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                     />
                     <datalist id={`squad-tag-options-${block.id ?? 'new'}`}>
                       {KNOWN_TAGS.map((tag) => (

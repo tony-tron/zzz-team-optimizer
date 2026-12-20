@@ -193,7 +193,7 @@ export function ElementWeaknessBar({
 
   return (
     <div
-      className={`space-y-2.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 ${className}`}
+      className={`@container min-w-0 space-y-2.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 ${className}`}
       data-testid="element-weakness-bar"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -218,7 +218,7 @@ export function ElementWeaknessBar({
       </div>
 
       {/* Weak Row */}
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex flex-col gap-1.5 @[540px]:flex-row @[540px]:items-center @[540px]:gap-3">
         <div className="flex w-28 shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--status-success)]">
           <span
             className="inline-block h-2 w-2 rounded-full bg-[var(--status-success)]"
@@ -271,9 +271,9 @@ export function ElementWeaknessBar({
       </div>
 
       {/* Resistant Row */}
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex flex-col gap-1.5 @[540px]:flex-row @[540px]:items-center @[540px]:gap-3">
         <div
-          className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--status-danger)] sm:w-48"
+          className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--status-danger)] @[540px]:w-48"
           title={resistTooltip}
         >
           <span

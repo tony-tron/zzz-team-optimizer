@@ -230,9 +230,9 @@ export function EndgameView(): JSX.Element {
       return 'grid grid-cols-1 gap-4';
     }
     if (len === 2 || len === 4) {
-      return 'grid grid-cols-1 gap-4 min-[600px]:grid-cols-2';
+      return 'grid grid-cols-1 gap-4 min-[1080px]:grid-cols-2';
     }
-    return 'grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3';
+    return 'grid grid-cols-1 gap-4 min-[1080px]:grid-cols-2 min-[1440px]:grid-cols-3';
   }, [currentPreset.slots.length]);
 
   const showBuffOptions =

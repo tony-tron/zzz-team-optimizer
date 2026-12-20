@@ -1036,7 +1036,7 @@ export function CharacterInvestmentSection({
                     >
                       <span>{t.label}</span>
                       {customized ? (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)] ring-1 ring-[var(--border-active)]" />
                       ) : null}
                     </button>
                   );
@@ -1067,8 +1067,8 @@ export function CharacterInvestmentSection({
               ) : null}
 
               {/* Summary & Base Strength Delta */}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px]">
-                <div className="space-y-1">
+              <div className="grid grid-cols-1 gap-2 @[440px]:grid-cols-[minmax(0,1fr)_140px]">
+                <div className="min-w-0 space-y-1">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Tier Summary
                   </label>
@@ -1085,7 +1085,7 @@ export function CharacterInvestmentSection({
                     className="st-touch-adaptive min-h-[36px] w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Base Strength Delta
                   </label>

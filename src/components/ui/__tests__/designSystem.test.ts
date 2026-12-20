@@ -606,4 +606,28 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
       expect(src).not.toMatch(/\beval\s*\(/);
     }
   });
+
+  it('prevents illegible --accent-primary text and undefined --accent-primary-rgb across src/', () => {
+    const srcRoot = path.resolve(process.cwd(), 'src');
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === '__tests__') continue;
+          walk(full);
+        } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
+          const content = fs.readFileSync(full, 'utf8');
+          if (content.includes('text-[var(--accent-primary)]')) {
+            offenders.push(`${path.relative(process.cwd(), full)}: text-[var(--accent-primary)]`);
+          }
+          if (content.includes('--accent-primary-rgb')) {
+            offenders.push(`${path.relative(process.cwd(), full)}: --accent-primary-rgb`);
+          }
+        }
+      }
+    };
+    walk(srcRoot);
+    expect(offenders).toEqual([]);
+  });
 });

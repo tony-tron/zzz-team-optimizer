@@ -690,5 +690,9 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
     expect(html).toContain('Filter: Wind');
     expect(html).toContain('data-testid="reset-additional-bonus-filter-0"');
     expect(html).toContain('Bonus Stat #2');
+    expect(html).toContain('@container');
+    expect(html).toContain('@[540px]:grid-cols-3');
+    expect(html).toContain('minmax(0,1.25fr)');
+    expect(html).not.toContain('sm:grid-cols-[1fr_1fr_1fr_auto]');
   });
 });
