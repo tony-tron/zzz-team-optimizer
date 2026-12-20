@@ -114,7 +114,7 @@ export function EffectBlockListEditor({
   return (
     <section
       data-testid="effect-block-list-editor"
-      className={`space-y-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-card)] ${className}`}
+      className={`@container min-w-0 space-y-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-card)] ${className}`}
     >
       {/* Editor Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-default)] pb-3">
@@ -170,7 +170,7 @@ export function EffectBlockListEditor({
           onKeyDown={(e) => {
             if (e.key === 'Escape') setAddMenuOpen(false);
           }}
-          className="grid grid-cols-1 gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-card)] sm:grid-cols-2"
+          className="grid grid-cols-1 gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-card)] @[480px]:grid-cols-2"
         >
           {allowedTypes.map((type) => {
             const meta = ADD_MENU_META[type];

@@ -316,6 +316,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(html).toContain('Only Built (5)');
     expect(html).toContain('Min Team Strength');
     expect(html).toContain('Max Combinations');
+    expect(html).not.toContain('min-[600px]:grid-cols-2');
+    expect(html).toContain('min-[1080px]:grid-cols-2');
     for (const slot of latestPreset.slots) {
       expect(html).toContain(slot.name);
     }
@@ -385,6 +387,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     );
 
     expect(cardHtml).toContain('stage-slot-card-1');
+    expect(cardHtml).toContain('@container');
+    expect(cardHtml).toContain('col-span-full');
     expect(cardHtml).toContain('Compiled Math');
     expect(cardHtml).toContain('formula-chip-bar');
     expect(cardHtml).toContain('element-weakness-bar');
@@ -584,11 +588,30 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(daDrawerHtml).toContain('endgame-boss-stun-profile-breakdown');
     expect(daDrawerHtml).toContain('Boss Stun Profile');
     expect(daDrawerHtml).toContain('12s Stun · 125% Mult');
+    expect(daDrawerHtml).toContain('110% Daze');
     expect(daDrawerHtml).toContain('Resist (40% DMG):');
     expect(daDrawerHtml).toContain('endgame-selectable-buff-breakdown');
     expect(daDrawerHtml).toContain('All Selectable Buff Options on This Squad');
     for (const opt of deadly.buffOptions ?? []) {
       expect(daDrawerHtml).toContain(opt.name);
     }
+
+    const slotCardHtml = renderToStaticMarkup(
+      createElement(StageSlotCard, {
+        slot: {
+          ...daSlot0,
+          dazeBarPct: 120,
+        },
+        slotIndex: 0,
+        characters: CANONICAL_CHARACTERS,
+        charactersById: charsById,
+        builtIdSet: builtSet,
+        crossStagePinConflicts: new Map(),
+        onChange: () => {},
+      })
+    );
+    expect(slotCardHtml).toContain('Daze Bar');
+    expect(slotCardHtml).toContain('data-slot-daze-bar="120"');
+    expect(slotCardHtml).toContain('120% Daze');
   });
 });

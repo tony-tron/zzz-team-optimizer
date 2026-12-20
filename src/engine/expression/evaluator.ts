@@ -247,7 +247,11 @@ export interface TeamRuntimeContext {
   ): number;
   evalBuffMask?(attrMask: number): number;
   evalNerfMask?(attrMask: number, resistantDmgPct?: number): number;
-  evalBossStunProfile?(stunDurationSec: number, stunDmgMultPct: number): number;
+  evalBossStunProfile?(
+    stunDurationSec: number,
+    stunDmgMultPct: number,
+    dazeBarPct?: number
+  ): number;
   readonly stunWindowFactor?: number;
 }
 

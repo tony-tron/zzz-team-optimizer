@@ -120,7 +120,7 @@ export function StageSlotCard({
       padding="md"
       hazardAccent
       data-testid={`stage-slot-card-${slotIndex + 1}`}
-      className="flex flex-col gap-3"
+      className={`@container min-w-0 flex flex-col gap-3 ${effectsExpanded ? 'col-span-full' : ''}`}
     >
       {/* Header: Stage Badge + Editable Stage / Boss Name + SampleBuffPicker */}
       <div className="space-y-2 pt-0.5">
@@ -225,12 +225,13 @@ export function StageSlotCard({
               resistantDmgPct: slot.resistantDmgPct,
               stunDurationSec: slot.stunDurationSec,
               stunDmgMultPct: slot.stunDmgMultPct,
+              dazeBarPct: slot.dazeBarPct,
               includeDefaults: true,
             })}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 @[560px]:grid-cols-2 @[860px]:grid-cols-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs">
             <span className="font-semibold text-[var(--text-secondary)]">
               Stun Window
@@ -252,7 +253,7 @@ export function StageSlotCard({
                     }
                     className={`min-h-[30px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
                       active
-                        ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                         : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -298,7 +299,7 @@ export function StageSlotCard({
                     }
                     className={`min-h-[30px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
                       active
-                        ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                         : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -316,6 +317,52 @@ export function StageSlotCard({
                   onChange({
                     ...slot,
                     stunDmgMultPct: val,
+                  })
+                }
+              />
+              <span className="font-mono-num text-[var(--text-muted)]">%</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs @[560px]:col-span-2 @[860px]:col-span-1">
+            <span className="font-semibold text-[var(--text-secondary)]">
+              Daze Bar
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {[80, 100, 120].map((pct) => {
+                const currentDaze = slot.dazeBarPct ?? 100;
+                const active = currentDaze === pct;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    data-slot-daze-bar={pct}
+                    onClick={() =>
+                      onChange({
+                        ...slot,
+                        dazeBarPct: pct === 100 ? undefined : pct,
+                      })
+                    }
+                    className={`min-h-[30px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                );
+              })}
+              <ClampedNumericInput
+                value={slot.dazeBarPct ?? 100}
+                min={25}
+                max={300}
+                step={5}
+                ariaLabel={`Stage ${slotIndex + 1} relative daze bar percent`}
+                onCommit={(val) =>
+                  onChange({
+                    ...slot,
+                    dazeBarPct: val === 100 ? undefined : val,
                   })
                 }
               />
@@ -381,7 +428,14 @@ export function StageSlotCard({
               emptyMessage="No stage mechanics or buffs configured yet. Apply a preset above or click '+ Add Effect'."
               formulaScope="team"
               onLintFormula={lintFormula}
-              onPreviewBlock={(block) => previewEffectBlock(block)}
+              onPreviewBlock={(block) =>
+                previewEffectBlock(block, {
+                  bossStunProfile: {
+                    stunDurationSec: slot.stunDurationSec,
+                    stunDmgMultPct: slot.stunDmgMultPct,
+                  },
+                })
+              }
               symbolDocs={FORMULA_SYMBOL_DOCS}
               allowedTypes={['statEffect', 'formula', 'flat']}
               showCompiledMathToggle={true}

@@ -29,9 +29,33 @@ import {
   type TeamRuntimeContext,
 } from './expression/evaluator';
 
+export interface BossStunProfileOptions {
+  stunDurationSec?: number;
+  stunDmgMultPct?: number;
+}
+
 export interface CompileEffectOptions {
   selfCharacterName?: string;
   calibrationOverrides?: CalibrationOverrides;
+  bossStunProfile?: BossStunProfileOptions;
+}
+
+function resolveFlatDazeWindowParams(bossStunProfile?: BossStunProfileOptions): {
+  durRatio: number;
+  multRatio: number;
+} {
+  const rawDur = bossStunProfile?.stunDurationSec;
+  const dur =
+    typeof rawDur === 'number' && Number.isFinite(rawDur) && rawDur > 0
+      ? rawDur
+      : 12;
+  const rawMult = bossStunProfile?.stunDmgMultPct;
+  const mult =
+    typeof rawMult === 'number' && Number.isFinite(rawMult) ? rawMult : 150;
+  return {
+    durRatio: dur / 12,
+    multRatio: Math.max(0, (mult / 100 - 1) / 0.5),
+  };
 }
 
 export interface CompiledEffect {
@@ -293,7 +317,7 @@ function buildFieldTimeDivisor(
     : `(${ftRatio})`;
 }
 
-export function buildStatEffectFormula(
+function buildSingleStatEffectFormula(
   block: StatEffectBlock,
   options?: CompileEffectOptions
 ): string {
@@ -393,7 +417,49 @@ export function buildStatEffectFormula(
     return wrapWithTrigger(core, triggerExpr);
   }
 
-  // Special Case 3: flatScore
+  // Special Case 3: flatDazePct (instant %-of-Max-Daze boss mechanic, scaled by boss stun window/mult + StunExtension)
+  if (block.stat === 'flatDazePct') {
+    const { durRatio, multRatio } = resolveFlatDazeWindowParams(
+      options?.bossStunProfile
+    );
+    const effCal = calibrated * multRatio;
+    if (effCal === 0) return '0';
+    const durRatioStr = formatCalibratedNumber(durRatio);
+    const effCalStr = formatCalibratedNumber(effCal);
+    const winScaleExpr = `(${durRatioStr} + StunExtension * 0.5)`;
+    const hasFilter =
+      Boolean(perAgentUptimeExpr) ||
+      Boolean(filter?.specialties?.length) ||
+      Boolean(filter?.attributes?.length) ||
+      Boolean(filter?.actions?.length) ||
+      Boolean(filter?.tags?.length) ||
+      Boolean(filter?.assistTypes?.length);
+    if (block.scope === 'team' && !hasFilter) {
+      const core = `${winScaleExpr} * (TotalDamageFocus + LacerationDamageBonusBenefit) * ${effCalStr}`;
+      return wrapWithTrigger(core, triggerExpr);
+    }
+    const wrapper = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
+    const filterParts = buildPerCharFilterParts(filter, selfName);
+    const actionExpr =
+      filter?.actions && filter.actions.length > 0
+        ? filter.actions.map((a) => ACTION_CHAR_VAR_MAP[a]).join(' + ')
+        : 'damageFocus + lacerationDamageBonusBenefit';
+    const innerParts = [
+      ...filterParts,
+      ...(perAgentUptimeExpr ? [perAgentUptimeExpr] : []),
+      `(${actionExpr})`,
+      effCalStr,
+    ];
+    let core = `${wrapper}('${innerParts.join(' * ')}')`;
+    if (block.scope === 'fieldTimeDistributed') {
+      const ftParts = [...filterParts, `((${actionExpr}) > 0)`, 'Max(0, fieldTime)'];
+      core = `${core} / ${buildFieldTimeDivisor(ftParts, true)}`;
+    }
+    const withWindow = `${winScaleExpr} * ${core}`;
+    return wrapWithTrigger(withWindow, triggerExpr);
+  }
+
+  // Special Case 4: flatScore
   if (block.stat === 'flatScore') {
     const filterParts = buildPerCharFilterParts(filter, selfName);
     if (
@@ -494,6 +560,34 @@ export function buildStatEffectFormula(
     core = `${core} / ${buildFieldTimeDivisor(matchCheckParts, spec.crowdedByDamage)}`;
   }
   return wrapWithTrigger(core, triggerExpr);
+}
+
+export function buildStatEffectFormula(
+  block: StatEffectBlock,
+  options?: CompileEffectOptions
+): string {
+  if (block.enabled === false) return '0';
+  if (!block.additionalBonuses || block.additionalBonuses.length === 0) {
+    return buildSingleStatEffectFormula(block, options);
+  }
+  const baseBlock: StatEffectBlock = { ...block, additionalBonuses: undefined };
+  const parts = [
+    buildSingleStatEffectFormula(baseBlock, options),
+    ...block.additionalBonuses.map((bonus) =>
+      buildSingleStatEffectFormula(
+        {
+          ...baseBlock,
+          stat: bonus.stat,
+          amount: bonus.amount,
+          scope: bonus.scope ?? block.scope,
+          filter: bonus.filter !== undefined ? bonus.filter : block.filter,
+        },
+        options
+      )
+    ),
+  ].filter((expr) => expr !== '0');
+  if (parts.length === 0) return '0';
+  return parts.length === 1 ? parts[0]! : parts.join(' + ');
 }
 
 export function buildElementModFormula(
@@ -897,6 +991,45 @@ function tryCompileFastStatEffect(
     }
   }
 
+  let dazeDurRatioVal = 1;
+  let dazeEffCalVal = calVal;
+  if (block.stat === 'flatDazePct') {
+    const { durRatio, multRatio } = resolveFlatDazeWindowParams(
+      options?.bossStunProfile
+    );
+    dazeDurRatioVal = Number(formatCalibratedNumber(durRatio));
+    dazeEffCalVal = Number(formatCalibratedNumber(calVal * multRatio));
+    if (!Number.isFinite(dazeEffCalVal) || dazeEffCalVal === 0) {
+      return () => 0;
+    }
+    if (block.scope === 'team' && !hasFilter) {
+      return (team) => {
+        const t = trigFn ? trigFn(team) : 1;
+        if (t === 0) return 0;
+        const winScale =
+          dazeDurRatioVal + (Number(team.StunExtension) || 0) * 0.5;
+        const v =
+          t *
+          winScale *
+          ((Number(team.TotalDamageFocus) || 0) +
+            (Number(team.LacerationDamageBonusBenefit) || 0)) *
+          dazeEffCalVal;
+        return Number.isFinite(v) ? v : 0;
+      };
+    }
+    if (
+      !(
+        block.scope === 'perMatchingAgent' ||
+        block.scope === 'bestMatchingAgent' ||
+        block.scope === 'fieldTimeDistributed' ||
+        block.scope === 'self' ||
+        Boolean(perCharTrigFn)
+      )
+    ) {
+      return null;
+    }
+  }
+
   const spec = STAT_CALIBRATIONS[block.stat];
   if (!spec) return null;
 
@@ -919,23 +1052,30 @@ function tryCompileFastStatEffect(
     (block.stat === 'flatScore' || spec.perCharVar)
   ) {
     const isFlatPerChar = block.stat === 'flatScore';
-    const getPerChar = spec.perCharVar
-      ? makePerCharFieldGetter(spec.perCharVar)
-      : null;
+    const isFlatDazePerChar = block.stat === 'flatDazePct';
+    const activeCalVal = isFlatDazePerChar ? dazeEffCalVal : calVal;
+    const getPerChar = isFlatDazePerChar
+      ? (p: PerCharRuntimeContext) =>
+          (Number(p.damageFocus) || 0) +
+          (Number(p.lacerationDamageBonusBenefit) || 0)
+      : spec.perCharVar
+        ? makePerCharFieldGetter(spec.perCharVar)
+        : null;
     const actionGetters = hasActions
       ? filter!.actions!.map((a) =>
           makePerCharFieldGetter(ACTION_CHAR_VAR_MAP[a])
         )
       : null;
-    const isActionDmgOnly = block.stat === 'dmgBonusPct';
+    const isActionDirectOnly =
+      block.stat === 'dmgBonusPct' || isFlatDazePerChar;
     const readCoreVal = isFlatPerChar
       ? () => 1
       : actionGetters
         ? actionGetters.length === 1
-          ? isActionDmgOnly
+          ? isActionDirectOnly
             ? (p: PerCharRuntimeContext) => actionGetters[0]!(p)
             : (p: PerCharRuntimeContext) => actionGetters[0]!(p) * getPerChar!(p)
-          : isActionDmgOnly
+          : isActionDirectOnly
             ? (p: PerCharRuntimeContext) => {
                 let s = 0;
                 for (let i = 0; i < actionGetters.length; i++) {
@@ -1027,6 +1167,7 @@ function tryCompileFastStatEffect(
         p2?: PerCharRuntimeContext;
         p3?: PerCharRuntimeContext;
         DamageCrowdingFactor?: number;
+        StunExtension?: number;
       };
       if (!ti.p1 || !ti.p2 || !ti.p3) {
         if (!fallback) fallback = compileFormula(compiledFormula, 'team');
@@ -1043,9 +1184,9 @@ function tryCompileFastStatEffect(
       const u1 = perCharTrigFn && m1 !== 0 ? perCharTrigFn(ti.p1) : 1;
       const u2 = perCharTrigFn && m2 !== 0 ? perCharTrigFn(ti.p2) : 1;
       const u3 = perCharTrigFn && m3 !== 0 ? perCharTrigFn(ti.p3) : 1;
-      const s1 = m1 * u1 * r1 * calVal;
-      const s2 = m2 * u2 * r2 * calVal;
-      const s3 = m3 * u3 * r3 * calVal;
+      const s1 = m1 * u1 * r1 * activeCalVal;
+      const s2 = m2 * u2 * r2 * activeCalVal;
+      const s3 = m3 * u3 * r3 * activeCalVal;
 
       let core: number;
       if (isBest) {
@@ -1073,7 +1214,10 @@ function tryCompileFastStatEffect(
           core = sum;
         }
       }
-      const res = t * core;
+      const winScale = isFlatDazePerChar
+        ? dazeDurRatioVal + (Number(ti.StunExtension) || 0) * 0.5
+        : 1;
+      const res = t * winScale * core;
       return Number.isFinite(res) ? res : 0;
     };
   }
@@ -1131,12 +1275,45 @@ export function compileEffectBlock(
     }
     case 'statEffect': {
       const compiledFormula = buildStatEffectFormula(block, options);
-      const compiledFn =
-        tryCompileFastStatEffect(block, compiledFormula, options) ??
-        compileFormula(compiledFormula, 'team');
+      if (!block.additionalBonuses || block.additionalBonuses.length === 0) {
+        const compiledFn =
+          tryCompileFastStatEffect(block, compiledFormula, options) ??
+          compileFormula(compiledFormula, 'team');
+        return {
+          compiledFormula,
+          evaluate: compiledFn,
+        };
+      }
+      const baseBlock: StatEffectBlock = {
+        ...block,
+        additionalBonuses: undefined,
+      };
+      const subBlocks: StatEffectBlock[] = [
+        baseBlock,
+        ...block.additionalBonuses.map((bonus) => ({
+          ...baseBlock,
+          stat: bonus.stat,
+          amount: bonus.amount,
+          scope: bonus.scope ?? block.scope,
+          filter: bonus.filter !== undefined ? bonus.filter : block.filter,
+        })),
+      ];
+      const fns = subBlocks.map((sub) => {
+        const subFormula = buildSingleStatEffectFormula(sub, options);
+        return (
+          tryCompileFastStatEffect(sub, subFormula, options) ??
+          compileFormula(subFormula, 'team')
+        );
+      });
       return {
         compiledFormula,
-        evaluate: compiledFn,
+        evaluate: (team) => {
+          let sum = 0;
+          for (let i = 0; i < fns.length; i++) {
+            sum += fns[i]!(team);
+          }
+          return sum;
+        },
       };
     }
     case 'formula': {
@@ -1174,7 +1351,8 @@ export function compileEffectBlocks(
 
 export function buildBossStunProfileFormula(
   stunDurationSec = 12,
-  stunDmgMultPct = 150
+  stunDmgMultPct = 150,
+  dazeBarPct = 100
 ): string {
   const dur =
     typeof stunDurationSec === 'number' &&
@@ -1186,11 +1364,19 @@ export function buildBossStunProfileFormula(
     typeof stunDmgMultPct === 'number' && Number.isFinite(stunDmgMultPct)
       ? stunDmgMultPct
       : 150;
-  if (dur === 12 && mult === 150) return '0';
-  if (dur === 12) {
+  const daze =
+    typeof dazeBarPct === 'number' && Number.isFinite(dazeBarPct) && dazeBarPct > 0
+      ? dazeBarPct
+      : 100;
+  if (dur === 12 && mult === 150 && daze === 100) return '0';
+  if (dur === 12 && daze === 100) {
     return `StunDamageMultiplier(${formatCalibratedNumber((mult - 150) / 100)})`;
   }
-  const { buildupDelta, extDelta } = computeBossStunProfileDeltas(dur, mult);
+  const { buildupDelta, extDelta } = computeBossStunProfileDeltas(
+    dur,
+    mult,
+    daze
+  );
   const buildupStr = formatCalibratedNumber(buildupDelta);
   const extStr = formatCalibratedNumber(extDelta);
   if (buildupStr === '0' && extStr === '0') return '0';
@@ -1224,9 +1410,16 @@ export function compileEndgameStageSlotEvaluator(
     Number.isFinite(slot.stunDmgMultPct)
       ? slot.stunDmgMultPct
       : 150;
+  const dazeBarPct =
+    typeof slot.dazeBarPct === 'number' &&
+    Number.isFinite(slot.dazeBarPct) &&
+    slot.dazeBarPct > 0
+      ? slot.dazeBarPct
+      : 100;
   const { buildupDelta, extDelta } = computeBossStunProfileDeltas(
     stunDur,
-    stunMult
+    stunMult,
+    dazeBarPct
   );
   const hasCustomStunProfile =
     Math.abs(buildupDelta) > 1e-12 || Math.abs(extDelta) > 1e-12;
@@ -1236,7 +1429,10 @@ export function compileEndgameStageSlotEvaluator(
 
   const hasActiveEffects = slot.effects.some((e) => e.enabled !== false);
   const effectsFn = hasActiveEffects
-    ? compileEffectBlocks(slot.effects, options)
+    ? compileEffectBlocks(slot.effects, {
+        ...options,
+        bossStunProfile: { stunDurationSec: stunDur, stunDmgMultPct: stunMult },
+      })
     : null;
 
   if (
@@ -1375,9 +1571,22 @@ export function previewEffectBlock(
       const compiledFormula = buildStatEffectFormula(block, options);
       const spec = STAT_CALIBRATIONS[block.stat];
       const sign = block.amount >= 0 ? '+' : '';
+      const extraSummaries = (block.additionalBonuses ?? []).map((b) => {
+        const bSpec = STAT_CALIBRATIONS[b.stat];
+        const bSign = b.amount >= 0 ? '+' : '';
+        const bScope =
+          b.scope && b.scope !== block.scope ? ` [${b.scope}]` : '';
+        const bFilter =
+          b.filter !== undefined ? summarizeFilter(b.filter) : '';
+        return `${bSpec.label} ${bSign}${b.amount}${bSpec.unit}${bScope}${bFilter}`;
+      });
+      const statsText = [
+        `${spec.label} ${sign}${block.amount}${spec.unit}`,
+        ...extraSummaries,
+      ].join(', ');
       const summary =
         block.label ||
-        `${summarizeTrigger(block.trigger)}${spec.label} ${sign}${block.amount}${spec.unit}${summarizeFilter(block.filter)}`;
+        `${summarizeTrigger(block.trigger)}${statsText}${summarizeFilter(block.filter)}`;
       return {
         compiledFormula,
         summary,

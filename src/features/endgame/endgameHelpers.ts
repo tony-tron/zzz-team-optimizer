@@ -104,8 +104,41 @@ export function cloneEffectBlock(block: EffectBlock): EffectBlock {
               ...block.trigger,
               values: [...block.trigger.values] as [number, number, number, number],
             }
-          : { ...block.trigger }
+          : block.trigger.kind === 'uptime' && block.trigger.additionalSources
+            ? {
+                ...block.trigger,
+                additionalSources: block.trigger.additionalSources.map((s) => ({
+                  ...s,
+                })),
+              }
+            : { ...block.trigger }
         : undefined,
+      ...(block.additionalBonuses && block.additionalBonuses.length > 0
+        ? {
+            additionalBonuses: block.additionalBonuses.map((b) => ({
+              ...b,
+              ...(b.filter !== undefined
+                ? {
+                    filter: {
+                      ...(b.filter.specialties
+                        ? { specialties: [...b.filter.specialties] }
+                        : {}),
+                      ...(b.filter.attributes
+                        ? { attributes: [...b.filter.attributes] }
+                        : {}),
+                      ...(b.filter.actions
+                        ? { actions: [...b.filter.actions] }
+                        : {}),
+                      ...(b.filter.tags ? { tags: [...b.filter.tags] } : {}),
+                      ...(b.filter.assistTypes
+                        ? { assistTypes: [...b.filter.assistTypes] }
+                        : {}),
+                    },
+                  }
+                : {}),
+            })),
+          }
+        : {}),
     };
   }
   return { ...block };
@@ -130,6 +163,9 @@ export function cloneStageSlot(slot: EndgameStageSlot): EndgameStageSlot {
     ...(typeof slot.stunDmgMultPct === 'number' &&
     Number.isFinite(slot.stunDmgMultPct)
       ? { stunDmgMultPct: slot.stunDmgMultPct }
+      : {}),
+    ...(typeof slot.dazeBarPct === 'number' && Number.isFinite(slot.dazeBarPct)
+      ? { dazeBarPct: slot.dazeBarPct }
       : {}),
     effects: slot.effects.map(cloneEffectBlock),
     ...(slot.pinnedCharacterIds && slot.pinnedCharacterIds.length > 0
@@ -353,6 +389,12 @@ function normalizeEffectBlockForCompare(block: EffectBlock): Record<string, unkn
         : (block.trigger ?? { kind: 'always' }),
     stat: block.stat,
     amount: block.amount,
+    additionalBonuses: (block.additionalBonuses ?? []).map((b) => ({
+      stat: b.stat,
+      amount: b.amount,
+      scope: b.scope ?? block.scope,
+      filter: b.filter !== undefined ? b.filter : (block.filter ?? null),
+    })),
   };
 }
 
@@ -367,6 +409,7 @@ function normalizeSlotForCompare(slot: EndgameStageSlot): Record<string, unknown
     resistantDmgPct: clean.resistant.length > 0 ? (slot.resistantDmgPct ?? 20) : 20,
     stunDurationSec: slot.stunDurationSec ?? 12,
     stunDmgMultPct: slot.stunDmgMultPct ?? 150,
+    dazeBarPct: slot.dazeBarPct ?? 100,
     effects: slot.effects.map(normalizeEffectBlockForCompare),
     pinned: [...(slot.pinnedCharacterIds ?? [])],
     banned: [...(slot.bannedCharacterIds ?? [])],
@@ -537,10 +580,12 @@ export function applySampleBuffToSlot(
   const metaResPct = meta.resistantDmgPct ?? elemResPct;
   const metaStunDur = meta.stunDurationSec;
   const metaStunMult = meta.stunDmgMultPct;
+  const metaDazeBar = meta.dazeBarPct;
   const {
     resistantDmgPct: _prevResPct,
     stunDurationSec: _prevStunDur,
     stunDmgMultPct: _prevStunMult,
+    dazeBarPct: _prevDazeBar,
     ...restSlot
   } = slot;
 
@@ -557,6 +602,7 @@ export function applySampleBuffToSlot(
         : {}),
       ...(metaStunDur !== undefined ? { stunDurationSec: metaStunDur } : {}),
       ...(metaStunMult !== undefined ? { stunDmgMultPct: metaStunMult } : {}),
+      ...(metaDazeBar !== undefined ? { dazeBarPct: metaDazeBar } : {}),
       effects: nonElementEffects,
     };
   }
@@ -572,6 +618,7 @@ export function applySampleBuffToSlot(
       : undefined;
   const nextStunDur = metaStunDur ?? slot.stunDurationSec;
   const nextStunMult = metaStunMult ?? slot.stunDmgMultPct;
+  const nextDazeBar = metaDazeBar ?? slot.dazeBarPct;
 
   const isBossElementsOnly =
     meta.presets.some((p) => p.category === 'bossMechanic') &&
@@ -586,6 +633,7 @@ export function applySampleBuffToSlot(
     ...(nextResPct !== undefined ? { resistantDmgPct: nextResPct } : {}),
     ...(nextStunDur !== undefined ? { stunDurationSec: nextStunDur } : {}),
     ...(nextStunMult !== undefined ? { stunDmgMultPct: nextStunMult } : {}),
+    ...(nextDazeBar !== undefined ? { dazeBarPct: nextDazeBar } : {}),
     effects: isBossElementsOnly
       ? slot.effects
       : [...slot.effects, ...nonElementEffects],

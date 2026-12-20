@@ -7,15 +7,27 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui';
-import { CANONICAL_CHARACTERS, LATEST_DATA_VERSION } from '@/data';
-import { CheckIcon, CodeIcon, WarningIcon } from '@/icons';
+import {
+  CANONICAL_CHARACTERS,
+  CANONICAL_ROTATIONS,
+  LATEST_DATA_VERSION,
+} from '@/data';
+import {
+  diffCanonicalRotations,
+  exportMergedRotationsJson,
+  exportSingleEndgamePresetJson,
+  resetAllEndgameSessionModes,
+  useEndgameSessionState,
+  validateEndgamePresetForExport,
+} from '@/features/endgame';
+import { CheckIcon, CodeIcon, ResetIcon, WarningIcon } from '@/icons';
 import {
   diffCanonicalCharacters,
   formatChangelogSnippet,
   validateCharacterSchema,
 } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import type { Character } from '@/types';
+import type { Character, EndgameMode } from '@/types';
 
 export interface MaintainerSchemaReport {
   totalCount: number;
@@ -97,6 +109,7 @@ async function copyText(text: string): Promise<boolean> {
 export function MaintainerToolsPanel(): JSX.Element {
   const { exportOverridesAsJson, exportMergedCharactersAsJson } = useUserProfile();
   const { characters } = useMergedCharacters();
+  const { presetsByMode } = useEndgameSessionState();
 
   const [targetVersion, setTargetVersion] = useState<string>(() =>
     suggestNextPatchVersion(LATEST_DATA_VERSION)
@@ -104,12 +117,46 @@ export function MaintainerToolsPanel(): JSX.Element {
   const [targetDate, setTargetDate] = useState<string>(() =>
     new Date().toISOString().slice(0, 10)
   );
+  const [selectedExportMode, setSelectedExportMode] =
+    useState<EndgameMode>('deadly-assault');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [showSchemaDetails, setShowSchemaDetails] = useState<boolean>(false);
 
   const canonicalDiff = useMemo(
     () => diffCanonicalCharacters(CANONICAL_CHARACTERS, characters),
     [characters]
+  );
+
+  const rotationsDiff = useMemo(
+    () => diffCanonicalRotations(CANONICAL_ROTATIONS, presetsByMode),
+    [presetsByMode]
+  );
+
+  const rotationValidationErrors = useMemo(() => {
+    const modesToCheck: readonly EndgameMode[] = [
+      'shiyu-frontier-4',
+      'shiyu-frontier-5',
+      'deadly-assault',
+      'custom',
+    ];
+    return modesToCheck.flatMap((m) =>
+      validateEndgamePresetForExport(presetsByMode[m])
+    );
+  }, [presetsByMode]);
+
+  const mergedRotationsJson = useMemo(
+    () =>
+      exportMergedRotationsJson(
+        CANONICAL_ROTATIONS,
+        presetsByMode,
+        targetDate.trim() || undefined
+      ),
+    [presetsByMode, targetDate]
+  );
+
+  const selectedPresetJson = useMemo(
+    () => exportSingleEndgamePresetJson(presetsByMode[selectedExportMode]),
+    [presetsByMode, selectedExportMode]
   );
 
   const changelogSnippetJson = useMemo(() => {
@@ -369,6 +416,118 @@ export function MaintainerToolsPanel(): JSX.Element {
               ))}
             </div>
           )}
+        </section>
+
+        {/* Endgame Rotations Export (data/rotations.json) */}
+        <section
+          data-testid="maintainer-rotations-export"
+          className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)]">
+              Endgame Rotations Export (
+              <code className="font-mono-num">data/rotations.json</code>)
+            </h4>
+            <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs">
+              <Badge
+                variant={rotationsDiff.hasChanges ? 'accent' : 'default'}
+                mono
+              >
+                {rotationsDiff.modifiedModes.length} Modified
+              </Badge>
+              {rotationValidationErrors.length > 0 ? (
+                <Badge variant="danger" mono>
+                  {rotationValidationErrors.length} Error
+                  {rotationValidationErrors.length === 1 ? '' : 's'}
+                </Badge>
+              ) : (
+                <Badge variant="success" mono>
+                  Valid
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            {rotationsDiff.hasChanges
+              ? `Local stage overrides differ from canonical data in: ${rotationsDiff.modifiedModes.join(', ')}. Ephemeral pins and bans are stripped automatically.`
+              : 'Stage overrides are persisted in localStorage across reloads. Edit any Endgame stage to export merged JSON for '}
+            {!rotationsDiff.hasChanges ? (
+              <>
+                <code className="font-mono-num">data/rotations.json</code>.
+              </>
+            ) : null}
+          </p>
+
+          {rotationValidationErrors.length > 0 && (
+            <div className="mt-2 rounded-sm border border-[color-mix(in_srgb,var(--status-danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_10%,transparent)] p-2 text-xs text-[var(--status-danger)]">
+              <ul className="list-disc space-y-0.5 pl-4 font-mono-num">
+                {rotationValidationErrors.map((err, idx) => (
+                  <li key={idx}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Select endgame mode preset to copy"
+              value={selectedExportMode}
+              onChange={(e) =>
+                setSelectedExportMode(e.target.value as EndgameMode)
+              }
+              className="min-h-[34px] rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+            >
+              <option value="deadly-assault">Deadly Assault</option>
+              <option value="shiyu-frontier-5">Shiyu Frontier 5</option>
+              <option value="shiyu-frontier-4">Shiyu Frontier 4</option>
+              <option value="custom">Custom</option>
+            </select>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                downloadJsonFile('rotations.json', mergedRotationsJson)
+              }
+            >
+              Export Merged rotations.json
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                void handleCopy('Merged rotations.json', mergedRotationsJson)
+              }
+            >
+              Copy Merged rotations.json
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void handleCopy(
+                  `${selectedExportMode} Preset JSON`,
+                  selectedPresetJson
+                )
+              }
+            >
+              Copy Selected Preset JSON
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!rotationsDiff.hasChanges}
+              leftIcon={<ResetIcon size={13} />}
+              onClick={() => resetAllEndgameSessionModes()}
+            >
+              Reset Stage Overrides
+            </Button>
+          </div>
+
+          <pre className="font-mono-num mt-2.5 max-h-48 overflow-auto rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+            {selectedPresetJson}
+          </pre>
         </section>
 
         {/* Auto-Generated Changelog Snippet Box */}

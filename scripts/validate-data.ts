@@ -399,6 +399,17 @@ export function validateRepositoryData(
                 `rotations.json[${presetLabel}].slots[${slot.id}].stunDmgMultPct must be in [100, 500].`
               );
             }
+            if (
+              slot.dazeBarPct !== undefined &&
+              (typeof slot.dazeBarPct !== 'number' ||
+                !Number.isFinite(slot.dazeBarPct) ||
+                slot.dazeBarPct < 25 ||
+                slot.dazeBarPct > 300)
+            ) {
+              errors.push(
+                `rotations.json[${presetLabel}].slots[${slot.id}].dazeBarPct must be in [25, 300].`
+              );
+            }
             validateEffectListStrict(
               slot.effects,
               `rotations.json[${presetLabel}].slots[${slot.id}].effects`,
@@ -501,6 +512,36 @@ export function validateRepositoryData(
         ) {
           errors.push(
             `sampleBuffs.json[${buffLabel}].stunDmgMultPct must be in [100, 500].`
+          );
+        }
+        if (
+          buff.dazeBarPct !== undefined &&
+          (typeof buff.dazeBarPct !== 'number' ||
+            !Number.isFinite(buff.dazeBarPct) ||
+            buff.dazeBarPct < 25 ||
+            buff.dazeBarPct > 300)
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].dazeBarPct must be in [25, 300].`
+          );
+        }
+        if (
+          buff.upstreamEnemyId !== undefined &&
+          (typeof buff.upstreamEnemyId !== 'string' ||
+            !buff.upstreamEnemyId.trim())
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].upstreamEnemyId must be a non-empty string.`
+          );
+        }
+        if (
+          buff.upstreamDescIndex !== undefined &&
+          (typeof buff.upstreamDescIndex !== 'number' ||
+            !Number.isInteger(buff.upstreamDescIndex) ||
+            buff.upstreamDescIndex < 0)
+        ) {
+          errors.push(
+            `sampleBuffs.json[${buffLabel}].upstreamDescIndex must be a non-negative integer.`
           );
         }
         validateEffectListStrict(

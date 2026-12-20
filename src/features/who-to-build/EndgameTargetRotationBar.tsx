@@ -282,6 +282,7 @@ export function EndgameTargetRotationBar({
                         resistantDmgPct: slot.resistantDmgPct,
                         stunDurationSec: slot.stunDurationSec,
                         stunDmgMultPct: slot.stunDmgMultPct,
+                        dazeBarPct: slot.dazeBarPct,
                         includeDefaults: false,
                       });
                       const titleParts = [slot.bossName ?? slot.name];
@@ -333,6 +334,7 @@ export function EndgameTargetRotationBar({
                 resistantDmgPct: slot.resistantDmgPct,
                 stunDurationSec: slot.stunDurationSec,
                 stunDmgMultPct: slot.stunDmgMultPct,
+                dazeBarPct: slot.dazeBarPct,
                 includeDefaults: false,
               });
 

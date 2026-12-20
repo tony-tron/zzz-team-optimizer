@@ -123,6 +123,7 @@ export interface EndgameStageBreakdown {
   resistantDmgPct: 20 | 40;
   stunDurationSec: number;
   stunDmgMultPct: number;
+  dazeBarPct: number;
   stunProfileDelta: number;
   stunProfileFormula: string;
   weakBonus: number;

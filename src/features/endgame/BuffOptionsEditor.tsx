@@ -151,14 +151,14 @@ export function BuffOptionsEditor({
             <strong className="text-[var(--text-primary)]">Blazing Oblivion</strong>.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 min-[840px]:grid-cols-2 min-[1200px]:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 min-[1080px]:grid-cols-2 min-[1440px]:grid-cols-3">
             {buffOptions.map((opt, idx) => {
               const isExpanded = Boolean(expandedIds[opt.id]);
               return (
                 <div
                   key={opt.id}
                   data-testid={`buff-option-${opt.id}`}
-                  className="flex flex-col gap-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
+                  className={`flex min-w-0 flex-col gap-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 ${isExpanded ? 'col-span-full' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1.5">

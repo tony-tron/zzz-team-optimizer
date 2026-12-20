@@ -1,7 +1,30 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.3.3",
+  "latestVersion": "4.3.4",
   "entries": [
+    {
+      "version": "4.3.4",
+      "date": "2026-12-20",
+      "categories": [
+        "engine",
+        "rotations",
+        "balance",
+        "ui"
+      ],
+      "affectedCharacterIds": [
+        "miyabi"
+      ],
+      "summary": "Multi-bonus Tier 1 cards, boss Daze bar & flat Daze proc support, DA 3.4.2 & Miyabi Vortex calibration, smarter rotation sync, Maintainer rotations export, light-mode contrast & foldable layouts",
+      "details": [
+        "Added same-condition multi-bonus rows (+ Add Bonus) on Tier 1 statEffect cards with optional per-bonus scope and filter overrides across types, compiler, schema validation, and EffectBlockCard (and combined Girtablullu's Shadow Anomaly DMG + Wind/Vortex DMG buffs into one card).",
+        "Added flatDazePct for one-off boss Daze % mechanics (scaled by boss stun duration, stun DMG multiplier, and StunExtension) and relative dazeBarPct (default 100%, rounded to nearest 5% of 7,500 Max Daze) across Boss Stun Profile controls, calibration, TeamBreakdownDrawer, and Shiyu/DA canonical bosses.",
+        "Upgraded scripts/check-rotations.ts to extract upstream stunTime, stunMult, baseDaze, enemy ID, desc index, and full boss mechanic/performance descriptions, preventing variant collisions and emitting TODOs for unseen desc indices.",
+        "Updated Deadly Assault 3.4.2 (Nameless Kelim Anomaly DMG -40% & field-time-distributed Laceration, Ye Shiyuan DEF Shred +24% & Sobek -25% effective Anomaly DMG, Girtablullu Wind-weak +15% Daze proc) and added ye-shiyuan-the-thrall-mechanics-2 in sampleBuffs.json.",
+        "Added Endgame stage override session persistence (localStorage) and canonical rotations.json diff/copy/export tools in Maintainer Tools.",
+        "Calibrated Miyabi's teamSynergy to DisorderFocus - VortexFocus * 0.75 so Vortex-focused teams (e.g. Remielle + Velina) reflect her lower Disorder/Crit output without changing Disorder or Mono-Ice teams.",
+        "Fixed light-mode neon-lime chip/checkbox contrast (with a static regression scan test) and improved foldable/narrow-container layouts: Endgame stage and buff cards now stay full-width below 1080px, expanded formula editors span full width on wide screens, and EffectBlockCard/StageSlotCard/ElementWeaknessBar/inspector panels use CSS container queries with minmax(0, ...) tracks to prevent cropped or overflowing inputs."
+      ]
+    },
     {
       "version": "4.3.3",
       "date": "2026-12-18",

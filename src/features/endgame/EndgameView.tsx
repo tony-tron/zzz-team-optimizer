@@ -34,7 +34,6 @@ import {
   buildUserCustomPresetForSave,
   clearSlotPinAndBan,
   cloneEndgamePreset,
-  createDefaultCustomPreset,
   findCrossStagePinConflicts,
   getCanonicalPresetForMode,
   getLatestEndgameMode,
@@ -42,6 +41,12 @@ import {
   isPresetModified,
   resizePresetSlots,
 } from './endgameHelpers';
+import {
+  resetEndgameSessionMode,
+  setEndgameSessionPreset,
+  updateEndgameSessionPreset,
+  useEndgameSessionState,
+} from './endgameSessionStore';
 
 export function EndgameView(): JSX.Element {
   const { characters, charactersById } = useMergedCharacters();
@@ -79,18 +84,11 @@ export function EndgameView(): JSX.Element {
     []
   );
 
-  const [presetsByMode, setPresetsByMode] = useState<Record<EndgameMode, EndgamePreset>>(
-    () => ({
-      'shiyu-frontier-4': cloneEndgamePreset(canonicalByMode['shiyu-frontier-4']),
-      'shiyu-frontier-5': cloneEndgamePreset(canonicalByMode['shiyu-frontier-5']),
-      'deadly-assault': cloneEndgamePreset(canonicalByMode['deadly-assault']),
-      custom: createDefaultCustomPreset(3),
-    })
-  );
+  const { presetsByMode } = useEndgameSessionState();
 
   // Custom mode preset save/load state
   const [customPresetName, setCustomPresetName] = useState<string>(
-    'Custom 3-Team Setup'
+    () => presetsByMode.custom.name || 'Custom 3-Team Setup'
   );
   const [loadedCustomPresetId, setLoadedCustomPresetId] = useState<string | null>(
     null
@@ -139,10 +137,7 @@ export function EndgameView(): JSX.Element {
   const updateCurrentPreset = (
     updater: (prev: EndgamePreset) => EndgamePreset
   ) => {
-    setPresetsByMode((prev) => ({
-      ...prev,
-      [activeMode]: updater(prev[activeMode]),
-    }));
+    updateEndgameSessionPreset(activeMode, updater);
   };
 
   const handleUpdateSlot = (slotIndex: number, nextSlot: EndgameStageSlot) => {
@@ -154,25 +149,18 @@ export function EndgameView(): JSX.Element {
 
   const handleResetToCanonical = () => {
     if (activeMode === 'custom') return;
-    setPresetsByMode((prev) => ({
-      ...prev,
-      [activeMode]: cloneEndgamePreset(canonicalByMode[activeMode]),
-    }));
+    resetEndgameSessionMode(activeMode);
   };
 
   const handleCustomTeamCountChange = (nextCount: 1 | 2 | 3 | 4 | 5) => {
-    setPresetsByMode((prev) => ({
-      ...prev,
-      custom: resizePresetSlots(prev.custom, nextCount),
-    }));
+    updateEndgameSessionPreset('custom', (prev) =>
+      resizePresetSlots(prev, nextCount)
+    );
   };
 
   const handleLoadThresholdSimulation = () => {
     const threshold = getThresholdSimulationPreset(CANONICAL_ROTATIONS.rotations);
-    setPresetsByMode((prev) => ({
-      ...prev,
-      custom: threshold,
-    }));
+    setEndgameSessionPreset('custom', threshold);
     setCustomPresetName(threshold.name);
     setLoadedCustomPresetId(null);
     setSaveFeedback('Loaded Threshold Simulation (5 Teams)');
@@ -187,19 +175,13 @@ export function EndgameView(): JSX.Element {
     upsertCustomEndgamePreset(toSave);
     setLoadedCustomPresetId(toSave.id);
     setCustomPresetName(toSave.name);
-    setPresetsByMode((prev) => ({
-      ...prev,
-      custom: cloneEndgamePreset(toSave),
-    }));
+    setEndgameSessionPreset('custom', cloneEndgamePreset(toSave));
     setSaveFeedback(`Saved "${toSave.name}"`);
   };
 
   const handleLoadUserPreset = (preset: EndgamePreset) => {
     const cloned = cloneEndgamePreset(preset);
-    setPresetsByMode((prev) => ({
-      ...prev,
-      custom: cloned,
-    }));
+    setEndgameSessionPreset('custom', cloned);
     setCustomPresetName(cloned.name);
     setLoadedCustomPresetId(cloned.id);
     setSaveFeedback(`Loaded "${cloned.name}"`);
@@ -248,9 +230,9 @@ export function EndgameView(): JSX.Element {
       return 'grid grid-cols-1 gap-4';
     }
     if (len === 2 || len === 4) {
-      return 'grid grid-cols-1 gap-4 min-[600px]:grid-cols-2';
+      return 'grid grid-cols-1 gap-4 min-[1080px]:grid-cols-2';
     }
-    return 'grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3';
+    return 'grid grid-cols-1 gap-4 min-[1080px]:grid-cols-2 min-[1440px]:grid-cols-3';
   }, [currentPreset.slots.length]);
 
   const showBuffOptions =

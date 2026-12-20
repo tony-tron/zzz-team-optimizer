@@ -12,6 +12,7 @@ import {
   cloneEffectBlocksWithIds,
   filterSampleBuffs,
   formatBossCombatProfileSubtext,
+  formatStatEffectSummary,
   groupSampleBuffsByBoss,
   sanitizeElementModifiers,
   type SampleBuffFilterCategory,
@@ -28,6 +29,7 @@ export interface SampleBuffApplyMeta {
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
 }
 
 export interface SampleBuffPickerProps {
@@ -120,7 +122,7 @@ function PresetEffectPreview({ preset }: { preset: SampleBuffPreset }) {
             key={`${preset.id}-other-${idx}`}
             className="font-mono-num text-xs text-[var(--text-secondary)]"
           >
-            {eff.type === 'flat' ? `Flat ${eff.value}` : `${eff.stat} ${eff.amount}`}
+            {eff.type === 'flat' ? `Flat ${eff.value}` : formatStatEffectSummary(eff)}
           </div>
         );
       })}
@@ -215,6 +217,9 @@ export function SampleBuffPicker({
       ...(preset.stunDmgMultPct !== undefined
         ? { stunDmgMultPct: preset.stunDmgMultPct }
         : {}),
+      ...(preset.dazeBarPct !== undefined
+        ? { dazeBarPct: preset.dazeBarPct }
+        : {}),
     });
 
     if (closeOnApply && presentation !== 'inline') {
@@ -243,6 +248,9 @@ export function SampleBuffPicker({
         : {}),
       ...(payload.stunDmgMultPct !== undefined
         ? { stunDmgMultPct: payload.stunDmgMultPct }
+        : {}),
+      ...(payload.dazeBarPct !== undefined
+        ? { dazeBarPct: payload.dazeBarPct }
         : {}),
     });
 
@@ -347,12 +355,14 @@ export function SampleBuffPicker({
               const bossProfileSubtext =
                 group.stunDurationSec !== undefined ||
                 group.stunDmgMultPct !== undefined ||
+                group.dazeBarPct !== undefined ||
                 group.resistantDmgPct !== undefined
                   ? formatBossCombatProfileSubtext({
                       resistant: group.hasResistant ? ['Ice'] : [],
                       resistantDmgPct: group.resistantDmgPct,
                       stunDurationSec: group.stunDurationSec,
                       stunDmgMultPct: group.stunDmgMultPct,
+                      dazeBarPct: group.dazeBarPct,
                       includeDefaults: true,
                     })
                   : '';

@@ -34,6 +34,7 @@ import {
   buildCompiledEffectPreviewFallback,
   convertEffectBlock,
   createDefaultTrigger,
+  formatBriefFilterLabel,
   formatEffectBlockSummary,
 } from './effectHelpers';
 
@@ -185,6 +186,222 @@ function toggleArrayItem<T extends string>(
   return next.length > 0 ? next : undefined;
 }
 
+interface EffectFilterEditorProps {
+  filter?: EffectFilter;
+  readOnly: boolean;
+  onUpdateFilter: (updater: (prev: EffectFilter) => EffectFilter) => void;
+}
+
+function EffectFilterEditor({
+  filter,
+  readOnly,
+  onUpdateFilter,
+}: EffectFilterEditorProps) {
+  const [customTagInput, setCustomTagInput] = useState<string>('');
+  return (
+    <div className="space-y-3 border-t border-[var(--border-default)] p-3 text-xs">
+      {/* Attributes */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">Attributes</div>
+        <div className="flex flex-wrap gap-1.5">
+          {ATTRIBUTES.map((attr: Attribute) => {
+            const selected = Boolean(filter?.attributes?.includes(attr));
+            const { bgVar, borderVar } = getAttributeCssVars(attr);
+            return (
+              <button
+                key={attr}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    attributes: toggleArrayItem(prev.attributes, attr),
+                  }))
+                }
+                style={
+                  selected
+                    ? {
+                        backgroundColor: bgVar,
+                        borderColor: borderVar,
+                      }
+                    : undefined
+                }
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium ${
+                  selected
+                    ? 'text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <AttributeGlyph attribute={attr} size={13} />
+                <span>{attr}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Specialties */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">Specialties</div>
+        <div className="flex flex-wrap gap-1.5">
+          {SPECIALTIES.map((spec: Specialty) => {
+            const selected = Boolean(filter?.specialties?.includes(spec));
+            return (
+              <button
+                key={spec}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    specialties: toggleArrayItem(prev.specialties, spec),
+                  }))
+                }
+                className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                  selected
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {spec}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Action Damage Types */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">
+          Action Damage Types
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {ACTION_DAMAGE_TYPES.map((act: ActionDamageType) => {
+            const selected = Boolean(filter?.actions?.includes(act));
+            return (
+              <button
+                key={act}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    actions: toggleArrayItem(prev.actions, act),
+                  }))
+                }
+                className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                  selected
+                    ? 'border-[var(--status-info)] bg-[rgba(56,189,248,0.14)] text-[var(--status-info)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {ACTION_DAMAGE_LABELS[act]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Assist Types & Tags */}
+      <div className="grid grid-cols-1 gap-3 @[480px]:grid-cols-2">
+        <div className="min-w-0 space-y-1">
+          <div className="font-semibold text-[var(--text-muted)]">
+            Assist Types
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ASSIST_TYPES.map((assist: AssistType) => {
+              const selected = Boolean(filter?.assistTypes?.includes(assist));
+              return (
+                <button
+                  key={assist}
+                  type="button"
+                  disabled={readOnly}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onUpdateFilter((prev) => ({
+                      ...prev,
+                      assistTypes: toggleArrayItem(prev.assistTypes, assist),
+                    }))
+                  }
+                  className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                    selected
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {assist}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-1">
+          <div className="font-semibold text-[var(--text-muted)]">Tags</div>
+          <div className="flex flex-wrap gap-1.5">
+            {KNOWN_TAGS.map((tag) => {
+              const selected = Boolean(filter?.tags?.includes(tag));
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={readOnly}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onUpdateFilter((prev) => ({
+                      ...prev,
+                      tags: toggleArrayItem(prev.tags, tag),
+                    }))
+                  }
+                  className={`min-h-[34px] rounded border px-2 py-0.5 text-xs ${
+                    selected
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+          {!readOnly && (
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                type="text"
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                placeholder="Custom tag..."
+                aria-label="Add custom filter tag"
+                className="min-h-[36px] min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = customTagInput.trim();
+                  if (!trimmed) return;
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    tags: prev.tags?.includes(trimmed)
+                      ? prev.tags
+                      : [...(prev.tags ?? []), trimmed],
+                  }));
+                  setCustomTagInput('');
+                }}
+                className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-active)]"
+              >
+                Add Tag
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function EffectBlockCard({
   block,
   onChange,
@@ -211,7 +428,9 @@ export function EffectBlockCard({
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(
     block.type === 'statEffect' && hasAnyFilterCriteria(block.filter)
   );
-  const [customTagInput, setCustomTagInput] = useState<string>('');
+  const [openBonusFilterIndices, setOpenBonusFilterIndices] = useState<
+    Record<number, boolean>
+  >({});
   const [convertMenuOpen, setConvertMenuOpen] = useState<boolean>(false);
 
   const isCompiledOpen =
@@ -277,7 +496,7 @@ export function EffectBlockCard({
       data-testid="effect-block-card"
       data-block-type={block.type}
       data-enabled={String(isEnabled)}
-      className={`rounded-md border bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-opacity ${
+      className={`@container min-w-0 rounded-md border bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-opacity ${
         isEnabled
           ? 'border-[var(--border-default)]'
           : 'border-dashed border-[var(--border-default)] opacity-65'
@@ -334,7 +553,7 @@ export function EffectBlockCard({
               onChange={(e) => handleLabelChange(e.target.value)}
               placeholder={summaryText}
               aria-label="Effect label"
-              className="min-h-[36px] min-w-[160px] flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] hover:border-[var(--border-default)] focus:border-[var(--border-active)] focus:bg-[var(--bg-canvas)] focus:outline-none"
+              className="min-h-[36px] min-w-[120px] w-full flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] hover:border-[var(--border-default)] focus:border-[var(--border-active)] focus:bg-[var(--bg-canvas)] focus:outline-none"
             />
           )}
         </div>
@@ -490,8 +709,8 @@ export function EffectBlockCard({
         {block.type === 'statEffect' && (
           <div className="space-y-3">
             {/* Primary Row: Stat, In-Game Amount, Scope */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs">
+            <div className="grid grid-cols-1 gap-3 @[540px]:grid-cols-3">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   Stat Effect
                 </span>
@@ -505,7 +724,7 @@ export function EffectBlockCard({
                       stat: nextStat,
                     });
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="min-h-[44px] sm:min-h-[38px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 >
                   {STAT_EFFECT_KEYS.map((key) => (
                     <option key={key} value={key}>
@@ -515,11 +734,11 @@ export function EffectBlockCard({
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   In-Game Amount ({STAT_EFFECT_META[block.stat].unit})
                 </span>
-                <div className="flex items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
+                <div className="flex min-w-0 items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
                   <NumericField
                     step={STAT_EFFECT_META[block.stat].step}
                     disabled={readOnly}
@@ -530,15 +749,15 @@ export function EffectBlockCard({
                         amount: nextAmount,
                       })
                     }
-                    className="font-mono-num min-h-[44px] sm:min-h-[38px] w-full border-0 bg-transparent px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none"
+                    className="font-mono-num min-h-[44px] sm:min-h-[38px] w-full min-w-0 border-0 bg-transparent px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none"
                   />
-                  <span className="font-mono-num border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono-num shrink-0 border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs text-[var(--text-secondary)]">
                     {STAT_EFFECT_META[block.stat].unit}
                   </span>
                 </div>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs">
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
                 <span className="font-semibold text-[var(--text-secondary)]">
                   Target Scope
                 </span>
@@ -551,7 +770,7 @@ export function EffectBlockCard({
                       scope: e.target.value as EffectScope,
                     })
                   }
-                  className="min-h-[44px] sm:min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                  className="min-h-[44px] sm:min-h-[38px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                 >
                   {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
                     .filter((sc) => sc !== 'self' || allowSelfScope || block.scope === 'self')
@@ -564,10 +783,257 @@ export function EffectBlockCard({
               </label>
             </div>
 
+            {/* Additional Bonuses sharing the same condition/trigger */}
+            <div className="space-y-2">
+              {(block.additionalBonuses ?? []).map((bonus, bonusIdx) => {
+                const bonusMeta = STAT_EFFECT_META[bonus.stat];
+                const effectiveScope = bonus.scope ?? block.scope;
+                const hasFilterOverride = bonus.filter !== undefined;
+                const isBonusFilterOpen = Boolean(
+                  openBonusFilterIndices[bonusIdx]
+                );
+                const updateBonusFilter = (
+                  updater: (prev: EffectFilter) => EffectFilter
+                ) => {
+                  if (readOnly) return;
+                  const baseFilter = bonus.filter ?? block.filter ?? {};
+                  const next = updater(baseFilter);
+                  const hasCriteria = hasAnyFilterCriteria(next);
+                  const primaryHasCriteria = hasAnyFilterCriteria(block.filter);
+                  const nextFilter: EffectFilter | undefined = hasCriteria
+                    ? next
+                    : primaryHasCriteria
+                      ? {}
+                      : undefined;
+                  const nextBonuses = [...(block.additionalBonuses ?? [])];
+                  nextBonuses[bonusIdx] = {
+                    ...bonus,
+                    filter: nextFilter,
+                  };
+                  onChange({
+                    ...block,
+                    additionalBonuses: nextBonuses,
+                  });
+                };
+
+                return (
+                  <div
+                    key={`bonus-${bonusIdx}`}
+                    data-testid={`additional-bonus-row-${bonusIdx}`}
+                    className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
+                  >
+                    <div className="grid grid-cols-1 gap-2.5 @[560px]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.15fr)_auto] @[560px]:items-end">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Bonus Stat #{bonusIdx + 2}
+                        </span>
+                        <select
+                          disabled={readOnly}
+                          value={bonus.stat}
+                          onChange={(e) => {
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            nextBonuses[bonusIdx] = {
+                              ...bonus,
+                              stat: e.target.value as StatEffectKey,
+                            };
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {STAT_EFFECT_KEYS.map((key) => (
+                            <option key={key} value={key}>
+                              {STAT_EFFECT_META[key].label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Amount ({bonusMeta.unit})
+                        </span>
+                        <div className="flex min-w-0 items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
+                          <NumericField
+                            step={bonusMeta.step}
+                            disabled={readOnly}
+                            value={bonus.amount}
+                            onCommit={(nextAmount) => {
+                              const nextBonuses = [...(block.additionalBonuses ?? [])];
+                              nextBonuses[bonusIdx] = {
+                                ...bonus,
+                                amount: nextAmount,
+                              };
+                              onChange({
+                                ...block,
+                                additionalBonuses: nextBonuses,
+                              });
+                            }}
+                            className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full min-w-0 border-0 bg-transparent px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none"
+                          />
+                          <span className="font-mono-num shrink-0 border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1.5 text-xs text-[var(--text-secondary)]">
+                            {bonusMeta.unit}
+                          </span>
+                        </div>
+                      </label>
+
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Target Scope
+                        </span>
+                        <select
+                          disabled={readOnly}
+                          value={effectiveScope}
+                          onChange={(e) => {
+                            const nextScope = e.target.value as EffectScope;
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            nextBonuses[bonusIdx] = {
+                              ...bonus,
+                              scope: nextScope === block.scope ? undefined : nextScope,
+                            };
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
+                            .filter(
+                              (sc) =>
+                                sc !== 'self' || allowSelfScope || effectiveScope === 'self'
+                            )
+                            .map((sc) => (
+                              <option key={sc} value={sc}>
+                                {EFFECT_SCOPE_META[sc].label}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          data-testid={`remove-additional-bonus-${bonusIdx}`}
+                          onClick={() => {
+                            const nextBonuses = (block.additionalBonuses ?? []).filter(
+                              (_, idx) => idx !== bonusIdx
+                            );
+                            setOpenBonusFilterIndices((prev) => {
+                              const next: Record<number, boolean> = {};
+                              for (const [k, v] of Object.entries(prev)) {
+                                const n = Number(k);
+                                if (n < bonusIdx) next[n] = v;
+                                else if (n > bonusIdx) next[n - 1] = v;
+                              }
+                              return next;
+                            });
+                            onChange({
+                              ...block,
+                              additionalBonuses:
+                                nextBonuses.length > 0 ? nextBonuses : undefined,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--status-danger)] hover:border-[var(--status-danger)]"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--border-default)] pt-2">
+                      <button
+                        type="button"
+                        data-testid={`additional-bonus-filter-toggle-${bonusIdx}`}
+                        aria-expanded={isBonusFilterOpen}
+                        onClick={() =>
+                          setOpenBonusFilterIndices((prev) => ({
+                            ...prev,
+                            [bonusIdx]: !prev[bonusIdx],
+                          }))
+                        }
+                        className={`inline-flex min-h-[30px] items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
+                          hasFilterOverride
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span>
+                          {hasFilterOverride
+                            ? `Filter: ${formatBriefFilterLabel(bonus.filter)}`
+                            : 'Filter: Inherits Primary'}
+                        </span>
+                        <span>{isBonusFilterOpen ? '▴' : '▾'}</span>
+                      </button>
+
+                      {hasFilterOverride && !readOnly && (
+                        <button
+                          type="button"
+                          data-testid={`reset-additional-bonus-filter-${bonusIdx}`}
+                          onClick={() => {
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            const { filter: _removed, ...rest } = bonus;
+                            nextBonuses[bonusIdx] = rest;
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[30px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                        >
+                          Inherit Primary
+                        </button>
+                      )}
+                    </div>
+
+                    {isBonusFilterOpen && (
+                      <div
+                        data-testid={`additional-bonus-filter-editor-${bonusIdx}`}
+                        className="mt-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)]"
+                      >
+                        <EffectFilterEditor
+                          filter={bonus.filter ?? block.filter}
+                          readOnly={readOnly}
+                          onUpdateFilter={updateBonusFilter}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {!readOnly && (
+                <button
+                  type="button"
+                  data-testid="add-same-condition-bonus"
+                  onClick={() => {
+                    const defaultStat: StatEffectKey =
+                      block.stat === 'dmgBonusPct' ? 'atkPct' : 'dmgBonusPct';
+                    const nextBonuses = [
+                      ...(block.additionalBonuses ?? []),
+                      {
+                        stat: defaultStat,
+                        amount: STAT_EFFECT_META[defaultStat].defaultAmount,
+                      },
+                    ];
+                    onChange({
+                      ...block,
+                      additionalBonuses: nextBonuses,
+                    });
+                  }}
+                  className="inline-flex min-h-[36px] sm:min-h-[28px] items-center rounded border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+                >
+                  + Add Bonus (Same Condition)
+                </button>
+              )}
+            </div>
+
             {/* Trigger Row */}
             <div className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="flex flex-col gap-1 text-xs">
+              <div className="grid grid-cols-1 gap-2.5 @[540px]:grid-cols-3">
+                <label className="flex min-w-0 flex-col gap-1 text-xs">
                   <span className="font-semibold text-[var(--text-secondary)]">
                     Condition / Trigger
                   </span>
@@ -581,7 +1047,7 @@ export function EffectBlockCard({
                         trigger: createDefaultTrigger(kind),
                       });
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                    className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                   >
                     <option value="always">Always Active</option>
                     <option value="uptime">Trigger Uptime (Duration)</option>
@@ -594,7 +1060,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'uptime' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Uptime Source
                       </span>
@@ -615,7 +1081,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {(Object.keys(UPTIME_SOURCE_META) as UptimeSource[]).map(
                           (src) => (
@@ -627,8 +1093,8 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex flex-col gap-1 text-xs">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Duration (s)
                         </span>
@@ -647,11 +1113,11 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Stacks (opt)
                         </span>
@@ -677,14 +1143,14 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
                     </div>
 
                     {(block.trigger.source === 'exSpecial' ||
                       block.trigger.source === 'ultimate') && (
-                      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] sm:col-span-3">
+                      <label className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-secondary)] @[540px]:col-span-3">
                         <input
                           type="checkbox"
                           disabled={readOnly}
@@ -699,7 +1165,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--accent-primary)]"
+                          className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--border-active)]"
                         />
                         <span>
                           Per-agent uptime (evaluates{' '}
@@ -714,13 +1180,13 @@ export function EffectBlockCard({
                     )}
 
                     {/* Optional Secondary Uptime Sources (combined via Min(1, src1 + src2)) */}
-                    <div className="space-y-2 sm:col-span-3">
+                    <div className="min-w-0 space-y-2 @[540px]:col-span-3">
                       {(block.trigger.additionalSources ?? []).map((extra, extraIdx) => (
                         <div
                           key={`${extra.source}-${extraIdx}`}
-                          className="grid grid-cols-1 gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2 sm:grid-cols-[1fr_120px_auto] sm:items-end"
+                          className="grid grid-cols-1 gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2 @[500px]:grid-cols-[minmax(0,1fr)_120px_auto] @[500px]:items-end"
                         >
-                          <label className="flex flex-col gap-1 text-xs">
+                          <label className="flex min-w-0 flex-col gap-1 text-xs">
                             <span className="font-semibold text-[var(--text-secondary)]">
                               + Combined Uptime Source (capped at 100%)
                             </span>
@@ -744,7 +1210,7 @@ export function EffectBlockCard({
                                   },
                                 });
                               }}
-                              className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                              className="min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                             >
                               {(Object.keys(UPTIME_SOURCE_META) as UptimeSource[]).map(
                                 (src) => (
@@ -756,7 +1222,7 @@ export function EffectBlockCard({
                             </select>
                           </label>
 
-                          <label className="flex flex-col gap-1 text-xs">
+                          <label className="flex min-w-0 flex-col gap-1 text-xs">
                             <span className="font-semibold text-[var(--text-secondary)]">
                               Duration (s)
                             </span>
@@ -782,7 +1248,7 @@ export function EffectBlockCard({
                                   },
                                 });
                               }}
-                              className="font-mono-num min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                              className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                             />
                           </label>
 
@@ -844,12 +1310,13 @@ export function EffectBlockCard({
                 )}
 
                 {block.trigger?.kind === 'stunWindow' && (
-                  <div className="space-y-3 sm:col-span-2 sm:pt-3">
+                  <div className="min-w-0 space-y-3 @[540px]:col-span-2 @[540px]:pt-3">
                     <div className="flex flex-wrap items-center gap-4">
                       <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
                         <input
                           type="checkbox"
                           disabled={readOnly}
+                          className="accent-[var(--border-active)]"
                           checked={Boolean(block.trigger.outsideWindow)}
                           onChange={(e) => {
                             if (block.trigger?.kind !== 'stunWindow') return;
@@ -871,6 +1338,7 @@ export function EffectBlockCard({
                         <input
                           type="checkbox"
                           disabled={readOnly}
+                          className="accent-[var(--border-active)]"
                           checked={Boolean(block.trigger.includeRecoveryReductionBonus)}
                           onChange={(e) => {
                             if (block.trigger?.kind !== 'stunWindow') return;
@@ -919,7 +1387,7 @@ export function EffectBlockCard({
                                   }}
                                   className={`min-h-[32px] rounded border px-2 py-0.5 font-mono-num text-xs font-semibold transition-colors ${
                                     active
-                                      ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]'
+                                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                                       : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                                   } ${readOnly ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'}`}
                                 >
@@ -964,7 +1432,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'squadThreshold' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Squad Metric
                       </span>
@@ -981,7 +1449,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {(
                           Object.keys(
@@ -995,8 +1463,8 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex flex-col gap-1 text-xs">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Operator
                         </span>
@@ -1013,7 +1481,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         >
                           <option value=">=">&gt;=</option>
                           <option value="==">==</option>
@@ -1021,7 +1489,7 @@ export function EffectBlockCard({
                         </select>
                       </label>
 
-                      <label className="flex flex-col gap-1 text-xs">
+                      <label className="flex min-w-0 flex-col gap-1 text-xs">
                         <span className="font-semibold text-[var(--text-secondary)]">
                           Value
                         </span>
@@ -1039,7 +1507,7 @@ export function EffectBlockCard({
                               },
                             });
                           }}
-                          className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                          className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                         />
                       </label>
                     </div>
@@ -1048,7 +1516,7 @@ export function EffectBlockCard({
 
                 {block.trigger?.kind === 'squadCountTable' && (
                   <>
-                    <label className="flex flex-col gap-1 text-xs">
+                    <label className="flex min-w-0 flex-col gap-1 text-xs">
                       <span className="font-semibold text-[var(--text-secondary)]">
                         Count Specialty
                       </span>
@@ -1065,7 +1533,7 @@ export function EffectBlockCard({
                             },
                           });
                         }}
-                        className="min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        className="min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                       >
                         {SPECIALTIES.map((spec) => (
                           <option key={spec} value={spec}>
@@ -1075,9 +1543,9 @@ export function EffectBlockCard({
                       </select>
                     </label>
 
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid min-w-0 grid-cols-2 gap-1.5 @[320px]:grid-cols-4">
                       {([0, 1, 2, 3] as const).map((cnt) => (
-                        <label key={cnt} className="flex flex-col gap-1 text-xs">
+                        <label key={cnt} className="flex min-w-0 flex-col gap-1 text-xs">
                           <span className="font-mono-num text-[var(--text-muted)]">
                             {cnt}×
                           </span>
@@ -1103,7 +1571,7 @@ export function EffectBlockCard({
                                 },
                               });
                             }}
-                            className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                            className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                           />
                         </label>
                       ))}
@@ -1112,7 +1580,7 @@ export function EffectBlockCard({
                 )}
 
                 {block.trigger?.kind === 'squadTag' && (
-                  <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+                  <label className="flex min-w-0 flex-col gap-1 text-xs @[540px]:col-span-2">
                     <span className="font-semibold text-[var(--text-secondary)]">
                       Required Squad Tag (<code className="font-mono-num">Tags.includes</code>)
                     </span>
@@ -1132,7 +1600,7 @@ export function EffectBlockCard({
                           },
                         });
                       }}
-                      className="font-mono-num min-h-[44px] sm:min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                      className="font-mono-num min-h-[44px] sm:min-h-[36px] w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
                     />
                     <datalist id={`squad-tag-options-${block.id ?? 'new'}`}>
                       {KNOWN_TAGS.map((tag) => (
@@ -1160,218 +1628,11 @@ export function EffectBlockCard({
               </button>
 
               {filterDrawerOpen && (
-                <div className="space-y-3 border-t border-[var(--border-default)] p-3 text-xs">
-                  {/* Attributes */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Attributes
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ATTRIBUTES.map((attr: Attribute) => {
-                        const selected = Boolean(
-                          block.filter?.attributes?.includes(attr)
-                        );
-                        const { bgVar, borderVar } = getAttributeCssVars(attr);
-                        return (
-                          <button
-                            key={attr}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                attributes: toggleArrayItem(prev.attributes, attr),
-                              }))
-                            }
-                            style={
-                              selected
-                                ? {
-                                    backgroundColor: bgVar,
-                                    borderColor: borderVar,
-                                  }
-                                : undefined
-                            }
-                            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium ${
-                              selected
-                                ? 'text-[var(--text-primary)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            <AttributeGlyph attribute={attr} size={13} />
-                            <span>{attr}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Specialties */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Specialties
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SPECIALTIES.map((spec: Specialty) => {
-                        const selected = Boolean(
-                          block.filter?.specialties?.includes(spec)
-                        );
-                        return (
-                          <button
-                            key={spec}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                specialties: toggleArrayItem(prev.specialties, spec),
-                              }))
-                            }
-                            className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                              selected
-                                ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {spec}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Action Damage Types */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Action Damage Types
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ACTION_DAMAGE_TYPES.map((act: ActionDamageType) => {
-                        const selected = Boolean(block.filter?.actions?.includes(act));
-                        return (
-                          <button
-                            key={act}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                actions: toggleArrayItem(prev.actions, act),
-                              }))
-                            }
-                            className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                              selected
-                                ? 'border-[var(--status-info)] bg-[rgba(56,189,248,0.14)] text-[var(--status-info)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {ACTION_DAMAGE_LABELS[act]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Assist Types & Tags */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <div className="font-semibold text-[var(--text-muted)]">
-                        Assist Types
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {ASSIST_TYPES.map((assist: AssistType) => {
-                          const selected = Boolean(
-                            block.filter?.assistTypes?.includes(assist)
-                          );
-                          return (
-                            <button
-                              key={assist}
-                              type="button"
-                              disabled={readOnly}
-                              aria-pressed={selected}
-                              onClick={() =>
-                                updateFilter((prev) => ({
-                                  ...prev,
-                                  assistTypes: toggleArrayItem(prev.assistTypes, assist),
-                                }))
-                              }
-                              className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                                selected
-                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              {assist}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="font-semibold text-[var(--text-muted)]">
-                        Tags
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {KNOWN_TAGS.map((tag) => {
-                          const selected = Boolean(block.filter?.tags?.includes(tag));
-                          return (
-                            <button
-                              key={tag}
-                              type="button"
-                              disabled={readOnly}
-                              aria-pressed={selected}
-                              onClick={() =>
-                                updateFilter((prev) => ({
-                                  ...prev,
-                                  tags: toggleArrayItem(prev.tags, tag),
-                                }))
-                              }
-                              className={`min-h-[34px] rounded border px-2 py-0.5 text-xs ${
-                                selected
-                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              {tag}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {!readOnly && (
-                        <div className="mt-1.5 flex gap-1.5">
-                          <input
-                            type="text"
-                            value={customTagInput}
-                            onChange={(e) => setCustomTagInput(e.target.value)}
-                            placeholder="Custom tag..."
-                            aria-label="Add custom filter tag"
-                            className="min-h-[36px] flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const trimmed = customTagInput.trim();
-                              if (!trimmed) return;
-                              updateFilter((prev) => ({
-                                ...prev,
-                                tags: prev.tags?.includes(trimmed)
-                                  ? prev.tags
-                                  : [...(prev.tags ?? []), trimmed],
-                              }));
-                              setCustomTagInput('');
-                            }}
-                            className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-active)]"
-                          >
-                            Add Tag
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <EffectFilterEditor
+                  filter={block.filter}
+                  readOnly={readOnly}
+                  onUpdateFilter={updateFilter}
+                />
               )}
             </div>
           </div>

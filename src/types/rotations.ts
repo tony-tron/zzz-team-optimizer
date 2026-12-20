@@ -16,6 +16,7 @@ export interface EndgameStageSlot {
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
   effects: EffectBlock[];
   pinnedCharacterIds?: string[];
   bannedCharacterIds?: string[];
@@ -53,11 +54,15 @@ export interface SampleBuffPreset {
   id: string;
   name: string;
   subtitle?: string;
+  description?: string;
   category: SampleBuffCategory;
   bossGroup?: string;
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
+  upstreamEnemyId?: string;
+  upstreamDescIndex?: number;
   effects: EffectBlock[];
 }
 

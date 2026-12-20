@@ -168,6 +168,15 @@ export const STAT_CALIBRATIONS: Readonly<Record<StatEffectKey, StatCalibrationSp
     perCharVar: 'stunBuildup',
     crowdedByDamage: false,
   },
+  flatDazePct: {
+    key: 'flatDazePct',
+    label: 'Instant / Boss Daze %',
+    unit: '%',
+    multiplier: 1 / 1000,
+    teamVar: 'TotalDamageFocus',
+    perCharVar: 'damageFocus',
+    crowdedByDamage: true,
+  },
   decibels: {
     key: 'decibels',
     label: 'Decibels',
@@ -349,15 +358,19 @@ export function resolveEngineConstant(
 
 export function computeBossStunProfileDeltas(
   stunDurationSec = 12,
-  stunDmgMultPct = 150
+  stunDmgMultPct = 150,
+  dazeBarPct = 100
 ): { buildupDelta: number; extDelta: number } {
   const d =
     Number.isFinite(stunDurationSec) && stunDurationSec > 0
       ? stunDurationSec
       : 12;
   const m = Number.isFinite(stunDmgMultPct) ? stunDmgMultPct : 150;
+  const daze =
+    Number.isFinite(dazeBarPct) && dazeBarPct > 0 ? dazeBarPct : 100;
+  const dazeRatio = 100 / daze;
   return {
-    buildupDelta: (d / 12) * (m / 100 - 1) - 0.5,
-    extDelta: (m - 150) / 100,
+    buildupDelta: dazeRatio * (d / 12) * (m / 100 - 1) - 0.5,
+    extDelta: dazeRatio * (m / 100 - 1) - 0.5,
   };
 }
