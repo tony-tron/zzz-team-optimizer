@@ -12,6 +12,7 @@ import type {
   Character,
   EffectBlock,
   ResolvedAgentInvestment,
+  StatEffectBlock,
   SynergyDuoRecommendation,
   UptimeSource,
 } from '@/types';
@@ -1771,7 +1772,28 @@ function tryCompileDirectTripleBlock(
       return null;
     }
     case 'statEffect': {
-      if (block.stat === 'stunDmgMultPct') {
+      if (block.additionalBonuses && block.additionalBonuses.length > 0) {
+        const baseBlock: StatEffectBlock = {
+          ...block,
+          additionalBonuses: undefined,
+        };
+        return tryCompileDirectTripleBlockList(
+          [
+            baseBlock,
+            ...block.additionalBonuses.map((bonus) => ({
+              ...baseBlock,
+              stat: bonus.stat,
+              amount: bonus.amount,
+              scope: bonus.scope ?? block.scope,
+              filter: bonus.filter !== undefined ? bonus.filter : block.filter,
+            })),
+          ],
+          calibrationOverrides,
+          selfCharacterName
+        );
+      }
+
+      if (block.stat === 'stunDmgMultPct' || block.stat === 'flatDazePct') {
         return null;
       }
 

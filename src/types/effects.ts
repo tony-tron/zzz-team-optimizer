@@ -107,11 +107,19 @@ export type StatEffectKey =
   | 'stunDmgMultPct'
   | 'stunRecoveryReductionPct'
   | 'stunBuildupPct'
+  | 'flatDazePct'
   | 'decibels'
   | 'energyRegen'
   | 'lacerationDmgPct'
   | 'sharpDmgPct'
   | 'flatScore';
+
+export interface StatEffectBonusEntry {
+  stat: StatEffectKey;
+  amount: number;
+  scope?: EffectScope;
+  filter?: EffectFilter;
+}
 
 export interface FlatEffectBlock {
   type: 'flat';
@@ -141,6 +149,7 @@ export interface StatEffectBlock {
   trigger?: EffectTrigger;
   stat: StatEffectKey;
   amount: number;
+  additionalBonuses?: StatEffectBonusEntry[];
 }
 
 export interface FormulaEffectBlock {

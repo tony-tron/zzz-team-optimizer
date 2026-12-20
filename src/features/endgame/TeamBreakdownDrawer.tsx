@@ -543,6 +543,9 @@ export function TeamBreakdownDrawer({
                     <span className="font-mono-num rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--text-secondary)]">
                       {stageBreakdown.stunDurationSec}s Stun ·{' '}
                       {stageBreakdown.stunDmgMultPct}% Mult
+                      {stageBreakdown.dazeBarPct !== 100
+                        ? ` · ${stageBreakdown.dazeBarPct}% Daze`
+                        : ''}
                     </span>
                   </div>
                   <span

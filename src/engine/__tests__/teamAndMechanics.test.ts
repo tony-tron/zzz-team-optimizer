@@ -339,4 +339,39 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
     expect(incRes.totalMatchingTeams).toBe(fullRes.totalMatchingTeams);
     expect(incRes.teams).toEqual(fullRes.teams);
   });
+
+  it('applies Miyabi -0.75 * VortexFocus penalty without affecting Disorder or Mono-Ice teams', () => {
+    const remielleVortex = [
+      buildCharRuntimeParams(cloneChar('miyabi'), 0),
+      buildCharRuntimeParams(cloneChar('remielle'), 1),
+      buildCharRuntimeParams(cloneChar('velina'), 2),
+    ] as const;
+    const vortexTeam = createTeam(remielleVortex);
+    expect(vortexTeam.VortexFocus).toBeCloseTo(1, 6);
+    expect(vortexTeam.DisorderFocus).toBeCloseTo(0, 6);
+    const vortexBreakdown = computeTeamScoreBreakdown(remielleVortex, []);
+    expect(vortexBreakdown.sum3bRawByAgent[0]).toBeCloseTo(-0.75, 6);
+
+    const monoIce = [
+      buildCharRuntimeParams(cloneChar('miyabi'), 0),
+      buildCharRuntimeParams(cloneChar('lycaon'), 1),
+      buildCharRuntimeParams(cloneChar('soukaku'), 2),
+    ] as const;
+    const monoIceTeam = createTeam(monoIce);
+    expect(monoIceTeam.VortexFocus).toBeCloseTo(0, 6);
+    expect(monoIceTeam.DisorderFocus).toBeCloseTo(1, 6);
+    const monoIceBreakdown = computeTeamScoreBreakdown(monoIce, []);
+    expect(monoIceBreakdown.sum3bRawByAgent[0]).toBeCloseTo(1, 6);
+
+    const disorder = [
+      buildCharRuntimeParams(cloneChar('miyabi'), 0),
+      buildCharRuntimeParams(cloneChar('vivian'), 1),
+      buildCharRuntimeParams(cloneChar('yuzuha'), 2),
+    ] as const;
+    const disorderTeam = createTeam(disorder);
+    expect(disorderTeam.VortexFocus).toBeCloseTo(0, 6);
+    expect(disorderTeam.DisorderFocus).toBeCloseTo(1.5, 6);
+    const disorderBreakdown = computeTeamScoreBreakdown(disorder, []);
+    expect(disorderBreakdown.sum3bRawByAgent[0]).toBeCloseTo(1.5, 6);
+  });
 });

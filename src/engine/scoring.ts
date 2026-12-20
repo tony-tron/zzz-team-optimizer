@@ -34,6 +34,7 @@ import {
   buildBossStunProfileFormula,
   compileEffectBlocks,
   previewEffectBlock,
+  type CompileEffectOptions,
 } from './effectCompiler';
 import {
   buildCharRuntimeParams,
@@ -67,7 +68,7 @@ export function roundToMillis(value: number): number {
 function evaluateEffectBlocksBreakdown(
   blocks: readonly EffectBlock[],
   team: TeamInstance,
-  calibrationOverrides?: CalibrationOverrides
+  compileOptions?: CompileEffectOptions
 ): {
   evaluations: EndgameEffectEvaluation[];
   rawTotal: number;
@@ -76,9 +77,9 @@ function evaluateEffectBlocksBreakdown(
   let rawTotal = 0;
   const evaluations: EndgameEffectEvaluation[] = blocks.map((block, index) => {
     const enabled = block.enabled !== false;
-    const preview = previewEffectBlock(block, { calibrationOverrides });
+    const preview = previewEffectBlock(block, compileOptions);
     const rawVal = enabled
-      ? compileEffectBlocks([block], { calibrationOverrides })(team)
+      ? compileEffectBlocks([block], compileOptions)(team)
       : 0;
     const rawScore = Object.is(rawVal, -0) ? 0 : rawVal;
     const score = roundToMillis(rawScore);
@@ -122,6 +123,12 @@ export function computeEndgameStageBreakdown(
     Number.isFinite(slot.stunDmgMultPct)
       ? slot.stunDmgMultPct
       : 150;
+  const dazeBarPct =
+    typeof slot.dazeBarPct === 'number' &&
+    Number.isFinite(slot.dazeBarPct) &&
+    slot.dazeBarPct > 0
+      ? slot.dazeBarPct
+      : 100;
 
   const weakRaw =
     slot.weak.length > 0
@@ -152,19 +159,20 @@ export function computeEndgameStageBreakdown(
 
   const stunProfileRaw = team.evalBossStunProfile(
     stunDurationSec,
-    stunDmgMultPct
+    stunDmgMultPct,
+    dazeBarPct
   );
   const stunProfileDelta = roundToMillis(stunProfileRaw);
   const stunProfileFormula = buildBossStunProfileFormula(
     stunDurationSec,
-    stunDmgMultPct
+    stunDmgMultPct,
+    dazeBarPct
   );
 
-  const stageEffectsEval = evaluateEffectBlocksBreakdown(
-    slot.effects,
-    team,
-    calibrationOverrides
-  );
+  const stageEffectsEval = evaluateEffectBlocksBreakdown(slot.effects, team, {
+    calibrationOverrides,
+    bossStunProfile: { stunDurationSec, stunDmgMultPct },
+  });
   const slotBonus = roundToMillis(
     elementRaw + stunProfileRaw + stageEffectsEval.rawTotal
   );
@@ -172,11 +180,9 @@ export function computeEndgameStageBreakdown(
   const buffOptionEvals: EndgameBuffOptionEvaluation[] = (
     stageContext.buffOptions ?? []
   ).map((opt) => {
-    const optEval = evaluateEffectBlocksBreakdown(
-      opt.effects,
-      team,
-      calibrationOverrides
-    );
+    const optEval = evaluateEffectBlocksBreakdown(opt.effects, team, {
+      calibrationOverrides,
+    });
     const rawScore = optEval.roundedTotal;
     const clampedScore = rawScore > 0 ? rawScore : 0;
     const isChosen =
@@ -208,6 +214,7 @@ export function computeEndgameStageBreakdown(
     resistantDmgPct,
     stunDurationSec,
     stunDmgMultPct,
+    dazeBarPct,
     stunProfileDelta,
     stunProfileFormula,
     weakBonus,

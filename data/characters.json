@@ -8579,7 +8579,7 @@
     "teamSynergy": [
       {
         "type": "formula",
-        "expression": "DisorderFocus"
+        "expression": "DisorderFocus - VortexFocus * 0.75"
       }
     ],
     "fieldTime": 2,

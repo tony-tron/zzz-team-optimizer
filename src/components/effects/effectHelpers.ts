@@ -173,6 +173,14 @@ export const STAT_EFFECT_META: Record<StatEffectKey, StatEffectMeta> = {
     defaultAmount: 20,
     step: 5,
   },
+  flatDazePct: {
+    key: 'flatDazePct',
+    label: 'Instant / Boss Daze %',
+    shortLabel: 'Boss Daze%',
+    unit: '%',
+    defaultAmount: 15,
+    step: 5,
+  },
   decibels: {
     key: 'decibels',
     label: 'Decibels',
@@ -365,6 +373,19 @@ export function createDefaultTrigger(kind: EffectTrigger['kind']): EffectTrigger
   }
 }
 
+export function cloneEffectFilter(
+  filter?: EffectFilter
+): EffectFilter | undefined {
+  if (!filter) return undefined;
+  return {
+    ...(filter.specialties ? { specialties: [...filter.specialties] } : {}),
+    ...(filter.attributes ? { attributes: [...filter.attributes] } : {}),
+    ...(filter.actions ? { actions: [...filter.actions] } : {}),
+    ...(filter.tags ? { tags: [...filter.tags] } : {}),
+    ...(filter.assistTypes ? { assistTypes: [...filter.assistTypes] } : {}),
+  };
+}
+
 export function createDefaultStatEffectBlock(
   overrides: Partial<StatEffectBlock> = {}
 ): StatEffectBlock {
@@ -376,10 +397,18 @@ export function createDefaultStatEffectBlock(
     label: overrides.label,
     enabled: overrides.enabled ?? true,
     scope: overrides.scope ?? 'team',
-    filter: overrides.filter,
+    filter: cloneEffectFilter(overrides.filter),
     trigger: overrides.trigger ?? { kind: 'always' },
     stat,
     amount: overrides.amount ?? meta.defaultAmount,
+    ...(overrides.additionalBonuses && overrides.additionalBonuses.length > 0
+      ? {
+          additionalBonuses: overrides.additionalBonuses.map((b) => ({
+            ...b,
+            ...(b.filter !== undefined ? { filter: cloneEffectFilter(b.filter) } : {}),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -492,7 +521,7 @@ export function cloneEffectBlocksWithIds(
       return {
         ...block,
         id,
-        filter: block.filter ? { ...block.filter } : undefined,
+        filter: cloneEffectFilter(block.filter),
         trigger: block.trigger
           ? block.trigger.kind === 'uptime' && block.trigger.additionalSources
             ? {
@@ -503,6 +532,16 @@ export function cloneEffectBlocksWithIds(
               }
             : { ...block.trigger }
           : undefined,
+        ...(block.additionalBonuses
+          ? {
+              additionalBonuses: block.additionalBonuses.map((b) => ({
+                ...b,
+                ...(b.filter !== undefined
+                  ? { filter: cloneEffectFilter(b.filter) }
+                  : {}),
+              })),
+            }
+          : {}),
       };
     }
     return { ...block, id };
@@ -627,6 +666,8 @@ function statToTeamExpression(stat: StatEffectKey, amount: number): string {
       return `StunUptime * ${roundReadable(amount / 100)}`;
     case 'stunBuildupPct':
       return `StunBuildup * ${roundReadable(amount / 100)}`;
+    case 'flatDazePct':
+      return `(1 + StunExtension * 0.5) * (TotalDamageFocus + LacerationDamageBonusBenefit) * ${roundReadable(amount / 1000)}`;
     case 'decibels':
       return `UltimateFocus * ${roundReadable(amount / 3000)}`;
     case 'energyRegen':
@@ -676,6 +717,8 @@ function statToPerCharExpression(stat: StatEffectKey, amount: number): string {
       return `stunBuildup * ${roundReadable(amount / 100)}`;
     case 'stunBuildupPct':
       return `stunBuildup * ${roundReadable(amount / 100)}`;
+    case 'flatDazePct':
+      return `(damageFocus + lacerationDamageBonusBenefit) * ${roundReadable(amount / 1000)}`;
     case 'decibels':
       return `ultimateFocus * ${roundReadable(amount / 3000)}`;
     case 'energyRegen':
@@ -872,13 +915,51 @@ function formatTriggerFactor(
   return null;
 }
 
-export function formatStatEffectSummary(block: StatEffectBlock): string {
-  const meta = STAT_EFFECT_META[block.stat];
-  const sign = block.amount >= 0 ? '+' : '';
-  const unit = meta.unit === '%' ? '%' : '';
-  const base = `${meta.shortLabel} ${sign}${block.amount}${unit}`;
+export function formatBriefFilterLabel(filter?: EffectFilter): string {
+  if (!filter) return 'Unfiltered';
+  const parts: string[] = [];
+  if (filter.attributes?.length) parts.push(filter.attributes.join('/'));
+  if (filter.specialties?.length) parts.push(filter.specialties.join('/'));
+  if (filter.actions?.length) {
+    parts.push(
+      filter.actions.map((a) => ACTION_DAMAGE_LABELS[a] ?? a).join('/')
+    );
+  }
+  if (filter.assistTypes?.length) parts.push(filter.assistTypes.join('/'));
+  if (filter.tags?.length) parts.push(filter.tags.join('/'));
+  return parts.length > 0 ? parts.join(', ') : 'Unfiltered';
+}
 
-  const parts: string[] = [base];
+export function formatStatEffectSummary(block: StatEffectBlock): string {
+  const formatOne = (
+    stat: StatEffectKey,
+    amount: number,
+    scopeOverride?: EffectScope,
+    filterOverride?: EffectFilter
+  ): string => {
+    const meta = STAT_EFFECT_META[stat];
+    const sign = amount >= 0 ? '+' : '';
+    const unit = meta.unit === '%' ? '%' : '';
+    const base = `${meta.shortLabel} ${sign}${amount}${unit}`;
+    const scopeSuffix =
+      scopeOverride && scopeOverride !== block.scope
+        ? ` [${EFFECT_SCOPE_META[scopeOverride].label}]`
+        : '';
+    const filterSuffix =
+      filterOverride !== undefined
+        ? ` (${formatBriefFilterLabel(filterOverride)})`
+        : '';
+    return `${base}${scopeSuffix}${filterSuffix}`;
+  };
+
+  const bonusList = [
+    formatOne(block.stat, block.amount),
+    ...(block.additionalBonuses ?? []).map((b) =>
+      formatOne(b.stat, b.amount, b.scope, b.filter)
+    ),
+  ].join(' + ');
+
+  const parts: string[] = [bonusList];
   if (block.scope !== 'team') {
     parts.push(EFFECT_SCOPE_META[block.scope].label);
   }
@@ -928,6 +1009,7 @@ export function formatBossCombatProfileSubtext(profile: {
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
   includeDefaults?: boolean;
 }): string {
   const includeDefaults = profile.includeDefaults ?? false;
@@ -950,6 +1032,12 @@ export function formatBossCombatProfileSubtext(profile: {
     Number.isFinite(profile.stunDmgMultPct)
       ? roundReadable(profile.stunDmgMultPct)
       : 150;
+  const daze =
+    typeof profile.dazeBarPct === 'number' &&
+    Number.isFinite(profile.dazeBarPct) &&
+    profile.dazeBarPct > 0
+      ? roundReadable(profile.dazeBarPct)
+      : 100;
 
   if (includeDefaults) {
     const parts: string[] = [];
@@ -957,6 +1045,9 @@ export function formatBossCombatProfileSubtext(profile: {
       parts.push(resPct === 40 ? '40% DMG RES (20% Daze/Anom)' : '20% RES');
     }
     parts.push(`${dur}s Stun · ${mult}% Mult`);
+    if (daze !== 100) {
+      parts.push(`${daze}% Daze`);
+    }
     return parts.join(' · ');
   }
 
@@ -969,6 +1060,9 @@ export function formatBossCombatProfileSubtext(profile: {
   }
   if (mult !== 150) {
     parts.push(`${mult}% Stun`);
+  }
+  if (daze !== 100) {
+    parts.push(`${daze}% Daze`);
   }
   return parts.join(' · ');
 }
@@ -995,6 +1089,125 @@ export function formatEffectBlockSummary(block: EffectBlock): string {
     case 'formula':
       return block.expression.trim() || 'Empty Formula';
   }
+}
+
+function buildSingleCompiledStatFormula(block: StatEffectBlock): string {
+  const filterParts = buildFilterConditionParts(block.filter);
+  const perAgentUptimeFactor = formatPerAgentUptimeFactor(block.trigger);
+  const needsPerChar =
+    block.scope === 'perMatchingAgent' ||
+    block.scope === 'bestMatchingAgent' ||
+    block.scope === 'fieldTimeDistributed' ||
+    block.scope === 'self' ||
+    filterParts.length > 0 ||
+    Boolean(perAgentUptimeFactor);
+
+  const stunTrigger =
+    block.trigger?.kind === 'stunWindow' ? block.trigger : null;
+  const outsideStunWindow = Boolean(stunTrigger?.outsideWindow);
+  const winDur =
+    stunTrigger &&
+    !outsideStunWindow &&
+    typeof stunTrigger.windowDurationSec === 'number' &&
+    Number.isFinite(stunTrigger.windowDurationSec) &&
+    stunTrigger.windowDurationSec > 0
+      ? stunTrigger.windowDurationSec
+      : 12;
+  const hasCustomDuration = Boolean(stunTrigger) && winDur !== 12 && !outsideStunWindow;
+
+  if (stunTrigger && block.stat === 'stunDmgMultPct' && !needsPerChar) {
+    return formatTriggerFactor(stunTrigger, block.stat, block.amount) ?? '0';
+  }
+
+  if (block.stat === 'flatDazePct') {
+    const triggerFactor = formatTriggerFactor(
+      block.trigger,
+      block.stat,
+      block.amount
+    );
+    if (!needsPerChar) {
+      const baseExpr = statToTeamExpression('flatDazePct', block.amount);
+      return triggerFactor ? `${triggerFactor} * (${baseExpr})` : baseExpr;
+    }
+    const actionExpr =
+      block.filter?.actions && block.filter.actions.length > 0
+        ? block.filter.actions.join(' + ')
+        : 'damageFocus + lacerationDamageBonusBenefit';
+    const nonActionFilterParts = buildFilterConditionParts({
+      ...block.filter,
+      actions: undefined,
+    });
+    const innerParts = [
+      ...nonActionFilterParts,
+      ...(perAgentUptimeFactor ? [perAgentUptimeFactor] : []),
+      `(${actionExpr})`,
+      String(roundReadable(block.amount / 1000)),
+    ];
+    const aggFn = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
+    let scopedExpr = `${aggFn}('${innerParts.join(' * ')}')`;
+    if (block.scope === 'fieldTimeDistributed') {
+      const ftParts = [
+        ...nonActionFilterParts,
+        `((${actionExpr}) > 0)`,
+        'Max(0, fieldTime)',
+      ];
+      const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
+      scopedExpr = `${scopedExpr} / Max(1, (${ftRatio}) * DamageCrowdingFactor)`;
+    }
+    const withWindow = `(1 + StunExtension * 0.5) * ${scopedExpr}`;
+    return triggerFactor ? `${triggerFactor} * (${withWindow})` : withWindow;
+  }
+
+  const isZeroBossWindow =
+    Boolean(stunTrigger) &&
+    block.stat === 'stunDmgMultPct' &&
+    hasCustomDuration &&
+    block.amount === 0;
+  const coreExpr = needsPerChar
+    ? statToPerCharExpression(block.stat, isZeroBossWindow ? 100 : block.amount)
+    : statToTeamExpression(block.stat, block.amount);
+
+  const prefixParts = [
+    ...filterParts,
+    ...(perAgentUptimeFactor ? [perAgentUptimeFactor] : []),
+  ];
+  const perCharBody =
+    prefixParts.length > 0 ? `${prefixParts.join(' * ')} * (${coreExpr})` : coreExpr;
+
+  let scopedExpr = perCharBody;
+  if (needsPerChar) {
+    const aggFn = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
+    scopedExpr = `${aggFn}('${perCharBody}')`;
+    if (block.scope === 'fieldTimeDistributed') {
+      const ftParts = [...filterParts, `((${coreExpr}) > 0)`, 'Max(0, fieldTime)'];
+      const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
+      const nonCrowded =
+        block.stat === 'anomalyBuildupPct' ||
+        block.stat === 'stunRecoveryReductionPct' ||
+        block.stat === 'stunBuildupPct' ||
+        block.stat === 'decibels' ||
+        block.stat === 'energyRegen' ||
+        block.stat === 'flatScore';
+      scopedExpr = nonCrowded
+        ? `${scopedExpr} / (${ftRatio})`
+        : `${scopedExpr} / Max(1, (${ftRatio}) * DamageCrowdingFactor)`;
+    }
+  }
+
+  let triggerFactor: string | null;
+  if (stunTrigger && block.stat === 'stunDmgMultPct') {
+    const recStr = stunTrigger.includeRecoveryReductionBonus ? '0.11' : '0.1';
+    triggerFactor = outsideStunWindow
+      ? null
+      : isZeroBossWindow
+        ? `StunBuildup * ${roundReadable((winDur / 12 - 1) * 0.5)} * ${recStr}`
+        : hasCustomDuration
+          ? `(StunBuildup * ${roundReadable(winDur / 12)} + StunExtension) * ${recStr}`
+          : `StunUptime * ${recStr}`;
+  } else {
+    triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
+  }
+  return triggerFactor ? `${triggerFactor} * (${scopedExpr})` : scopedExpr;
 }
 
 export function buildCompiledEffectPreviewFallback(
@@ -1054,92 +1267,23 @@ export function buildCompiledEffectPreviewFallback(
     };
   }
 
-  // StatEffectBlock compilation preview
-  const filterParts = buildFilterConditionParts(block.filter);
-  const perAgentUptimeFactor = formatPerAgentUptimeFactor(block.trigger);
-  const needsPerChar =
-    block.scope === 'perMatchingAgent' ||
-    block.scope === 'bestMatchingAgent' ||
-    block.scope === 'fieldTimeDistributed' ||
-    block.scope === 'self' ||
-    filterParts.length > 0 ||
-    Boolean(perAgentUptimeFactor);
-
-  let compiledFormula: string;
-
-  const stunTrigger =
-    block.trigger?.kind === 'stunWindow' ? block.trigger : null;
-  const outsideStunWindow = Boolean(stunTrigger?.outsideWindow);
-  const winDur =
-    stunTrigger &&
-    !outsideStunWindow &&
-    typeof stunTrigger.windowDurationSec === 'number' &&
-    Number.isFinite(stunTrigger.windowDurationSec) &&
-    stunTrigger.windowDurationSec > 0
-      ? stunTrigger.windowDurationSec
-      : 12;
-  const hasCustomDuration = Boolean(stunTrigger) && winDur !== 12 && !outsideStunWindow;
-
-  if (stunTrigger && block.stat === 'stunDmgMultPct' && !needsPerChar) {
-    compiledFormula =
-      formatTriggerFactor(stunTrigger, block.stat, block.amount) ?? '0';
-  } else {
-    const isZeroBossWindow =
-      Boolean(stunTrigger) &&
-      block.stat === 'stunDmgMultPct' &&
-      hasCustomDuration &&
-      block.amount === 0;
-    const coreExpr = needsPerChar
-      ? statToPerCharExpression(block.stat, isZeroBossWindow ? 100 : block.amount)
-      : statToTeamExpression(block.stat, block.amount);
-
-    const prefixParts = [
-      ...filterParts,
-      ...(perAgentUptimeFactor ? [perAgentUptimeFactor] : []),
-    ];
-    const perCharBody =
-      prefixParts.length > 0 ? `${prefixParts.join(' * ')} * (${coreExpr})` : coreExpr;
-
-    let scopedExpr = perCharBody;
-    if (needsPerChar) {
-      const aggFn = block.scope === 'bestMatchingAgent' ? 'MaxChar' : 'PerChar';
-      scopedExpr = `${aggFn}('${perCharBody}')`;
-      if (block.scope === 'fieldTimeDistributed') {
-        const ftParts = [...filterParts, `((${coreExpr}) > 0)`, 'Max(0, fieldTime)'];
-        const ftRatio = `Max(2, PerChar('${ftParts.join(' * ')}')) / 2`;
-        const nonCrowded =
-          block.stat === 'anomalyBuildupPct' ||
-          block.stat === 'stunRecoveryReductionPct' ||
-          block.stat === 'stunBuildupPct' ||
-          block.stat === 'decibels' ||
-          block.stat === 'energyRegen' ||
-          block.stat === 'flatScore';
-        scopedExpr = nonCrowded
-          ? `${scopedExpr} / (${ftRatio})`
-          : `${scopedExpr} / Max(1, (${ftRatio}) * DamageCrowdingFactor)`;
-      }
-    }
-
-    let triggerFactor: string | null;
-    if (stunTrigger && block.stat === 'stunDmgMultPct') {
-      const recStr = stunTrigger.includeRecoveryReductionBonus ? '0.11' : '0.1';
-      triggerFactor = outsideStunWindow
-        ? null
-        : isZeroBossWindow
-          ? `StunBuildup * ${roundReadable((winDur / 12 - 1) * 0.5)} * ${recStr}`
-          : hasCustomDuration
-            ? `(StunBuildup * ${roundReadable(winDur / 12)} + StunExtension) * ${recStr}`
-            : `StunUptime * ${recStr}`;
-    } else {
-      triggerFactor = formatTriggerFactor(block.trigger, block.stat, block.amount);
-    }
-    compiledFormula = triggerFactor
-      ? `${triggerFactor} * (${scopedExpr})`
-      : scopedExpr;
-  }
+  // StatEffectBlock compilation preview (primary + optional additionalBonuses)
+  const baseBlock: StatEffectBlock = { ...block, additionalBonuses: undefined };
+  const parts = [
+    buildSingleCompiledStatFormula(baseBlock),
+    ...(block.additionalBonuses ?? []).map((bonus) =>
+      buildSingleCompiledStatFormula({
+        ...baseBlock,
+        stat: bonus.stat,
+        amount: bonus.amount,
+        scope: bonus.scope ?? block.scope,
+        filter: bonus.filter !== undefined ? bonus.filter : block.filter,
+      })
+    ),
+  ].filter((expr) => expr !== '0');
 
   return {
-    compiledFormula,
+    compiledFormula: parts.length > 0 ? parts.join(' + ') : '0',
     summary: formatStatEffectSummary(block),
     diagnostics: [],
   };
@@ -1159,6 +1303,7 @@ export interface BossBuffGroupEntry {
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
 }
 
 export function filterSampleBuffs(
@@ -1199,6 +1344,7 @@ function extractPresetsCombatProfile(presets: readonly SampleBuffPreset[]): {
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
   sawElementMod: boolean;
   nonElementEffects: EffectBlock[];
 } {
@@ -1209,6 +1355,7 @@ function extractPresetsCombatProfile(presets: readonly SampleBuffPreset[]): {
   let resPct: ResistantDmgPct | undefined;
   let stunDur: number | undefined;
   let stunMult: number | undefined;
+  let dazePct: number | undefined;
 
   for (const preset of presets) {
     if (
@@ -1230,6 +1377,13 @@ function extractPresetsCombatProfile(presets: readonly SampleBuffPreset[]): {
       Number.isFinite(preset.stunDmgMultPct)
     ) {
       stunMult = preset.stunDmgMultPct;
+    }
+    if (
+      dazePct === undefined &&
+      typeof preset.dazeBarPct === 'number' &&
+      Number.isFinite(preset.dazeBarPct)
+    ) {
+      dazePct = preset.dazeBarPct;
     }
 
     for (const eff of preset.effects) {
@@ -1267,6 +1421,7 @@ function extractPresetsCombatProfile(presets: readonly SampleBuffPreset[]): {
       : {}),
     ...(stunDur !== undefined ? { stunDurationSec: stunDur } : {}),
     ...(stunMult !== undefined ? { stunDmgMultPct: stunMult } : {}),
+    ...(dazePct !== undefined ? { dazeBarPct: dazePct } : {}),
     sawElementMod,
     nonElementEffects,
   };
@@ -1316,6 +1471,9 @@ export function groupSampleBuffsByBoss(
       ...(profile.stunDmgMultPct !== undefined
         ? { stunDmgMultPct: profile.stunDmgMultPct }
         : {}),
+      ...(profile.dazeBarPct !== undefined
+        ? { dazeBarPct: profile.dazeBarPct }
+        : {}),
     });
   }
 
@@ -1338,6 +1496,9 @@ export function groupSampleBuffsByBoss(
         ...(profile.stunDmgMultPct !== undefined
           ? { stunDmgMultPct: profile.stunDmgMultPct }
           : {}),
+        ...(profile.dazeBarPct !== undefined
+          ? { dazeBarPct: profile.dazeBarPct }
+          : {}),
       });
     }
   }
@@ -1358,6 +1519,7 @@ export function buildFullBossEffectsPayload(
   resistantDmgPct?: ResistantDmgPct;
   stunDurationSec?: number;
   stunDmgMultPct?: number;
+  dazeBarPct?: number;
 } {
   const presets = allBuffs.filter((b) => b.bossGroup === bossGroup);
   const profile = extractPresetsCombatProfile(presets);
@@ -1392,6 +1554,9 @@ export function buildFullBossEffectsPayload(
       : {}),
     ...(profile.stunDmgMultPct !== undefined
       ? { stunDmgMultPct: profile.stunDmgMultPct }
+      : {}),
+    ...(profile.dazeBarPct !== undefined
+      ? { dazeBarPct: profile.dazeBarPct }
       : {}),
   };
 }

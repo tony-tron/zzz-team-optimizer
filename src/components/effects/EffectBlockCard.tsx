@@ -34,6 +34,7 @@ import {
   buildCompiledEffectPreviewFallback,
   convertEffectBlock,
   createDefaultTrigger,
+  formatBriefFilterLabel,
   formatEffectBlockSummary,
 } from './effectHelpers';
 
@@ -185,6 +186,222 @@ function toggleArrayItem<T extends string>(
   return next.length > 0 ? next : undefined;
 }
 
+interface EffectFilterEditorProps {
+  filter?: EffectFilter;
+  readOnly: boolean;
+  onUpdateFilter: (updater: (prev: EffectFilter) => EffectFilter) => void;
+}
+
+function EffectFilterEditor({
+  filter,
+  readOnly,
+  onUpdateFilter,
+}: EffectFilterEditorProps) {
+  const [customTagInput, setCustomTagInput] = useState<string>('');
+  return (
+    <div className="space-y-3 border-t border-[var(--border-default)] p-3 text-xs">
+      {/* Attributes */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">Attributes</div>
+        <div className="flex flex-wrap gap-1.5">
+          {ATTRIBUTES.map((attr: Attribute) => {
+            const selected = Boolean(filter?.attributes?.includes(attr));
+            const { bgVar, borderVar } = getAttributeCssVars(attr);
+            return (
+              <button
+                key={attr}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    attributes: toggleArrayItem(prev.attributes, attr),
+                  }))
+                }
+                style={
+                  selected
+                    ? {
+                        backgroundColor: bgVar,
+                        borderColor: borderVar,
+                      }
+                    : undefined
+                }
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium ${
+                  selected
+                    ? 'text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <AttributeGlyph attribute={attr} size={13} />
+                <span>{attr}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Specialties */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">Specialties</div>
+        <div className="flex flex-wrap gap-1.5">
+          {SPECIALTIES.map((spec: Specialty) => {
+            const selected = Boolean(filter?.specialties?.includes(spec));
+            return (
+              <button
+                key={spec}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    specialties: toggleArrayItem(prev.specialties, spec),
+                  }))
+                }
+                className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                  selected
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {spec}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Action Damage Types */}
+      <div className="space-y-1">
+        <div className="font-semibold text-[var(--text-muted)]">
+          Action Damage Types
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {ACTION_DAMAGE_TYPES.map((act: ActionDamageType) => {
+            const selected = Boolean(filter?.actions?.includes(act));
+            return (
+              <button
+                key={act}
+                type="button"
+                disabled={readOnly}
+                aria-pressed={selected}
+                onClick={() =>
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    actions: toggleArrayItem(prev.actions, act),
+                  }))
+                }
+                className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                  selected
+                    ? 'border-[var(--status-info)] bg-[rgba(56,189,248,0.14)] text-[var(--status-info)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {ACTION_DAMAGE_LABELS[act]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Assist Types & Tags */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <div className="font-semibold text-[var(--text-muted)]">
+            Assist Types
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ASSIST_TYPES.map((assist: AssistType) => {
+              const selected = Boolean(filter?.assistTypes?.includes(assist));
+              return (
+                <button
+                  key={assist}
+                  type="button"
+                  disabled={readOnly}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onUpdateFilter((prev) => ({
+                      ...prev,
+                      assistTypes: toggleArrayItem(prev.assistTypes, assist),
+                    }))
+                  }
+                  className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
+                    selected
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {assist}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="font-semibold text-[var(--text-muted)]">Tags</div>
+          <div className="flex flex-wrap gap-1.5">
+            {KNOWN_TAGS.map((tag) => {
+              const selected = Boolean(filter?.tags?.includes(tag));
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={readOnly}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onUpdateFilter((prev) => ({
+                      ...prev,
+                      tags: toggleArrayItem(prev.tags, tag),
+                    }))
+                  }
+                  className={`min-h-[34px] rounded border px-2 py-0.5 text-xs ${
+                    selected
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+          {!readOnly && (
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                type="text"
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                placeholder="Custom tag..."
+                aria-label="Add custom filter tag"
+                className="min-h-[36px] flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = customTagInput.trim();
+                  if (!trimmed) return;
+                  onUpdateFilter((prev) => ({
+                    ...prev,
+                    tags: prev.tags?.includes(trimmed)
+                      ? prev.tags
+                      : [...(prev.tags ?? []), trimmed],
+                  }));
+                  setCustomTagInput('');
+                }}
+                className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-active)]"
+              >
+                Add Tag
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function EffectBlockCard({
   block,
   onChange,
@@ -211,7 +428,9 @@ export function EffectBlockCard({
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(
     block.type === 'statEffect' && hasAnyFilterCriteria(block.filter)
   );
-  const [customTagInput, setCustomTagInput] = useState<string>('');
+  const [openBonusFilterIndices, setOpenBonusFilterIndices] = useState<
+    Record<number, boolean>
+  >({});
   const [convertMenuOpen, setConvertMenuOpen] = useState<boolean>(false);
 
   const isCompiledOpen =
@@ -562,6 +781,253 @@ export function EffectBlockCard({
                     ))}
                 </select>
               </label>
+            </div>
+
+            {/* Additional Bonuses sharing the same condition/trigger */}
+            <div className="space-y-2">
+              {(block.additionalBonuses ?? []).map((bonus, bonusIdx) => {
+                const bonusMeta = STAT_EFFECT_META[bonus.stat];
+                const effectiveScope = bonus.scope ?? block.scope;
+                const hasFilterOverride = bonus.filter !== undefined;
+                const isBonusFilterOpen = Boolean(
+                  openBonusFilterIndices[bonusIdx]
+                );
+                const updateBonusFilter = (
+                  updater: (prev: EffectFilter) => EffectFilter
+                ) => {
+                  if (readOnly) return;
+                  const baseFilter = bonus.filter ?? block.filter ?? {};
+                  const next = updater(baseFilter);
+                  const hasCriteria = hasAnyFilterCriteria(next);
+                  const primaryHasCriteria = hasAnyFilterCriteria(block.filter);
+                  const nextFilter: EffectFilter | undefined = hasCriteria
+                    ? next
+                    : primaryHasCriteria
+                      ? {}
+                      : undefined;
+                  const nextBonuses = [...(block.additionalBonuses ?? [])];
+                  nextBonuses[bonusIdx] = {
+                    ...bonus,
+                    filter: nextFilter,
+                  };
+                  onChange({
+                    ...block,
+                    additionalBonuses: nextBonuses,
+                  });
+                };
+
+                return (
+                  <div
+                    key={`bonus-${bonusIdx}`}
+                    data-testid={`additional-bonus-row-${bonusIdx}`}
+                    className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5"
+                  >
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+                      <label className="flex flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Bonus Stat #{bonusIdx + 2}
+                        </span>
+                        <select
+                          disabled={readOnly}
+                          value={bonus.stat}
+                          onChange={(e) => {
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            nextBonuses[bonusIdx] = {
+                              ...bonus,
+                              stat: e.target.value as StatEffectKey,
+                            };
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {STAT_EFFECT_KEYS.map((key) => (
+                            <option key={key} value={key}>
+                              {STAT_EFFECT_META[key].label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Amount ({bonusMeta.unit})
+                        </span>
+                        <div className="flex items-center overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--border-active)]">
+                          <NumericField
+                            step={bonusMeta.step}
+                            disabled={readOnly}
+                            value={bonus.amount}
+                            onCommit={(nextAmount) => {
+                              const nextBonuses = [...(block.additionalBonuses ?? [])];
+                              nextBonuses[bonusIdx] = {
+                                ...bonus,
+                                amount: nextAmount,
+                              };
+                              onChange({
+                                ...block,
+                                additionalBonuses: nextBonuses,
+                              });
+                            }}
+                            className="font-mono-num min-h-[40px] sm:min-h-[34px] w-full border-0 bg-transparent px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none"
+                          />
+                          <span className="font-mono-num border-l border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1.5 text-xs text-[var(--text-secondary)]">
+                            {bonusMeta.unit}
+                          </span>
+                        </div>
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-xs">
+                        <span className="font-semibold text-[var(--text-secondary)]">
+                          Target Scope
+                        </span>
+                        <select
+                          disabled={readOnly}
+                          value={effectiveScope}
+                          onChange={(e) => {
+                            const nextScope = e.target.value as EffectScope;
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            nextBonuses[bonusIdx] = {
+                              ...bonus,
+                              scope: nextScope === block.scope ? undefined : nextScope,
+                            };
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
+                        >
+                          {(Object.keys(EFFECT_SCOPE_META) as EffectScope[])
+                            .filter(
+                              (sc) =>
+                                sc !== 'self' || allowSelfScope || effectiveScope === 'self'
+                            )
+                            .map((sc) => (
+                              <option key={sc} value={sc}>
+                                {EFFECT_SCOPE_META[sc].label}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          data-testid={`remove-additional-bonus-${bonusIdx}`}
+                          onClick={() => {
+                            const nextBonuses = (block.additionalBonuses ?? []).filter(
+                              (_, idx) => idx !== bonusIdx
+                            );
+                            setOpenBonusFilterIndices((prev) => {
+                              const next: Record<number, boolean> = {};
+                              for (const [k, v] of Object.entries(prev)) {
+                                const n = Number(k);
+                                if (n < bonusIdx) next[n] = v;
+                                else if (n > bonusIdx) next[n - 1] = v;
+                              }
+                              return next;
+                            });
+                            onChange({
+                              ...block,
+                              additionalBonuses:
+                                nextBonuses.length > 0 ? nextBonuses : undefined,
+                            });
+                          }}
+                          className="min-h-[40px] sm:min-h-[34px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--status-danger)] hover:border-[var(--status-danger)]"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--border-default)] pt-2">
+                      <button
+                        type="button"
+                        data-testid={`additional-bonus-filter-toggle-${bonusIdx}`}
+                        aria-expanded={isBonusFilterOpen}
+                        onClick={() =>
+                          setOpenBonusFilterIndices((prev) => ({
+                            ...prev,
+                            [bonusIdx]: !prev[bonusIdx],
+                          }))
+                        }
+                        className={`inline-flex min-h-[30px] items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
+                          hasFilterOverride
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span>
+                          {hasFilterOverride
+                            ? `Filter: ${formatBriefFilterLabel(bonus.filter)}`
+                            : 'Filter: Inherits Primary'}
+                        </span>
+                        <span>{isBonusFilterOpen ? '▴' : '▾'}</span>
+                      </button>
+
+                      {hasFilterOverride && !readOnly && (
+                        <button
+                          type="button"
+                          data-testid={`reset-additional-bonus-filter-${bonusIdx}`}
+                          onClick={() => {
+                            const nextBonuses = [...(block.additionalBonuses ?? [])];
+                            const { filter: _removed, ...rest } = bonus;
+                            nextBonuses[bonusIdx] = rest;
+                            onChange({
+                              ...block,
+                              additionalBonuses: nextBonuses,
+                            });
+                          }}
+                          className="min-h-[30px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                        >
+                          Inherit Primary
+                        </button>
+                      )}
+                    </div>
+
+                    {isBonusFilterOpen && (
+                      <div
+                        data-testid={`additional-bonus-filter-editor-${bonusIdx}`}
+                        className="mt-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)]"
+                      >
+                        <EffectFilterEditor
+                          filter={bonus.filter ?? block.filter}
+                          readOnly={readOnly}
+                          onUpdateFilter={updateBonusFilter}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {!readOnly && (
+                <button
+                  type="button"
+                  data-testid="add-same-condition-bonus"
+                  onClick={() => {
+                    const defaultStat: StatEffectKey =
+                      block.stat === 'dmgBonusPct' ? 'atkPct' : 'dmgBonusPct';
+                    const nextBonuses = [
+                      ...(block.additionalBonuses ?? []),
+                      {
+                        stat: defaultStat,
+                        amount: STAT_EFFECT_META[defaultStat].defaultAmount,
+                      },
+                    ];
+                    onChange({
+                      ...block,
+                      additionalBonuses: nextBonuses,
+                    });
+                  }}
+                  className="inline-flex min-h-[36px] sm:min-h-[28px] items-center rounded border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
+                >
+                  + Add Bonus (Same Condition)
+                </button>
+              )}
             </div>
 
             {/* Trigger Row */}
@@ -1160,218 +1626,11 @@ export function EffectBlockCard({
               </button>
 
               {filterDrawerOpen && (
-                <div className="space-y-3 border-t border-[var(--border-default)] p-3 text-xs">
-                  {/* Attributes */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Attributes
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ATTRIBUTES.map((attr: Attribute) => {
-                        const selected = Boolean(
-                          block.filter?.attributes?.includes(attr)
-                        );
-                        const { bgVar, borderVar } = getAttributeCssVars(attr);
-                        return (
-                          <button
-                            key={attr}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                attributes: toggleArrayItem(prev.attributes, attr),
-                              }))
-                            }
-                            style={
-                              selected
-                                ? {
-                                    backgroundColor: bgVar,
-                                    borderColor: borderVar,
-                                  }
-                                : undefined
-                            }
-                            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium ${
-                              selected
-                                ? 'text-[var(--text-primary)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            <AttributeGlyph attribute={attr} size={13} />
-                            <span>{attr}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Specialties */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Specialties
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SPECIALTIES.map((spec: Specialty) => {
-                        const selected = Boolean(
-                          block.filter?.specialties?.includes(spec)
-                        );
-                        return (
-                          <button
-                            key={spec}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                specialties: toggleArrayItem(prev.specialties, spec),
-                              }))
-                            }
-                            className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                              selected
-                                ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {spec}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Action Damage Types */}
-                  <div className="space-y-1">
-                    <div className="font-semibold text-[var(--text-muted)]">
-                      Action Damage Types
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ACTION_DAMAGE_TYPES.map((act: ActionDamageType) => {
-                        const selected = Boolean(block.filter?.actions?.includes(act));
-                        return (
-                          <button
-                            key={act}
-                            type="button"
-                            disabled={readOnly}
-                            aria-pressed={selected}
-                            onClick={() =>
-                              updateFilter((prev) => ({
-                                ...prev,
-                                actions: toggleArrayItem(prev.actions, act),
-                              }))
-                            }
-                            className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                              selected
-                                ? 'border-[var(--status-info)] bg-[rgba(56,189,248,0.14)] text-[var(--status-info)]'
-                                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {ACTION_DAMAGE_LABELS[act]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Assist Types & Tags */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <div className="font-semibold text-[var(--text-muted)]">
-                        Assist Types
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {ASSIST_TYPES.map((assist: AssistType) => {
-                          const selected = Boolean(
-                            block.filter?.assistTypes?.includes(assist)
-                          );
-                          return (
-                            <button
-                              key={assist}
-                              type="button"
-                              disabled={readOnly}
-                              aria-pressed={selected}
-                              onClick={() =>
-                                updateFilter((prev) => ({
-                                  ...prev,
-                                  assistTypes: toggleArrayItem(prev.assistTypes, assist),
-                                }))
-                              }
-                              className={`min-h-[36px] rounded border px-2.5 py-1 text-xs font-medium ${
-                                selected
-                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              {assist}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="font-semibold text-[var(--text-muted)]">
-                        Tags
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {KNOWN_TAGS.map((tag) => {
-                          const selected = Boolean(block.filter?.tags?.includes(tag));
-                          return (
-                            <button
-                              key={tag}
-                              type="button"
-                              disabled={readOnly}
-                              aria-pressed={selected}
-                              onClick={() =>
-                                updateFilter((prev) => ({
-                                  ...prev,
-                                  tags: toggleArrayItem(prev.tags, tag),
-                                }))
-                              }
-                              className={`min-h-[34px] rounded border px-2 py-0.5 text-xs ${
-                                selected
-                                  ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              {tag}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {!readOnly && (
-                        <div className="mt-1.5 flex gap-1.5">
-                          <input
-                            type="text"
-                            value={customTagInput}
-                            onChange={(e) => setCustomTagInput(e.target.value)}
-                            placeholder="Custom tag..."
-                            aria-label="Add custom filter tag"
-                            className="min-h-[36px] flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const trimmed = customTagInput.trim();
-                              if (!trimmed) return;
-                              updateFilter((prev) => ({
-                                ...prev,
-                                tags: prev.tags?.includes(trimmed)
-                                  ? prev.tags
-                                  : [...(prev.tags ?? []), trimmed],
-                              }));
-                              setCustomTagInput('');
-                            }}
-                            className="min-h-[36px] rounded border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-active)]"
-                          >
-                            Add Tag
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <EffectFilterEditor
+                  filter={block.filter}
+                  readOnly={readOnly}
+                  onUpdateFilter={updateFilter}
+                />
               )}
             </div>
           </div>

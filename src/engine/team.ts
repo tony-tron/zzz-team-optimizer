@@ -1781,7 +1781,11 @@ export class TeamInstance implements TeamRuntimeContext {
     return this.evalNerfMask(attributeListToBitmask(attributes), resistantDmgPct);
   }
 
-  evalBossStunProfile(stunDurationSec = 12, stunDmgMultPct = 150): number {
+  evalBossStunProfile(
+    stunDurationSec = 12,
+    stunDmgMultPct = 150,
+    dazeBarPct = 100
+  ): number {
     const dur =
       typeof stunDurationSec === 'number' &&
       Number.isFinite(stunDurationSec) &&
@@ -1792,8 +1796,13 @@ export class TeamInstance implements TeamRuntimeContext {
       typeof stunDmgMultPct === 'number' && Number.isFinite(stunDmgMultPct)
         ? stunDmgMultPct
         : 150;
-    const buildupDelta = (dur / 12) * (mult / 100 - 1) - 0.5;
-    const extDelta = (mult - 150) / 100;
+    const daze =
+      typeof dazeBarPct === 'number' && Number.isFinite(dazeBarPct) && dazeBarPct > 0
+        ? dazeBarPct
+        : 100;
+    const dazeRatio = 100 / daze;
+    const buildupDelta = dazeRatio * (dur / 12) * (mult / 100 - 1) - 0.5;
+    const extDelta = dazeRatio * (mult / 100 - 1) - 0.5;
     if (Math.abs(buildupDelta) <= 1e-12 && Math.abs(extDelta) <= 1e-12) {
       return 0;
     }
@@ -2646,8 +2655,20 @@ function isTeamDependentEffectBlock(block: EffectBlock): boolean {
   if (block.type === 'elementMod' || block.type === 'formula') return true;
   if (block.trigger && block.trigger.kind !== 'always') return true;
   if (
+    block.additionalBonuses?.some(
+      (b) =>
+        b.stat === 'stunDmgMultPct' ||
+        b.stat === 'stunRecoveryReductionPct' ||
+        b.stat === 'flatDazePct' ||
+        (b.scope ?? block.scope) !== 'self'
+    )
+  ) {
+    return true;
+  }
+  if (
     block.stat === 'stunDmgMultPct' ||
-    block.stat === 'stunRecoveryReductionPct'
+    block.stat === 'stunRecoveryReductionPct' ||
+    block.stat === 'flatDazePct'
   ) {
     return true;
   }

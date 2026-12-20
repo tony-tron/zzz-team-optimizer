@@ -146,6 +146,7 @@ const STAT_EFFECT_KEYS: ReadonlySet<StatEffectKey> = new Set<StatEffectKey>([
   'stunDmgMultPct',
   'stunRecoveryReductionPct',
   'stunBuildupPct',
+  'flatDazePct',
   'decibels',
   'energyRegen',
   'lacerationDmgPct',
@@ -577,6 +578,34 @@ export function validateEffectBlock(block: unknown, pathLabel: string): string[]
       }
       if (block.trigger !== undefined) {
         errors.push(...validateEffectTrigger(block.trigger, pathLabel));
+      }
+      if (block.additionalBonuses !== undefined) {
+        if (!Array.isArray(block.additionalBonuses)) {
+          errors.push(`${pathLabel}.additionalBonuses must be an array.`);
+        } else {
+          block.additionalBonuses.forEach((bonus, bonusIdx) => {
+            const bLabel = `${pathLabel}.additionalBonuses[${bonusIdx}]`;
+            if (!isPlainObject(bonus)) {
+              errors.push(`${bLabel} must be an object.`);
+              return;
+            }
+            if (!STAT_EFFECT_KEYS.has(bonus.stat as StatEffectKey)) {
+              errors.push(`${bLabel}.stat "${String(bonus.stat)}" is invalid.`);
+            }
+            if (!isFiniteNumber(bonus.amount)) {
+              errors.push(`${bLabel}.amount must be a finite number.`);
+            }
+            if (
+              bonus.scope !== undefined &&
+              !EFFECT_SCOPES.has(bonus.scope as EffectScope)
+            ) {
+              errors.push(`${bLabel}.scope "${String(bonus.scope)}" is invalid.`);
+            }
+            if (bonus.filter !== undefined) {
+              errors.push(...validateEffectFilter(bonus.filter, bLabel));
+            }
+          });
+        }
       }
       break;
     case 'formula':

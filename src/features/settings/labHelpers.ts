@@ -345,6 +345,12 @@ export const CALIBRATION_DISPLAY_SPECS: Readonly<
     referenceUnitText: 'Per +100% Stun Buildup',
     inputStep: 0.05,
   },
+  flatDazePct: {
+    key: 'flatDazePct',
+    referenceAmount: 100,
+    referenceUnitText: 'Per +100% Boss Daze',
+    inputStep: 0.01,
+  },
   decibels: {
     key: 'decibels',
     referenceAmount: 3000,

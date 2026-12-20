@@ -242,6 +242,7 @@ export function EndgameRotationDrawer({
                           resistantDmgPct: slot.resistantDmgPct,
                           stunDurationSec: slot.stunDurationSec,
                           stunDmgMultPct: slot.stunDmgMultPct,
+                          dazeBarPct: slot.dazeBarPct,
                           includeDefaults: false,
                         });
                         return (

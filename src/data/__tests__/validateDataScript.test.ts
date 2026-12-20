@@ -22,6 +22,7 @@ import {
 } from '../../../scripts/check-new-agents';
 import {
   buildBuhflipRotationFeed,
+  computeRelativeDazeBarPct,
   reconcileUpstreamRotations,
   selectActiveBuhflipPhase,
 } from '../../../scripts/check-rotations';
@@ -857,6 +858,128 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       { date: '2026-12-18', nextVersion: '4.3.3' }
     );
     expect(resDec18Canonical.changed).toBe(false);
+  });
+
+  it('computes relative dazeBarPct, disambiguates upstream enemy/desc variants, and emits TODO for unseen desc indices', () => {
+    expect(computeRelativeDazeBarPct(8088)).toBe(110);
+    expect(computeRelativeDazeBarPct(8952)).toBe(120);
+    expect(computeRelativeDazeBarPct(6097)).toBe(80);
+    expect(computeRelativeDazeBarPct(7483)).toBe(100);
+
+    const buildFeed = (thrallDesc: number, girtId: '30300' | '31300') =>
+      buildBuhflipRotationFeed({
+        sdPayload: [],
+        daPayload: {
+          '3.4.2': {
+            versionName: '3.4 Phase 2',
+            versionTime: '18/12/2026 - 01/01/2027',
+            versionDazeMult: [100, 100, 100],
+            versionEnemies: [
+              { id: '34300', desc: 0, perf: 0 },
+              { id: '24300', desc: thrallDesc, perf: 0 },
+              { id: girtId, desc: 0, perf: 0 },
+            ],
+          },
+        },
+        buffsPayload: {
+          '24300dad': [
+            '<li>Desc 0 Stun DMG Mult</li>',
+            '<li>Desc 1 DEF Shred</li>',
+            '<li>Desc 2 Brand New Mechanic</li>',
+          ],
+          '24300dap': ['<li>Perf 0 Points Rule</li>'],
+        },
+        enemiesPayload: {
+          '34300': {
+            name: 'Knot of Rebirth',
+            elementMult: [1.4, 0.8, 1, 1, 1, 1],
+            baseDaze: [8088],
+            stunTime: 12,
+            stunMult: 125,
+          },
+          '24300': {
+            name: 'Ye Shiyuan the Thrall',
+            elementMult: [0.8, 1, 1.4, 1, 0.8, 0.8],
+            baseDaze: [7483],
+            stunTime: 12,
+            stunMult: 200,
+          },
+          '30300': {
+            name: 'Girtablullu',
+            elementMult: [1, 1, 1, 1, 1, 0.8],
+            baseDaze: [8952],
+            stunTime: 12,
+            stunMult: 150,
+          },
+          '31300': {
+            name: 'Girtablullu: Stagnant Aberrant',
+            elementMult: [1, 1, 1, 1, 1, 1],
+            baseDaze: [9905],
+            stunTime: 12,
+            stunMult: 125,
+          },
+        },
+        referenceDate: '2026-12-20',
+      })!;
+
+    const baseEmptyCatalog = {
+      schemaVersion: 1 as const,
+      updatedAt: '2026-12-01',
+      rotations: [],
+    };
+
+    // desc: 1 selects ye-shiyuan-the-thrall-mechanics-2 (DEF Shred +24%), and 30300 selects Wind-weak 120% Girtablullu
+    const resVariant1 = reconcileUpstreamRotations(
+      baseEmptyCatalog,
+      CANONICAL_SAMPLE_BUFFS,
+      buildFeed(1, '30300'),
+      { date: '2026-12-20', nextVersion: '4.3.5' }
+    );
+    const da1 = resVariant1.updatedCatalog.rotations[0]!;
+    expect(da1.slots[0]!.dazeBarPct).toBe(110);
+    expect(da1.slots[1]!.dazeBarPct).toBeUndefined();
+    expect(
+      da1.slots[1]!.effects.some(
+        (e) => e.type === 'statEffect' && e.stat === 'defShredPct' && e.amount === 24
+      )
+    ).toBe(true);
+    expect(da1.slots[2]!.weak).toEqual(['Wind']);
+    expect(da1.slots[2]!.dazeBarPct).toBe(120);
+    expect(da1.slots[2]!.stunDmgMultPct).toBe(150);
+
+    // 31300 selects Stagnant Aberrant (neutral, 130% Daze, 125% Mult)
+    const resAberrant = reconcileUpstreamRotations(
+      baseEmptyCatalog,
+      CANONICAL_SAMPLE_BUFFS,
+      buildFeed(0, '31300'),
+      { date: '2026-12-20', nextVersion: '4.3.5' }
+    );
+    const daAb = resAberrant.updatedCatalog.rotations[0]!;
+    expect(
+      daAb.slots[1]!.effects.some(
+        (e) => e.type === 'statEffect' && e.stat === 'defShredPct'
+      )
+    ).toBe(false);
+    expect(daAb.slots[2]!.weak).toEqual([]);
+    expect(daAb.slots[2]!.dazeBarPct).toBe(130);
+    expect(daAb.slots[2]!.stunDmgMultPct).toBe(125);
+
+    // Unseen desc: 2 emits TODO with full Mechanic + Performance text in PR body
+    const resUnseen = reconcileUpstreamRotations(
+      baseEmptyCatalog,
+      CANONICAL_SAMPLE_BUFFS,
+      buildFeed(2, '30300'),
+      { date: '2026-12-20', nextVersion: '4.3.5' }
+    );
+    expect(
+      resUnseen.unrecognizedBuffs.some(
+        (u) =>
+          u.includes('id=24300') &&
+          u.includes('desc=2') &&
+          u.includes('Desc 2 Brand New Mechanic') &&
+          u.includes('Perf 0 Points Rule')
+      )
+    ).toBe(true);
   });
 });
 

@@ -42,3 +42,21 @@ export {
   type EmptySolveDiagnosis,
   type EndgameModeMeta,
 } from './endgameHelpers';
+export {
+  ENDGAME_SESSION_STORAGE_KEY,
+  diffCanonicalRotations,
+  exportMergedRotationsJson,
+  exportSingleEndgamePresetJson,
+  getEndgameSessionState,
+  rehydrateEndgameSessionFromStorage,
+  resetAllEndgameSessionModes,
+  resetEndgameSessionMode,
+  sanitizePresetForCanonicalExport,
+  setEndgameSessionPreset,
+  subscribeEndgameSession,
+  updateEndgameSessionPreset,
+  useEndgameSessionState,
+  validateEndgamePresetForExport,
+  type CanonicalRotationsDiff,
+  type EndgameSessionState,
+} from './endgameSessionStore';

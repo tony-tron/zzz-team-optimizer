@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-20",
   "rotations": [
     {
       "id": "shiyu-f4-current",
@@ -25,6 +25,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
+          "dazeBarPct": 90,
           "effects": [
             {
               "type": "statEffect",
@@ -94,6 +95,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
+          "dazeBarPct": 80,
           "effects": [
             {
               "type": "statEffect",
@@ -246,6 +248,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
+          "dazeBarPct": 90,
           "effects": [
             {
               "type": "statEffect",
@@ -322,6 +325,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
+          "dazeBarPct": 120,
           "effects": [
             {
               "type": "statEffect",
@@ -399,7 +403,7 @@
       "mode": "deadly-assault",
       "name": "Deadly Assault",
       "version": "3.4.2",
-      "updatedAt": "2026-12-18",
+      "updatedAt": "2026-12-20",
       "active": true,
       "teamCount": 3,
       "slots": [
@@ -416,11 +420,22 @@
           "resistantDmgPct": 40,
           "stunDurationSec": 12,
           "stunDmgMultPct": 125,
+          "dazeBarPct": 110,
           "effects": [
             {
               "type": "statEffect",
-              "label": "Stun Laceration Buffs",
+              "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -40%)",
               "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": -40
+            },
+            {
+              "type": "statEffect",
+              "label": "Stun Laceration Buffs",
+              "scope": "fieldTimeDistributed",
               "trigger": {
                 "kind": "stunWindow"
               },
@@ -429,7 +444,7 @@
             },
             {
               "type": "statEffect",
-              "label": "Control Skill Stun DMG Multiplier +35% if 2+ Defensive Assists",
+              "label": "Control Skill Shutdown: Stun DMG Mult +35% & Laceration DMG +30% if 2+ Defensive Assists",
               "scope": "team",
               "trigger": {
                 "kind": "squadThreshold",
@@ -438,20 +453,14 @@
                 "value": 2
               },
               "stat": "stunDmgMultPct",
-              "amount": 35
-            },
-            {
-              "type": "statEffect",
-              "label": "Control Skill Laceration DMG +30% if 2+ Defensive Assists",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 2
-              },
-              "stat": "lacerationDmgPct",
-              "amount": 30
+              "amount": 35,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 30,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
             },
             {
               "type": "statEffect",
@@ -494,24 +503,23 @@
             },
             {
               "type": "statEffect",
-              "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -45%)",
+              "label": "Sobek Anomaly-Immune Phase (Effective Anomaly DMG -25%)",
               "scope": "team",
               "trigger": {
                 "kind": "always"
               },
               "stat": "anomalyDmgPct",
-              "amount": -45
+              "amount": -25
             },
             {
               "type": "statEffect",
-              "label": "Outside/Inside Stun: Stun DMG Multiplier +30%",
+              "label": "Self-Sacrifice (DEF Shred +24%)",
               "scope": "team",
               "trigger": {
-                "kind": "stunWindow",
-                "outsideWindow": true
+                "kind": "always"
               },
-              "stat": "stunDmgMultPct",
-              "amount": 30
+              "stat": "defShredPct",
+              "amount": 24
             },
             {
               "type": "statEffect",
@@ -555,14 +563,17 @@
           "id": "slot-3",
           "name": "Girtablullu",
           "bossName": "Girtablullu",
-          "weak": [],
+          "weak": [
+            "Wind"
+          ],
           "resistant": [],
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
+          "dazeBarPct": 120,
           "effects": [
             {
               "type": "statEffect",
-              "label": "Per Attribute Anomaly: Anomaly DMG +7.5% (10s ×3 stacks)",
+              "label": "Per Attribute Anomaly: Anomaly DMG +7.5% & Vortex DMG +extra 5% (10s ×3 stacks)",
               "scope": "team",
               "trigger": {
                 "kind": "uptime",
@@ -571,45 +582,47 @@
                 "stacks": 3
               },
               "stat": "anomalyDmgPct",
-              "amount": 7.5
+              "amount": 7.5,
+              "additionalBonuses": [
+                {
+                  "stat": "anomalyDmgPct",
+                  "amount": 5,
+                  "filter": {
+                    "attributes": [
+                      "Wind"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "type": "statEffect",
-              "label": "Per Attribute Anomaly: Vortex DMG +extra 5% (10s ×3 stacks)",
+              "label": "Corruptive Barrier Shadow: +15% Daze on Anomaly (15s CD ×2)",
               "scope": "team",
               "trigger": {
                 "kind": "uptime",
-                "source": "perAttributeAnomaly",
-                "durationSec": 10,
-                "stacks": 3
+                "source": "anomaly",
+                "durationSec": 15,
+                "stacks": 2
               },
-              "filter": {
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "stat": "anomalyDmgPct",
-              "amount": 5
+              "stat": "flatDazePct",
+              "amount": 15
             },
             {
               "type": "statEffect",
-              "label": "Anomaly Buildup +15% while stunned",
+              "label": "Stun Laceration: Anomaly Buildup +15% & Stun DMG Mult +30%",
               "scope": "team",
               "trigger": {
                 "kind": "stunWindow"
               },
               "stat": "anomalyBuildupPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Stun DMG Multiplier +30% while stunned",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "stunDmgMultPct",
-              "amount": 30
+              "amount": 15,
+              "additionalBonuses": [
+                {
+                  "stat": "stunDmgMultPct",
+                  "amount": 30
+                }
+              ]
             },
             {
               "type": "statEffect",

@@ -584,11 +584,30 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(daDrawerHtml).toContain('endgame-boss-stun-profile-breakdown');
     expect(daDrawerHtml).toContain('Boss Stun Profile');
     expect(daDrawerHtml).toContain('12s Stun · 125% Mult');
+    expect(daDrawerHtml).toContain('110% Daze');
     expect(daDrawerHtml).toContain('Resist (40% DMG):');
     expect(daDrawerHtml).toContain('endgame-selectable-buff-breakdown');
     expect(daDrawerHtml).toContain('All Selectable Buff Options on This Squad');
     for (const opt of deadly.buffOptions ?? []) {
       expect(daDrawerHtml).toContain(opt.name);
     }
+
+    const slotCardHtml = renderToStaticMarkup(
+      createElement(StageSlotCard, {
+        slot: {
+          ...daSlot0,
+          dazeBarPct: 120,
+        },
+        slotIndex: 0,
+        characters: CANONICAL_CHARACTERS,
+        charactersById: charsById,
+        builtIdSet: builtSet,
+        crossStagePinConflicts: new Map(),
+        onChange: () => {},
+      })
+    );
+    expect(slotCardHtml).toContain('Daze Bar');
+    expect(slotCardHtml).toContain('data-slot-daze-bar="120"');
+    expect(slotCardHtml).toContain('120% Daze');
   });
 });

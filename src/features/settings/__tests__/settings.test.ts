@@ -6,9 +6,17 @@ import type { AppNavTabId } from '@/components/layout';
 import { ActionFeedbackProvider, OptimizerProvider } from '@/context';
 import {
   CANONICAL_CHARACTERS,
+  CANONICAL_ROTATIONS,
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
 } from '@/data';
+import {
+  diffCanonicalRotations,
+  exportMergedRotationsJson,
+  getEndgameSessionState,
+  resetAllEndgameSessionModes,
+  updateEndgameSessionPreset,
+} from '@/features/endgame';
 import { createDefaultUserProfile, diffCanonicalCharacters, formatChangelogSnippet } from '@/schema';
 import { UserProfileProvider, applyProfileFieldsRestorePatch } from '@/state';
 import type { UserProfile } from '@/types';
@@ -290,8 +298,83 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(html).toContain('Maintainer Tools');
     expect(html).toContain('Roster Schema Check');
     expect(html).toContain('Canonical Data Diff');
+    expect(html).toContain('data-testid="maintainer-rotations-export"');
     expect(html).toContain('Changelog Entry Generator');
     expect(html).not.toContain('`');
+  });
+
+  it('tracks Endgame stage overrides, strips ephemeral pins/bans on export, and resets cleanly', () => {
+    resetAllEndgameSessionModes();
+    expect(
+      diffCanonicalRotations(
+        CANONICAL_ROTATIONS,
+        getEndgameSessionState().presetsByMode
+      ).hasChanges
+    ).toBe(false);
+
+    // Ephemeral pin alone should not mark canonical rotations dirty
+    updateEndgameSessionPreset('deadly-assault', (prev) => ({
+      ...prev,
+      slots: prev.slots.map((s, idx) =>
+        idx === 0
+          ? {
+              ...s,
+              pinnedCharacterIds: ['miyabi'],
+              bannedCharacterIds: ['nicole'],
+            }
+          : s
+      ),
+    }));
+    expect(
+      diffCanonicalRotations(
+        CANONICAL_ROTATIONS,
+        getEndgameSessionState().presetsByMode
+      ).hasChanges
+    ).toBe(false);
+
+    // Real stage edit marks deadly-assault modified while stripping pins/bans on export
+    updateEndgameSessionPreset('deadly-assault', (prev) => ({
+      ...prev,
+      slots: prev.slots.map((s, idx) =>
+        idx === 0
+          ? {
+              ...s,
+              dazeBarPct: 120,
+              pinnedCharacterIds: ['miyabi'],
+              bannedCharacterIds: ['nicole'],
+            }
+          : s
+      ),
+    }));
+    const diff = diffCanonicalRotations(
+      CANONICAL_ROTATIONS,
+      getEndgameSessionState().presetsByMode
+    );
+    expect(diff.hasChanges).toBe(true);
+    expect(diff.modifiedModes).toEqual(['deadly-assault']);
+
+    const merged = JSON.parse(
+      exportMergedRotationsJson(
+        CANONICAL_ROTATIONS,
+        getEndgameSessionState().presetsByMode,
+        '2026-12-20'
+      )
+    ) as typeof CANONICAL_ROTATIONS;
+    const exportedDa = merged.rotations.find((r) => r.mode === 'deadly-assault')!;
+    expect(exportedDa.slots[0]!.dazeBarPct).toBe(120);
+    expect(exportedDa.slots[0]!.pinnedCharacterIds).toBeUndefined();
+    expect(exportedDa.slots[0]!.bannedCharacterIds).toBeUndefined();
+    expect(merged.rotations.some((r) => r.id === 'threshold-sim-5-teams')).toBe(
+      true
+    );
+
+    resetAllEndgameSessionModes();
+    expect(
+      diffCanonicalRotations(
+        CANONICAL_ROTATIONS,
+        getEndgameSessionState().presetsByMode
+      ).hasChanges
+    ).toBe(false);
   });
 
   it('renders the full wired App shell across all 6 navigation tabs without errors', () => {

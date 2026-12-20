@@ -35,6 +35,7 @@ import {
   cycleAttributeModifier,
   filterAutocompleteChips,
   filterSampleBuffs,
+  formatStatEffectSummary,
   getChipInsertPayload,
   groupSampleBuffsByBoss,
   insertFormulaChip,
@@ -366,7 +367,7 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     const bossMechs = filterSampleBuffs(all, { category: 'bossMechanic' });
 
     expect(stageBuffs.length).toBe(89);
-    expect(bossMechs.length).toBe(53);
+    expect(bossMechs.length).toBe(54);
 
     const butcher = filterSampleBuffs(all, {
       category: 'bossMechanic',
@@ -563,7 +564,7 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
       })
     );
     expect(html).toContain('Stage Buffs (89)');
-    expect(html).toContain('Boss Mechanics (53)');
+    expect(html).toContain('Boss Mechanics (54)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
     expect(html).toContain('Newborn Chain - Nameless Kelim');
     expect(html).toContain('40% DMG RES (20% Daze/Anom) · 12s Stun · 125% Mult');
@@ -644,5 +645,50 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
     expect(applyDiagnosticSuggestion(expr, tern!)).toBe(
       '0.2 + ((NumAttack >= 2) ? 0.5 : 0)'
     );
+  });
+
+  it('renders same-condition additionalBonuses rows and multi-bonus summaries in EffectBlockCard', () => {
+    const multiBlock = createDefaultStatEffectBlock({
+      scope: 'team',
+      stat: 'stunDmgMultPct',
+      amount: 35,
+      trigger: {
+        kind: 'squadThreshold',
+        metric: 'defensiveAssist',
+        op: '>=',
+        value: 2,
+      },
+      additionalBonuses: [
+        {
+          stat: 'lacerationDmgPct',
+          amount: 30,
+          scope: 'fieldTimeDistributed',
+          filter: { attributes: ['Wind'] },
+        },
+      ],
+    });
+
+    const summary = formatStatEffectSummary(multiBlock);
+    expect(summary).toContain('Stun Mult% +35%');
+    expect(summary).toContain('Laceration% +30% [Field-Time Distributed] (Wind)');
+
+    const html = renderToStaticMarkup(
+      createElement(EffectBlockCard, {
+        block: multiBlock,
+        index: 0,
+        formulaScope: 'team',
+        onChange: () => {},
+        onDelete: () => {},
+        onMoveUp: () => {},
+        onMoveDown: () => {},
+      })
+    );
+
+    expect(html).toContain('data-testid="add-same-condition-bonus"');
+    expect(html).toContain('data-testid="additional-bonus-row-0"');
+    expect(html).toContain('data-testid="additional-bonus-filter-toggle-0"');
+    expect(html).toContain('Filter: Wind');
+    expect(html).toContain('data-testid="reset-additional-bonus-filter-0"');
+    expect(html).toContain('Bonus Stat #2');
   });
 });

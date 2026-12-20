@@ -101,6 +101,7 @@ describe('Unit Calibration & Effect Compiler', () => {
       ['stunDmgMultPct', 30, 0.3],
       ['stunRecoveryReductionPct', 10, 0.1],
       ['stunBuildupPct', 25, 0.25],
+      ['flatDazePct', 15, 0.015],
       ['decibels', 1500, 0.5],
       ['energyRegen', 0.4, 0.4],
       ['lacerationDmgPct', 25, 0.25],
@@ -108,7 +109,7 @@ describe('Unit Calibration & Effect Compiler', () => {
       ['flatScore', 1.25, 1.25],
     ];
 
-    expect(Object.keys(STAT_CALIBRATIONS)).toHaveLength(22);
+    expect(Object.keys(STAT_CALIBRATIONS)).toHaveLength(23);
     for (const [key, amount, expected] of expectations) {
       expect(calibrateStatAmount(key, amount), key).toBeCloseTo(expected, 8);
     }
@@ -914,5 +915,424 @@ describe('Unit Calibration & Effect Compiler', () => {
     expect(bd.stunDmgMultPct).toBe(200);
     expect(bd.stunProfileDelta).toBeCloseTo(stageTeam.evalBossStunProfile(7, 200), 3);
     expect(fastSlotEval!(stageTeam)).toBeCloseTo(bd.slotBonus, 3);
+  });
+
+  it('maintains exact parity for flatDazePct, additionalBonuses, and relative dazeBarPct', () => {
+    const zeroDmg = {
+      basicAttack: 0,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+    const carryA = buildCharRuntimeParams(
+      makeChar({
+        id: 'carry-a',
+        name: 'CarryA',
+        specialty: 'Attack',
+        attribute: 'Physical',
+        fieldTime: 2,
+        damageBreakdown: { ...zeroDmg, basicAttack: 1.5, exSpecialAttack: 0.5 },
+      }),
+      0
+    );
+    const carryB = buildCharRuntimeParams(
+      makeChar({
+        id: 'carry-b',
+        name: 'CarryB',
+        specialty: 'Armorer',
+        attribute: 'Fire',
+        fieldTime: 1,
+        damageBreakdown: { ...zeroDmg, basicAttack: 0.75, ultimate: 0.25 },
+        benefits: {
+          hp: 0,
+          atk: 0,
+          def: 1,
+          resShred: 1,
+          defShred: 1,
+          impact: 0,
+          critRate: 1,
+          critDamage: 1,
+          energyRegen: 0,
+          sharpnessRegen: 1,
+        },
+      }),
+      1
+    );
+    const stunner = buildCharRuntimeParams(
+      makeChar({
+        id: 'daze-stunner',
+        name: 'DazeStunner',
+        specialty: 'Stun',
+        attribute: 'Ice',
+        fieldTime: 0.5,
+        stunBuildup: 2,
+        stunExtension: 0.5,
+        damageBreakdown: zeroDmg,
+      }),
+      2
+    );
+    const team = createTeam([carryA, carryB, stunner]);
+
+    // 1. flatDazePct parity across team, perMatchingAgent, bestMatchingAgent, fieldTimeDistributed, and filter.actions
+    const flatDazeVariants: EffectBlock[] = [
+      {
+        type: 'statEffect',
+        scope: 'team',
+        stat: 'flatDazePct',
+        amount: 15,
+        trigger: { kind: 'uptime', source: 'anomaly', durationSec: 15, stacks: 2 },
+      },
+      {
+        type: 'statEffect',
+        scope: 'perMatchingAgent',
+        stat: 'flatDazePct',
+        amount: 15,
+        filter: { attributes: ['Physical', 'Fire'] },
+      },
+      {
+        type: 'statEffect',
+        scope: 'bestMatchingAgent',
+        stat: 'flatDazePct',
+        amount: 20,
+      },
+      {
+        type: 'statEffect',
+        scope: 'fieldTimeDistributed',
+        stat: 'flatDazePct',
+        amount: 15,
+        filter: { actions: ['basicAttack'] },
+      },
+    ];
+    for (const block of flatDazeVariants) {
+      const compiled = compileEffectBlock(block);
+      const viaFormula = compileEffectBlock({
+        type: 'formula',
+        expression: compiled.compiledFormula,
+      });
+      expect(compiled.evaluate(team)).toBeCloseTo(viaFormula.evaluate(team), 9);
+    }
+
+    // 2. additionalBonuses with mixed per-bonus scope override equals sum of separate blocks and formula parity
+    const combinedBlock: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      trigger: {
+        kind: 'squadThreshold',
+        metric: 'defensiveAssist',
+        op: '>=',
+        value: 2,
+      },
+      stat: 'stunDmgMultPct',
+      amount: 35,
+      additionalBonuses: [
+        {
+          stat: 'lacerationDmgPct',
+          amount: 30,
+          scope: 'fieldTimeDistributed',
+        },
+      ],
+    };
+    const separateSum = compileEffectBlocks([
+      {
+        type: 'statEffect',
+        scope: 'team',
+        trigger: {
+          kind: 'squadThreshold',
+          metric: 'defensiveAssist',
+          op: '>=',
+          value: 2,
+        },
+        stat: 'stunDmgMultPct',
+        amount: 35,
+      },
+      {
+        type: 'statEffect',
+        scope: 'fieldTimeDistributed',
+        trigger: {
+          kind: 'squadThreshold',
+          metric: 'defensiveAssist',
+          op: '>=',
+          value: 2,
+        },
+        stat: 'lacerationDmgPct',
+        amount: 30,
+      },
+    ]);
+    const compiledCombined = compileEffectBlock(combinedBlock);
+    const combinedFormula = compileEffectBlock({
+      type: 'formula',
+      expression: compiledCombined.compiledFormula,
+    });
+    expect(compiledCombined.evaluate(team)).toBeCloseTo(separateSum(team), 9);
+    expect(compiledCombined.evaluate(team)).toBeCloseTo(
+      combinedFormula.evaluate(team),
+      9
+    );
+
+    // 3. Relative dazeBarPct: softer 80% bar rewards stunners > 100% > tougher 120% bar
+    const d80 = computeBossStunProfileDeltas(12, 150, 80);
+    const d100 = computeBossStunProfileDeltas(12, 150, 100);
+    const d120 = computeBossStunProfileDeltas(12, 150, 120);
+    expect(d80.buildupDelta).toBeGreaterThan(d100.buildupDelta);
+    expect(d100.buildupDelta).toBeCloseTo(0, 9);
+    expect(d120.buildupDelta).toBeLessThan(d100.buildupDelta);
+
+    const mkSlot = (dazeBarPct: number): EndgameStageSlot => ({
+      id: `daze-${dazeBarPct}`,
+      name: `Boss ${dazeBarPct}`,
+      weak: [],
+      resistant: [],
+      dazeBarPct,
+      effects: [],
+    });
+    const bd80 = computeEndgameStageBreakdown(team, 0, { slot: mkSlot(80) });
+    const bd100 = computeEndgameStageBreakdown(team, 0, { slot: mkSlot(100) });
+    const bd120 = computeEndgameStageBreakdown(team, 0, { slot: mkSlot(120) });
+    expect(bd80.dazeBarPct).toBe(80);
+    expect(bd120.dazeBarPct).toBe(120);
+    expect(bd80.stunProfileDelta).toBeGreaterThan(bd100.stunProfileDelta);
+    expect(bd120.stunProfileDelta).toBeLessThan(bd100.stunProfileDelta);
+    expect(compileEndgameStageSlotEvaluator(mkSlot(80))!(team)).toBeCloseTo(
+      team.evalBossStunProfile(12, 150, 80),
+      9
+    );
+    expect(compileEndgameStageSlotEvaluator(mkSlot(120))!(team)).toBeCloseTo(
+      team.evalBossStunProfile(12, 150, 120),
+      9
+    );
+    expect(compileEndgameStageSlotEvaluator(mkSlot(80))!(team)).toBeCloseTo(
+      bd80.slotBonus,
+      2
+    );
+    expect(compileEndgameStageSlotEvaluator(mkSlot(120))!(team)).toBeCloseTo(
+      bd120.slotBonus,
+      2
+    );
+  });
+
+  it('supports per-bonus filter overrides and scales flatDazePct with bossStunProfile and StunExtension', () => {
+    const zeroDmg = {
+      basicAttack: 0,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+    const windAnom = buildCharRuntimeParams(
+      makeChar({
+        id: 'wind-anom',
+        name: 'WindAnom',
+        specialty: 'Anomaly',
+        attribute: 'Wind',
+        anomalyBuildup: 2,
+        fieldTime: 1,
+        damageBreakdown: { ...zeroDmg, anomalyDamage: 2 },
+      }),
+      0
+    );
+    const fireAnom = buildCharRuntimeParams(
+      makeChar({
+        id: 'fire-anom',
+        name: 'FireAnom',
+        specialty: 'Anomaly',
+        attribute: 'Fire',
+        anomalyBuildup: 2,
+        fieldTime: 1,
+        damageBreakdown: { ...zeroDmg, anomalyDamage: 1.5 },
+      }),
+      1
+    );
+    const extStunner = buildCharRuntimeParams(
+      makeChar({
+        id: 'ext-stunner',
+        name: 'ExtStunner',
+        specialty: 'Stun',
+        attribute: 'Ice',
+        stunBuildup: 1.5,
+        stunExtension: 0.5,
+        fieldTime: 0,
+        damageBreakdown: zeroDmg,
+      }),
+      2
+    );
+    const noExtStunner = buildCharRuntimeParams(
+      makeChar({
+        id: 'no-ext-stunner',
+        name: 'NoExtStunner',
+        specialty: 'Stun',
+        attribute: 'Ice',
+        stunBuildup: 1.5,
+        stunExtension: 0,
+        fieldTime: 0,
+        damageBreakdown: zeroDmg,
+      }),
+      3
+    );
+    const teamWithExt = createTeam([windAnom, fireAnom, extStunner]);
+    const teamNoExt = createTeam([windAnom, fireAnom, noExtStunner]);
+
+    // 1. Combined Girtablullu Shadow block (unfiltered +7.5% Anomaly DMG + Wind-filtered +5%) equals separate blocks
+    const combinedShadow: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      trigger: {
+        kind: 'uptime',
+        source: 'perAttributeAnomaly',
+        durationSec: 10,
+        stacks: 3,
+      },
+      stat: 'anomalyDmgPct',
+      amount: 7.5,
+      additionalBonuses: [
+        {
+          stat: 'anomalyDmgPct',
+          amount: 5,
+          filter: { attributes: ['Wind'] },
+        },
+      ],
+    };
+    const separateShadow = compileEffectBlocks([
+      {
+        type: 'statEffect',
+        scope: 'team',
+        trigger: {
+          kind: 'uptime',
+          source: 'perAttributeAnomaly',
+          durationSec: 10,
+          stacks: 3,
+        },
+        stat: 'anomalyDmgPct',
+        amount: 7.5,
+      },
+      {
+        type: 'statEffect',
+        scope: 'team',
+        trigger: {
+          kind: 'uptime',
+          source: 'perAttributeAnomaly',
+          durationSec: 10,
+          stacks: 3,
+        },
+        filter: { attributes: ['Wind'] },
+        stat: 'anomalyDmgPct',
+        amount: 5,
+      },
+    ]);
+    const compiledShadow = compileEffectBlock(combinedShadow);
+    const shadowFormula = compileEffectBlock({
+      type: 'formula',
+      expression: compiledShadow.compiledFormula,
+    });
+    expect(compiledShadow.evaluate(teamWithExt)).toBeCloseTo(
+      separateShadow(teamWithExt),
+      9
+    );
+    expect(compiledShadow.evaluate(teamWithExt)).toBeCloseTo(
+      shadowFormula.evaluate(teamWithExt),
+      9
+    );
+
+    // 2. flatDazePct formula-vs-fast parity across custom bossStunProfile values and scopes
+    const profiles = [
+      { stunDurationSec: 7, stunDmgMultPct: 200 },
+      { stunDurationSec: 12, stunDmgMultPct: 125 },
+      { stunDurationSec: 15, stunDmgMultPct: 150 },
+      { stunDurationSec: 12, stunDmgMultPct: 100 },
+    ];
+    const dazeBlocks: EffectBlock[] = [
+      {
+        type: 'statEffect',
+        scope: 'team',
+        stat: 'flatDazePct',
+        amount: 15,
+        trigger: { kind: 'uptime', source: 'anomaly', durationSec: 15, stacks: 2 },
+      },
+      {
+        type: 'statEffect',
+        scope: 'perMatchingAgent',
+        stat: 'flatDazePct',
+        amount: 15,
+        filter: { attributes: ['Wind', 'Fire'] },
+      },
+      {
+        type: 'statEffect',
+        scope: 'bestMatchingAgent',
+        stat: 'flatDazePct',
+        amount: 20,
+      },
+      {
+        type: 'statEffect',
+        scope: 'fieldTimeDistributed',
+        stat: 'flatDazePct',
+        amount: 15,
+        filter: { actions: ['anomalyDamage'] },
+      },
+    ];
+    for (const bossStunProfile of profiles) {
+      for (const block of dazeBlocks) {
+        const compiled = compileEffectBlock(block, { bossStunProfile });
+        const viaFormula = compileEffectBlock({
+          type: 'formula',
+          expression: compiled.compiledFormula,
+        });
+        expect(compiled.evaluate(teamWithExt)).toBeCloseTo(
+          viaFormula.evaluate(teamWithExt),
+          9
+        );
+      }
+    }
+
+    // 3. StunExtension boosts flatDazePct by exact (d/12 + 0.5*E) / (d/12) ratio
+    const daze7s200: EffectBlock = {
+      type: 'statEffect',
+      scope: 'team',
+      stat: 'flatDazePct',
+      amount: 30,
+    };
+    const withExtVal = compileEffectBlock(daze7s200, {
+      bossStunProfile: { stunDurationSec: 7, stunDmgMultPct: 200 },
+    }).evaluate(teamWithExt);
+    const noExtVal = compileEffectBlock(daze7s200, {
+      bossStunProfile: { stunDurationSec: 7, stunDmgMultPct: 200 },
+    }).evaluate(teamNoExt);
+    expect(withExtVal / noExtVal).toBeCloseTo(
+      (7 / 12 + 0.5 * 0.5) / (7 / 12),
+      6
+    );
+
+    // 4. 100% Stun DMG Multiplier makes flatDazePct evaluate to 0
+    expect(
+      compileEffectBlock(daze7s200, {
+        bossStunProfile: { stunDurationSec: 12, stunDmgMultPct: 100 },
+      }).evaluate(teamWithExt)
+    ).toBe(0);
+
+    // 5. compileEndgameStageSlotEvaluator matches computeEndgameStageBreakdown with flatDazePct + custom stun profile
+    const slot7s200: EndgameStageSlot = {
+      id: 'daze-7s-200',
+      name: 'Short Burst Boss',
+      weak: [],
+      resistant: [],
+      stunDurationSec: 7,
+      stunDmgMultPct: 200,
+      effects: [daze7s200],
+    };
+    const bd7s = computeEndgameStageBreakdown(teamWithExt, 0, {
+      slot: slot7s200,
+    });
+    const fastEval = compileEndgameStageSlotEvaluator(slot7s200)!;
+    expect(fastEval(teamWithExt)).toBeCloseTo(bd7s.slotBonus, 2);
+    expect(bd7s.stageEffects[0]!.rawScore).toBeCloseTo(withExtVal, 9);
   });
 });
