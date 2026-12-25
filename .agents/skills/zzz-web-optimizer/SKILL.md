@@ -67,6 +67,7 @@ Never hand-convert percentages inside `statEffect.amount`; always enter the **li
    - `damageBreakdown` sums automatically to `Damage Focus`; omit `benefits.damageBonus` unless intentionally overriding derived `Damage Focus`.
    - Encode special mechanics via `traits` (never hardcode character names in `src/engine/`): `anomalySubtype` (`'frost' | 'honedEdge' | 'auricInk' | 'genesisFlare'`), `dynamicAttributeMode` (`'sunna' | 'yuzuha'`), `forceLeadSlot`, `ignoreStunWindowForMultiplier`.
 3. **Changelog attribution & snapshot tests:** Always bump `latestVersion` and prepend a new entry in `data/changelog.json` listing `affectedCharacterIds` so users with sparse local/cloud overrides get accurate `"Upstream Updated (vX.Y.Z)"` conflict diffs, and update expected snapshot counts in `src/data/__tests__/canonicalData.test.ts`.
+4. **Changelog copy is public, user-facing release notes.** Describe only what players/users see change (agents, bosses, weaknesses/resistances, buff names and values, tier-list-relevant behavior). Never mention maintainer/behind-the-scenes work: `TODO` placeholders or 0-weight stubs being replaced, Tier 1 / Tier 2 / `EffectBlock` / formula authoring choices, calibration or balance-check results, engine limitations, test snapshots, or automation/PR details. Keep those in the PR comment instead.
 
 ---
 
