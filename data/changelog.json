@@ -8,10 +8,14 @@
       "categories": [
         "rotations"
       ],
-      "summary": "Updated endgame rotation presets (2 presets).",
+      "summary": "Updated Shiyu Defense Frontier 4 & 5 rotation presets with calibrated Tier 1 stage buffs.",
       "details": [
         "Updated Shiyu Defense — Frontier 4 (Metamorphosed: Scorpse / Sacrifice: Heretic Jester)",
-        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Miasmic: Terror Raptor / Ionized: Kafka)"
+        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Miasmic: Terror Raptor / Ionized: Kafka)",
+        "Added Tier 1 sample buff 'Thunder Smite: Collapse Sequence' (Anomaly ATK +15%; Electric Anomaly-gated squad Disorder DMG +40% & Anomaly Proficiency +40 for 15s kept as a Tier 2 formula because no Electric-specific anomaly trigger exists)",
+        "Added Tier 1 sample buff 'Maximum Blaze: Cinder Inferno' (Fire DMG +15%; Armorer EX Special DEF +10% & Sharp DMG +20% for 15s)",
+        "Added Tier 1 sample buff 'Oblivion & Rebirth' (Max HP +15%, Sheer DMG +30%; Rupture Ultimate CRIT DMG +30% for 20s)",
+        "Replaced 0-weight TODO placeholder buffs in active Shiyu Frontier 4 & 5 slots with the calibrated EffectBlocks"
       ]
     },
     {

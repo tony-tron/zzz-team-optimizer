@@ -850,14 +850,15 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     expect(daDec18.slots.every((s) => s.effects.every((e) => e.type !== 'elementMod'))).toBe(true);
     expect(resDec18.unrecognizedBuffs.some((u) => /Knot of Rebirth|Newborn Chain/i.test(u))).toBe(false);
 
-    // Canonical rotations + sampleBuffs on 2026-12-18 are already synced (0 changes)
+    // Canonical rotations have since advanced to the 2026-12-25 Shiyu cycle, so replaying the
+    // older 2026-12-18 feed against canonical data must be detected as a change (no silent no-op)
     const resDec18Canonical = reconcileUpstreamRotations(
       CANONICAL_ROTATIONS,
       CANONICAL_SAMPLE_BUFFS,
       feedDec18,
-      { date: '2026-12-18', nextVersion: '4.3.3' }
+      { date: '2026-12-18', nextVersion: '4.3.6' }
     );
-    expect(resDec18Canonical.changed).toBe(false);
+    expect(resDec18Canonical.changed).toBe(true);
   });
 
   it('computes relative dazeBarPct, disambiguates upstream enemy/desc variants, and emits TODO for unseen desc indices', () => {

@@ -28,10 +28,24 @@
           "dazeBarPct": 110,
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-thundersmitecollapsesequence-s1",
-              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Anomaly · ATK +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 15
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: Squad Disorder DMG +40%, Anomaly Proficiency +40 (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * (DisorderFocus * 0.4 + AnomalyBuffUptime(15) * TotalAnomalyDamage * 0.1333)"
             }
           ]
         },
@@ -53,10 +67,24 @@
           "dazeBarPct": 80,
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-thundersmitecollapsesequence-s2",
-              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Anomaly · ATK +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 15
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: Squad Disorder DMG +40%, Anomaly Proficiency +40 (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * (DisorderFocus * 0.4 + AnomalyBuffUptime(15) * TotalAnomalyDamage * 0.1333)"
             }
           ]
         }
@@ -88,10 +116,24 @@
           "dazeBarPct": 105,
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-thundersmitecollapsesequence-s1",
-              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Anomaly · ATK +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 15
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: Squad Disorder DMG +40%, Anomaly Proficiency +40 (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * (DisorderFocus * 0.4 + AnomalyBuffUptime(15) * TotalAnomalyDamage * 0.1333)"
             }
           ]
         },
@@ -113,10 +155,55 @@
           "dazeBarPct": 80,
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-maximumblazecinderinferno-s2",
-              "label": "TODO Unrecognized Buff (Maximum Blaze: Cinder Inferno) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Fire DMG +15%",
+              "scope": "team",
+              "filter": {
+                "attributes": [
+                  "Fire"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: DEF +10% (15s)",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "defPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: Sharp DMG +20% (15s)",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "sharpDmgPct",
+              "amount": 20
             }
           ]
         },
@@ -136,10 +223,42 @@
           "stunDmgMultPct": 200,
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-oblivionrebirth-s3",
-              "label": "TODO Unrecognized Buff (Oblivion & Rebirth) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Max HP +15%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "hpPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Sheer DMG +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Rupture Ultimate: CRIT DMG +30% (20s)",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Rupture"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "ultimate",
+                "durationSec": 20,
+                "perAgent": true
+              },
+              "stat": "critDmgPct",
+              "amount": 30
             }
           ]
         }

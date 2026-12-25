@@ -350,9 +350,9 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       ])
     ).toBe('deadly-assault');
 
-    // Current 3.4.2 canonical dataset has DA updated on 2026-12-18 vs Shiyu F5 on 2026-12-11
+    // Current 3.4.2 canonical dataset has Shiyu F5 updated on 2026-12-25 vs DA on 2026-12-20
     expect(getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)).toBe(
-      'deadly-assault'
+      'shiyu-frontier-5'
     );
   });
 

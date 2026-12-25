@@ -112,10 +112,11 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
     const anby = CHARACTERS_BY_ID.get('anby')!;
     const miyabi = CHARACTERS_BY_ID.get('miyabi')!;
 
-    // Latest changelog touching vivian is 4.2.9; anby is 3.1.1; miyabi is not in affectedCharacterIds -> LATEST_DATA_VERSION
+    // Latest changelog touching vivian is 4.2.9; anby is 3.1.1; miyabi is 4.3.4; unknown IDs -> LATEST_DATA_VERSION
     expect(resolveUpstreamChangelogVersion('vivian')).toBe('4.2.9');
     expect(resolveUpstreamChangelogVersion('anby')).toBe('3.1.1');
-    expect(resolveUpstreamChangelogVersion('miyabi')).toBe(LATEST_DATA_VERSION);
+    expect(resolveUpstreamChangelogVersion('miyabi')).toBe('4.3.4');
+    expect(resolveUpstreamChangelogVersion('unlisted-agent')).toBe(LATEST_DATA_VERSION);
 
     const overrides = {
       vivian: {
@@ -140,7 +141,7 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
       miyabi: {
         'focus.critRate': {
           value: 1.0,
-          baseAtEdit: 0.5, // conflict -> falls back to LATEST_DATA_VERSION
+          baseAtEdit: 0.5, // conflict -> attributed to miyabi's latest changelog entry (4.3.4)
           editedAt: '2026-11-01T00:00:00.000Z',
         },
       },
@@ -172,7 +173,7 @@ describe('Character Dot-Path Get / Set / Delete & Sparse Overrides', () => {
     expect(applied.conflictsByChar.anby?.[0]?.fieldPath).toBe('synergyBonus');
     expect(applied.conflictsByChar.anby?.[0]?.upstreamVersion).toBe('3.1.1');
 
-    expect(applied.conflictsByChar.miyabi?.[0]?.upstreamVersion).toBe(LATEST_DATA_VERSION);
+    expect(applied.conflictsByChar.miyabi?.[0]?.upstreamVersion).toBe('4.3.4');
   });
 
   it('resolves conflicts cleanly with Keep Mine, Accept New Base, and Reset helpers', () => {
