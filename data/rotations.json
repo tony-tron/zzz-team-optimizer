@@ -1,130 +1,37 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-25",
   "rotations": [
     {
       "id": "shiyu-f4-current",
       "mode": "shiyu-frontier-4",
       "name": "Shiyu Defense — Frontier 4",
-      "version": "3.4.1",
-      "updatedAt": "2026-12-11",
+      "version": "3.4.2",
+      "updatedAt": "2026-12-25",
       "active": true,
       "teamCount": 2,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Haytor",
-          "bossName": "Haytor",
+          "name": "Metamorphosed: Scorpse",
+          "bossName": "Metamorphosed: Scorpse",
           "weak": [
-            "Ice",
-            "Fire"
-          ],
-          "resistant": [
-            "Electric"
-          ],
-          "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 90,
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "DEF +15%",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "assistTypes": [
-                  "Defensive"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "flatScore",
-              "amount": 0.08
-            }
-          ]
-        },
-        {
-          "id": "slot-2",
-          "name": "Lumberjack",
-          "bossName": "Lumberjack",
-          "weak": [
-            "Electric"
+            "Electric",
+            "Wind"
           ],
           "resistant": [
             "Ice"
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 80,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 110,
           "effects": [
             {
               "type": "statEffect",
-              "label": "DEF +15%",
+              "label": "Fire DMG +30%",
               "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
               "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
                 "attributes": [
                   "Fire"
                 ]
@@ -132,23 +39,139 @@
               "trigger": {
                 "kind": "always"
               },
-              "stat": "resShredPct",
+              "stat": "dmgBonusPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: DEF +10% (15s)",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "defPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: Sharp DMG +20% (15s)",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "sharpDmgPct",
               "amount": 20
             },
             {
               "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
+              "label": "Armorer EX Special: Squad Daze +20% (15s, requires 1+ Armorer)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numArmorer",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "stunBuildupPct",
+              "amount": 20
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
+          "name": "Sacrifice: Heretic Jester",
+          "bossName": "Sacrifice: Heretic Jester",
+          "weak": [
+            "Electric",
+            "Physical"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Fire DMG +30%",
+              "scope": "team",
               "filter": {
-                "assistTypes": [
-                  "Defensive"
+                "attributes": [
+                  "Fire"
                 ]
               },
               "trigger": {
                 "kind": "always"
               },
-              "stat": "flatScore",
-              "amount": 0.08
+              "stat": "dmgBonusPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: DEF +10% (15s)",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "defPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: Sharp DMG +20% (15s)",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
+              },
+              "stat": "sharpDmgPct",
+              "amount": 20
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer EX Special: Squad Daze +20% (15s, requires 1+ Armorer)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numArmorer",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "stunBuildupPct",
+              "amount": 20
             }
           ]
         }
@@ -158,13 +181,51 @@
       "id": "shiyu-f5-current",
       "mode": "shiyu-frontier-5",
       "name": "Shiyu Defense — Frontier 5",
-      "version": "3.4.1",
-      "updatedAt": "2026-12-11",
+      "version": "3.4.2",
+      "updatedAt": "2026-12-25",
       "active": true,
       "teamCount": 3,
       "slots": [
         {
           "id": "slot-1",
+          "name": "Mirage Archer Unit",
+          "bossName": "Mirage Archer Unit",
+          "weak": [
+            "Ether",
+            "Physical"
+          ],
+          "resistant": [
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 105,
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anomaly · ATK +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "atkPct",
+              "amount": 15
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: Squad Disorder DMG +40%, Anomaly Proficiency +40 (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * (DisorderFocus * 0.4 + AnomalyBuffUptime(15) * TotalAnomalyDamage * 0.1333)"
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
           "name": "Metamorphosed: Tepes",
           "bossName": "Metamorphosed: Tepes",
           "weak": [
@@ -180,163 +241,11 @@
           "effects": [
             {
               "type": "statEffect",
-              "label": "DEF +15%",
+              "label": "Fire DMG +30%",
               "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
               "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
                 "attributes": [
                   "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "assistTypes": [
-                  "Defensive"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "flatScore",
-              "amount": 0.08
-            }
-          ]
-        },
-        {
-          "id": "slot-2",
-          "name": "Miasma Ravager: Avarus",
-          "bossName": "Miasma Ravager: Avarus",
-          "weak": [
-            "Fire",
-            "Ether"
-          ],
-          "resistant": [
-            "Ice",
-            "Electric"
-          ],
-          "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 90,
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Fire Anomaly Buildup +10%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Fire Anomaly DMG +10%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyDmgPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly CRIT: Anomaly Proficiency +60 (20s)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadTag",
-                "tag": "CritAnomaly"
-              },
-              "stat": "anomalyProficiency",
-              "amount": 60
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly CRIT: +20 Energy (20s CD)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadTag",
-                "tag": "CritAnomaly"
-              },
-              "stat": "energyRegen",
-              "amount": 0.8
-            }
-          ]
-        },
-        {
-          "id": "slot-3",
-          "name": "Airspace Sentinel",
-          "bossName": "Airspace Sentinel",
-          "weak": [
-            "Ice",
-            "Wind"
-          ],
-          "resistant": [
-            "Ether",
-            "Physical"
-          ],
-          "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 120,
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "Attack · Wind DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ],
-                "attributes": [
-                  "Wind"
                 ]
               },
               "trigger": {
@@ -347,52 +256,108 @@
             },
             {
               "type": "statEffect",
-              "label": "Attack · ATK +10%",
+              "label": "Armorer EX Special: DEF +10% (15s)",
               "scope": "perMatchingAgent",
               "filter": {
                 "specialties": [
-                  "Attack"
+                  "Armorer"
                 ]
               },
               "trigger": {
-                "kind": "always"
+                "kind": "uptime",
+                "source": "exSpecial",
+                "durationSec": 15,
+                "perAgent": true
               },
-              "stat": "atkPct",
+              "stat": "defPct",
               "amount": 10
             },
             {
               "type": "statEffect",
-              "label": "EX Special: Ignore 20% Wind RES (15s)",
-              "scope": "perMatchingAgent",
+              "label": "Armorer EX Special: Sharp DMG +20% (15s)",
+              "scope": "fieldTimeDistributed",
               "filter": {
-                "attributes": [
-                  "Wind"
+                "specialties": [
+                  "Armorer"
                 ]
               },
               "trigger": {
                 "kind": "uptime",
                 "source": "exSpecial",
-                "durationSec": 15
+                "durationSec": 15,
+                "perAgent": true
               },
-              "stat": "resShredPct",
+              "stat": "sharpDmgPct",
               "amount": 20
             },
             {
               "type": "statEffect",
-              "label": "EX Special: Basic Attack DMG +40% (15s)",
+              "label": "Armorer EX Special: Squad Daze +20% (15s, requires 1+ Armorer)",
               "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numArmorer",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "stunBuildupPct",
+              "amount": 20
+            }
+          ]
+        },
+        {
+          "id": "slot-3",
+          "name": "Miasmic: Thracian",
+          "bossName": "Miasmic: Thracian",
+          "weak": [
+            "Ether",
+            "Wind"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 80,
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Max HP +15%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "hpPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Sheer DMG +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "label": "Rupture Ultimate: CRIT DMG +30% (20s)",
+              "scope": "perMatchingAgent",
               "filter": {
-                "actions": [
-                  "basicAttack"
+                "specialties": [
+                  "Rupture"
                 ]
               },
               "trigger": {
                 "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
+                "source": "ultimate",
+                "durationSec": 20,
+                "perAgent": true
               },
-              "stat": "dmgBonusPct",
-              "amount": 40
+              "stat": "critDmgPct",
+              "amount": 30
             }
           ]
         }

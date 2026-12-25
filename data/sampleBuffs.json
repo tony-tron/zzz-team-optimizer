@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-25",
   "buffs": [
     {
       "id": "aberration",
@@ -696,6 +696,77 @@
       ]
     },
     {
+      "id": "maximum-blaze-cinder-inferno",
+      "name": "Maximum Blaze: Cinder Inferno",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Fire DMG +30%",
+          "scope": "team",
+          "filter": {
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "dmgBonusPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer EX Special: DEF +10% (15s)",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "uptime",
+            "source": "exSpecial",
+            "durationSec": 15,
+            "perAgent": true
+          },
+          "stat": "defPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer EX Special: Sharp DMG +20% (15s)",
+          "scope": "fieldTimeDistributed",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "uptime",
+            "source": "exSpecial",
+            "durationSec": 15,
+            "perAgent": true
+          },
+          "stat": "sharpDmgPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer EX Special: Squad Daze +20% (15s, requires 1+ Armorer)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "numArmorer",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "stunBuildupPct",
+          "amount": 20
+        }
+      ]
+    },
+    {
       "id": "meditation",
       "name": "Meditation",
       "category": "stageBuff",
@@ -829,6 +900,51 @@
         {
           "type": "formula",
           "expression": "StunBuildup*0.2 + (UltimateDamage+ChainDamage)*0.3 + ChainBuffUptime(20/3)*(AttackBenefit*0.25 + CritDamageBenefit*0.15)*3"
+        }
+      ]
+    },
+    {
+      "id": "oblivion-rebirth",
+      "name": "Oblivion & Rebirth",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Max HP +15%",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "hpPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "Sheer DMG +30%",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sheerDmgPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "label": "Rupture Ultimate: CRIT DMG +30% (20s)",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Rupture"
+            ]
+          },
+          "trigger": {
+            "kind": "uptime",
+            "source": "ultimate",
+            "durationSec": 20,
+            "perAgent": true
+          },
+          "stat": "critDmgPct",
+          "amount": 30
         }
       ]
     },
@@ -1320,6 +1436,33 @@
         {
           "type": "formula",
           "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')"
+        }
+      ]
+    },
+    {
+      "id": "thunder-smite-collapse-sequence",
+      "name": "Thunder Smite: Collapse Sequence",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Anomaly · ATK +15%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "atkPct",
+          "amount": 15
+        },
+        {
+          "type": "formula",
+          "label": "Electric Anomaly: Squad Disorder DMG +40%, Anomaly Proficiency +40 (15s)",
+          "expression": "Min(1, ElectricAnomalyBuildup) * (DisorderFocus * 0.4 + AnomalyBuffUptime(15) * TotalAnomalyDamage * 0.1333)"
         }
       ]
     },

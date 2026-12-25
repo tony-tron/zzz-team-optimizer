@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.3.4",
+  "latestVersion": "4.3.5",
   "entries": [
+    {
+      "version": "4.3.5",
+      "date": "2026-12-25",
+      "categories": [
+        "rotations"
+      ],
+      "summary": "Updated Shiyu Defense Frontier 4 & 5 for the 3.4.2 Critical Node.",
+      "details": [
+        "Shiyu Defense — Frontier 4 (Metamorphosed: Scorpse / Sacrifice: Heretic Jester): Fire DMG +30% and Armorer EX Special DEF / Sharp DMG / squad Daze buff (Maximum Blaze: Cinder Inferno); Heretic Jester now resists Ether only",
+        "Shiyu Defense — Frontier 5 (Mirage Archer Unit / Metamorphosed: Tepes / Miasmic: Thracian): updated bosses, weaknesses, and resistances",
+        "Added stage buffs: Thunder Smite: Collapse Sequence, Maximum Blaze: Cinder Inferno, and Oblivion & Rebirth"
+      ]
+    },
     {
       "version": "4.3.4",
       "date": "2026-12-20",
