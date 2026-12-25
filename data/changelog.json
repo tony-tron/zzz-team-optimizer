@@ -10,12 +10,12 @@
       ],
       "summary": "Updated Shiyu Defense Frontier 4 & 5 rotation presets with calibrated Tier 1 stage buffs.",
       "details": [
-        "Updated Shiyu Defense — Frontier 4 (Metamorphosed: Scorpse / Sacrifice: Heretic Jester)",
-        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Miasmic: Terror Raptor / Ionized: Kafka)",
+        "Updated Shiyu Defense — Frontier 4 (Metamorphosed: Scorpse / Sacrifice: Heretic Jester) — corrected to the live in-game Critical Node buff (Maximum Blaze: Cinder Inferno) and Heretic Jester resistance (Ether only)",
+        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Metamorphosed: Tepes / Miasmic: Thracian) — rooms 2–3 bosses, weaknesses, and resistances corrected per community-reported live 3.4.2 data",
         "Added Tier 1 sample buff 'Thunder Smite: Collapse Sequence' (Anomaly ATK +15%; Electric Anomaly-gated squad Disorder DMG +40% & Anomaly Proficiency +40 for 15s kept as a Tier 2 formula because no Electric-specific anomaly trigger exists)",
-        "Added Tier 1 sample buff 'Maximum Blaze: Cinder Inferno' (Fire DMG +15%; Armorer EX Special DEF +10% & Sharp DMG +20% for 15s)",
+        "Added Tier 1 sample buff 'Maximum Blaze: Cinder Inferno' using live in-game values (Fire DMG +30%; Armorer EX Special DEF +10%, Sharp DMG +20%, and squad Daze +20% for 15s), applied to Frontier 4 slots 1–2 and Frontier 5 slot 2",
         "Added Tier 1 sample buff 'Oblivion & Rebirth' (Max HP +15%, Sheer DMG +30%; Rupture Ultimate CRIT DMG +30% for 20s)",
-        "Replaced 0-weight TODO placeholder buffs in active Shiyu Frontier 4 & 5 slots with the calibrated EffectBlocks"
+        "Replaced 0-weight TODO placeholder buffs in active Shiyu Frontier 4 & 5 slots with calibrated EffectBlocks"
       ]
     },
     {

@@ -702,7 +702,7 @@
       "effects": [
         {
           "type": "statEffect",
-          "label": "Fire DMG +15%",
+          "label": "Fire DMG +30%",
           "scope": "team",
           "filter": {
             "attributes": [
@@ -713,7 +713,7 @@
             "kind": "always"
           },
           "stat": "dmgBonusPct",
-          "amount": 15
+          "amount": 30
         },
         {
           "type": "statEffect",
@@ -749,6 +749,19 @@
             "perAgent": true
           },
           "stat": "sharpDmgPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer EX Special: Squad Daze +20% (15s, requires 1+ Armorer)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "numArmorer",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "stunBuildupPct",
           "amount": 20
         }
       ]
