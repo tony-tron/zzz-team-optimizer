@@ -1,154 +1,62 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-25",
   "rotations": [
     {
       "id": "shiyu-f4-current",
       "mode": "shiyu-frontier-4",
       "name": "Shiyu Defense — Frontier 4",
-      "version": "3.4.1",
-      "updatedAt": "2026-12-11",
+      "version": "3.4.2",
+      "updatedAt": "2026-12-25",
       "active": true,
       "teamCount": 2,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Haytor",
-          "bossName": "Haytor",
+          "name": "Metamorphosed: Scorpse",
+          "bossName": "Metamorphosed: Scorpse",
           "weak": [
-            "Ice",
-            "Fire"
-          ],
-          "resistant": [
-            "Electric"
-          ],
-          "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 90,
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "DEF +15%",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "assistTypes": [
-                  "Defensive"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "flatScore",
-              "amount": 0.08
-            }
-          ]
-        },
-        {
-          "id": "slot-2",
-          "name": "Lumberjack",
-          "bossName": "Lumberjack",
-          "weak": [
-            "Electric"
+            "Electric",
+            "Wind"
           ],
           "resistant": [
             "Ice"
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 110,
+          "effects": [
+            {
+              "type": "flat",
+              "id": "todo-thundersmitecollapsesequence-s1",
+              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
+          "name": "Sacrifice: Heretic Jester",
+          "bossName": "Sacrifice: Heretic Jester",
+          "weak": [
+            "Electric",
+            "Physical"
+          ],
+          "resistant": [
+            "Ice",
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
           "dazeBarPct": 80,
           "effects": [
             {
-              "type": "statEffect",
-              "label": "DEF +15%",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "assistTypes": [
-                  "Defensive"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "flatScore",
-              "amount": 0.08
+              "type": "flat",
+              "id": "todo-thundersmitecollapsesequence-s2",
+              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         }
@@ -158,165 +66,42 @@
       "id": "shiyu-f5-current",
       "mode": "shiyu-frontier-5",
       "name": "Shiyu Defense — Frontier 5",
-      "version": "3.4.1",
-      "updatedAt": "2026-12-11",
+      "version": "3.4.2",
+      "updatedAt": "2026-12-25",
       "active": true,
       "teamCount": 3,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Metamorphosed: Tepes",
-          "bossName": "Metamorphosed: Tepes",
+          "name": "Mirage Archer Unit",
+          "bossName": "Mirage Archer Unit",
           "weak": [
-            "Fire",
-            "Electric"
+            "Ether",
+            "Physical"
           ],
           "resistant": [
-            "Ice"
+            "Fire"
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
-          "stunDmgMultPct": 125,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 105,
           "effects": [
             {
-              "type": "statEffect",
-              "label": "DEF +15%",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defPct",
-              "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "Sharp DMG +20%",
-              "scope": "fieldTimeDistributed",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer: Ignore 20% Fire RES",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist: +5% Daze",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "assistTypes": [
-                  "Defensive"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "flatScore",
-              "amount": 0.08
+              "type": "flat",
+              "id": "todo-thundersmitecollapsesequence-s1",
+              "label": "TODO Unrecognized Buff (Thunder Smite: Collapse Sequence) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         },
         {
           "id": "slot-2",
-          "name": "Miasma Ravager: Avarus",
-          "bossName": "Miasma Ravager: Avarus",
+          "name": "Miasmic: Terror Raptor",
+          "bossName": "Miasmic: Terror Raptor",
           "weak": [
             "Fire",
-            "Ether"
-          ],
-          "resistant": [
-            "Ice",
             "Electric"
-          ],
-          "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 90,
-          "effects": [
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Fire Anomaly Buildup +10%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly · Fire Anomaly DMG +10%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Anomaly"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyDmgPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly CRIT: Anomaly Proficiency +60 (20s)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadTag",
-                "tag": "CritAnomaly"
-              },
-              "stat": "anomalyProficiency",
-              "amount": 60
-            },
-            {
-              "type": "statEffect",
-              "label": "Anomaly CRIT: +20 Energy (20s CD)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadTag",
-                "tag": "CritAnomaly"
-              },
-              "stat": "energyRegen",
-              "amount": 0.8
-            }
-          ]
-        },
-        {
-          "id": "slot-3",
-          "name": "Airspace Sentinel",
-          "bossName": "Airspace Sentinel",
-          "weak": [
-            "Ice",
-            "Wind"
           ],
           "resistant": [
             "Ether",
@@ -324,75 +109,37 @@
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 120,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Attack · Wind DMG +30%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ],
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
+              "type": "flat",
+              "id": "todo-maximumblazecinderinferno-s2",
+              "label": "TODO Unrecognized Buff (Maximum Blaze: Cinder Inferno) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "slot-3",
+          "name": "Ionized: Kafka",
+          "bossName": "Ionized: Kafka",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Ice",
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 7,
+          "stunDmgMultPct": 200,
+          "effects": [
             {
-              "type": "statEffect",
-              "label": "Attack · ATK +10%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Attack"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "atkPct",
-              "amount": 10
-            },
-            {
-              "type": "statEffect",
-              "label": "EX Special: Ignore 20% Wind RES (15s)",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "attributes": [
-                  "Wind"
-                ]
-              },
-              "trigger": {
-                "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
-              },
-              "stat": "resShredPct",
-              "amount": 20
-            },
-            {
-              "type": "statEffect",
-              "label": "EX Special: Basic Attack DMG +40% (15s)",
-              "scope": "team",
-              "filter": {
-                "actions": [
-                  "basicAttack"
-                ]
-              },
-              "trigger": {
-                "kind": "uptime",
-                "source": "exSpecial",
-                "durationSec": 15
-              },
-              "stat": "dmgBonusPct",
-              "amount": 40
+              "type": "flat",
+              "id": "todo-oblivionrebirth-s3",
+              "label": "TODO Unrecognized Buff (Oblivion & Rebirth) — review and replace with calibrated Tier 1 EffectBlocks",
+              "value": 0
             }
           ]
         }
