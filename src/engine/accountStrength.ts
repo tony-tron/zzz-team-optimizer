@@ -32,6 +32,7 @@ import {
   buildCharRuntimeParams,
   createFormulaCacheContext,
   defaultInvestmentForCharacter,
+  evalElementalMaskDirect,
   getEffectiveAgentInvestment,
   resolveActiveInvestmentModifiers,
   type CharRuntimeParams,
@@ -1219,9 +1220,7 @@ export type DirectTripleEvalFn = (
   f1: number,
   f2: number,
   crowdFactor: number,
-  bv0: number,
-  bv1: number,
-  bv2: number
+  elementalModWeight: number
 ) => number;
 
 interface DirectPoolEvalContext {
@@ -1232,50 +1231,6 @@ interface DirectPoolEvalContext {
   poolBaseStrengths?: Float64Array | null;
   damageCrowdingThreshold: number;
   elementalModWeight: number;
-}
-
-function evalBuffMaskWithBv(
-  p0: CharRuntimeParams,
-  p1: CharRuntimeParams,
-  p2: CharRuntimeParams,
-  bv0: number,
-  bv1: number,
-  bv2: number,
-  attrMask: number
-): number {
-  if (attrMask === 0) return 0;
-  let total = 0;
-  const c0 = (attrMask & p0._attrBit) !== 0;
-  const c1 = (attrMask & p1._attrBit) !== 0;
-  const c2 = (attrMask & p2._attrBit) !== 0;
-
-  if (c0 || (p0._isLumiflux && (c1 || c2))) total += bv0;
-  if (c1 || (p1._isLumiflux && (c0 || c2))) total += bv1;
-  if (c2 || (p2._isLumiflux && (c0 || c1))) total += bv2;
-
-  return total;
-}
-
-function evalNerfMaskWithBv(
-  p0: CharRuntimeParams,
-  p1: CharRuntimeParams,
-  p2: CharRuntimeParams,
-  bv0: number,
-  bv1: number,
-  bv2: number,
-  attrMask: number
-): number {
-  if (attrMask === 0) return 0;
-  let total = 0;
-  const c0 = (attrMask & p0._attrBit) !== 0;
-  const c1 = (attrMask & p1._attrBit) !== 0;
-  const c2 = (attrMask & p2._attrBit) !== 0;
-
-  if (c0 && (!p0._isLumiflux || (c1 && c2))) total -= bv0;
-  if (c1 && (!p1._isLumiflux || (c0 && c2))) total -= bv1;
-  if (c2 && (!p2._isLumiflux || (c0 && c1))) total -= bv2;
-
-  return total;
 }
 
 function makeDirectCharGetter(
@@ -1700,31 +1655,46 @@ function tryCompileDirectTripleBlock(
       const weakMask = weakStr ? attributeListToBitmask(weakStr) : 0;
       const resMask = resStr ? attributeListToBitmask(resStr) : 0;
       const resDmgPct = block.resistantDmgPct ?? 20;
-      return (p0, p1, p2, f0, f1, f2, _cf, bv0, bv1, bv2) => {
+      const dmgRatio =
+        resDmgPct === 40
+          ? 2
+          : resDmgPct === 20
+            ? 1
+            : Number.isFinite(resDmgPct)
+              ? resDmgPct / 20
+              : 1;
+      return (p0, p1, p2, f0, f1, f2, _cf, elementalModWeight) => {
         const weakScore =
           weakMask !== 0
-            ? evalBuffMaskWithBv(p0, p1, p2, bv0, bv1, bv2, weakMask)
+            ? evalElementalMaskDirect(
+                p0,
+                p1,
+                p2,
+                f0,
+                f1,
+                f2,
+                weakMask,
+                false,
+                1,
+                elementalModWeight
+              )
             : 0;
         if (resMask === 0) return weakScore;
-        let nv0 = bv0;
-        let nv1 = bv1;
-        let nv2 = bv2;
-        if (resDmgPct !== 20) {
-          const mult = resDmgPct / 20 - 1;
-          nv0 =
-            resDmgPct === 40 && f0 >= 1
-              ? p0._nerf40Val
-              : bv0 + (p0._nerf40Val - p0._buffVal) * f0 * mult;
-          nv1 =
-            resDmgPct === 40 && f1 >= 1
-              ? p1._nerf40Val
-              : bv1 + (p1._nerf40Val - p1._buffVal) * f1 * mult;
-          nv2 =
-            resDmgPct === 40 && f2 >= 1
-              ? p2._nerf40Val
-              : bv2 + (p2._nerf40Val - p2._buffVal) * f2 * mult;
-        }
-        return weakScore + evalNerfMaskWithBv(p0, p1, p2, nv0, nv1, nv2, resMask);
+        return (
+          weakScore +
+          evalElementalMaskDirect(
+            p0,
+            p1,
+            p2,
+            f0,
+            f1,
+            f2,
+            resMask,
+            true,
+            dmgRatio,
+            elementalModWeight
+          )
+        );
       };
     }
     case 'formula': {
@@ -2233,10 +2203,10 @@ export function tryCompileDirectTripleBlockList(
   if (fns.length === 1) {
     return fns[0]!;
   }
-  return (p0, p1, p2, f0, f1, f2, cf, bv0, bv1, bv2) => {
+  return (p0, p1, p2, f0, f1, f2, cf, elementalModWeight) => {
     let sum = 0;
     for (let i = 0; i < fns.length; i++) {
-      sum += fns[i]!(p0, p1, p2, f0, f1, f2, cf, bv0, bv1, bv2);
+      sum += fns[i]!(p0, p1, p2, f0, f1, f2, cf, elementalModWeight);
     }
     return sum;
   };
@@ -2295,60 +2265,34 @@ function buildPoolSlotData(
         const f0 = crowdFactor < 1 && p0.onFieldDamage > 0 ? crowdFactor : 1;
         const f1 = crowdFactor < 1 && p1.onFieldDamage > 0 ? crowdFactor : 1;
         const f2 = crowdFactor < 1 && p2.onFieldDamage > 0 ? crowdFactor : 1;
-        const bv0 =
-          f0 < 1
-            ? (p0.damageFocus * f0 + p0.stunBuildup + p0.anomalyBuildup) *
-              dc.elementalModWeight
-            : p0._buffVal;
-        const bv1 =
-          f1 < 1
-            ? (p1.damageFocus * f1 + p1.stunBuildup + p1.anomalyBuildup) *
-              dc.elementalModWeight
-            : p1._buffVal;
-        const bv2 =
-          f2 < 1
-            ? (p2.damageFocus * f2 + p2.stunBuildup + p2.anomalyBuildup) *
-              dc.elementalModWeight
-            : p2._buffVal;
-        const nv0 =
-          resDmgPct === 40
-            ? f0 < 1
-              ? bv0 + (p0._nerf40Val - p0._buffVal) * f0
-              : p0._nerf40Val
-            : bv0;
-        const nv1 =
-          resDmgPct === 40
-            ? f1 < 1
-              ? bv1 + (p1._nerf40Val - p1._buffVal) * f1
-              : p1._nerf40Val
-            : bv1;
-        const nv2 =
-          resDmgPct === 40
-            ? f2 < 1
-              ? bv2 + (p2._nerf40Val - p2._buffVal) * f2
-              : p2._nerf40Val
-            : bv2;
+        const resDmgRatio = resDmgPct === 40 ? 2 : 1;
 
         for (let w = 0; w < gauntlet.uniqueWeakBitmasks.length; w++) {
-          weakByMask[w]![p] = evalBuffMaskWithBv(
+          weakByMask[w]![p] = evalElementalMaskDirect(
             p0,
             p1,
             p2,
-            bv0,
-            bv1,
-            bv2,
-            gauntlet.uniqueWeakBitmasks[w]!
+            f0,
+            f1,
+            f2,
+            gauntlet.uniqueWeakBitmasks[w]!,
+            false,
+            1,
+            dc.elementalModWeight
           );
         }
         for (let r = 0; r < gauntlet.uniqueResBitmasks.length; r++) {
-          resByMask[r]![p] = evalNerfMaskWithBv(
+          resByMask[r]![p] = evalElementalMaskDirect(
             p0,
             p1,
             p2,
-            nv0,
-            nv1,
-            nv2,
-            gauntlet.uniqueResBitmasks[r]!
+            f0,
+            f1,
+            f2,
+            gauntlet.uniqueResBitmasks[r]!,
+            true,
+            resDmgRatio,
+            dc.elementalModWeight
           );
         }
         for (let pi = 0; pi < gauntlet.directPillarFns.length; pi++) {
@@ -2360,9 +2304,7 @@ function buildPoolSlotData(
             f1,
             f2,
             crowdFactor,
-            bv0,
-            bv1,
-            bv2
+            dc.elementalModWeight
           );
         }
         for (let ti = 0; ti < gauntlet.directTraitFns.length; ti++) {
@@ -2374,9 +2316,7 @@ function buildPoolSlotData(
             f1,
             f2,
             crowdFactor,
-            bv0,
-            bv1,
-            bv2
+            dc.elementalModWeight
           );
         }
         continue;
@@ -4844,61 +4784,35 @@ export function createAccountStrengthAdvisorContext(
               crowdFactor < 1 && p1.onFieldDamage > 0 ? crowdFactor : 1;
             const f2 =
               crowdFactor < 1 && p2.onFieldDamage > 0 ? crowdFactor : 1;
-            const bv0 =
-              f0 < 1
-                ? (p0.damageFocus * f0 + p0.stunBuildup + p0.anomalyBuildup) *
-                  elementalModWeight
-                : p0._buffVal;
-            const bv1 =
-              f1 < 1
-                ? (p1.damageFocus * f1 + p1.stunBuildup + p1.anomalyBuildup) *
-                  elementalModWeight
-                : p1._buffVal;
-            const bv2 =
-              f2 < 1
-                ? (p2.damageFocus * f2 + p2.stunBuildup + p2.anomalyBuildup) *
-                  elementalModWeight
-                : p2._buffVal;
             const duoResDmgPct = gauntlet.config.resistantDmgPct === 20 ? 20 : 40;
-            const nv0 =
-              duoResDmgPct === 40
-                ? f0 < 1
-                  ? bv0 + (p0._nerf40Val - p0._buffVal) * f0
-                  : p0._nerf40Val
-                : bv0;
-            const nv1 =
-              duoResDmgPct === 40
-                ? f1 < 1
-                  ? bv1 + (p1._nerf40Val - p1._buffVal) * f1
-                  : p1._nerf40Val
-                : bv1;
-            const nv2 =
-              duoResDmgPct === 40
-                ? f2 < 1
-                  ? bv2 + (p2._nerf40Val - p2._buffVal) * f2
-                  : p2._nerf40Val
-                : bv2;
+            const duoResDmgRatio = duoResDmgPct === 40 ? 2 : 1;
 
             for (let w = 0; w < numWeak; w++) {
-              shWeakBufs[w]![shLen] = evalBuffMaskWithBv(
+              shWeakBufs[w]![shLen] = evalElementalMaskDirect(
                 p0,
                 p1,
                 p2,
-                bv0,
-                bv1,
-                bv2,
-                gauntlet.uniqueWeakBitmasks[w]!
+                f0,
+                f1,
+                f2,
+                gauntlet.uniqueWeakBitmasks[w]!,
+                false,
+                1,
+                elementalModWeight
               );
             }
             for (let ri = 0; ri < numRes; ri++) {
-              shResBufs[ri]![shLen] = evalNerfMaskWithBv(
+              shResBufs[ri]![shLen] = evalElementalMaskDirect(
                 p0,
                 p1,
                 p2,
-                nv0,
-                nv1,
-                nv2,
-                gauntlet.uniqueResBitmasks[ri]!
+                f0,
+                f1,
+                f2,
+                gauntlet.uniqueResBitmasks[ri]!,
+                true,
+                duoResDmgRatio,
+                elementalModWeight
               );
             }
             for (let pi = 0; pi < gauntlet.directPillarFns.length; pi++) {
@@ -4910,9 +4824,7 @@ export function createAccountStrengthAdvisorContext(
                 f1,
                 f2,
                 crowdFactor,
-                bv0,
-                bv1,
-                bv2
+                elementalModWeight
               );
             }
             for (let ti = 0; ti < gauntlet.directTraitFns.length; ti++) {
@@ -4924,9 +4836,7 @@ export function createAccountStrengthAdvisorContext(
                 f1,
                 f2,
                 crowdFactor,
-                bv0,
-                bv1,
-                bv2
+                elementalModWeight
               );
             }
           } else {

@@ -624,8 +624,6 @@ export interface CharRuntimeParams extends PerCharRuntimeContext {
   readonly _isLumiflux: boolean;
   readonly hasActiveInvestment: boolean;
   readonly resolvedInvestment: ResolvedActiveInvestment;
-  _buffVal: number;
-  _nerf40Val: number;
   _dynamicTargetShares?: DynamicAttributeTargetShare[];
 
   // Mutable copies needed for DamageCrowding / Sunna / Yuzuha cloning
@@ -749,10 +747,6 @@ export function buildCharRuntimeParams(
     'sharpMultiplier',
     options?.engineOverrides
   );
-  const elementalModWeight = resolveEngineConstant(
-    'elementalModWeight',
-    options?.engineOverrides
-  );
 
   const compileOpts = {
     selfCharacterName: character.name,
@@ -838,9 +832,6 @@ export function buildCharRuntimeParams(
     _isLumiflux: attrLower === 'lumiflux',
     hasActiveInvestment,
     resolvedInvestment,
-    _buffVal: (damageFocus + stunBuildup + anomalyBuildup) * elementalModWeight,
-    _nerf40Val:
-      (damageFocus * 2 + stunBuildup + anomalyBuildup) * elementalModWeight,
 
     name: character.name,
     specialty,
@@ -967,8 +958,7 @@ function cloneCharRuntimeParams(p: CharRuntimeParams): CharRuntimeParams {
 
 export function applyDamageCrowding(
   charParams: CharRuntimeParams,
-  factor: number,
-  elementalModWeight = 0.2
+  factor: number
 ): CharRuntimeParams {
   if (factor >= 1 || charParams.onFieldDamage <= 0) {
     return charParams;
@@ -1019,12 +1009,100 @@ export function applyDamageCrowding(
   p.critRateBenefit *= factor;
   p.critDamageBenefit *= factor;
 
-  p._buffVal =
-    (p.damageFocus + p.stunBuildup + p.anomalyBuildup) * elementalModWeight;
-  p._nerf40Val =
-    (p.damageFocus * 2 + p.stunBuildup + p.anomalyBuildup) * elementalModWeight;
-
   return p;
+}
+
+export function evalElementalMaskDirect(
+  p1: CharRuntimeParams,
+  p2: CharRuntimeParams,
+  p3: CharRuntimeParams,
+  f1: number,
+  f2: number,
+  f3: number,
+  attrMask: number,
+  isNerf: boolean,
+  dmgRatio: number,
+  elementalModWeight: number
+): number {
+  if (attrMask === 0) return 0;
+
+  const c1 = (attrMask & p1._attrBit) !== 0;
+  const c2 = (attrMask & p2._attrBit) !== 0;
+  const c3 = (attrMask & p3._attrBit) !== 0;
+
+  const m1 = isNerf
+    ? c1 && (!p1._isLumiflux || (c2 && c3))
+    : c1 || (p1._isLumiflux && (c2 || c3));
+  const m2 = isNerf
+    ? c2 && (!p2._isLumiflux || (c1 && c3))
+    : c2 || (p2._isLumiflux && (c1 || c3));
+  const m3 = isNerf
+    ? c3 && (!p3._isLumiflux || (c1 && c2))
+    : c3 || (p3._isLumiflux && (c1 || c2));
+
+  if (!m1 && !m2 && !m3) return 0;
+
+  let dmgSum = 0;
+  let offStun = 0;
+  let onStun = 0;
+  let ftStun = 0;
+  let offAnom = 0;
+  let onAnom = 0;
+  let ftAnom = 0;
+
+  if (m1) {
+    dmgSum += p1.damageFocus * f1;
+    if (p1.fieldTime > 0) {
+      if (p1.stunBuildup > 0) {
+        onStun += p1.stunBuildup;
+        ftStun += p1.fieldTime;
+      }
+      if (p1.anomalyBuildup > 0) {
+        onAnom += p1.anomalyBuildup;
+        ftAnom += p1.fieldTime;
+      }
+    } else {
+      offStun += p1.stunBuildup;
+      offAnom += p1.anomalyBuildup;
+    }
+  }
+  if (m2) {
+    dmgSum += p2.damageFocus * f2;
+    if (p2.fieldTime > 0) {
+      if (p2.stunBuildup > 0) {
+        onStun += p2.stunBuildup;
+        ftStun += p2.fieldTime;
+      }
+      if (p2.anomalyBuildup > 0) {
+        onAnom += p2.anomalyBuildup;
+        ftAnom += p2.fieldTime;
+      }
+    } else {
+      offStun += p2.stunBuildup;
+      offAnom += p2.anomalyBuildup;
+    }
+  }
+  if (m3) {
+    dmgSum += p3.damageFocus * f3;
+    if (p3.fieldTime > 0) {
+      if (p3.stunBuildup > 0) {
+        onStun += p3.stunBuildup;
+        ftStun += p3.fieldTime;
+      }
+      if (p3.anomalyBuildup > 0) {
+        onAnom += p3.anomalyBuildup;
+        ftAnom += p3.fieldTime;
+      }
+    } else {
+      offStun += p3.stunBuildup;
+      offAnom += p3.anomalyBuildup;
+    }
+  }
+
+  const stunEff = offStun + (ftStun > 2 ? (onStun * 2) / ftStun : onStun);
+  const anomEff = offAnom + (ftAnom > 2 ? (onAnom * 2) / ftAnom : onAnom);
+  const raw = (dmgSum * dmgRatio + stunEff + anomEff) * elementalModWeight;
+  return isNerf ? -raw : raw;
 }
 
 export class TeamInstance implements TeamRuntimeContext {
@@ -1202,9 +1280,9 @@ export class TeamInstance implements TeamRuntimeContext {
       : globalP3;
 
     if (damageCrowdingFactor < 1) {
-      p1 = applyDamageCrowding(p1, damageCrowdingFactor, elementalModWeight);
-      p2 = applyDamageCrowding(p2, damageCrowdingFactor, elementalModWeight);
-      p3 = applyDamageCrowding(p3, damageCrowdingFactor, elementalModWeight);
+      p1 = applyDamageCrowding(p1, damageCrowdingFactor);
+      p2 = applyDamageCrowding(p2, damageCrowdingFactor);
+      p3 = applyDamageCrowding(p3, damageCrowdingFactor);
     }
 
     this.p1 = p1;
@@ -1718,21 +1796,18 @@ export class TeamInstance implements TeamRuntimeContext {
   }
 
   evalBuffMask(attrMask: number): number {
-    if (attrMask === 0) return 0;
-    let total = 0;
-    const p1 = this.p1;
-    const p2 = this.p2;
-    const p3 = this.p3;
-
-    const c1 = (attrMask & p1._attrBit) !== 0;
-    const c2 = (attrMask & p2._attrBit) !== 0;
-    const c3 = (attrMask & p3._attrBit) !== 0;
-
-    if (c1 || (p1._isLumiflux && (c2 || c3))) total += p1._buffVal;
-    if (c2 || (p2._isLumiflux && (c1 || c3))) total += p2._buffVal;
-    if (c3 || (p3._isLumiflux && (c1 || c2))) total += p3._buffVal;
-
-    return total;
+    return evalElementalMaskDirect(
+      this.p1,
+      this.p2,
+      this.p3,
+      1,
+      1,
+      1,
+      attrMask,
+      false,
+      1,
+      this.elementalModWeight
+    );
   }
 
   Buff(attributes: string): number {
@@ -1741,39 +1816,26 @@ export class TeamInstance implements TeamRuntimeContext {
   }
 
   evalNerfMask(attrMask: number, resistantDmgPct = 20): number {
-    if (attrMask === 0) return 0;
-    let total = 0;
-    const p1 = this.p1;
-    const p2 = this.p2;
-    const p3 = this.p3;
-
-    const c1 = (attrMask & p1._attrBit) !== 0;
-    const c2 = (attrMask & p2._attrBit) !== 0;
-    const c3 = (attrMask & p3._attrBit) !== 0;
-
-    if (resistantDmgPct === 40) {
-      if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._nerf40Val;
-      if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._nerf40Val;
-      if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._nerf40Val;
-    } else if (resistantDmgPct === 20) {
-      if (c1 && (!p1._isLumiflux || (c2 && c3))) total -= p1._buffVal;
-      if (c2 && (!p2._isLumiflux || (c1 && c3))) total -= p2._buffVal;
-      if (c3 && (!p3._isLumiflux || (c1 && c2))) total -= p3._buffVal;
-    } else {
-      const dmgRatio = Number.isFinite(resistantDmgPct) ? resistantDmgPct / 20 : 1;
-      const w = this.elementalModWeight;
-      if (c1 && (!p1._isLumiflux || (c2 && c3))) {
-        total -= (p1.damageFocus * dmgRatio + p1.stunBuildup + p1.anomalyBuildup) * w;
-      }
-      if (c2 && (!p2._isLumiflux || (c1 && c3))) {
-        total -= (p2.damageFocus * dmgRatio + p2.stunBuildup + p2.anomalyBuildup) * w;
-      }
-      if (c3 && (!p3._isLumiflux || (c1 && c2))) {
-        total -= (p3.damageFocus * dmgRatio + p3.stunBuildup + p3.anomalyBuildup) * w;
-      }
-    }
-
-    return total;
+    const dmgRatio =
+      resistantDmgPct === 40
+        ? 2
+        : resistantDmgPct === 20
+          ? 1
+          : Number.isFinite(resistantDmgPct)
+            ? resistantDmgPct / 20
+            : 1;
+    return evalElementalMaskDirect(
+      this.p1,
+      this.p2,
+      this.p3,
+      1,
+      1,
+      1,
+      attrMask,
+      true,
+      dmgRatio,
+      this.elementalModWeight
+    );
   }
 
   Nerf(attributes: string, resistantDmgPct = 20): number {

@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.3.5",
+  "latestVersion": "4.3.6",
   "entries": [
+    {
+      "version": "4.3.6",
+      "date": "2026-12-27",
+      "categories": [
+        "engine"
+      ],
+      "summary": "Field-time distributed on-field Daze & Anomaly Buildup for elemental weakness and resistance.",
+      "details": [
+        "Updated elemental weakness and resistance scoring so competing on-field agents share their Daze and Anomaly Buildup budgets proportionally to field time, instead of double-counting both on-fielders.",
+        "Off-field agents remain unscaled, and on-field damage focus continues to use standard Damage Crowding.",
+        "Applies symmetrically to both weaknesses and resistances (20% and 40% DMG RES) across team scoring, Endgame stages, and Pull Advisor evaluations."
+      ]
+    },
     {
       "version": "4.3.5",
       "date": "2026-12-25",

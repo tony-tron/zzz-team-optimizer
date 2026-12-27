@@ -231,14 +231,14 @@ function compileTargetInvestmentEvaluator(
       (resolved.effects.length === 0 || directPos !== null) &&
       (resolved.missingEffects.length === 0 || directMiss !== null)
     ) {
-      evalDirectDelta = (p0, p1, p2, f0, f1, f2, cf, bv0, bv1, bv2) =>
+      evalDirectDelta = (p0, p1, p2, f0, f1, f2, cf, elementalModWeight) =>
         roundToCent(
           baseDelta +
             (directPos
-              ? directPos(p0, p1, p2, f0, f1, f2, cf, bv0, bv1, bv2)
+              ? directPos(p0, p1, p2, f0, f1, f2, cf, elementalModWeight)
               : 0) -
             (directMiss
-              ? directMiss(p0, p1, p2, f0, f1, f2, cf, bv0, bv1, bv2)
+              ? directMiss(p0, p1, p2, f0, f1, f2, cf, elementalModWeight)
               : 0)
         );
     }
@@ -268,22 +268,7 @@ function tryEvalDirectTeamDelta(
   const f0 = crowdFactor < 1 && p0.onFieldDamage > 0 ? crowdFactor : 1;
   const f1 = crowdFactor < 1 && p1.onFieldDamage > 0 ? crowdFactor : 1;
   const f2 = crowdFactor < 1 && p2.onFieldDamage > 0 ? crowdFactor : 1;
-  const bv0 =
-    f0 < 1
-      ? (p0.damageFocus * f0 + p0.stunBuildup + p0.anomalyBuildup) *
-        elementalWeight
-      : p0._buffVal;
-  const bv1 =
-    f1 < 1
-      ? (p1.damageFocus * f1 + p1.stunBuildup + p1.anomalyBuildup) *
-        elementalWeight
-      : p1._buffVal;
-  const bv2 =
-    f2 < 1
-      ? (p2.damageFocus * f2 + p2.stunBuildup + p2.anomalyBuildup) *
-        elementalWeight
-      : p2._buffVal;
-  return evalDirect(p0, p1, p2, f0, f1, f2, crowdFactor, bv0, bv1, bv2);
+  return evalDirect(p0, p1, p2, f0, f1, f2, crowdFactor, elementalWeight);
 }
 
 interface VerticalUpgradeSpec {

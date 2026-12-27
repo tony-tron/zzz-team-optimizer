@@ -107,7 +107,7 @@ export const DEFAULT_FORMULA_SYMBOL_DOCS: readonly FormulaSymbolDoc[] = [
     scope: 'team',
     kind: 'function',
     signature: "Buff('attr1, attr2')",
-    description: 'Evaluates enemy elemental weakness bonus (with Lumiflux wildcard support).',
+    description: 'Evaluates enemy elemental weakness bonus (with Lumiflux wildcard support; field-time distributes on-field Daze & Anomaly Buildup).',
     example: "Buff('ice, wind')",
   },
   {
@@ -115,7 +115,7 @@ export const DEFAULT_FORMULA_SYMBOL_DOCS: readonly FormulaSymbolDoc[] = [
     scope: 'team',
     kind: 'function',
     signature: "Nerf('attr1, attr2', dmgResPct?)",
-    description: 'Evaluates enemy elemental resistance penalty (default 20% DMG RES; pass 40 for 40% DMG RES / 20% Daze & Anomaly RES, with Lumiflux wildcard support).',
+    description: 'Evaluates enemy elemental resistance penalty (default 20% DMG RES; pass 40 for 40% DMG RES / 20% Daze & Anomaly RES, with Lumiflux wildcard support; field-time distributes on-field Daze & Anomaly Buildup).',
     example: "Nerf('physical', 40)",
   },
   {

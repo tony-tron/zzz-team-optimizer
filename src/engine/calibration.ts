@@ -307,7 +307,7 @@ export const ENGINE_CONSTANT_SPECS: Readonly<
     min: 0,
     max: 2,
     description:
-      'Multiplier on (damageFocus + stunBuildup + anomalyBuildup) for Buff() and Nerf() elemental modifiers.',
+      'Multiplier for Buff() and Nerf() elemental modifiers (damageFocus uses DamageCrowdingFactor; on-field stunBuildup and anomalyBuildup are field-time distributed).',
   },
   fieldTimePenaltyIntercept: {
     key: 'fieldTimePenaltyIntercept',

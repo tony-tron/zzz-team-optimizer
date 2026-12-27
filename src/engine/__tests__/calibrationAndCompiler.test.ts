@@ -8,8 +8,10 @@ import {
   compileEndgameStageSlotEvaluator,
   computeBossStunProfileDeltas,
   computeEndgameStageBreakdown,
+  createFormulaCacheContext,
   createTeam,
   previewEffectBlock,
+  tryCompileDirectTripleBlockList,
 } from '@/engine';
 import type {
   Character,
@@ -439,6 +441,225 @@ describe('Unit Calibration & Effect Compiler', () => {
       resistant: ['Lumiflux', 'Fire', 'Ice'],
     });
     expect(fullRes.evaluate(team)).toBeCloseTo(-2.0, 6);
+  });
+
+  it('field-time distributes on-field stunBuildup and anomalyBuildup in Buff/Nerf while keeping damageFocus on DamageCrowdingFactor and off-field unscaled', () => {
+    const emptyDamage = {
+      basicAttack: 0,
+      dashAttack: 0,
+      dodgeCounter: 0,
+      assistFollowup: 0,
+      specialAttack: 0,
+      exSpecialAttack: 0,
+      chainAttack: 0,
+      ultimate: 0,
+      anomalyDamage: 0,
+      otherDamage: 0,
+    };
+    const oneDamage = { ...emptyDamage, basicAttack: 1 };
+
+    const fireCarry = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-fire-carry',
+        name: 'FireCarry',
+        attribute: 'Fire',
+        fieldTime: 2,
+        stunBuildup: 0,
+        anomalyBuildup: 1,
+      }),
+      0
+    );
+    const elecCarry = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-elec-carry',
+        name: 'ElecCarry',
+        attribute: 'Electric',
+        fieldTime: 2,
+        stunBuildup: 0,
+        anomalyBuildup: 1,
+      }),
+      1
+    );
+    const offSup = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-off-sup',
+        name: 'OffSup',
+        attribute: 'Ether',
+        specialty: 'Support',
+        fieldTime: 0,
+        stunBuildup: 0,
+        anomalyBuildup: 1,
+        damageBreakdown: emptyDamage,
+      }),
+      2
+    );
+    const nonMatchStun = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-wind-stun',
+        name: 'WindStun',
+        attribute: 'Wind',
+        specialty: 'Stun',
+        fieldTime: 1,
+        stunBuildup: 1,
+        anomalyBuildup: 1,
+        damageBreakdown: oneDamage,
+      }),
+      3
+    );
+    const fireStunner1 = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-fire-stun-1',
+        name: 'FireStun1',
+        attribute: 'Fire',
+        specialty: 'Stun',
+        fieldTime: 1.5,
+        stunBuildup: 1.5,
+        anomalyBuildup: 1,
+        damageBreakdown: emptyDamage,
+      }),
+      4
+    );
+    const fireStunner2 = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-fire-stun-2',
+        name: 'FireStun2',
+        attribute: 'Fire',
+        specialty: 'Stun',
+        fieldTime: 1.5,
+        stunBuildup: 2,
+        anomalyBuildup: 1,
+        damageBreakdown: emptyDamage,
+      }),
+      5
+    );
+    const fireOff = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-fire-off',
+        name: 'FireOff',
+        attribute: 'Fire',
+        specialty: 'Stun',
+        fieldTime: 0,
+        stunBuildup: 1.75,
+        anomalyBuildup: 2,
+        damageBreakdown: oneDamage,
+      }),
+      6
+    );
+    const lumiOn = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-lumi-on',
+        name: 'LumiOn',
+        attribute: 'Lumiflux',
+        fieldTime: 2,
+        stunBuildup: 0.5,
+        anomalyBuildup: 1.5,
+      }),
+      7
+    );
+    const iceOn = buildCharRuntimeParams(
+      makeChar({
+        id: 'ftd-ice-on',
+        name: 'IceOn',
+        attribute: 'Ice',
+        specialty: 'Stun',
+        fieldTime: 1,
+        stunBuildup: 1,
+        anomalyBuildup: 1,
+        damageBreakdown: emptyDamage,
+      }),
+      8
+    );
+
+    // 1. Double on-field competing carries (ft=2+2=4, DCF=0.75):
+    //    dmg = 1.5 + 1.5 = 3.0, anomEff = (1 + 1) * 2 / 4 = 1.0
+    const dualCarryTeam = createTeam([fireCarry, elecCarry, offSup]);
+    const soloCarryTeam = createTeam([fireCarry, nonMatchStun, offSup]);
+    expect(dualCarryTeam.Buff('fire, electric')).toBeCloseTo(0.8, 6);
+    expect(soloCarryTeam.Buff('fire, electric')).toBeCloseTo(0.6, 6);
+    expect(dualCarryTeam.Nerf('fire, electric', 20)).toBeCloseTo(-0.8, 6);
+    expect(dualCarryTeam.Nerf('fire, electric', 40)).toBeCloseTo(-1.4, 6);
+
+    // 2. Independent stunBuildup vs anomalyBuildup field-time budgets
+    const carryPlusStunner = createTeam([fireCarry, fireStunner1, offSup]);
+    expect(carryPlusStunner.Buff('fire')).toBeCloseTo(
+      0.2 * (2 + 1.5 + (2 * 2) / 3.5),
+      6
+    );
+    const dualStunner = createTeam([fireStunner1, fireStunner2, offSup]);
+    expect(dualStunner.Buff('fire')).toBeCloseTo(
+      0.2 * ((3.5 * 2) / 3 + (2 * 2) / 3),
+      6
+    );
+
+    // 3. Off-field preservation & monotonicity
+    const mixedOffTeam = createTeam([fireOff, fireCarry, elecCarry]);
+    expect(mixedOffTeam.Buff('fire')).toBeCloseTo(1.45, 6);
+    expect(mixedOffTeam.Buff('fire, electric')).toBeCloseTo(1.75, 6);
+    expect(mixedOffTeam.Buff('fire, electric')).toBeGreaterThan(
+      mixedOffTeam.Buff('fire')
+    );
+
+    // 4. Lumiflux wildcard + FTD interaction (Buff, Nerf 20%, Nerf 40%)
+    const lumiTeam = createTeam([lumiOn, fireCarry, iceOn]);
+    expect(lumiTeam.Buff('fire')).toBeCloseTo(0.95, 6);
+    expect(lumiTeam.Nerf('lumiflux, fire', 20)).toBeCloseTo(-0.5, 6);
+    expect(lumiTeam.Nerf('lumiflux, fire, ice', 20)).toBeCloseTo(-1.08, 6);
+    expect(lumiTeam.Nerf('lumiflux, fire, ice', 40)).toBeCloseTo(-1.68, 6);
+
+    // 5. Exact parity between tryCompileDirectTripleBlockList and compileEffectBlock
+    const blocks: EffectBlock[] = [
+      { type: 'elementMod', weak: ['Fire', 'Electric'], resistant: [] },
+      {
+        type: 'elementMod',
+        weak: ['Fire'],
+        resistant: ['Lumiflux', 'Fire', 'Ice'],
+        resistantDmgPct: 20,
+      },
+      {
+        type: 'elementMod',
+        weak: ['Fire', 'Electric'],
+        resistant: ['Lumiflux', 'Fire', 'Ice'],
+        resistantDmgPct: 40,
+      },
+      {
+        type: 'elementMod',
+        weak: ['Fire'],
+        resistant: ['Fire', 'Electric'],
+        resistantDmgPct: 40,
+      },
+    ];
+    const trios = [
+      [fireCarry, elecCarry, offSup],
+      [fireCarry, nonMatchStun, offSup],
+      [fireCarry, fireStunner1, offSup],
+      [fireStunner1, fireStunner2, offSup],
+      [fireOff, fireCarry, elecCarry],
+      [lumiOn, fireCarry, iceOn],
+    ] as const;
+    const cacheCtx = createFormulaCacheContext();
+    for (const weight of [0.2, 0.3]) {
+      for (const block of blocks) {
+        const directFn = tryCompileDirectTripleBlockList([block]);
+        expect(directFn).not.toBeNull();
+        const compiled = compileEffectBlock(block);
+        for (const trio of trios) {
+          const team = createTeam(trio, cacheCtx, 9, {
+            elementalModWeight: weight,
+          });
+          const rawOnField =
+            trio[0].onFieldDamage +
+            trio[1].onFieldDamage +
+            trio[2].onFieldDamage;
+          const cf = rawOnField > 3 ? 3 / rawOnField : 1;
+          const f0 = cf < 1 && trio[0].onFieldDamage > 0 ? cf : 1;
+          const f1 = cf < 1 && trio[1].onFieldDamage > 0 ? cf : 1;
+          const f2 = cf < 1 && trio[2].onFieldDamage > 0 ? cf : 1;
+          expect(
+            directFn!(trio[0], trio[1], trio[2], f0, f1, f2, cf, weight)
+          ).toBeCloseTo(compiled.evaluate(team), 10);
+        }
+      }
+    }
   });
 
   it('compiles and evaluates fieldTimeDistributed scope across single on-field, double on-field, and off-field teams', () => {
