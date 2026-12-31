@@ -24,7 +24,8 @@
       "summary": "Signature W-Engine stat-cap scoring updates & Build Ease badges.",
       "details": [
         "Updated W1 Signature W-Engine scoring for 10 agents whose signatures unlock hard Core Passive stat caps or free a Drive Disc mainstat slot: Norma, Dialyn, Ju Fufu, Roxy, Cissia, Yuzuha, Promeia, Nangong, Lucia, and Orphie & Magus.",
-        "Added High Build Ease and Eases Build badges with short explanations on Signature W-Engine entries in Roster and Who To Build (General Meta and Endgame Impact) to highlight W-Engines that meaningfully ease Drive Disc substat farming."
+        "Added High Build Ease and Eases Build badges on standout Signature W-Engines in Roster and Who To Build (General Meta and Endgame Impact) to highlight W-Engines that meaningfully ease Drive Disc substat farming.",
+        "Made chips and badges with hover notes tappable on mobile and touch screens with an info icon indicator and floating popover."
       ]
     },
     {

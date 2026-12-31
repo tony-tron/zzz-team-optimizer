@@ -1,4 +1,9 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import { useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { InfoIcon } from '@/icons';
+import {
+  FloatingTooltipPopover,
+  useFloatingTooltip,
+} from './TooltipPopover';
 
 export type BadgeVariant =
   | 'default'
@@ -12,13 +17,15 @@ export type BadgeVariant =
 
 export type BadgeSize = 'sm' | 'md';
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends HTMLAttributes<HTMLElement> {
   variant?: BadgeVariant;
   size?: BadgeSize;
   chamfered?: boolean;
   mono?: boolean;
   dot?: boolean;
   icon?: ReactNode;
+  /** Set false when rendering inside an outer <button> to avoid nested buttons. */
+  interactiveTooltip?: boolean;
 }
 
 const BADGE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
@@ -52,24 +59,37 @@ export function Badge({
   mono = false,
   dot = false,
   icon,
+  interactiveTooltip = true,
+  title,
+  onClick,
   className = '',
   children,
   ...rest
 }: BadgeProps) {
-  return (
-    <span
-      className={[
-        'inline-flex items-center rounded-sm border font-medium leading-tight whitespace-nowrap',
-        BADGE_VARIANT_CLASSES[variant],
-        BADGE_SIZE_CLASSES[size],
-        chamfered ? 'chamfer-sm' : '',
-        mono ? 'font-mono-num' : '',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      {...rest}
-    >
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const tooltipText = typeof title === 'string' ? title.trim() : '';
+  const isTappableTooltip = interactiveTooltip && tooltipText.length > 0;
+  const { open, toggle, tooltipId, popoverRef, position } = useFloatingTooltip(
+    triggerRef,
+    isTappableTooltip
+  );
+
+  const sharedClasses = [
+    'inline-flex items-center rounded-sm border font-medium leading-tight whitespace-nowrap',
+    BADGE_VARIANT_CLASSES[variant],
+    BADGE_SIZE_CLASSES[size],
+    chamfered ? 'chamfer-sm' : '',
+    mono ? 'font-mono-num' : '',
+    isTappableTooltip
+      ? 'cursor-pointer transition-opacity hover:opacity-90 active:opacity-80'
+      : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const content = (
+    <>
       {dot ? (
         <span
           aria-hidden="true"
@@ -78,6 +98,49 @@ export function Badge({
       ) : null}
       {icon}
       {children}
+      {isTappableTooltip ? (
+        <InfoIcon
+          size={11}
+          className="shrink-0 opacity-75"
+          aria-hidden="true"
+        />
+      ) : null}
+    </>
+  );
+
+  if (isTappableTooltip) {
+    return (
+      <>
+        <button
+          ref={triggerRef}
+          type="button"
+          title={tooltipText}
+          aria-expanded={open}
+          aria-describedby={open ? tooltipId : undefined}
+          data-tooltip-trigger="true"
+          className={sharedClasses}
+          onClick={(e) => {
+            toggle(e);
+            onClick?.(e);
+          }}
+          {...rest}
+        >
+          {content}
+        </button>
+        <FloatingTooltipPopover
+          id={tooltipId}
+          open={open}
+          text={tooltipText}
+          popoverRef={popoverRef}
+          position={position}
+        />
+      </>
+    );
+  }
+
+  return (
+    <span className={sharedClasses} title={title} onClick={onClick} {...rest}>
+      {content}
     </span>
   );
 }

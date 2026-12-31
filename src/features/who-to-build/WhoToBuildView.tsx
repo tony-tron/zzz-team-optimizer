@@ -12,6 +12,7 @@ import {
   SegmentedControl,
   SpecialtyBadge,
   TierStamp,
+  TooltipChip,
   type FilterPillOption,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
@@ -569,13 +570,15 @@ export function PullUpgradeOptionCard({
                 {opt.deltaTierScoreBaselinePct !== undefined &&
                 opt.baselineInvestmentLabel &&
                 Math.abs(opt.deltaTierScoreBaselinePct - deltaTierPct) >= 0.05 ? (
-                  <span
+                  <TooltipChip
+                    tooltip="Incremental % relative to this agent's default baseline (matches Roster sheet)"
                     className="font-mono-num text-[11px] text-[var(--text-muted)]"
-                    title="Incremental % relative to this agent's default baseline (matches Roster sheet)"
                   >
-                    {formatSignedPercent(opt.deltaTierScoreBaselinePct, 1)} from{' '}
-                    {opt.baselineInvestmentLabel} baseline
-                  </span>
+                    <span>
+                      {formatSignedPercent(opt.deltaTierScoreBaselinePct, 1)} from{' '}
+                      {opt.baselineInvestmentLabel} baseline
+                    </span>
+                  </TooltipChip>
                 ) : null}
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {hasTierShift ? (
@@ -686,14 +689,15 @@ export function PullUpgradeOptionCard({
                 </div>
               ) : null}
               {exceedsBaselineCeiling ? (
-                <div
+                <TooltipChip
                   data-testid="tier-score-ceiling-caption"
-                  title="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
-                  className="mt-0.5 inline-flex cursor-help items-center gap-1 text-[10px] font-medium text-[var(--status-info)]"
+                  tooltip="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
+                  showInfoIcon={false}
+                  className="mt-0.5 text-[10px] font-medium text-[var(--status-info)]"
                 >
                   <InfoIcon size={11} className="shrink-0" />
                   <span>Exceeds 1.000 baseline ceiling</span>
-                </div>
+                </TooltipChip>
               ) : null}
             </div>
 

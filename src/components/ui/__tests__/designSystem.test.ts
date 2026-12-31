@@ -78,6 +78,7 @@ import {
   Tabs,
   ThemeToggle,
   TierStamp,
+  TooltipChip,
   WhatsNewModal,
   compareVersionStrings,
   countUnreadChangelogEntries,
@@ -632,5 +633,65 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     };
     walk(srcRoot);
     expect(offenders).toEqual([]);
+  });
+
+  it('renders tooltipped Badges and TooltipChip as tappable buttons with InfoIcon while keeping passive Badges as spans', () => {
+    const plainHtml = renderToStaticMarkup(
+      createElement(Badge, { variant: 'default' }, 'Plain')
+    );
+    expect(plainHtml).toMatch(/^<span\b/);
+    expect(plainHtml).not.toContain('data-tooltip-trigger="true"');
+    expect(plainHtml).not.toContain('<svg');
+
+    const tappableHtml = renderToStaticMarkup(
+      createElement(
+        Badge,
+        { variant: 'success', title: 'Solves 100% CR cap' },
+        'High Build Ease'
+      )
+    );
+    expect(tappableHtml).toMatch(/^<button\b/);
+    expect(tappableHtml).toContain('type="button"');
+    expect(tappableHtml).toContain('data-tooltip-trigger="true"');
+    expect(tappableHtml).toContain('aria-expanded="false"');
+    expect(tappableHtml).toContain('title="Solves 100% CR cap"');
+    expect(tappableHtml).toContain('High Build Ease');
+    expect(tappableHtml).toContain('<svg');
+
+    const passiveHtml = renderToStaticMarkup(
+      createElement(
+        Badge,
+        {
+          variant: 'warning',
+          dot: true,
+          interactiveTooltip: false,
+          title: 'Currently rate-up',
+        },
+        'UP'
+      )
+    );
+    expect(passiveHtml).toMatch(/^<span\b/);
+    expect(passiveHtml).not.toContain('data-tooltip-trigger="true"');
+    expect(passiveHtml).toContain('>UP<');
+
+    const chipHtml = renderToStaticMarkup(
+      createElement(
+        TooltipChip,
+        { tooltip: 'Detailed score breakdown' },
+        '+12.4% Score'
+      )
+    );
+    expect(chipHtml).toMatch(/^<button\b/);
+    expect(chipHtml).toContain('data-tooltip-trigger="true"');
+    expect(chipHtml).toContain('title="Detailed score breakdown"');
+    expect(chipHtml).toContain('+12.4% Score');
+    expect(chipHtml).toContain('<svg');
+
+    const tooltipSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/TooltipPopover.tsx'),
+      'utf8'
+    );
+    expect(tooltipSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(tooltipSource).not.toMatch(/\beval\s*\(/);
   });
 });

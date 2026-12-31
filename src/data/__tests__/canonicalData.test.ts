@@ -361,8 +361,8 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
         if (sig.buildEase === 'moderate') moderateCount++;
       }
     }
-    expect(highCount).toBe(18);
-    expect(moderateCount).toBe(18);
+    expect(highCount).toBe(15);
+    expect(moderateCount).toBe(9);
 
     const engine = createOptimizerEngine();
     engine.init(

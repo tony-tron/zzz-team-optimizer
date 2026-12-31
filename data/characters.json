@@ -4793,9 +4793,7 @@
             "amount": 16,
             "note": "Net +25% Ice DMG over Steel Cushion W1 accounting for Ice DMG% saturation"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "24% CR mainstat + 20% passive CR makes CRIT Rate effortless (frees CD Disc 4)"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -7771,7 +7769,7 @@
             "note": "Net Combat Impact & Elation cap comfort over W0 Hellfire Gears W1"
           }
         ],
-        "buildEase": "high",
+        "buildEase": "moderate",
         "buildEaseNote": "18% Impact + 25% Combat Impact eases his 270 Impact Elation cap without tight EX timing"
       },
       "wEnginePhases": {
@@ -9053,9 +9051,7 @@
             "amount": 7,
             "note": "Net team buff edge over W0 Bashful Demon / Kaboom the Cannon (luxury)"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "713 Base ATK + 30% ATK mainstat hits her 3,429 ATK cap easily while keeping ER Disc 6"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -9343,9 +9339,7 @@
             "stat": "resShredPct",
             "amount": 25
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "24% CR mainstat + 50% CD simplifies hitting her 75% CR threshold and balanced Crit stats"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -9696,9 +9690,7 @@
             "amount": 14,
             "note": "Net +20% Electric DMG at 3 stacks over W0 ATK% buffs"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "+108% combined CRIT DMG relaxes CD substat rolls for her Core Aftershock CD sharing"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -11233,9 +11225,7 @@
             "amount": 25,
             "label": "Myriad Eclipse Absolute Zero 25% DEF Ignore"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "24% CR mainstat + 45% CD simplifies hitting near-100% CR for reliable Totalize crits"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -12969,9 +12959,7 @@
               ]
             }
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "+60 AM passive feeds Core AP conversion directly without tight AM/AP trade-offs"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -13290,9 +13278,7 @@
             "amount": 17,
             "label": "Cordis Germina Basic/Ult 20% DEF Ignore (85% share)"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "24% CR mainstat + 15% passive CR significantly cuts CRIT Rate substat farming"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -15791,9 +15777,7 @@
             "amount": 0.2,
             "label": "Half-Sugar Bunny Net Energy Regen"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "30% HP mainstat + 0.46/s ER adds HP/Veil cushion over Original Transmorpher for her 27k HP cap"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -16108,9 +16092,7 @@
             "amount": 0.2,
             "label": "Thoughtbop Net Combined ER Mainstat + Off-Field Regen"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "713 Base ATK + 60% ER eases her 3,500 ATK buff cap while keeping comfortable ER uptime"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -16395,9 +16377,7 @@
             "value": 0.15,
             "label": "Angel in the Shell 30% AM Core Abloom Scaling"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "30% AM mainstat simplifies building Anomaly Mastery for her Core Abloom scaling"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -17350,9 +17330,7 @@
             "amount": 7,
             "label": "Frostfall Sickle 30 AM Mainstat Buildup & Core Cap Ceiling"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "30% AM mainstat simplifies building Anomaly Mastery for her Core AP and Abloom scaling"
+        ]
       },
       "wEnginePhases": {
         "2": {
@@ -19440,7 +19418,7 @@
             }
           }
         ],
-        "buildEase": "high",
+        "buildEase": "moderate",
         "buildEaseNote": "+25% CRIT Rate passive relieves heavy CR substat pressure compared to DEF-only Catty Luck"
       },
       "wEnginePhases": {
@@ -20766,7 +20744,7 @@
             }
           }
         ],
-        "buildEase": "high",
+        "buildEase": "moderate",
         "buildEaseNote": "+20% CRIT Rate passive relieves heavy CR substat pressure compared to DEF-only Catty Luck"
       },
       "wEnginePhases": {
@@ -21108,9 +21086,7 @@
             "amount": 8,
             "label": "Iridescent Starsong Net Squad Aftershock DMG over Original Transmorpher S5"
           }
-        ],
-        "buildEase": "moderate",
-        "buildEaseNote": "30% HP mainstat adds substat cushion toward her 26,000 HP cap and opens ER Disc 6 options"
+        ]
       },
       "wEnginePhases": {
         "2": {
