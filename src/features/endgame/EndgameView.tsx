@@ -47,6 +47,7 @@ import {
   type EndgameTopTabId,
 } from './endgameHelpers';
 import {
+  markEventSeen,
   resetEndgameSessionMode,
   resetEndgameSessionPresetById,
   setEndgameSessionPreset,
@@ -171,6 +172,12 @@ export function EndgameView(): JSX.Element {
     activeEndgameTab === 'event' && activeEvents.length === 0
       ? 'shiyu-defense'
       : activeEndgameTab;
+
+  useEffect(() => {
+    if (resolvedTab === 'event' && activeEvent) {
+      markEventSeen(activeEvent.id);
+    }
+  }, [resolvedTab, activeEvent]);
 
   const canonicalBaseline: EndgamePreset | null = useMemo(() => {
     switch (resolvedTab) {
@@ -365,25 +372,21 @@ export function EndgameView(): JSX.Element {
       {
         id: 'shiyu-defense',
         label: 'Shiyu Defense',
-        shortLabel: 'Shiyu',
         badge: shiyuSubMode === 'frontier-4' ? 'F4' : 'F5',
       },
       {
         id: 'deadly-assault',
         label: 'Deadly Assault',
-        shortLabel: 'Deadly',
         badge: '3T',
       },
       {
         id: 'threshold-simulation',
         label: 'Threshold Simulation',
-        shortLabel: 'TS',
         badge: tsDifficulty === 'easy' ? 'Easy' : 'Hard',
       },
       {
         id: 'annihilation-simulacrum',
         label: 'Annihilation Simulacrum',
-        shortLabel: 'Simulacrum',
         badge: asDifficulty === 'standard' ? 'Std' : 'Ext',
       },
     ];
@@ -391,14 +394,12 @@ export function EndgameView(): JSX.Element {
       base.push({
         id: 'event',
         label: activeEvent ? `Event: ${activeEvent.name}` : 'Event',
-        shortLabel: 'Event',
         badge: 'Live',
       });
     }
     base.push({
       id: 'custom',
       label: 'Custom (1–5 Teams)',
-      shortLabel: 'Custom',
       badge: `${presetsByMode.custom.teamCount}T`,
     });
     return base;
@@ -512,12 +513,15 @@ export function EndgameView(): JSX.Element {
           <Tabs
             items={modeTabs}
             value={resolvedTab}
-            onChange={(nextTab) =>
+            onChange={(nextTab) => {
+              if (nextTab === 'event' && activeEvent) {
+                markEventSeen(activeEvent.id);
+              }
               setActiveEndgameTab(
                 nextTab,
                 nextTab === 'event' ? activeEvent?.slug ?? null : null
-              )
-            }
+              );
+            }}
             variant="street"
             ariaLabel="Stage modes"
           />

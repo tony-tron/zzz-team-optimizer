@@ -36,9 +36,12 @@ import {
   getShiyuPreset,
   getThresholdSimulationNodes,
   getThresholdSimulationPreset,
+  hasUnseenActiveEvent,
   isPresetModified,
   isStageSlotModified,
+  markEventSeen,
   rehydrateEndgameSessionFromStorage,
+  resetAllEndgameSessionModes,
   resetEndgameSessionPresetById,
   resizePresetSlots,
   toggleSlotBan,
@@ -327,6 +330,10 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(html).toContain('Annihilation Simulacrum');
     expect(html).toContain('Event');
     expect(html).toContain('Custom (1–5 Teams)');
+    expect(html).not.toContain('sm:hidden">TS<');
+    expect(html).not.toContain('sm:hidden">Shiyu<');
+    expect(html).not.toContain('sm:hidden">Deadly<');
+    expect(html).not.toContain('sm:hidden">Simulacrum<');
     expect(html).toContain('Only Built (5)');
     expect(html).toContain('Min Team Strength');
     expect(html).toContain('Max Combinations');
@@ -494,6 +501,21 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       expect(getEndgameSessionPresetById(asStd.id, asStd).slots[0]!.name).toBe(
         asStd.slots[0]!.name
       );
+
+      // Event badge dismissal persists across reloads and resets, and reappears for a new event
+      const ev = CANONICAL_EVENTS.events[0]!;
+      expect(hasUnseenActiveEvent([ev], hydrated.seenEventIds)).toBe(true);
+      markEventSeen(ev.id);
+      const afterSeen = rehydrateEndgameSessionFromStorage();
+      expect(afterSeen.seenEventIds).toContain(ev.id);
+      expect(hasUnseenActiveEvent([ev], afterSeen.seenEventIds)).toBe(false);
+      expect(
+        hasUnseenActiveEvent([ev, { id: 'future-event-v35' }], afterSeen.seenEventIds)
+      ).toBe(true);
+      resetAllEndgameSessionModes();
+      expect(
+        hasUnseenActiveEvent([ev], rehydrateEndgameSessionFromStorage().seenEventIds)
+      ).toBe(false);
     } finally {
       mockStorage.clear();
       if (prevWindow === undefined) {

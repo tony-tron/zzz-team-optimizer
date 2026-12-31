@@ -33,6 +33,7 @@ export interface EndgameSessionState {
   baseSignatures: Record<CoreRotationMode, string>;
   presetsById: Record<string, EndgamePreset>;
   baseSignaturesById: Record<string, string>;
+  seenEventIds: string[];
 }
 
 export interface CanonicalRotationsDiff {
@@ -90,6 +91,7 @@ function createDefaultEndgameSessionState(
     },
     presetsById,
     baseSignaturesById,
+    seenEventIds: [],
   };
 }
 
@@ -174,6 +176,17 @@ function sanitizeStoredState(
         }
       }
     }
+  }
+
+  if (Array.isArray(raw.seenEventIds)) {
+    const seen = new Set<string>();
+    for (const id of raw.seenEventIds) {
+      if (typeof id === 'string') {
+        const trimmed = id.trim();
+        if (trimmed.length > 0) seen.add(trimmed);
+      }
+    }
+    defaults.seenEventIds = Array.from(seen);
   }
 
   return defaults;
@@ -346,9 +359,34 @@ export function resetEndgameSessionPresetById(
   setEndgameSessionPresetById(presetId, cloneEndgamePreset(canonicalBaseline));
 }
 
+export function markEventSeen(eventId: string): void {
+  const trimmed = eventId.trim();
+  if (!trimmed) return;
+  ensureHydrated();
+  if (currentState.seenEventIds.includes(trimmed)) return;
+  currentState = {
+    ...currentState,
+    seenEventIds: [...currentState.seenEventIds, trimmed],
+  };
+  emitChange();
+}
+
+export function hasUnseenActiveEvent(
+  activeEvents: readonly { id: string }[],
+  seenEventIds: readonly string[]
+): boolean {
+  if (activeEvents.length === 0) return false;
+  const seenSet = new Set(seenEventIds);
+  return activeEvents.some((ev) => !seenSet.has(ev.id));
+}
+
 export function resetAllEndgameSessionModes(): void {
   hydrated = true;
-  currentState = createDefaultEndgameSessionState();
+  const prevSeen = currentState.seenEventIds;
+  currentState = {
+    ...createDefaultEndgameSessionState(),
+    seenEventIds: prevSeen,
+  };
   emitChange();
 }
 

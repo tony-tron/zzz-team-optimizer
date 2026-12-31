@@ -55,6 +55,8 @@ export {
   exportSingleEndgamePresetJson,
   getEndgameSessionPresetById,
   getEndgameSessionState,
+  hasUnseenActiveEvent,
+  markEventSeen,
   rehydrateEndgameSessionFromStorage,
   resetAllEndgameSessionModes,
   resetEndgameSessionMode,
