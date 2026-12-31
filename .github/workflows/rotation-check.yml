@@ -1,6 +1,8 @@
 name: Scheduled Rotation Check
 
 on:
+  schedule:
+    - cron: '0 6 * * 2,5'
   workflow_dispatch:
 
 permissions:

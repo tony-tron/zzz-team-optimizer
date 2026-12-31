@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { CANONICAL_ROTATIONS } from '@/data';
+import { CANONICAL_EVENTS, CANONICAL_ROTATIONS } from '@/data';
 import { validateEffectBlockArray } from '@/schema';
 import type {
   EndgameMode,
@@ -16,7 +16,12 @@ import {
 
 export const ENDGAME_SESSION_STORAGE_KEY = 'zzz_endgame_stage_overrides_v1';
 
-const CANONICAL_ENDGAME_MODES: readonly Exclude<EndgameMode, 'custom'>[] = [
+export type CoreRotationMode =
+  | 'shiyu-frontier-4'
+  | 'shiyu-frontier-5'
+  | 'deadly-assault';
+
+const CANONICAL_ENDGAME_MODES: readonly CoreRotationMode[] = [
   'shiyu-frontier-4',
   'shiyu-frontier-5',
   'deadly-assault',
@@ -24,12 +29,15 @@ const CANONICAL_ENDGAME_MODES: readonly Exclude<EndgameMode, 'custom'>[] = [
 
 export interface EndgameSessionState {
   version: 1;
-  presetsByMode: Record<EndgameMode, EndgamePreset>;
-  baseSignatures: Record<Exclude<EndgameMode, 'custom'>, string>;
+  presetsByMode: Record<CoreRotationMode | 'custom', EndgamePreset>;
+  baseSignatures: Record<CoreRotationMode, string>;
+  presetsById: Record<string, EndgamePreset>;
+  baseSignaturesById: Record<string, string>;
 }
 
 export interface CanonicalRotationsDiff {
-  modifiedModes: Exclude<EndgameMode, 'custom'>[];
+  modifiedModes: CoreRotationMode[];
+  modifiedPresetIds: string[];
   modifiedPresets: EndgamePreset[];
   hasChanges: boolean;
 }
@@ -38,9 +46,16 @@ function computeBaseSignature(preset: EndgamePreset): string {
   return `${preset.id}:${preset.version ?? ''}:${preset.updatedAt ?? ''}`;
 }
 
+function getAllCanonicalPresets(
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): EndgamePreset[] {
+  const eventStages = CANONICAL_EVENTS.events.flatMap((e) => e.stages);
+  return [...rotations, ...eventStages];
+}
+
 function getCanonicalMap(
   rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
-): Record<Exclude<EndgameMode, 'custom'>, EndgamePreset> {
+): Record<CoreRotationMode, EndgamePreset> {
   return {
     'shiyu-frontier-4': getCanonicalPresetForMode('shiyu-frontier-4', rotations),
     'shiyu-frontier-5': getCanonicalPresetForMode('shiyu-frontier-5', rotations),
@@ -52,6 +67,14 @@ function createDefaultEndgameSessionState(
   rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
 ): EndgameSessionState {
   const canonical = getCanonicalMap(rotations);
+  const presetsById: Record<string, EndgamePreset> = {};
+  const baseSignaturesById: Record<string, string> = {};
+
+  for (const preset of getAllCanonicalPresets(rotations)) {
+    presetsById[preset.id] = cloneEndgamePreset(preset);
+    baseSignaturesById[preset.id] = computeBaseSignature(preset);
+  }
+
   return {
     version: 1,
     presetsByMode: {
@@ -65,6 +88,8 @@ function createDefaultEndgameSessionState(
       'shiyu-frontier-5': computeBaseSignature(canonical['shiyu-frontier-5']),
       'deadly-assault': computeBaseSignature(canonical['deadly-assault']),
     },
+    presetsById,
+    baseSignaturesById,
   };
 }
 
@@ -72,11 +97,15 @@ function isPlainRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function isValidStoredPreset(val: unknown, mode: EndgameMode): val is EndgamePreset {
+function isValidStoredPreset(
+  val: unknown,
+  expectedMode?: EndgameMode
+): val is EndgamePreset {
   if (!isPlainRecord(val)) return false;
+  if (expectedMode !== undefined && val.mode !== expectedMode) return false;
   return (
-    val.mode === mode &&
     typeof val.id === 'string' &&
+    typeof val.mode === 'string' &&
     typeof val.name === 'string' &&
     Array.isArray(val.slots) &&
     val.slots.length > 0 &&
@@ -107,19 +136,44 @@ function sanitizeStoredState(
   for (const mode of CANONICAL_ENDGAME_MODES) {
     const expectedSig = defaults.baseSignatures[mode];
     const storedSig = typeof rawSigs[mode] === 'string' ? rawSigs[mode] : null;
-    // Auto-invalidate stale overrides whenever canonical rotation id/version/updatedAt changes.
     if (storedSig !== expectedSig) {
       continue;
     }
     const storedPreset = rawPresets[mode];
     if (isValidStoredPreset(storedPreset, mode)) {
-      defaults.presetsByMode[mode] = cloneEndgamePreset(storedPreset);
+      const cloned = cloneEndgamePreset(storedPreset);
+      defaults.presetsByMode[mode] = cloned;
+      defaults.presetsById[cloned.id] = cloneEndgamePreset(cloned);
     }
   }
 
   const storedCustom = rawPresets.custom;
   if (isValidStoredPreset(storedCustom, 'custom')) {
     defaults.presetsByMode.custom = cloneEndgamePreset(storedCustom);
+  }
+
+  const rawById = isPlainRecord(raw.presetsById) ? raw.presetsById : {};
+  const rawSigsById = isPlainRecord(raw.baseSignaturesById)
+    ? raw.baseSignaturesById
+    : {};
+  for (const [id, expectedSig] of Object.entries(defaults.baseSignaturesById)) {
+    const storedSig =
+      typeof rawSigsById[id] === 'string' ? rawSigsById[id] : null;
+    if (storedSig !== expectedSig) continue;
+    const storedPreset = rawById[id];
+    if (isValidStoredPreset(storedPreset) && storedPreset.id === id) {
+      const cloned = cloneEndgamePreset(storedPreset);
+      defaults.presetsById[id] = cloned;
+      if (
+        cloned.mode === 'shiyu-frontier-4' ||
+        cloned.mode === 'shiyu-frontier-5' ||
+        cloned.mode === 'deadly-assault'
+      ) {
+        if (defaults.presetsByMode[cloned.mode].id === id) {
+          defaults.presetsByMode[cloned.mode] = cloneEndgamePreset(cloned);
+        }
+      }
+    }
   }
 
   return defaults;
@@ -197,22 +251,28 @@ export function useEndgameSessionState(): EndgameSessionState {
 }
 
 export function setEndgameSessionPreset(
-  mode: EndgameMode,
+  mode: CoreRotationMode | 'custom',
   preset: EndgamePreset
 ): void {
   ensureHydrated();
+  const cloned = cloneEndgamePreset(preset);
+  const nextById =
+    mode === 'custom'
+      ? currentState.presetsById
+      : { ...currentState.presetsById, [cloned.id]: cloneEndgamePreset(cloned) };
   currentState = {
     ...currentState,
     presetsByMode: {
       ...currentState.presetsByMode,
-      [mode]: cloneEndgamePreset(preset),
+      [mode]: cloned,
     },
+    presetsById: nextById,
   };
   emitChange();
 }
 
 export function updateEndgameSessionPreset(
-  mode: EndgameMode,
+  mode: CoreRotationMode | 'custom',
   updater: (prev: EndgamePreset) => EndgamePreset
 ): void {
   ensureHydrated();
@@ -220,13 +280,70 @@ export function updateEndgameSessionPreset(
   setEndgameSessionPreset(mode, next);
 }
 
-export function resetEndgameSessionMode(mode: EndgameMode): void {
+export function resetEndgameSessionMode(mode: CoreRotationMode | 'custom'): void {
   ensureHydrated();
   const nextPreset =
     mode === 'custom'
       ? createDefaultCustomPreset(3)
       : getCanonicalPresetForMode(mode, CANONICAL_ROTATIONS.rotations);
   setEndgameSessionPreset(mode, nextPreset);
+}
+
+export function getEndgameSessionPresetById(
+  presetId: string,
+  fallback: EndgamePreset
+): EndgamePreset {
+  ensureHydrated();
+  return currentState.presetsById[presetId] ?? fallback;
+}
+
+export function setEndgameSessionPresetById(
+  presetId: string,
+  preset: EndgamePreset
+): void {
+  ensureHydrated();
+  const cloned = cloneEndgamePreset(preset);
+  const nextByMode = { ...currentState.presetsByMode };
+  if (
+    cloned.mode === 'shiyu-frontier-4' ||
+    cloned.mode === 'shiyu-frontier-5' ||
+    cloned.mode === 'deadly-assault'
+  ) {
+    if (currentState.presetsByMode[cloned.mode].id === presetId) {
+      nextByMode[cloned.mode] = cloneEndgamePreset(cloned);
+    }
+  }
+  currentState = {
+    ...currentState,
+    presetsByMode: nextByMode,
+    presetsById: {
+      ...currentState.presetsById,
+      [presetId]: cloned,
+    },
+    baseSignaturesById: {
+      ...currentState.baseSignaturesById,
+      [presetId]:
+        currentState.baseSignaturesById[presetId] ?? computeBaseSignature(cloned),
+    },
+  };
+  emitChange();
+}
+
+export function updateEndgameSessionPresetById(
+  presetId: string,
+  fallback: EndgamePreset,
+  updater: (prev: EndgamePreset) => EndgamePreset
+): void {
+  ensureHydrated();
+  const prev = currentState.presetsById[presetId] ?? fallback;
+  setEndgameSessionPresetById(presetId, updater(prev));
+}
+
+export function resetEndgameSessionPresetById(
+  presetId: string,
+  canonicalBaseline: EndgamePreset
+): void {
+  setEndgameSessionPresetById(presetId, cloneEndgamePreset(canonicalBaseline));
 }
 
 export function resetAllEndgameSessionModes(): void {
@@ -300,47 +417,80 @@ export function validateEndgamePresetForExport(preset: EndgamePreset): string[] 
 
 export function diffCanonicalRotations(
   canonicalCatalog: RotationsCatalog,
-  presetsByMode: Record<EndgameMode, EndgamePreset>
+  presetsByMode: Record<CoreRotationMode | 'custom', EndgamePreset>,
+  presetsById?: Readonly<Record<string, EndgamePreset>>
 ): CanonicalRotationsDiff {
-  const modifiedModes: Exclude<EndgameMode, 'custom'>[] = [];
+  const modifiedModes: CoreRotationMode[] = [];
+  const modifiedPresetIds: string[] = [];
   const modifiedPresets: EndgamePreset[] = [];
+  const seenIds = new Set<string>();
 
   for (const mode of CANONICAL_ENDGAME_MODES) {
     const baseline = sanitizePresetForCanonicalExport(
       getCanonicalPresetForMode(mode, canonicalCatalog.rotations)
     );
-    const candidate = sanitizePresetForCanonicalExport(presetsByMode[mode]);
+    const candidateRaw = presetsByMode[mode];
+    const candidate = sanitizePresetForCanonicalExport(candidateRaw);
     if (isPresetModified(candidate, baseline)) {
       modifiedModes.push(mode);
+      modifiedPresetIds.push(baseline.id);
       modifiedPresets.push(candidate);
+      seenIds.add(baseline.id);
+    }
+  }
+
+  if (presetsById) {
+    for (const entry of canonicalCatalog.rotations) {
+      if (seenIds.has(entry.id) || entry.mode === 'custom') continue;
+      const rawCand = presetsById[entry.id];
+      if (!rawCand) continue;
+      const baseline = sanitizePresetForCanonicalExport(entry);
+      const candidate = sanitizePresetForCanonicalExport(rawCand);
+      if (isPresetModified(candidate, baseline)) {
+        modifiedPresetIds.push(entry.id);
+        modifiedPresets.push(candidate);
+        seenIds.add(entry.id);
+      }
     }
   }
 
   return {
     modifiedModes,
+    modifiedPresetIds,
     modifiedPresets,
-    hasChanges: modifiedModes.length > 0,
+    hasChanges: modifiedPresets.length > 0,
   };
 }
 
 export function exportMergedRotationsJson(
   canonicalCatalog: RotationsCatalog,
-  presetsByMode: Record<EndgameMode, EndgamePreset>,
-  updatedAt?: string
+  presetsByMode: Record<CoreRotationMode | 'custom', EndgamePreset>,
+  updatedAt?: string,
+  presetsById?: Readonly<Record<string, EndgamePreset>>
 ): string {
-  const diff = diffCanonicalRotations(canonicalCatalog, presetsByMode);
+  const diff = diffCanonicalRotations(canonicalCatalog, presetsByMode, presetsById);
   const dateStamp = updatedAt ?? new Date().toISOString().slice(0, 10);
-  const modifiedSet = new Set(diff.modifiedModes);
+  const modifiedModeSet = new Set(diff.modifiedModes);
+  const modifiedIdSet = new Set(diff.modifiedPresetIds);
 
   const nextRotations = canonicalCatalog.rotations.map((entry) => {
     if (
       entry.active &&
-      entry.mode !== 'custom' &&
-      modifiedSet.has(entry.mode)
+      (entry.mode === 'shiyu-frontier-4' ||
+        entry.mode === 'shiyu-frontier-5' ||
+        entry.mode === 'deadly-assault') &&
+      modifiedModeSet.has(entry.mode)
     ) {
       const sanitized = sanitizePresetForCanonicalExport(
         presetsByMode[entry.mode]
       );
+      return {
+        ...sanitized,
+        updatedAt: dateStamp,
+      };
+    }
+    if (modifiedIdSet.has(entry.id) && presetsById?.[entry.id]) {
+      const sanitized = sanitizePresetForCanonicalExport(presetsById[entry.id]!);
       return {
         ...sanitized,
         updatedAt: dateStamp,

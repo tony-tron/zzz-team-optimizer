@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   CANONICAL_CHANGELOG,
   CANONICAL_CHARACTERS,
+  CANONICAL_EVENTS,
   CANONICAL_ROTATIONS,
   CANONICAL_SAMPLE_BUFFS,
   CHARACTERS_BY_ID,
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
+  getActiveLimitedEvents,
 } from '@/data';
 import {
   buildCharRuntimeParams,
+  compileEffectBlocks,
   computeTeamScoreBreakdown,
   createFormulaCacheContext,
   createOptimizerEngine,
@@ -162,17 +165,44 @@ describe('Canonical Characters Data', () => {
 });
 
 describe('Rotations, Sample Buffs & Formula Hygiene', () => {
-  it('loads active Shiyu F4, Shiyu F5, Deadly Assault, and 5-team Threshold preset', () => {
+  it('loads active Shiyu F4, Shiyu F5, Deadly Assault, Threshold Simulation, and Annihilation Simulacrum presets', () => {
     const active = CANONICAL_ROTATIONS.rotations.filter((r) => r.active);
-    expect(active.map((r) => r.mode)).toEqual([
+    const coreActive = active.filter(
+      (r) =>
+        r.mode === 'shiyu-frontier-4' ||
+        r.mode === 'shiyu-frontier-5' ||
+        r.mode === 'deadly-assault'
+    );
+    expect(coreActive.map((r) => r.mode)).toEqual([
       'shiyu-frontier-4',
       'shiyu-frontier-5',
       'deadly-assault',
     ]);
 
-    const f4 = active.find((r) => r.mode === 'shiyu-frontier-4');
-    const f5 = active.find((r) => r.mode === 'shiyu-frontier-5');
-    const da = active.find((r) => r.mode === 'deadly-assault');
+    const tsEasy = active.filter(
+      (r) => r.mode === 'threshold-simulation' && r.subMode === 'easy'
+    );
+    const tsHard = active.filter(
+      (r) => r.mode === 'threshold-simulation' && r.subMode === 'hard'
+    );
+    expect(tsEasy).toHaveLength(4);
+    expect(tsHard).toHaveLength(4);
+
+    const asStd = active.find(
+      (r) => r.mode === 'annihilation-simulacrum' && r.subMode === 'standard'
+    );
+    const asExt = active.find(
+      (r) => r.mode === 'annihilation-simulacrum' && r.subMode === 'extreme'
+    );
+    expect(asStd?.slots).toHaveLength(3);
+    expect(asStd?.allowAgentReuseAcrossSlots).toBe(true);
+    expect(asStd?.trialInvestmentMode).toBe('m0w1');
+    expect(asExt?.allowedCharacterIds).toHaveLength(12);
+    expect(asExt?.trialAgentBuffs?.length).toBeGreaterThan(0);
+
+    const f4 = coreActive.find((r) => r.mode === 'shiyu-frontier-4');
+    const f5 = coreActive.find((r) => r.mode === 'shiyu-frontier-5');
+    const da = coreActive.find((r) => r.mode === 'deadly-assault');
 
     expect(f4?.slots).toHaveLength(2);
     expect(f5?.slots).toHaveLength(3);
@@ -180,20 +210,20 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     expect(da?.buffOptions).toHaveLength(3);
   });
 
-  it('loads all 146 Sample Buffs with unique IDs and valid categories', () => {
-    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(146);
+  it('loads all 149 Sample Buffs with unique IDs and valid categories', () => {
+    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(149);
     const ids = new Set(CANONICAL_SAMPLE_BUFFS.buffs.map((b) => b.id));
-    expect(ids.size).toBe(146);
+    expect(ids.size).toBe(149);
     for (const buff of CANONICAL_SAMPLE_BUFFS.buffs) {
       expect(['stageBuff', 'bossMechanic']).toContain(buff.category);
       expect(buff.effects.length).toBeGreaterThan(0);
     }
   });
 
-  it('loads changelog history starting at v4.3.7 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.3.7');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(70);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.3.7');
+  it('loads changelog history starting at v4.4.0 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.4.0');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(71);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.4.0');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent).toBe(0.01);
     expect(DEFAULT_TIER_LIST_PARAMS.topTeamAggregation).toBe('mean');
@@ -425,6 +455,41 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
           scores[w]!,
           `${id} expected W${w} (${scores[w]}) > W${w - 1} (${scores[w - 1]})`
         ).toBeGreaterThan(scores[w - 1]!);
+      }
+    }
+  });
+
+  it('loads CANONICAL_EVENTS with Opening Act: Enter the Knight stages and compiles all stage effects', () => {
+    expect(CANONICAL_EVENTS.events.length).toBeGreaterThanOrEqual(1);
+    const openingAct = CANONICAL_EVENTS.events.find(
+      (e) => e.slug === 'opening-act-enter-the-knight'
+    )!;
+    expect(openingAct).toBeDefined();
+    expect(openingAct.stages).toHaveLength(12);
+    expect(new Set(openingAct.stages.map((s) => s.actIndex))).toEqual(
+      new Set([1, 2, 3, 4])
+    );
+    expect(
+      getActiveLimitedEvents(CANONICAL_EVENTS.events, '2026-12-31').map(
+        (e) => e.slug
+      )
+    ).toContain('opening-act-enter-the-knight');
+    expect(
+      getActiveLimitedEvents(CANONICAL_EVENTS.events, '2027-02-01')
+    ).toEqual([]);
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      CANONICAL_CHARACTERS,
+      CANONICAL_CHARACTERS.map((c) => c.id)
+    );
+    const sampleTeam = engine.buildTeamInstance(0);
+    for (const stage of openingAct.stages) {
+      for (const slot of stage.slots) {
+        const evalFn = compileEffectBlocks(slot.effects);
+        expect(Number.isFinite(evalFn(sampleTeam)), `${stage.id}:${slot.id}`).toBe(
+          true
+        );
       }
     }
   });

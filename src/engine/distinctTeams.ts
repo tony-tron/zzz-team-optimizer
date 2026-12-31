@@ -82,13 +82,17 @@ function buildPrecomputedSlotCacheFromIds(
   engine: OptimizerEngine,
   request: DistinctTeamsRequest,
   poolTeamIds: Int32Array,
-  sharedTeamCache?: Array<TeamInstance | undefined>
+  sharedTeamCache?: Array<TeamInstance | undefined>,
+  strengthsOverride?: Float64Array,
+  buildTeamOverride?: (teamId: number) => TeamInstance
 ): PrecomputedEndgameSlotCache {
   const k = request.slots.length;
   const n = poolTeamIds.length;
   const wordCount = engine.getWordCount();
   const masksFlat = engine.getTeamMasksFlat();
-  const teamStrengths = engine.getTeamStrengths();
+  const teamStrengths = strengthsOverride ?? engine.getTeamStrengths();
+  const makeTeam =
+    buildTeamOverride ?? ((tid: number) => engine.buildTeamInstance(tid));
 
   const poolMasksFlat = new Uint32Array(n * wordCount);
   const poolStrengths = new Float64Array(n);
@@ -100,7 +104,7 @@ function buildPrecomputedSlotCacheFromIds(
   function getCandTeam(i: number): TeamInstance {
     let t = candTeamCache[i];
     if (!t) {
-      t = engine.buildTeamInstance(poolTeamIds[i]!);
+      t = makeTeam(poolTeamIds[i]!);
       candTeamCache[i] = t;
     }
     return t;
@@ -564,6 +568,14 @@ export function solveDistinctTeams(
     };
   }
 
+  const useTrialM0W1 = request.trialInvestmentMode === 'm0w1';
+  const allowReuse = request.allowAgentReuseAcrossSlots === true;
+  const minRequiredPool = allowReuse ? 1 : k;
+  const allowedPoolMask =
+    request.allowedCharacterIds && request.allowedCharacterIds.length > 0
+      ? engine.buildMaskFromIds(request.allowedCharacterIds)
+      : undefined;
+
   let precomputed: PrecomputedEndgameSlotCache;
   if (options?.precomputedSlotCache) {
     if (options.skipSlice && request.minTeamStrength === undefined) {
@@ -579,30 +591,47 @@ export function solveDistinctTeams(
     }
   } else {
     const candidateTeamIds = engine.getFilteredValidTeamIds({
-      onlyIncludeBuilt: request.onlyIncludeBuilt,
+      onlyIncludeBuilt: useTrialM0W1 ? false : request.onlyIncludeBuilt,
       onlyIncludeReleased: request.onlyIncludeReleased,
       overrideBuiltMask: options?.overrideBuiltMask,
+      allowedMask: allowedPoolMask,
       minStrength: request.minTeamStrength,
+      trialInvestmentMode: request.trialInvestmentMode,
     });
-    if (candidateTeamIds.length < k) {
+    if (candidateTeamIds.length < minRequiredPool) {
       return {
         combinations: [],
+        ...(allowReuse
+          ? { perSlotTopAssignments: Array.from({ length: k }, () => []) }
+          : {}),
         candidateTeamsEvaluated: candidateTeamIds.length,
         computeTimeMs: performance.now() - t0,
       };
     }
+    const trialStrengths = useTrialM0W1
+      ? engine.getTrialM0W1TeamStrengths()
+      : undefined;
+    const trialTeamBuilder = useTrialM0W1
+      ? (tid: number) => engine.buildTrialM0W1TeamInstance(tid)
+      : undefined;
     precomputed = buildPrecomputedSlotCacheFromIds(
       engine,
       request,
-      candidateTeamIds
+      candidateTeamIds,
+      undefined,
+      trialStrengths,
+      trialTeamBuilder
     );
   }
 
   const candidateTeamIds = precomputed.poolTeamIds;
   const n = candidateTeamIds.length;
-  if (n < k) {
+  if (n < minRequiredPool) {
     return {
       combinations: [],
+      ...(allowReuse
+        ? { perSlotTopAssignments: Array.from({ length: k }, () => []) }
+        : {}),
       candidateTeamsEvaluated: n,
       computeTimeMs: performance.now() - t0,
     };
@@ -632,6 +661,185 @@ export function solveDistinctTeams(
     slotEff,
     slotSigs,
   } = precomputed;
+
+  if (allowReuse) {
+    const buildAssignment = (
+      s: number,
+      cIdx: number,
+      optIdx: number
+    ): DistinctTeamsSlotAssignment => {
+      const slot = request.slots[s]!;
+      const tid = candidateTeamIds[cIdx]!;
+      const cOff = tid * 3;
+      const chosenOpt = optIdx >= 0 ? buffOptions[optIdx] : undefined;
+      const chosenBonus =
+        optIdx >= 0 ? optBonusesFlat[cIdx * numOpts + optIdx]! : 0;
+      const baseStr = candStrengths[cIdx]!;
+      const slotB = slotBonus[s]![cIdx]!;
+      const effStr = Math.round((baseStr + slotB + chosenBonus) * 1000) / 1000;
+      return {
+        slotId: slot.id,
+        slotName: slot.name,
+        teamId: tid,
+        characterIds: [
+          characters[teamChars[cOff]!]!.id,
+          characters[teamChars[cOff + 1]!]!.id,
+          characters[teamChars[cOff + 2]!]!.id,
+        ],
+        baseStrength: baseStr,
+        slotBonus: slotB,
+        chosenBuffOptionId: chosenOpt?.id,
+        chosenBuffOptionName: chosenOpt?.name,
+        chosenBuffBonus: chosenBonus,
+        effectiveStrength: effStr,
+      };
+    };
+
+    const perSlotCap = Math.max(limit, 10);
+    const rankedBySlot: number[][] = new Array(k);
+    const perSlotTopAssignments: DistinctTeamsSlotAssignment[][] = new Array(k);
+
+    for (let s = 0; s < k; s++) {
+      const eligibleIndices: number[] = [];
+      const elig = slotEligible[s]!;
+      for (let i = 0; i < n; i++) {
+        if (elig[i] === 1) eligibleIndices.push(i);
+      }
+      const effArr = slotEff[s]!;
+      eligibleIndices.sort((a, b) => {
+        const diff = effArr[b]! - effArr[a]!;
+        if (Math.abs(diff) > 1e-9) return diff;
+        const baseDiff = candStrengths[b]! - candStrengths[a]!;
+        if (Math.abs(baseDiff) > 1e-9) return baseDiff;
+        return candidateTeamIds[a]! - candidateTeamIds[b]!;
+      });
+      rankedBySlot[s] = eligibleIndices.slice(0, perSlotCap);
+      perSlotTopAssignments[s] = rankedBySlot[s]!
+        .slice(0, limit)
+        .map((cIdx) => buildAssignment(s, cIdx, bestOptIdx[cIdx]!));
+    }
+
+    if (rankedBySlot.some((arr) => arr.length === 0)) {
+      return {
+        combinations: [],
+        perSlotTopAssignments,
+        candidateTeamsEvaluated: n,
+        computeTimeMs: performance.now() - t0,
+      };
+    }
+
+    // Build top-ranked combinations across independent slots without disjoint agent checks
+    const beamCap = Math.min(perSlotCap, 8);
+    interface ReuseComboEntry {
+      teams: number[];
+      opts: number[];
+      tot: number;
+      min: number;
+      score: number;
+    }
+    const candidates: ReuseComboEntry[] = [];
+
+    if (allowDupOpts || numOpts === 0) {
+      let frontier: Array<{
+        teams: number[];
+        opts: number[];
+        tot: number;
+        min: number;
+        score: number;
+      }> = [{ teams: [], opts: [], tot: 0, min: Infinity, score: 0 }];
+      const maxBeam = Math.max(limit * 4, 24);
+      for (let s = 0; s < k; s++) {
+        const next: typeof frontier = [];
+        const slotTop = rankedBySlot[s]!.slice(0, beamCap);
+        const effArr = slotEff[s]!;
+        for (const item of frontier) {
+          for (const cIdx of slotTop) {
+            const eff = effArr[cIdx]!;
+            const nextTot = Math.round((item.tot + eff) * 1000) / 1000;
+            const nextMin = Math.round(Math.min(item.min, eff) * 1000) / 1000;
+            const count = s + 1;
+            const nextScore = 0.5 * nextMin + 0.5 * (nextTot / count);
+            next.push({
+              teams: [...item.teams, cIdx],
+              opts: [...item.opts, bestOptIdx[cIdx]!],
+              tot: nextTot,
+              min: nextMin,
+              score: nextScore,
+            });
+          }
+        }
+        next.sort((a, b) =>
+          compareMetrics(a.score, a.min, a.tot, b.score, b.min, b.tot)
+        );
+        frontier = next.slice(0, s === k - 1 ? limit : maxBeam);
+      }
+      candidates.push(...frontier);
+    } else {
+      // Respect unique buff options across slots without restricting agent reuse
+      const curTeams = new Array<number>(k);
+      const curOpts = new Array<number>(k);
+      const usedOpts = new Uint8Array(numOpts);
+      const slotTops = rankedBySlot.map((arr) => arr.slice(0, Math.min(beamCap, 4)));
+      const dfs = (s: number, tot: number, minV: number): void => {
+        if (s === k) {
+          const rTot = Math.round(tot * 1000) / 1000;
+          const rMin = Math.round(minV * 1000) / 1000;
+          const score = 0.5 * rMin + 0.5 * (rTot / k);
+          candidates.push({
+            teams: curTeams.slice(),
+            opts: curOpts.slice(),
+            tot: rTot,
+            min: rMin,
+            score,
+          });
+          return;
+        }
+        for (const cIdx of slotTops[s]!) {
+          curTeams[s] = cIdx;
+          const baseEff = slotBaseEff[s]![cIdx]!;
+          const optList = topOptIndicesByTeam[cIdx]!;
+          let tried = false;
+          for (const b of optList) {
+            if (usedOpts[b] === 1) continue;
+            tried = true;
+            usedOpts[b] = 1;
+            curOpts[s] = b;
+            const eff = Math.round((baseEff + optBonusesFlat[cIdx * numOpts + b]!) * 1000) / 1000;
+            dfs(s + 1, tot + eff, Math.min(minV, eff));
+            usedOpts[b] = 0;
+          }
+          if (!tried || numOpts < k) {
+            curOpts[s] = -1;
+            const eff = Math.round(baseEff * 1000) / 1000;
+            dfs(s + 1, tot + eff, Math.min(minV, eff));
+          }
+        }
+      };
+      dfs(0, 0, Infinity);
+      candidates.sort((a, b) =>
+        compareMetrics(a.score, a.min, a.tot, b.score, b.min, b.tot)
+      );
+    }
+
+    const combinations: DistinctTeamsCombination[] = candidates
+      .slice(0, limit)
+      .map((entry, idx) => ({
+        rank: idx + 1,
+        assignments: entry.teams.map((cIdx, s) =>
+          buildAssignment(s, cIdx, entry.opts[s]!)
+        ),
+        totalStrength: entry.tot,
+        minStrength: entry.min,
+        sortScore: entry.score,
+      }));
+
+    return {
+      combinations,
+      perSlotTopAssignments,
+      candidateTeamsEvaluated: n,
+      computeTimeMs: performance.now() - t0,
+    };
+  }
 
   const maxGlobalOptSum = (() => {
     if (allowDupOpts || numOpts === 0) return Infinity;

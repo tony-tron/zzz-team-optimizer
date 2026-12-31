@@ -5,8 +5,10 @@ import { buildFullBossEffectsPayload } from '@/components/effects';
 import { OptimizerProvider } from '@/context';
 import {
   CANONICAL_CHARACTERS,
+  CANONICAL_EVENTS,
   CANONICAL_ROTATIONS,
   CANONICAL_SAMPLE_BUFFS,
+  getActiveLimitedEvents,
 } from '@/data';
 import { OptimizerEngine, solveDistinctTeams } from '@/engine';
 import { createDefaultUserProfile } from '@/schema';
@@ -15,6 +17,7 @@ import type { EndgameStageSlot, UserProfile } from '@/types';
 import { OptimizerClient } from '@/worker/optimizerClient';
 import {
   BuffOptionsEditor,
+  ENDGAME_SESSION_STORAGE_KEY,
   EndgameView,
   MAX_PINS_PER_STAGE,
   StageSlotCard,
@@ -25,14 +28,22 @@ import {
   createDefaultCustomPreset,
   diagnoseEmptySolveResult,
   findCrossStagePinConflicts,
+  getAnnihilationSimulacrumPreset,
   getCanonicalPresetForMode,
+  getEndgameSessionPresetById,
+  getEventActs,
   getLatestEndgameMode,
+  getShiyuPreset,
+  getThresholdSimulationNodes,
   getThresholdSimulationPreset,
   isPresetModified,
   isStageSlotModified,
+  rehydrateEndgameSessionFromStorage,
+  resetEndgameSessionPresetById,
   resizePresetSlots,
   toggleSlotBan,
   toggleSlotPin,
+  updateEndgameSessionPresetById,
 } from '../index';
 
 describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
@@ -305,31 +316,196 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       })
     );
 
-    const latestMode = getLatestEndgameMode(CANONICAL_ROTATIONS.rotations);
-    const latestPreset = getCanonicalPresetForMode(latestMode);
+    const f5Preset = getShiyuPreset('frontier-5', CANONICAL_ROTATIONS.rotations);
 
     expect(html).toContain('endgame-view');
-    expect(html).toContain('Shiyu Frontier 4');
-    expect(html).toContain('Shiyu Frontier 5');
+    expect(html).toContain('Shiyu Defense');
+    expect(html).toContain('Frontier 5 (3 Teams)');
+    expect(html).toContain('Frontier 4 (2 Teams)');
     expect(html).toContain('Deadly Assault');
+    expect(html).toContain('Threshold Simulation');
+    expect(html).toContain('Annihilation Simulacrum');
+    expect(html).toContain('Event');
     expect(html).toContain('Custom (1–5 Teams)');
     expect(html).toContain('Only Built (5)');
     expect(html).toContain('Min Team Strength');
     expect(html).toContain('Max Combinations');
     expect(html).not.toContain('min-[600px]:grid-cols-2');
     expect(html).toContain('min-[1080px]:grid-cols-2');
-    for (const slot of latestPreset.slots) {
+    for (const slot of f5Preset.slots) {
       expect(html).toContain(slot.name);
-    }
-    if (latestMode === 'deadly-assault') {
-      expect(html).toContain('Selectable Buff Options');
-      for (const opt of latestPreset.buffOptions ?? []) {
-        expect(html).toContain(opt.name);
-      }
     }
     expect(html).toContain('Apply Boss / Stage Preset');
     expect(html).toContain('Pin Agents');
     expect(html).toContain('Ban Agents');
+  });
+
+  it('provides helpers for Shiyu, Threshold Simulation, Annihilation Simulacrum, and active limited events', () => {
+    const f5 = getShiyuPreset('frontier-5', CANONICAL_ROTATIONS.rotations);
+    const f4 = getShiyuPreset('frontier-4', CANONICAL_ROTATIONS.rotations);
+    expect(f5.teamCount).toBe(3);
+    expect(f4.teamCount).toBe(2);
+
+    const tsEasy = getThresholdSimulationNodes('easy', CANONICAL_ROTATIONS.rotations);
+    const tsHard = getThresholdSimulationNodes('hard', CANONICAL_ROTATIONS.rotations);
+    expect(tsEasy.map((n) => n.teamCount)).toEqual([2, 3, 4, 4]);
+    expect(tsHard.map((n) => n.teamCount)).toEqual([4, 4, 5, 5]);
+
+    const asStd = getAnnihilationSimulacrumPreset('standard', CANONICAL_ROTATIONS.rotations);
+    const asExt = getAnnihilationSimulacrumPreset('extreme', CANONICAL_ROTATIONS.rotations);
+    expect(asStd?.allowAgentReuseAcrossSlots).toBe(true);
+    expect(asStd?.trialInvestmentMode).toBe('m0w1');
+    expect(asStd?.slots).toHaveLength(3);
+    expect(asExt?.allowedCharacterIds).toHaveLength(12);
+    expect(asExt?.trialAgentBuffs?.length).toBeGreaterThan(0);
+
+    const ev = CANONICAL_EVENTS.events[0]!;
+    const acts = getEventActs(ev);
+    expect(acts).toHaveLength(4);
+    expect(acts.reduce((sum, a) => sum + a.stages.length, 0)).toBe(12);
+    expect(getActiveLimitedEvents(CANONICAL_EVENTS.events, '2026-12-31')).toHaveLength(1);
+    expect(getActiveLimitedEvents(CANONICAL_EVENTS.events, '2027-02-01')).toHaveLength(0);
+  });
+
+  it('diagnoses trial pool pin violations and allows duplicate pins when reuse is enabled', () => {
+    const asExt = getAnnihilationSimulacrumPreset('extreme', CANONICAL_ROTATIONS.rotations)!;
+    const outsideId = CANONICAL_CHARACTERS.find(
+      (c) => !asExt.allowedCharacterIds!.includes(c.id)
+    )!.id;
+    const insideId = asExt.allowedCharacterIds![0]!;
+
+    const diagOutside = diagnoseEmptySolveResult({
+      slots: [
+        {
+          id: 's1',
+          name: 'Boss 1',
+          weak: [],
+          resistant: [],
+          effects: [],
+          pinnedCharacterIds: [outsideId],
+        },
+      ],
+      characters: CANONICAL_CHARACTERS,
+      builtIdSet: new Set(CANONICAL_CHARACTERS.map((c) => c.id)),
+      allowedCharacterIds: asExt.allowedCharacterIds,
+      allowAgentReuseAcrossSlots: true,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      candidateTeamsEvaluated: 10,
+    });
+    expect(diagOutside.hasPinBanIssues).toBe(true);
+    expect(diagOutside.reasons.some((r) => r.includes('trial agent pool'))).toBe(true);
+
+    const diagReuse = diagnoseEmptySolveResult({
+      slots: [
+        {
+          id: 's1',
+          name: 'Boss 1',
+          weak: [],
+          resistant: [],
+          effects: [],
+          pinnedCharacterIds: [insideId],
+        },
+        {
+          id: 's2',
+          name: 'Boss 2',
+          weak: [],
+          resistant: [],
+          effects: [],
+          pinnedCharacterIds: [insideId],
+        },
+      ],
+      characters: CANONICAL_CHARACTERS,
+      builtIdSet: new Set(CANONICAL_CHARACTERS.map((c) => c.id)),
+      allowedCharacterIds: asExt.allowedCharacterIds,
+      allowAgentReuseAcrossSlots: true,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      candidateTeamsEvaluated: 50,
+    });
+    expect(diagReuse.hasPinBanIssues).toBe(false);
+    expect(diagReuse.reasons.some((r) => r.includes('multiple stages'))).toBe(false);
+  });
+
+  it('persists preset-ID session overrides and hydrates legacy presetsByMode-only localStorage', () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+      clear: () => {
+        store.clear();
+      },
+      key: (idx: number) => Array.from(store.keys())[idx] ?? null,
+      get length() {
+        return store.size;
+      },
+    };
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { localStorage: mockStorage },
+    });
+
+    try {
+      const f5 = getCanonicalPresetForMode('shiyu-frontier-5');
+      const sig = `${f5.id}:${f5.version ?? ''}:${f5.updatedAt ?? ''}`;
+      mockStorage.setItem(
+        ENDGAME_SESSION_STORAGE_KEY,
+        JSON.stringify({
+          version: 1,
+          presetsByMode: {
+            'shiyu-frontier-5': {
+              ...f5,
+              slots: f5.slots.map((s, i) =>
+                i === 0 ? { ...s, name: 'Legacy Hydrated Slot' } : s
+              ),
+            },
+          },
+          baseSignatures: {
+            'shiyu-frontier-5': sig,
+          },
+        })
+      );
+
+      const hydrated = rehydrateEndgameSessionFromStorage();
+      expect(hydrated.presetsByMode['shiyu-frontier-5'].slots[0]!.name).toBe(
+        'Legacy Hydrated Slot'
+      );
+      expect(hydrated.presetsById[f5.id]?.slots[0]!.name).toBe(
+        'Legacy Hydrated Slot'
+      );
+
+      const asStd = getAnnihilationSimulacrumPreset('standard', CANONICAL_ROTATIONS.rotations)!;
+      updateEndgameSessionPresetById(asStd.id, asStd, (prev) => ({
+        ...prev,
+        slots: prev.slots.map((s, i) =>
+          i === 0 ? { ...s, name: 'Custom AS Boss Override' } : s
+        ),
+      }));
+      expect(getEndgameSessionPresetById(asStd.id, asStd).slots[0]!.name).toBe(
+        'Custom AS Boss Override'
+      );
+      resetEndgameSessionPresetById(asStd.id, asStd);
+      expect(getEndgameSessionPresetById(asStd.id, asStd).slots[0]!.name).toBe(
+        asStd.slots[0]!.name
+      );
+    } finally {
+      mockStorage.clear();
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          value: prevWindow,
+        });
+      }
+      rehydrateEndgameSessionFromStorage();
+    }
   });
 
   it('selects the most recently updated endgame mode (Shiyu F5 vs Deadly Assault)', () => {

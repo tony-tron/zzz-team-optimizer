@@ -1969,7 +1969,8 @@ function tryCompileDirectTripleBlock(
         Boolean(filter?.attributes?.length) ||
         hasActions ||
         Boolean(filter?.tags?.length) ||
-        Boolean(filter?.assistTypes?.length);
+        Boolean(filter?.assistTypes?.length) ||
+        Boolean(filter?.characterNames?.length);
 
       if (block.stat === 'flatScore') {
         if (block.scope === 'team' && !hasFilter) {
@@ -2079,9 +2080,13 @@ function tryCompileDirectTripleBlock(
             )
           : null;
         const tagNeedles = filter?.tags?.length ? filter.tags.slice() : null;
+        const nameSet = filter?.characterNames?.length
+          ? new Set(filter.characterNames)
+          : null;
 
         const matchChar = (p: CharRuntimeParams): number => {
           if (selfName && p.name !== selfName) return 0;
+          if (nameSet && !nameSet.has(p.name)) return 0;
           let mult = 1;
           if (specGetters) {
             let sSum = 0;

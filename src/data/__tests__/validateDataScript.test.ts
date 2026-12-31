@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   CANONICAL_CHARACTERS,
+  CANONICAL_EVENTS,
   CANONICAL_ROTATIONS,
   CANONICAL_SAMPLE_BUFFS,
 } from '@/data';
@@ -23,9 +24,13 @@ import {
 import {
   buildBuhflipRotationFeed,
   computeRelativeDazeBarPct,
+  parseBuhflipAnnihilationSimulacrum,
+  parseBuhflipThresholdSimulation,
+  pruneExpiredLimitedEvents,
   reconcileUpstreamRotations,
   selectActiveBuhflipPhase,
 } from '../../../scripts/check-rotations';
+import { generateSeoBuildArtifacts } from '../../../scripts/seo-build';
 import { validateRepositoryData } from '../../../scripts/validate-data';
 
 const tempDirs: string[] = [];
@@ -1128,6 +1133,191 @@ describe('Active S-Rank UP Banner Syncing', () => {
       )}\n`
     );
     expect(validateRepositoryData(tmp).errors).toEqual([]);
+  });
+
+  it('parses Threshold Simulation and Annihilation Simulacrum upstream feeds', () => {
+    const buffsMap: Record<string, unknown> = {
+      b1: ['Sample Buff One', 'sample-buff', '<p>Deal more DMG</p>'],
+      a1: ['Banyue', 'banyue', '<p>Trial buff text</p>'],
+    };
+    const enemiesMap: Record<string, unknown> = {
+      e1: {
+        name: 'Test Boss',
+        elementMult: [0.8, 1.0, 1.2, 1.0, 1.0, 1.0],
+        baseDaze: [100],
+        stunTime: 12,
+        stunMult: 150,
+      },
+    };
+    const tsRaw = [
+      {
+        versions: {
+          '0.0.0': {
+            versionName: 'Easy Test',
+            versionTime: '2026-12-01',
+            versionBuffIDs: ['b1'],
+            versionEnemies: {
+              nodes: [
+                {
+                  sides: [
+                    {
+                      sideElementMult: [0.8, 1, 1.2, 1, 1, 1],
+                      waves: [{ enemies: [{ id: 'e1', type: 0, desc: 0 }] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      {
+        versions: {
+          '2.6.1': {
+            versionName: 'Hard Test',
+            versionTime: '2026-12-01',
+            versionBuffIDs: ['b1'],
+            versionEnemies: {
+              nodes: [
+                {
+                  sides: [
+                    {
+                      sideElementMult: [1, 0.8, 1, 1, 1, 1],
+                      waves: [{ enemies: [{ id: 'e1', type: 0, desc: 0 }] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    ];
+    const tsParsed = parseBuhflipThresholdSimulation(
+      tsRaw,
+      buffsMap,
+      enemiesMap,
+      CANONICAL_SAMPLE_BUFFS.buffs,
+      '2026-12-31'
+    );
+    expect(tsParsed.presets.map((p) => p.id)).toEqual([
+      'ts-easy-node-1',
+      'ts-hard-node-1',
+    ]);
+    expect(tsParsed.presets[0]!.slots[0]!.weak).toEqual(['Ice']);
+    expect(tsParsed.presets[0]!.slots[0]!.resistant).toEqual(['Electric']);
+
+    const asRaw = {
+      '3.3.1': {
+        versionName: 'AS Test',
+        versionTime: '2026-12-01',
+        versionAgentIDs: ['a1'],
+        versionDazeMult: [100],
+        versionEnemies: [{ id: 'e1', type: 0, desc: 0 }],
+      },
+    };
+    const asParsed = parseBuhflipAnnihilationSimulacrum(
+      asRaw,
+      buffsMap,
+      enemiesMap,
+      CANONICAL_SAMPLE_BUFFS.buffs,
+      CANONICAL_CHARACTERS,
+      CANONICAL_ROTATIONS.rotations,
+      '2026-12-31'
+    );
+    expect(asParsed.presets.map((p) => p.id)).toEqual([
+      'as-standard',
+      'as-extreme',
+    ]);
+    expect(asParsed.presets[1]!.allowedCharacterIds).toEqual(['banyue']);
+    expect(asParsed.presets[1]!.allowAgentReuseAcrossSlots).toBe(true);
+    expect(asParsed.presets[1]!.trialInvestmentMode).toBe('m0w1');
+  });
+
+  it('prunes expired limited events while keeping active events', () => {
+    const stillActive = pruneExpiredLimitedEvents(CANONICAL_EVENTS, '2026-12-31');
+    expect(stillActive.changed).toBe(false);
+    expect(stillActive.prunedEvents).toEqual([]);
+    expect(stillActive.catalog.events).toHaveLength(1);
+
+    const expired = pruneExpiredLimitedEvents(CANONICAL_EVENTS, '2027-01-15');
+    expect(expired.changed).toBe(true);
+    expect(expired.prunedEvents).toHaveLength(1);
+    expect(expired.prunedEvents[0]!.id).toBe(CANONICAL_EVENTS.events[0]!.id);
+    expect(expired.catalog.events).toEqual([]);
+  });
+
+  it('generates strict-CSP SEO HTML pages and date-filtered sitemap.xml', () => {
+    const distDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zzz-seo-dist-'));
+    tempDirs.push(distDir);
+    fs.copyFileSync(
+      path.resolve(process.cwd(), 'index.html'),
+      path.join(distDir, 'index.html')
+    );
+
+    const activeRes = generateSeoBuildArtifacts(
+      distDir,
+      path.resolve(process.cwd(), 'data'),
+      '2026-12-31'
+    );
+    expect(activeRes.routesWritten).toEqual(
+      expect.arrayContaining([
+        'stages/shiyu-defense/index.html',
+        'stages/threshold-simulation/index.html',
+        'stages/annihilation-simulacrum/index.html',
+        'stages/event/opening-act-enter-the-knight/index.html',
+      ])
+    );
+
+    const seenTitles = new Set<string>();
+    const checkedFiles = [
+      'stages/shiyu-defense/index.html',
+      'stages/threshold-simulation/index.html',
+      'stages/annihilation-simulacrum/index.html',
+      'stages/event/opening-act-enter-the-knight/index.html',
+    ];
+    for (const rel of checkedFiles) {
+      const html = fs.readFileSync(path.join(distDir, rel), 'utf8');
+      const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+      expect(titleMatch?.[1], rel).toBeTruthy();
+      expect(seenTitles.has(titleMatch![1]!), rel).toBe(false);
+      seenTitles.add(titleMatch![1]!);
+      expect(html, rel).toMatch(/<meta name="description" content="[^"]+"/i);
+      expect(html, rel).toMatch(/<link rel="canonical" href="https:\/\/zzz-team-optimizer\.web\.app\/[^"]*"/i);
+      expect(html, rel).toContain('<script type="application/ld+json">');
+      // Enforce zero inline executable <script> tags (strict CSP)
+      const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+      for (const m of scripts) {
+        const attrs = m[1] ?? '';
+        const hasSrc = /\bsrc\s*=/i.test(attrs);
+        const isJsonLd = /\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs);
+        expect(hasSrc || isJsonLd, `${rel}: disallowed inline script <script${attrs}>`).toBe(true);
+      }
+    }
+
+    const activeSitemap = fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8');
+    expect(activeSitemap).toContain('/stages/event/opening-act-enter-the-knight');
+
+    // Re-generate after event end date: sitemap must omit expired event URL
+    const expiredDistDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zzz-seo-expired-'));
+    tempDirs.push(expiredDistDir);
+    fs.copyFileSync(
+      path.resolve(process.cwd(), 'index.html'),
+      path.join(expiredDistDir, 'index.html')
+    );
+    const expiredRes = generateSeoBuildArtifacts(
+      expiredDistDir,
+      path.resolve(process.cwd(), 'data'),
+      '2027-02-01'
+    );
+    expect(expiredRes.routesWritten).not.toContain(
+      'stages/event/opening-act-enter-the-knight/index.html'
+    );
+    const expiredSitemap = fs.readFileSync(
+      path.join(expiredDistDir, 'sitemap.xml'),
+      'utf8'
+    );
+    expect(expiredSitemap).not.toContain('/stages/event/opening-act-enter-the-knight');
   });
 });
 

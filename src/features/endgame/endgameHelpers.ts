@@ -8,10 +8,20 @@ import type {
   EndgameMode,
   EndgamePreset,
   EndgameStageSlot,
+  LimitedEventDefinition,
+  LimitedEventStagePreset,
   ResistantDmgPct,
   SampleBuffPreset,
   SelectableBuffOption,
 } from '@/types';
+
+export type EndgameTopTabId =
+  | 'shiyu-defense'
+  | 'deadly-assault'
+  | 'threshold-simulation'
+  | 'annihilation-simulacrum'
+  | 'event'
+  | 'custom';
 
 export interface EndgameModeMeta {
   id: EndgameMode;
@@ -51,7 +61,7 @@ export const ENDGAME_MODE_METAS: readonly EndgameModeMeta[] = [
     id: 'custom',
     label: 'Custom (1–5 Teams)',
     shortLabel: 'Custom',
-    description: '1–5 Teams · Threshold Simulation & Saved Presets',
+    description: '1–5 Teams · Sandbox & Saved Presets',
     defaultTeamCount: 3,
     supportsBuffOptions: true,
   },
@@ -60,6 +70,59 @@ export const ENDGAME_MODE_METAS: readonly EndgameModeMeta[] = [
 export const CUSTOM_TEAM_COUNTS: readonly (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5];
 export const MAX_COMBINATIONS_OPTIONS: readonly (10 | 25 | 50)[] = [10, 25, 50];
 export const MAX_PINS_PER_STAGE = 3;
+
+export function getShiyuPreset(
+  subMode: 'frontier-5' | 'frontier-4' = 'frontier-5',
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): EndgamePreset {
+  return getCanonicalPresetForMode(
+    subMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5',
+    rotations
+  );
+}
+
+export function getThresholdSimulationNodes(
+  difficulty: 'easy' | 'hard' = 'easy',
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): EndgamePreset[] {
+  return rotations
+    .filter((r) => r.mode === 'threshold-simulation' && r.subMode === difficulty)
+    .sort((a, b) => (a.nodeIndex ?? 0) - (b.nodeIndex ?? 0))
+    .map(cloneEndgamePreset);
+}
+
+export function getAnnihilationSimulacrumPreset(
+  difficulty: 'standard' | 'extreme' = 'standard',
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): EndgamePreset | null {
+  const match = rotations.find(
+    (r) => r.mode === 'annihilation-simulacrum' && r.subMode === difficulty
+  );
+  return match ? cloneEndgamePreset(match) : null;
+}
+
+export interface EventActGroup {
+  actIndex: number;
+  actName: string;
+  stages: LimitedEventStagePreset[];
+}
+
+export function getEventActs(event: LimitedEventDefinition): EventActGroup[] {
+  const byAct = new Map<number, EventActGroup>();
+  for (const stage of event.stages) {
+    const existing = byAct.get(stage.actIndex);
+    if (existing) {
+      existing.stages.push(stage);
+    } else {
+      byAct.set(stage.actIndex, {
+        actIndex: stage.actIndex,
+        actName: stage.actName,
+        stages: [stage],
+      });
+    }
+  }
+  return Array.from(byAct.values()).sort((a, b) => a.actIndex - b.actIndex);
+}
 
 export function cloneEffectBlock(block: EffectBlock): EffectBlock {
   if (block.type === 'elementMod') {
@@ -95,6 +158,9 @@ export function cloneEffectBlock(block: EffectBlock): EffectBlock {
             ...(block.filter.tags ? { tags: [...block.filter.tags] } : {}),
             ...(block.filter.assistTypes
               ? { assistTypes: [...block.filter.assistTypes] }
+              : {}),
+            ...(block.filter.characterNames
+              ? { characterNames: [...block.filter.characterNames] }
               : {}),
           }
         : undefined,
@@ -132,6 +198,9 @@ export function cloneEffectBlock(block: EffectBlock): EffectBlock {
                       ...(b.filter.tags ? { tags: [...b.filter.tags] } : {}),
                       ...(b.filter.assistTypes
                         ? { assistTypes: [...b.filter.assistTypes] }
+                        : {}),
+                      ...(b.filter.characterNames
+                        ? { characterNames: [...b.filter.characterNames] }
                         : {}),
                     },
                   }
@@ -202,6 +271,29 @@ export function cloneEndgamePreset(preset: EndgamePreset): EndgamePreset {
     ...(preset.allowDuplicateBuffOptions !== undefined
       ? { allowDuplicateBuffOptions: preset.allowDuplicateBuffOptions }
       : {}),
+    ...(preset.subMode !== undefined ? { subMode: preset.subMode } : {}),
+    ...(preset.nodeIndex !== undefined ? { nodeIndex: preset.nodeIndex } : {}),
+    ...(preset.nodeLabel !== undefined ? { nodeLabel: preset.nodeLabel } : {}),
+    ...(preset.subtitle !== undefined ? { subtitle: preset.subtitle } : {}),
+    ...(preset.startDate !== undefined ? { startDate: preset.startDate } : {}),
+    ...(preset.endDate !== undefined ? { endDate: preset.endDate } : {}),
+    ...(preset.allowedCharacterIds
+      ? { allowedCharacterIds: [...preset.allowedCharacterIds] }
+      : {}),
+    ...(preset.allowAgentReuseAcrossSlots !== undefined
+      ? { allowAgentReuseAcrossSlots: preset.allowAgentReuseAcrossSlots }
+      : {}),
+    ...(preset.trialInvestmentMode !== undefined
+      ? { trialInvestmentMode: preset.trialInvestmentMode }
+      : {}),
+    ...(preset.trialAgentBuffs
+      ? {
+          trialAgentBuffs: preset.trialAgentBuffs.map((tb) => ({
+            ...tb,
+            effects: tb.effects.map(cloneEffectBlock),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -235,17 +327,18 @@ export function getCanonicalPresetForMode(
   if (fallbackMatch) {
     return cloneEndgamePreset(fallbackMatch);
   }
-  const meta = ENDGAME_MODE_METAS.find((m) => m.id === mode)!;
+  const meta = ENDGAME_MODE_METAS.find((m) => m.id === mode);
+  const defaultTeamCount = meta?.defaultTeamCount ?? 3;
   return {
     id: `${mode}-default`,
     mode,
-    name: meta.label,
+    name: meta?.label ?? mode,
     active: true,
-    teamCount: meta.defaultTeamCount,
-    slots: Array.from({ length: meta.defaultTeamCount }, (_, i) =>
+    teamCount: defaultTeamCount,
+    slots: Array.from({ length: defaultTeamCount }, (_, i) =>
       createEmptyStageSlot(i)
     ),
-    ...(meta.supportsBuffOptions
+    ...(meta?.supportsBuffOptions
       ? { buffOptions: [], allowDuplicateBuffOptions: true }
       : {}),
   };
@@ -741,6 +834,8 @@ export function diagnoseEmptySolveResult(params: {
   onlyIncludeReleased: boolean;
   minTeamStrength?: number;
   candidateTeamsEvaluated: number;
+  allowedCharacterIds?: readonly string[];
+  allowAgentReuseAcrossSlots?: boolean;
 }): EmptySolveDiagnosis {
   const {
     slots,
@@ -750,36 +845,49 @@ export function diagnoseEmptySolveResult(params: {
     onlyIncludeReleased,
     minTeamStrength,
     candidateTeamsEvaluated,
+    allowedCharacterIds,
+    allowAgentReuseAcrossSlots,
   } = params;
 
   const k = slots.length;
-  const requiredAgents = k * 3;
+  const requiredAgents = allowAgentReuseAcrossSlots ? 3 : k * 3;
+  const allowedIdSet =
+    allowedCharacterIds && allowedCharacterIds.length > 0
+      ? new Set(allowedCharacterIds)
+      : null;
   const charById = new Map(characters.map((c) => [c.id, c]));
   const reasons: string[] = [];
   let hasPinBanIssues = false;
 
   const eligibleAgents = characters.filter((c) => {
+    if (allowedIdSet && !allowedIdSet.has(c.id)) return false;
     if (onlyIncludeBuilt && !builtIdSet.has(c.id)) return false;
     if (onlyIncludeReleased && !c.released) return false;
     return true;
   });
 
   if (eligibleAgents.length < requiredAgents) {
-    if (onlyIncludeBuilt) {
+    if (allowedIdSet) {
+      reasons.push(
+        `Only ${eligibleAgents.length} eligible agents remain in the ${allowedIdSet.size}-agent trial pool — at least ${requiredAgents} agents are required.`
+      );
+    } else if (onlyIncludeBuilt) {
       reasons.push(
         `Only Built is enabled, with ${eligibleAgents.length} eligible built agent${
           eligibleAgents.length === 1 ? '' : 's'
-        } available — ${k} non-overlapping stage${k === 1 ? '' : 's'} require at least ${requiredAgents} distinct agents.`
+        } available — ${k} ${allowAgentReuseAcrossSlots ? '' : 'non-overlapping '}stage${k === 1 ? '' : 's'} require at least ${requiredAgents} distinct agents.`
       );
     } else if (onlyIncludeReleased) {
       reasons.push(
-        `Only ${eligibleAgents.length} released agents are available, which is fewer than the ${requiredAgents} required for ${k} teams.`
+        `Only ${eligibleAgents.length} released agents are available, which is fewer than the ${requiredAgents} required for ${allowAgentReuseAcrossSlots ? 'a team' : `${k} teams`}.`
       );
     }
   }
 
-  // Check cross-stage pin collisions
-  const crossConflicts = findCrossStagePinConflicts(slots);
+  // Check cross-stage pin collisions only when agent reuse is disallowed
+  const crossConflicts = allowAgentReuseAcrossSlots
+    ? new Map<string, number[]>()
+    : findCrossStagePinConflicts(slots);
   for (const [charId, slotIndices] of crossConflicts.entries()) {
     hasPinBanIssues = true;
     const name = charById.get(charId)?.name ?? charId;
@@ -806,6 +914,10 @@ export function diagnoseEmptySolveResult(params: {
         hasPinBanIssues = true;
         reasons.push(`${name} is both pinned and banned in Stage ${idx + 1}.`);
       }
+      if (allowedIdSet && !allowedIdSet.has(pid)) {
+        hasPinBanIssues = true;
+        reasons.push(`${name} is pinned in Stage ${idx + 1} but is outside the trial agent pool.`);
+      }
       if (onlyIncludeBuilt && !builtIdSet.has(pid)) {
         hasPinBanIssues = true;
         reasons.push(
@@ -827,9 +939,9 @@ export function diagnoseEmptySolveResult(params: {
     minTeamStrength > 3
   ) {
     reasons.push(
-      candidateTeamsEvaluated < k
-        ? `Fewer than ${k} valid teams meet Min Team Strength ≥ ${minTeamStrength} (${candidateTeamsEvaluated} candidate teams found).`
-        : `No ${k} non-overlapping teams could be formed from the ${candidateTeamsEvaluated} teams meeting Min Team Strength ≥ ${minTeamStrength}.`
+      candidateTeamsEvaluated < (allowAgentReuseAcrossSlots ? 1 : k)
+        ? `Fewer than ${allowAgentReuseAcrossSlots ? 1 : k} valid teams meet Min Team Strength ≥ ${minTeamStrength} (${candidateTeamsEvaluated} candidate teams found).`
+        : `No valid combinations could be formed from the ${candidateTeamsEvaluated} teams meeting Min Team Strength ≥ ${minTeamStrength}.`
     );
   }
 
@@ -837,7 +949,9 @@ export function diagnoseEmptySolveResult(params: {
     reasons.push(
       candidateTeamsEvaluated === 0
         ? 'No valid 3-agent teams pass the current roster and strength filters.'
-        : 'Current Pin/Ban stage constraints leave no valid non-overlapping k-team combination.'
+        : allowAgentReuseAcrossSlots
+          ? 'Current Pin/Ban constraints leave no eligible team for one or more bosses.'
+          : 'Current Pin/Ban stage constraints leave no valid non-overlapping k-team combination.'
     );
   }
 
@@ -846,7 +960,9 @@ export function diagnoseEmptySolveResult(params: {
       ? `Need ${requiredAgents} Built Agents (Have ${eligibleAgents.length})`
       : crossConflicts.size > 0 || hasPinBanIssues
         ? 'Conflicting Stage Pin / Ban Constraints'
-        : 'No Non-Overlapping Combinations Found';
+        : allowAgentReuseAcrossSlots
+          ? 'No Valid Teams Found'
+          : 'No Non-Overlapping Combinations Found';
 
   return {
     headline,

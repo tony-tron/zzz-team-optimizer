@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { generateSeoBuildArtifacts } from './scripts/seo-build';
 
 function copyCanonicalDataPlugin(): Plugin {
   const dataDir = path.resolve(__dirname, './data');
@@ -41,11 +42,25 @@ function copyCanonicalDataPlugin(): Plugin {
   };
 }
 
+function seoPrerenderPlugin(): Plugin {
+  const dataDir = path.resolve(__dirname, './data');
+  const distDir = path.resolve(__dirname, './dist');
+
+  return {
+    name: 'seo-prerender',
+    apply: 'build',
+    closeBundle() {
+      generateSeoBuildArtifacts(distDir, dataDir);
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     copyCanonicalDataPlugin(),
+    seoPrerenderPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
@@ -91,6 +106,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,webmanifest}'],
+        globIgnores: [
+          'stages/**',
+          'roster/**',
+          'teams/**',
+          'tier-list/**',
+          'who-to-build/**',
+          'settings/**',
+        ],
         navigateFallbackDenylist: [/^\/__\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -125,6 +148,7 @@ export default defineConfig({
             id.includes('/data/characters.json') ||
             id.includes('/data/sampleBuffs.json') ||
             id.includes('/data/rotations.json') ||
+            id.includes('/data/events.json') ||
             id.includes('/data/changelog.json')
           ) {
             return 'canonical-data';

@@ -16,7 +16,11 @@ import {
   TabActiveProvider,
   useOptimizer,
 } from '@/context';
-import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
+import {
+  CANONICAL_CHANGELOG,
+  LATEST_DATA_VERSION,
+  getActiveLimitedEvents,
+} from '@/data';
 import { EndgameView } from '@/features/endgame';
 import { RosterView } from '@/features/roster';
 import { AuthModal, SettingsView } from '@/features/settings';
@@ -56,15 +60,23 @@ export function App(): JSX.Element {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState<boolean>(false);
 
+  const hasActiveEvent = useMemo(
+    () => getActiveLimitedEvents().length > 0,
+    []
+  );
+
   const tabs = useMemo<readonly AppNavTabItem[]>(
     () =>
       APP_NAV_TABS.map((tab) => {
         if ((tab.id === 'roster' || tab.id === 'settings') && conflictCount > 0) {
           return { ...tab, badge: conflictCount };
         }
+        if (tab.id === 'endgame' && hasActiveEvent) {
+          return { ...tab, badge: 'Event' };
+        }
         return tab;
       }),
-    [conflictCount]
+    [conflictCount, hasActiveEvent]
   );
 
   const whatsNewCount = useMemo(

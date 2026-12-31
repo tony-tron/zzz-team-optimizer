@@ -155,7 +155,7 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
     }
   });
 
-  it('solves canonical Shiyu F4, Shiyu F5, Deadly Assault, and 5-team Threshold Simulation', () => {
+  it('solves all canonical rotations including Shiyu, Deadly Assault, TS, and AS', () => {
     const engine = createOptimizerEngine();
     engine.init(CANONICAL_CHARACTERS, CANONICAL_CHARACTERS.map((c) => c.id));
 
@@ -164,18 +164,149 @@ describe('Canonical Dataset Full Evaluation, Solvers & Worker Client', () => {
         slots: rotation.slots,
         buffOptions: rotation.buffOptions,
         allowDuplicateBuffOptions: rotation.allowDuplicateBuffOptions,
+        allowedCharacterIds: rotation.allowedCharacterIds,
+        allowAgentReuseAcrossSlots: rotation.allowAgentReuseAcrossSlots,
+        trialInvestmentMode: rotation.trialInvestmentMode,
         onlyIncludeBuilt: false,
         onlyIncludeReleased: true,
-        minTeamStrength: rotation.teamCount === 5 ? 11 : 10,
+        ...(rotation.allowedCharacterIds
+          ? {}
+          : { minTeamStrength: rotation.teamCount === 5 ? 11 : 10 }),
         maxOptions: 5,
       });
 
       expect(res.combinations.length, rotation.id).toBeGreaterThan(0);
       const top = res.combinations[0]!;
       expect(top.assignments).toHaveLength(rotation.teamCount);
-      const allIds = top.assignments.flatMap((a) => a.characterIds);
-      expect(new Set(allIds).size).toBe(rotation.teamCount * 3);
+      if (!rotation.allowAgentReuseAcrossSlots) {
+        const allIds = top.assignments.flatMap((a) => a.characterIds);
+        expect(new Set(allIds).size).toBe(rotation.teamCount * 3);
+      }
     }
+  });
+
+  it('restricts AS Extreme to 12 trial agents, allows reuse with perSlotTopAssignments, and matches Trial M0W1 breakdown', () => {
+    const engine = createOptimizerEngine();
+    const allIds = CANONICAL_CHARACTERS.map((c) => c.id);
+    engine.init(CANONICAL_CHARACTERS, allIds);
+
+    const asExtreme = CANONICAL_ROTATIONS.rotations.find(
+      (r) => r.id === 'as-extreme'
+    )!;
+    const trialPool = new Set(asExtreme.allowedCharacterIds!);
+    expect(trialPool.size).toBe(12);
+
+    // Override personal investments to M6W5 on trial agents — Trial M0W1 must ignore them
+    engine.setInvestments(
+      Object.fromEntries(
+        asExtreme.allowedCharacterIds!.map((id) => [
+          id,
+          { mindscape: 6, wEnginePhase: 5, hasSigWEngine: true },
+        ])
+      ),
+      true
+    );
+
+    const res = solveDistinctTeams(engine, {
+      slots: asExtreme.slots,
+      allowedCharacterIds: asExtreme.allowedCharacterIds,
+      allowAgentReuseAcrossSlots: true,
+      trialInvestmentMode: 'm0w1',
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      maxOptions: 5,
+    });
+
+    expect(res.combinations.length).toBeGreaterThan(0);
+    expect(res.perSlotTopAssignments).toHaveLength(asExtreme.slots.length);
+
+    for (const combo of res.combinations) {
+      for (const a of combo.assignments) {
+        for (const cid of a.characterIds) {
+          expect(trialPool.has(cid), `${cid} must be in AS Extreme pool`).toBe(
+            true
+          );
+        }
+      }
+    }
+    for (let s = 0; s < asExtreme.slots.length; s++) {
+      const slotTop = res.perSlotTopAssignments![s]!;
+      expect(slotTop.length).toBeGreaterThan(0);
+      for (const a of slotTop) {
+        for (const cid of a.characterIds) {
+          expect(trialPool.has(cid)).toBe(true);
+        }
+      }
+      // Verify exact parity with getTeamBreakdown under Trial M0W1
+      const best = slotTop[0]!;
+      const bd = engine.getTeamBreakdown(best.teamId, true, undefined, {
+        slot: asExtreme.slots[s]!,
+        trialInvestmentMode: 'm0w1',
+      });
+      expect(bd).not.toBeNull();
+      expect(best.baseStrength).toBeCloseTo(bd!.totalStrength, 3);
+      expect(best.effectiveStrength).toBeCloseTo(
+        bd!.totalStrength + (bd!.endgameStage?.slotBonus ?? 0),
+        3
+      );
+      // Confirm personal M6W5 was ignored (personal breakdown should exceed M0W1 trial)
+      const personalBd = engine.getTeamBreakdown(best.teamId, true, undefined, {
+        slot: asExtreme.slots[s]!,
+      });
+      expect(personalBd!.totalStrength).toBeGreaterThan(bd!.totalStrength);
+    }
+
+    // Identical compatible slots with allowAgentReuseAcrossSlots reuse the same top team
+    const cloneSlot = asExtreme.slots[0]!;
+    const reuseSameRes = solveDistinctTeams(engine, {
+      slots: [
+        { ...cloneSlot, id: 'dup-1', name: 'Boss Clone 1' },
+        { ...cloneSlot, id: 'dup-2', name: 'Boss Clone 2' },
+      ],
+      allowedCharacterIds: asExtreme.allowedCharacterIds,
+      allowAgentReuseAcrossSlots: true,
+      trialInvestmentMode: 'm0w1',
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      maxOptions: 3,
+    });
+    expect(reuseSameRes.combinations[0]!.assignments[0]!.teamId).toBe(
+      reuseSameRes.combinations[0]!.assignments[1]!.teamId
+    );
+  });
+
+  it('evaluates EffectFilter.characterNames only for teams containing the named agent', () => {
+    const engine = createOptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, CANONICAL_CHARACTERS.map((c) => c.id));
+    const evalFn = compileEffectBlocks([
+      {
+        type: 'statEffect',
+        scope: 'perMatchingAgent',
+        stat: 'dmgBonusPct',
+        amount: 20,
+        filter: { characterNames: ['Banyue'] },
+      },
+    ]);
+
+    const banyueQuery = engine.queryTeams({
+      includeCharacterIds: ['banyue'],
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+      offset: 0,
+      limit: 1,
+    });
+    const nonBanyueQuery = engine.queryTeams({
+      excludeCharacterIds: ['banyue'],
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: false,
+      offset: 0,
+      limit: 1,
+    });
+    const withBanyue = engine.buildTeamInstance(banyueQuery.teams[0]!.teamId);
+    const withoutBanyue = engine.buildTeamInstance(nonBanyueQuery.teams[0]!.teamId);
+
+    expect(evalFn(withBanyue)).toBeGreaterThan(0);
+    expect(evalFn(withoutBanyue)).toBe(0);
   });
 
   it('computes TierList and single + multi-character What-If Pull WhoToBuild', () => {

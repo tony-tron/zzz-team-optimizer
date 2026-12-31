@@ -90,6 +90,7 @@ export interface StageSlotCardProps {
   characters: readonly Character[];
   charactersById: ReadonlyMap<string, Character>;
   builtIdSet: ReadonlySet<string>;
+  allowedCharacterIds?: readonly string[];
   crossStagePinConflicts: ReadonlyMap<string, number[]>;
   baselineSlot?: EndgameStageSlot | null;
   defaultEffectsExpanded?: boolean;
@@ -102,11 +103,16 @@ export function StageSlotCard({
   characters,
   charactersById,
   builtIdSet,
+  allowedCharacterIds,
   crossStagePinConflicts,
   baselineSlot,
   defaultEffectsExpanded = false,
   onChange,
 }: StageSlotCardProps) {
+  const selectableCharacters =
+    allowedCharacterIds && allowedCharacterIds.length > 0
+      ? characters.filter((c) => allowedCharacterIds.includes(c.id))
+      : characters;
   const [effectsExpanded, setEffectsExpanded] = useState<boolean>(
     defaultEffectsExpanded
   );
@@ -448,7 +454,7 @@ export function StageSlotCard({
       <AgentChipSelector
         slot={slot}
         slotIndex={slotIndex}
-        characters={characters}
+        characters={selectableCharacters}
         charactersById={charactersById}
         builtIdSet={builtIdSet}
         crossStagePinConflicts={crossStagePinConflicts}

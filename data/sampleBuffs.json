@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "buffs": [
     {
       "id": "aberration",
@@ -2915,6 +2915,160 @@
         {
           "type": "formula",
           "expression": "Min(2, HealingFocus + ShieldFocus)"
+        }
+      ]
+    },
+    {
+      "id": "haytor-as-mechanics",
+      "name": "Haytor",
+      "subtitle": "Boss Mechanics (Annihilation Simulacrum)",
+      "category": "bossMechanic",
+      "bossGroup": "haytor",
+      "upstreamEnemyId": "33500",
+      "upstreamDescIndex": 0,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
+      "effects": [
+        {
+          "type": "statEffect",
+          "id": "haytor-as-clone-sheer",
+          "label": "Clone defeat: Sheer DMG received +30%",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sheerDmgPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "id": "haytor-as-clone-stun-mult",
+          "label": "Clone defeat: Stun DMG Multiplier +30%",
+          "scope": "team",
+          "trigger": {
+            "kind": "stunWindow"
+          },
+          "stat": "stunDmgMultPct",
+          "amount": 30
+        },
+        {
+          "type": "statEffect",
+          "id": "haytor-as-chain-parry",
+          "label": "Chain Parry (Defensive Assist bonus)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatDazePct",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "infernal-revenant-as-mechanics",
+      "name": "Infernal Revenant (Simulacrum)",
+      "subtitle": "Boss Mechanics (Annihilation Simulacrum)",
+      "category": "bossMechanic",
+      "bossGroup": "infernal-revenant",
+      "upstreamEnemyId": "33501",
+      "upstreamDescIndex": 0,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 150,
+      "effects": [
+        {
+          "type": "statEffect",
+          "id": "infernal-rev-as-parry-daze",
+          "label": "Molten Crystal Barrier: Defensive Assist Daze",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatDazePct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "id": "infernal-rev-as-ice-anom",
+          "label": "Molten Crystal Barrier: Ice Anomaly Buildup +25%",
+          "scope": "team",
+          "filter": {
+            "attributes": [
+              "Ice"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 25
+        },
+        {
+          "type": "statEffect",
+          "id": "infernal-rev-as-snapfreeze",
+          "label": "Snapfreeze: Anomaly refresh bonus during Stun",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "anomaly",
+            "durationSec": 12
+          },
+          "stat": "dmgBonusPct",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "heretic-jester-as-mechanics",
+      "name": "Sacrifice: Heretic Jester (Simulacrum)",
+      "subtitle": "Boss Mechanics (Annihilation Simulacrum)",
+      "category": "bossMechanic",
+      "bossGroup": "heretic-jester",
+      "upstreamEnemyId": "33502",
+      "upstreamDescIndex": 0,
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
+      "effects": [
+        {
+          "type": "statEffect",
+          "id": "heretic-jester-as-def-shred",
+          "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
+          "scope": "team",
+          "trigger": {
+            "kind": "stunWindow"
+          },
+          "stat": "defShredPct",
+          "amount": 22.5
+        },
+        {
+          "type": "statEffect",
+          "id": "heretic-jester-as-crit-dmg",
+          "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
+          "scope": "team",
+          "trigger": {
+            "kind": "stunWindow"
+          },
+          "stat": "critDmgPct",
+          "amount": 22.5
+        },
+        {
+          "type": "statEffect",
+          "id": "heretic-jester-as-parry-daze",
+          "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatDazePct",
+          "amount": 25
         }
       ]
     }

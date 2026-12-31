@@ -5,7 +5,17 @@ export type EndgameMode =
   | 'shiyu-frontier-4'
   | 'shiyu-frontier-5'
   | 'deadly-assault'
+  | 'threshold-simulation'
+  | 'annihilation-simulacrum'
+  | 'event'
   | 'custom';
+
+export interface TrialAgentBuffEntry {
+  characterId: string;
+  characterName: string;
+  description: string;
+  effects: EffectBlock[];
+}
 
 export interface EndgameStageSlot {
   id: string;
@@ -40,12 +50,49 @@ export interface EndgamePreset {
   slots: EndgameStageSlot[];
   buffOptions?: SelectableBuffOption[];
   allowDuplicateBuffOptions?: boolean;
+  subMode?: string;
+  nodeIndex?: number;
+  nodeLabel?: string;
+  subtitle?: string;
+  startDate?: string;
+  endDate?: string;
+  allowedCharacterIds?: string[];
+  allowAgentReuseAcrossSlots?: boolean;
+  trialInvestmentMode?: 'm0w1';
+  trialAgentBuffs?: TrialAgentBuffEntry[];
 }
 
 export interface RotationsCatalog {
   schemaVersion: 1;
   updatedAt: string;
   rotations: EndgamePreset[];
+}
+
+export interface LimitedEventStagePreset extends EndgamePreset {
+  mode: 'event';
+  actIndex: number;
+  actName: string;
+  commissionType: 'primary' | 'secondary';
+  archetype?: string;
+  stageNote?: string;
+}
+
+export interface LimitedEventDefinition {
+  id: string;
+  slug: string;
+  name: string;
+  version?: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+  caveat: string;
+  stages: LimitedEventStagePreset[];
+}
+
+export interface LimitedEventsCatalog {
+  schemaVersion: 1;
+  updatedAt: string;
+  events: LimitedEventDefinition[];
 }
 
 export type SampleBuffCategory = 'stageBuff' | 'bossMechanic';

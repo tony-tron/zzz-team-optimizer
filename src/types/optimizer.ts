@@ -143,6 +143,7 @@ export interface EndgameBreakdownContext {
   slot: EndgameStageSlot;
   buffOptions?: SelectableBuffOption[];
   chosenBuffOptionId?: string;
+  trialInvestmentMode?: 'm0w1';
 }
 
 export interface TeamScoreBreakdown {
@@ -217,6 +218,9 @@ export interface DistinctTeamsRequest {
   onlyIncludeReleased: boolean;
   minTeamStrength?: number;
   maxOptions?: number;
+  allowedCharacterIds?: string[];
+  allowAgentReuseAcrossSlots?: boolean;
+  trialInvestmentMode?: 'm0w1';
 }
 
 export interface DistinctTeamsSlotAssignment {
@@ -242,6 +246,7 @@ export interface DistinctTeamsCombination {
 
 export interface DistinctTeamsResult {
   combinations: DistinctTeamsCombination[];
+  perSlotTopAssignments?: DistinctTeamsSlotAssignment[][];
   candidateTeamsEvaluated: number;
   computeTimeMs: number;
 }

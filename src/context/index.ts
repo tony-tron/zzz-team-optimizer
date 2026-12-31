@@ -21,8 +21,10 @@ export {
   areNavStatesEqual,
   buildNavUrlFromLocation,
   normalizeNavState,
+  parseNavStateFromLocation,
   parseNavStateFromSearch,
   type AppNavHistoryState,
+  type EndgameNavTab,
   type SettingsNavSection,
   type WhoToBuildNavMode,
 } from './navigationHistory';

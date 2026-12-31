@@ -1,50 +1,57 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import {
+  AttributeBadge,
   Badge,
   Button,
   Card,
   InvestmentModeToggle,
   SegmentedControl,
+  SpecialtyBadge,
   Tabs,
   type TabItem,
 } from '@/components/ui';
 import { useOptimizer } from '@/context';
-import { CANONICAL_ROTATIONS } from '@/data';
+import {
+  CANONICAL_EVENTS,
+  CANONICAL_ROTATIONS,
+  getActiveLimitedEvents,
+} from '@/data';
 import {
   CheckIcon,
   EndgameIcon,
+  InfoIcon,
   PlusIcon,
   ResetIcon,
   SparklesIcon,
   TrashIcon,
 } from '@/icons';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import type {
-  EndgameMode,
-  EndgamePreset,
-  EndgameStageSlot,
-} from '@/types';
+import type { EndgamePreset, EndgameStageSlot } from '@/types';
 import { BuffOptionsEditor } from './BuffOptionsEditor';
 import { DistinctTeamsResultsList } from './DistinctTeamsResultsList';
 import { StageSlotCard } from './StageSlotCard';
 import {
   CUSTOM_TEAM_COUNTS,
-  ENDGAME_MODE_METAS,
   MAX_COMBINATIONS_OPTIONS,
   buildUserCustomPresetForSave,
   clearSlotPinAndBan,
   cloneEndgamePreset,
   findCrossStagePinConflicts,
-  getCanonicalPresetForMode,
-  getLatestEndgameMode,
+  getAnnihilationSimulacrumPreset,
+  getEventActs,
+  getShiyuPreset,
+  getThresholdSimulationNodes,
   getThresholdSimulationPreset,
   isPresetModified,
   resizePresetSlots,
+  type EndgameTopTabId,
 } from './endgameHelpers';
 import {
   resetEndgameSessionMode,
+  resetEndgameSessionPresetById,
   setEndgameSessionPreset,
   updateEndgameSessionPreset,
+  updateEndgameSessionPresetById,
   useEndgameSessionState,
 } from './endgameSessionStore';
 
@@ -60,31 +67,154 @@ export function EndgameView(): JSX.Element {
     applyInvestments,
     setApplyInvestments,
   } = useUserProfile();
-  const { ready } = useOptimizer();
+  const {
+    ready,
+    activeEndgameTab,
+    activeEventSlug,
+    setActiveEndgameTab,
+    openCharacterDetail,
+  } = useOptimizer();
 
-  const [activeMode, setActiveMode] = useState<EndgameMode>(() =>
-    getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)
-  );
-
-  const canonicalByMode = useMemo<Record<Exclude<EndgameMode, 'custom'>, EndgamePreset>>(
-    () => ({
-      'shiyu-frontier-4': getCanonicalPresetForMode(
-        'shiyu-frontier-4',
-        CANONICAL_ROTATIONS.rotations
-      ),
-      'shiyu-frontier-5': getCanonicalPresetForMode(
-        'shiyu-frontier-5',
-        CANONICAL_ROTATIONS.rotations
-      ),
-      'deadly-assault': getCanonicalPresetForMode(
-        'deadly-assault',
-        CANONICAL_ROTATIONS.rotations
-      ),
-    }),
+  const activeEvents = useMemo(
+    () => getActiveLimitedEvents(CANONICAL_EVENTS.events),
     []
   );
 
-  const { presetsByMode } = useEndgameSessionState();
+  // Sub-mode states (Shiyu defaults to F5, TS defaults to Easy, AS defaults to Standard)
+  const [shiyuSubMode, setShiyuSubMode] = useState<'frontier-5' | 'frontier-4'>(
+    'frontier-5'
+  );
+  const [tsDifficulty, setTsDifficulty] = useState<'easy' | 'hard'>('easy');
+  const [tsNodeIndex, setTsNodeIndex] = useState<number>(1);
+  const [asDifficulty, setAsDifficulty] = useState<'standard' | 'extreme'>(
+    'standard'
+  );
+  const [eventActIndex, setEventActIndex] = useState<number>(1);
+  const [eventStageId, setEventStageId] = useState<string | null>(null);
+
+  const activeEvent = useMemo(() => {
+    if (activeEvents.length === 0) return null;
+    if (activeEventSlug) {
+      const matched = activeEvents.find((e) => e.slug === activeEventSlug);
+      if (matched) return matched;
+    }
+    return activeEvents[0]!;
+  }, [activeEvents, activeEventSlug]);
+
+  const eventActs = useMemo(
+    () => (activeEvent ? getEventActs(activeEvent) : []),
+    [activeEvent]
+  );
+
+  const activeAct = useMemo(() => {
+    if (eventActs.length === 0) return null;
+    return eventActs.find((a) => a.actIndex === eventActIndex) ?? eventActs[0]!;
+  }, [eventActs, eventActIndex]);
+
+  const activeEventStageBaseline = useMemo(() => {
+    if (!activeAct || activeAct.stages.length === 0) return null;
+    if (eventStageId) {
+      const found = activeAct.stages.find((s) => s.id === eventStageId);
+      if (found) return found;
+    }
+    return activeAct.stages[0]!;
+  }, [activeAct, eventStageId]);
+
+  useEffect(() => {
+    if (activeAct && !activeAct.stages.some((s) => s.id === eventStageId)) {
+      setEventStageId(activeAct.stages[0]?.id ?? null);
+    }
+  }, [activeAct, eventStageId]);
+
+  const tsNodes = useMemo(
+    () => getThresholdSimulationNodes(tsDifficulty, CANONICAL_ROTATIONS.rotations),
+    [tsDifficulty]
+  );
+
+  const activeTsNodeBaseline = useMemo(() => {
+    if (tsNodes.length === 0) return null;
+    return tsNodes.find((n) => n.nodeIndex === tsNodeIndex) ?? tsNodes[0]!;
+  }, [tsNodes, tsNodeIndex]);
+
+  useEffect(() => {
+    if (tsNodes.length > 0 && !tsNodes.some((n) => n.nodeIndex === tsNodeIndex)) {
+      setTsNodeIndex(tsNodes[0]!.nodeIndex ?? 1);
+    }
+  }, [tsNodes, tsNodeIndex]);
+
+  const canonicalShiyuPreset = useMemo(
+    () => getShiyuPreset(shiyuSubMode, CANONICAL_ROTATIONS.rotations),
+    [shiyuSubMode]
+  );
+
+  const canonicalDaPreset = useMemo(
+    () =>
+      CANONICAL_ROTATIONS.rotations.find(
+        (r) => r.mode === 'deadly-assault' && r.active
+      ) ??
+      CANONICAL_ROTATIONS.rotations.find((r) => r.mode === 'deadly-assault')!,
+    []
+  );
+
+  const canonicalAsPreset = useMemo(
+    () =>
+      getAnnihilationSimulacrumPreset(
+        asDifficulty,
+        CANONICAL_ROTATIONS.rotations
+      ),
+    [asDifficulty]
+  );
+
+  const { presetsByMode, presetsById } = useEndgameSessionState();
+
+  const resolvedTab: EndgameTopTabId =
+    activeEndgameTab === 'event' && activeEvents.length === 0
+      ? 'shiyu-defense'
+      : activeEndgameTab;
+
+  const canonicalBaseline: EndgamePreset | null = useMemo(() => {
+    switch (resolvedTab) {
+      case 'shiyu-defense':
+        return canonicalShiyuPreset;
+      case 'deadly-assault':
+        return canonicalDaPreset;
+      case 'threshold-simulation':
+        return activeTsNodeBaseline;
+      case 'annihilation-simulacrum':
+        return canonicalAsPreset;
+      case 'event':
+        return activeEventStageBaseline;
+      case 'custom':
+        return null;
+    }
+  }, [
+    resolvedTab,
+    canonicalShiyuPreset,
+    canonicalDaPreset,
+    activeTsNodeBaseline,
+    canonicalAsPreset,
+    activeEventStageBaseline,
+  ]);
+
+  const currentPreset: EndgamePreset = useMemo(() => {
+    if (resolvedTab === 'custom') return presetsByMode.custom;
+    if (resolvedTab === 'shiyu-defense') {
+      return presetsByMode[
+        shiyuSubMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5'
+      ];
+    }
+    if (resolvedTab === 'deadly-assault') {
+      return presetsByMode['deadly-assault'];
+    }
+    if (canonicalBaseline) {
+      return presetsById[canonicalBaseline.id] ?? canonicalBaseline;
+    }
+    return presetsByMode.custom;
+  }, [resolvedTab, shiyuSubMode, canonicalBaseline, presetsByMode, presetsById]);
+
+  const isEdited =
+    canonicalBaseline !== null &&
+    isPresetModified(currentPreset, canonicalBaseline);
 
   // Custom mode preset save/load state
   const [customPresetName, setCustomPresetName] = useState<string>(
@@ -115,13 +245,6 @@ export function EndgameView(): JSX.Element {
     combinationsCount: 0,
   });
 
-  const currentPreset = presetsByMode[activeMode];
-  const canonicalBaseline =
-    activeMode === 'custom' ? null : canonicalByMode[activeMode];
-  const isEdited =
-    canonicalBaseline !== null &&
-    isPresetModified(currentPreset, canonicalBaseline);
-
   const parsedMinStrength = useMemo(() => {
     const trimmed = minStrengthInput.trim();
     if (!trimmed) return undefined;
@@ -129,15 +252,43 @@ export function EndgameView(): JSX.Element {
     return Number.isFinite(val) ? val : undefined;
   }, [minStrengthInput]);
 
+  const isTrialMode = currentPreset.trialInvestmentMode === 'm0w1';
+  const allowReuse = currentPreset.allowAgentReuseAcrossSlots === true;
+  const trialBuffByCharId = useMemo(
+    () =>
+      new Map(
+        (currentPreset.trialAgentBuffs ?? []).map((tb) => [tb.characterId, tb])
+      ),
+    [currentPreset.trialAgentBuffs]
+  );
+
   const crossStagePinConflicts = useMemo(
-    () => findCrossStagePinConflicts(currentPreset.slots),
-    [currentPreset.slots]
+    () =>
+      allowReuse
+        ? new Map<string, number[]>()
+        : findCrossStagePinConflicts(currentPreset.slots),
+    [currentPreset.slots, allowReuse]
   );
 
   const updateCurrentPreset = (
     updater: (prev: EndgamePreset) => EndgamePreset
   ) => {
-    updateEndgameSessionPreset(activeMode, updater);
+    if (resolvedTab === 'custom') {
+      updateEndgameSessionPreset('custom', updater);
+    } else if (resolvedTab === 'shiyu-defense') {
+      updateEndgameSessionPreset(
+        shiyuSubMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5',
+        updater
+      );
+    } else if (resolvedTab === 'deadly-assault') {
+      updateEndgameSessionPreset('deadly-assault', updater);
+    } else if (canonicalBaseline) {
+      updateEndgameSessionPresetById(
+        canonicalBaseline.id,
+        canonicalBaseline,
+        updater
+      );
+    }
   };
 
   const handleUpdateSlot = (slotIndex: number, nextSlot: EndgameStageSlot) => {
@@ -148,8 +299,16 @@ export function EndgameView(): JSX.Element {
   };
 
   const handleResetToCanonical = () => {
-    if (activeMode === 'custom') return;
-    resetEndgameSessionMode(activeMode);
+    if (resolvedTab === 'custom') return;
+    if (resolvedTab === 'shiyu-defense') {
+      resetEndgameSessionMode(
+        shiyuSubMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5'
+      );
+    } else if (resolvedTab === 'deadly-assault') {
+      resetEndgameSessionMode('deadly-assault');
+    } else if (canonicalBaseline) {
+      resetEndgameSessionPresetById(canonicalBaseline.id, canonicalBaseline);
+    }
   };
 
   const handleCustomTeamCountChange = (nextCount: 1 | 2 | 3 | 4 | 5) => {
@@ -163,7 +322,7 @@ export function EndgameView(): JSX.Element {
     setEndgameSessionPreset('custom', threshold);
     setCustomPresetName(threshold.name);
     setLoadedCustomPresetId(null);
-    setSaveFeedback('Loaded Threshold Simulation (5 Teams)');
+    setSaveFeedback('Loaded Threshold Simulation preset');
   };
 
   const handleSaveCustomPreset = (saveAsNew = false) => {
@@ -201,19 +360,56 @@ export function EndgameView(): JSX.Element {
     }));
   };
 
-  const modeTabs: TabItem<EndgameMode>[] = useMemo(
-    () =>
-      ENDGAME_MODE_METAS.map((meta) => ({
-        id: meta.id,
-        label: meta.label,
-        shortLabel: meta.shortLabel,
-        badge:
-          meta.id === 'custom'
-            ? `${presetsByMode.custom.teamCount}T`
-            : `${meta.defaultTeamCount}T`,
-      })),
-    [presetsByMode.custom.teamCount]
-  );
+  const modeTabs: TabItem<EndgameTopTabId>[] = useMemo(() => {
+    const base: TabItem<EndgameTopTabId>[] = [
+      {
+        id: 'shiyu-defense',
+        label: 'Shiyu Defense',
+        shortLabel: 'Shiyu',
+        badge: shiyuSubMode === 'frontier-4' ? 'F4' : 'F5',
+      },
+      {
+        id: 'deadly-assault',
+        label: 'Deadly Assault',
+        shortLabel: 'Deadly',
+        badge: '3T',
+      },
+      {
+        id: 'threshold-simulation',
+        label: 'Threshold Simulation',
+        shortLabel: 'TS',
+        badge: tsDifficulty === 'easy' ? 'Easy' : 'Hard',
+      },
+      {
+        id: 'annihilation-simulacrum',
+        label: 'Annihilation Simulacrum',
+        shortLabel: 'Simulacrum',
+        badge: asDifficulty === 'standard' ? 'Std' : 'Ext',
+      },
+    ];
+    if (activeEvents.length > 0) {
+      base.push({
+        id: 'event',
+        label: activeEvent ? `Event: ${activeEvent.name}` : 'Event',
+        shortLabel: 'Event',
+        badge: 'Live',
+      });
+    }
+    base.push({
+      id: 'custom',
+      label: 'Custom (1–5 Teams)',
+      shortLabel: 'Custom',
+      badge: `${presetsByMode.custom.teamCount}T`,
+    });
+    return base;
+  }, [
+    shiyuSubMode,
+    tsDifficulty,
+    asDifficulty,
+    activeEvents.length,
+    activeEvent,
+    presetsByMode.custom.teamCount,
+  ]);
 
   const maxOptionsControl = useMemo(
     () =>
@@ -236,7 +432,9 @@ export function EndgameView(): JSX.Element {
   }, [currentPreset.slots.length]);
 
   const showBuffOptions =
-    activeMode === 'deadly-assault' || activeMode === 'custom';
+    resolvedTab === 'deadly-assault' ||
+    resolvedTab === 'threshold-simulation' ||
+    resolvedTab === 'custom';
 
   const activeLoadedPresetExists = Boolean(
     loadedCustomPresetId &&
@@ -245,7 +443,7 @@ export function EndgameView(): JSX.Element {
 
   return (
     <div className="space-y-4" data-testid="endgame-view">
-      {/* Header & Mode Tabs */}
+      {/* Header & Top-Level Stage Tabs */}
       <Card variant="default" padding="md" hazardAccent>
         <div className="space-y-3 pt-0.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -256,22 +454,28 @@ export function EndgameView(): JSX.Element {
                   className="text-[var(--accent-primary-text)]"
                 />
                 <h1 className="font-display text-lg font-bold tracking-wider text-[var(--text-primary)] sm:text-xl">
-                  Endgame Multi-Team Optimizer
+                  Stages &amp; Endgame Optimizer
                 </h1>
                 {currentPreset.updatedAt ? (
                   <Badge variant="outline" mono>
                     Updated {currentPreset.updatedAt.slice(0, 10)}
                   </Badge>
                 ) : null}
+                {isTrialMode ? (
+                  <Badge variant="info">Trial · Lv.60 M0W1</Badge>
+                ) : null}
+                {allowReuse ? (
+                  <Badge variant="accent">Reuse Allowed</Badge>
+                ) : null}
               </div>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                Branch-and-bound solver finding the strongest non-overlapping{' '}
-                {currentPreset.teamCount}-team clear across stage weaknesses,
-                mechanics, pins/bans, and selectable buffs.
+                {allowReuse
+                  ? `Independent per-boss solver across ${currentPreset.teamCount} bosses — the same trial team can clear multiple bosses.`
+                  : `Branch-and-bound solver finding the strongest non-overlapping ${currentPreset.teamCount}-team clear across stage weaknesses, mechanics, pins/bans, and selectable buffs.`}
               </p>
             </div>
 
-            {activeMode !== 'custom' ? (
+            {resolvedTab !== 'custom' ? (
               <div className="flex flex-wrap items-center gap-2">
                 {isEdited ? (
                   <>
@@ -287,7 +491,9 @@ export function EndgameView(): JSX.Element {
                   </>
                 ) : (
                   <Badge variant="success" dot>
-                    Canonical Rotation Active
+                    {resolvedTab === 'event'
+                      ? 'Active Event'
+                      : 'Canonical Rotation Active'}
                   </Badge>
                 )}
               </div>
@@ -298,24 +504,274 @@ export function EndgameView(): JSX.Element {
                 onClick={handleLoadThresholdSimulation}
                 leftIcon={<SparklesIcon size={14} />}
               >
-                Load Threshold Simulation (5 Teams)
+                Load Threshold Simulation
               </Button>
             )}
           </div>
 
           <Tabs
             items={modeTabs}
-            value={activeMode}
-            onChange={setActiveMode}
+            value={resolvedTab}
+            onChange={(nextTab) =>
+              setActiveEndgameTab(
+                nextTab,
+                nextTab === 'event' ? activeEvent?.slug ?? null : null
+              )
+            }
             variant="street"
-            ariaLabel="Endgame modes"
+            ariaLabel="Stage modes"
           />
 
+          {/* Shiyu Defense Sub-Mode Toggle */}
+          {resolvedTab === 'shiyu-defense' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
+              <SegmentedControl
+                ariaLabel="Shiyu Defense frontier"
+                size="sm"
+                value={shiyuSubMode}
+                onChange={setShiyuSubMode}
+                options={[
+                  { value: 'frontier-5', label: 'Frontier 5 (3 Teams)' },
+                  { value: 'frontier-4', label: 'Frontier 4 (2 Teams)' },
+                ]}
+              />
+              <span className="text-xs text-[var(--text-secondary)]">
+                Requires {shiyuSubMode === 'frontier-4' ? 6 : 9} distinct agents with zero overlap.
+              </span>
+            </div>
+          ) : null}
+
+          {/* Threshold Simulation Sub-Controls */}
+          {resolvedTab === 'threshold-simulation' ? (
+            <div className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SegmentedControl
+                  ariaLabel="Threshold Simulation difficulty"
+                  size="sm"
+                  value={tsDifficulty}
+                  onChange={setTsDifficulty}
+                  options={[
+                    { value: 'easy', label: 'Easy Mode' },
+                    {
+                      value: 'hard',
+                      label: `Hard Mode · ${
+                        getThresholdSimulationNodes('hard', CANONICAL_ROTATIONS.rotations)[0]
+                          ?.subtitle ?? 'Myriad Endgame'
+                      }`,
+                    },
+                  ]}
+                />
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <InfoIcon size={13} className="shrink-0 text-[var(--status-info)]" />
+                  {tsDifficulty === 'easy'
+                    ? 'Easy Mode offers in-game trial agents; toggle Only Built off to preview full options.'
+                    : 'Hard Mode uses your personal roster with selectable buffs across 4–5 teams.'}
+                </span>
+              </div>
+              {tsNodes.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Threshold Simulation nodes">
+                  {tsNodes.map((node) => {
+                    const idx = node.nodeIndex ?? 1;
+                    const active = idx === (activeTsNodeBaseline?.nodeIndex ?? 1);
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setTsNodeIndex(idx)}
+                        className={[
+                          'st-touch-adaptive min-h-[34px] rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                          active
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        {node.nodeLabel ?? `Node ${idx} · ${node.teamCount}T`}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Annihilation Simulacrum Sub-Controls + Extreme 12-Agent Pool */}
+          {resolvedTab === 'annihilation-simulacrum' ? (
+            <div className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SegmentedControl
+                  ariaLabel="Annihilation Simulacrum difficulty"
+                  size="sm"
+                  value={asDifficulty}
+                  onChange={setAsDifficulty}
+                  options={[
+                    { value: 'standard', label: 'Standard (All Released)' },
+                    { value: 'extreme', label: 'Extreme (12 Trial Pool)' },
+                  ]}
+                />
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <Badge variant="info">100% Trial Agents · Lv.60 M0W1</Badge>
+                  <Badge variant="outline">Same team may clear all 3 bosses</Badge>
+                </div>
+              </div>
+
+              {asDifficulty === 'extreme' &&
+              currentPreset.allowedCharacterIds &&
+              currentPreset.allowedCharacterIds.length > 0 ? (
+                <div className="space-y-2 border-t border-[var(--border-default)] pt-2.5">
+                  <div className="text-xs font-bold tracking-wider text-[var(--text-secondary)]">
+                    Trial Agent Pool ({currentPreset.allowedCharacterIds.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentPreset.allowedCharacterIds.map((cid) => {
+                      const char = charactersById.get(cid);
+                      const tb = trialBuffByCharId.get(cid);
+                      return (
+                        <button
+                          key={cid}
+                          type="button"
+                          onClick={() => openCharacterDetail(cid)}
+                          title={tb ? tb.description : `Open ${char?.name ?? cid} details`}
+                          className={[
+                            'inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-semibold transition-colors',
+                            tb
+                              ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--text-primary)]'
+                              : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-active)]',
+                          ].join(' ')}
+                        >
+                          {tb ? (
+                            <SparklesIcon
+                              size={12}
+                              className="text-[var(--accent-primary-text)]"
+                            />
+                          ) : null}
+                          <span>{char?.name ?? cid}</span>
+                          {char ? (
+                            <>
+                              <AttributeBadge attribute={char.attribute} size="sm" iconOnly />
+                              <SpecialtyBadge specialty={char.specialty} size="sm" iconOnly />
+                            </>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {currentPreset.trialAgentBuffs &&
+                  currentPreset.trialAgentBuffs.length > 0 ? (
+                    <ul className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-secondary)]">
+                      {currentPreset.trialAgentBuffs.map((tb) => (
+                        <li key={tb.characterId}>
+                          <strong className="text-[var(--accent-primary-text)]">
+                            {tb.characterName}:
+                          </strong>{' '}
+                          {tb.description}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Limited-Time Event Selector & Caveat Banner */}
+          {resolvedTab === 'event' && activeEvent ? (
+            <div className="space-y-3 rounded-sm border border-[var(--border-active)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-sm font-bold text-[var(--text-primary)]">
+                      {activeEvent.name}
+                    </span>
+                    {activeEvent.version ? (
+                      <Badge variant="accent">v{activeEvent.version}</Badge>
+                    ) : null}
+                    <Badge variant="outline" mono>
+                      {activeEvent.startDate} – {activeEvent.endDate}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {activeEvent.description}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-sm border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              >
+                <InfoIcon
+                  size={15}
+                  className="mt-0.5 shrink-0 text-[var(--status-warning)]"
+                />
+                <span>{activeEvent.caveat}</span>
+              </div>
+
+              {eventActs.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Event acts">
+                  {eventActs.map((act) => {
+                    const active = act.actIndex === activeAct?.actIndex;
+                    return (
+                      <button
+                        key={act.actIndex}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setEventActIndex(act.actIndex)}
+                        className={[
+                          'st-touch-adaptive min-h-[34px] rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors',
+                          active
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        Act {act.actIndex}: {act.actName}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {activeAct ? (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Act commissions">
+                  {activeAct.stages.map((st) => {
+                    const active = st.id === activeEventStageBaseline?.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setEventStageId(st.id)}
+                        className={[
+                          'inline-flex flex-wrap items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors',
+                          active
+                            ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--text-primary)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        ].join(' ')}
+                      >
+                        <Badge
+                          variant={st.commissionType === 'primary' ? 'accent' : 'default'}
+                          size="sm"
+                        >
+                          {st.commissionType === 'primary' ? 'Primary' : 'Secondary'}
+                        </Badge>
+                        {st.archetype ? (
+                          <Badge variant="info" size="sm">
+                            {st.archetype}
+                          </Badge>
+                        ) : null}
+                        <span>{st.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* Custom Mode Preset Bar */}
-          {activeMode === 'custom' ? (
+          {resolvedTab === 'custom' ? (
             <div className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                {/* Team Count Selector 1..5 */}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
                     Team Count:
@@ -347,7 +803,6 @@ export function EndgameView(): JSX.Element {
                   </div>
                 </div>
 
-                {/* Save Custom Preset Input & Actions */}
                 <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                   <input
                     type="text"
@@ -398,7 +853,6 @@ export function EndgameView(): JSX.Element {
                 </div>
               ) : null}
 
-              {/* Saved User Presets List */}
               <div className="space-y-1.5 border-t border-[var(--border-default)] pt-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-display font-bold tracking-wider text-[var(--text-secondary)]">
@@ -458,28 +912,36 @@ export function EndgameView(): JSX.Element {
           {/* Global Solver Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={onlyIncludeBuilt}
-                onClick={() => setOnlyIncludeBuilt((prev) => !prev)}
-                className={[
-                  'st-touch-adaptive inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
-                  onlyIncludeBuilt
-                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                ].join(' ')}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
+              {isTrialMode ? (
+                <Badge variant="info">
+                  Pool: {currentPreset.allowedCharacterIds
+                    ? `${currentPreset.allowedCharacterIds.length} Trial Agents`
+                    : 'All Released Trial Agents'}
+                </Badge>
+              ) : (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={onlyIncludeBuilt}
+                  onClick={() => setOnlyIncludeBuilt((prev) => !prev)}
+                  className={[
+                    'st-touch-adaptive inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
                     onlyIncludeBuilt
-                      ? 'bg-[var(--status-success)]'
-                      : 'bg-[var(--border-strong)]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Only Built ({builtIds.length})</span>
-              </button>
+                      ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                      : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  ].join(' ')}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      onlyIncludeBuilt
+                        ? 'bg-[var(--status-success)]'
+                        : 'bg-[var(--border-strong)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>Only Built ({builtIds.length})</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -536,14 +998,17 @@ export function EndgameView(): JSX.Element {
               </div>
             </div>
 
-            {/* Investment Mode Toggle + Live Solver Compute-Time Readout */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <InvestmentModeToggle
-                applyInvestments={applyInvestments}
-                onToggle={setApplyInvestments}
-                investments={investments}
-                compact
-              />
+              {isTrialMode ? (
+                <Badge variant="outline">M0W1 Trial Baseline</Badge>
+              ) : (
+                <InvestmentModeToggle
+                  applyInvestments={applyInvestments}
+                  onToggle={setApplyInvestments}
+                  investments={investments}
+                  compact
+                />
+              )}
               <Badge
                 variant={solveMeta.solving || !ready ? 'info' : 'default'}
                 mono
@@ -566,12 +1031,13 @@ export function EndgameView(): JSX.Element {
       <section aria-label="Stage Configurations" className={stageGridClass}>
         {currentPreset.slots.map((slot, index) => (
           <StageSlotCard
-            key={`${activeMode}-${slot.id}-${index}`}
+            key={`${currentPreset.id}-${slot.id}-${index}`}
             slot={slot}
             slotIndex={index}
             characters={characters}
             charactersById={charactersById}
             builtIdSet={builtIdSet}
+            allowedCharacterIds={currentPreset.allowedCharacterIds}
             crossStagePinConflicts={crossStagePinConflicts}
             baselineSlot={canonicalBaseline?.slots[index] ?? null}
             onChange={(nextSlot) => handleUpdateSlot(index, nextSlot)}
@@ -579,7 +1045,7 @@ export function EndgameView(): JSX.Element {
         ))}
       </section>
 
-      {/* Selectable Buff Options (Deadly Assault & Custom) */}
+      {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
       {showBuffOptions ? (
         <BuffOptionsEditor
           buffOptions={currentPreset.buffOptions ?? []}
@@ -601,14 +1067,17 @@ export function EndgameView(): JSX.Element {
         />
       ) : null}
 
-      {/* Branch-and-Bound Optimal Clear Results */}
+      {/* Solver Results */}
       <DistinctTeamsResultsList
         slots={currentPreset.slots}
         buffOptions={showBuffOptions ? currentPreset.buffOptions : undefined}
         allowDuplicateBuffOptions={
           currentPreset.allowDuplicateBuffOptions !== false
         }
-        onlyIncludeBuilt={onlyIncludeBuilt}
+        allowedCharacterIds={currentPreset.allowedCharacterIds}
+        allowAgentReuseAcrossSlots={currentPreset.allowAgentReuseAcrossSlots}
+        trialInvestmentMode={currentPreset.trialInvestmentMode}
+        onlyIncludeBuilt={isTrialMode ? false : onlyIncludeBuilt}
         onlyIncludeReleased={onlyIncludeReleased}
         minTeamStrength={parsedMinStrength}
         maxOptions={maxOptions}

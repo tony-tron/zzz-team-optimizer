@@ -199,7 +199,13 @@ export function buildEndgameAdvisorPresetCatalog(
   const { presets: combinedPair } =
     getActiveEndgameThreeTeamRotations(canonicalRotations);
 
-  const activeCanonical = canonicalRotations.filter((r) => r.active);
+  const activeCanonical = canonicalRotations.filter(
+    (r) =>
+      r.active &&
+      (r.mode === 'shiyu-frontier-4' ||
+        r.mode === 'shiyu-frontier-5' ||
+        r.mode === 'deadly-assault')
+  );
   const baseList =
     activeCanonical.length > 0
       ? activeCanonical

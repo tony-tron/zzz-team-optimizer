@@ -1,0 +1,694 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-31",
+  "events": [
+    {
+      "id": "opening-act-enter-the-knight",
+      "slug": "opening-act-enter-the-knight",
+      "name": "Opening Act: Enter the Knight",
+      "version": "3.4",
+      "startDate": "2026-12-02",
+      "endDate": "2027-01-13",
+      "description": "Version 3.4 limited-time combat event featuring 4 Acts and 12 two-squad commissions built around archetype stage bonuses.",
+      "caveat": "Lightweight approximation: the actual event uses 2-squad relay combat with a Heat Gauge, cross-squad Bonds, Contractual Emblems, partial 1–2 agent squads, and independent Owned vs. Trial lockouts across commissions within an Act. These presets approximate per-commission 2-squad drafting using each stage's favored combat archetype.",
+      "stages": [
+        {
+          "id": "oak-1-1",
+          "mode": "event",
+          "actIndex": 1,
+          "actName": "Sunny Village",
+          "commissionType": "primary",
+          "archetype": "Attack",
+          "name": "Attack: Strange Shifts Hit the Countryside",
+          "subtitle": "Act 1 · Sunny Village",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Attack-focused squads with crit & direct damage output.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack",
+                  "label": "Attack Stage Bonus: Attack DMG +35%",
+                  "scope": "perMatchingAgent",
+                  "filter": { "specialties": ["Attack"] },
+                  "trigger": { "kind": "always" },
+                  "stat": "dmgBonusPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack",
+                  "label": "Attack Stage Bonus: Attack DMG +35%",
+                  "scope": "perMatchingAgent",
+                  "filter": { "specialties": ["Attack"] },
+                  "trigger": { "kind": "always" },
+                  "stat": "dmgBonusPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-1-2",
+          "mode": "event",
+          "actIndex": 1,
+          "actName": "Sunny Village",
+          "commissionType": "primary",
+          "archetype": "Rupture",
+          "name": "Rupture: Turmoil in the Wilds",
+          "subtitle": "Act 1 · Sunny Village",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Rupture squads dealing Sheer DMG.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-a-rupture",
+                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "sheerDmgPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-b-rupture",
+                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "sheerDmgPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-1",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "primary",
+          "archetype": "Stun",
+          "name": "Stun: Corruption Surges With the Murky Tide",
+          "subtitle": "Act 2 · Valley at Dusk",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Stun squads with fast Daze buildup and burst Stun windows.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-buildup",
+                  "label": "Stun Stage Bonus: Daze +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "stunBuildupPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-mult",
+                  "label": "Stun Stage Bonus: Stun DMG Mult +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "stunWindow" },
+                  "stat": "stunDmgMultPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-buildup",
+                  "label": "Stun Stage Bonus: Daze +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "stunBuildupPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-mult",
+                  "label": "Stun Stage Bonus: Stun DMG Mult +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "stunWindow" },
+                  "stat": "stunDmgMultPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-2",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "primary",
+          "archetype": "Abloom",
+          "name": "Abloom: The Troll Comes From a Dead End",
+          "subtitle": "Act 2 · Valley at Dusk",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Abloom & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-2-a-abloom",
+                  "label": "Abloom Stage Bonus: Abloom DMG +45%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "abloomDmgPct",
+                  "amount": 45
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-2-b-abloom",
+                  "label": "Abloom Stage Bonus: Abloom DMG +45%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "abloomDmgPct",
+                  "amount": 45
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-3",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "secondary",
+          "name": "Scale the Towering Cliff",
+          "subtitle": "Act 2 · Valley at Dusk (Optional)",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Optional Secondary commission with no primary stage bond bonus.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            }
+          ]
+        },
+        {
+          "id": "oak-3-1",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Disorder",
+          "name": "Disorder: Infiltrate the Rotters' Nest",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors multi-attribute Disorder & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-a-anom-dmg",
+                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "anomalyDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-3-1-a-disorder",
+                  "label": "Disorder Stage Bonus: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.4"
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-b-anom-dmg",
+                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "anomalyDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-3-1-b-disorder",
+                  "label": "Disorder Stage Bonus: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.4"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-2",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Rupture",
+          "name": "Rupture: Night Raid on the Slumberer's Den",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Rupture squads dealing Sheer DMG.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-a-rupture",
+                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "sheerDmgPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-b-rupture",
+                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "sheerDmgPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-3",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Armorer",
+          "name": "Armorer: Down the Path of the Unseen",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Armorer squads using Sharp and Laceration mechanics.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-a-armorer",
+                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "sharpDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-a-armorer-lacer",
+                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "lacerationDmgPct",
+                  "amount": 20
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-b-armorer",
+                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "sharpDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-b-armorer-lacer",
+                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "lacerationDmgPct",
+                  "amount": 20
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-4",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "secondary",
+          "name": "Escape the Labyrinth Barrier",
+          "subtitle": "Act 3 · Shadow of the Dark Forest (Optional)",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Optional Secondary commission with no primary stage bond bonus.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            }
+          ]
+        },
+        {
+          "id": "oak-4-1",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Attack",
+          "name": "Attack: Stepping Into the Forbidden Realm of Nightmares",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Attack-focused squads with crit & direct damage output.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack",
+                  "label": "Attack Stage Bonus: Attack DMG +35%",
+                  "scope": "perMatchingAgent",
+                  "filter": { "specialties": ["Attack"] },
+                  "trigger": { "kind": "always" },
+                  "stat": "dmgBonusPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack",
+                  "label": "Attack Stage Bonus: Attack DMG +35%",
+                  "scope": "perMatchingAgent",
+                  "filter": { "specialties": ["Attack"] },
+                  "trigger": { "kind": "always" },
+                  "stat": "dmgBonusPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-4-2",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Disorder",
+          "name": "Disorder: Into the Cage of Fallen Dreams",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors multi-attribute Disorder & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-a-anom-dmg",
+                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "anomalyDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-4-2-a-disorder",
+                  "label": "Disorder Stage Bonus: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.4"
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-b-anom-dmg",
+                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "always" },
+                  "stat": "anomalyDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-4-2-b-disorder",
+                  "label": "Disorder Stage Bonus: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.4"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-4-3",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Armorer",
+          "name": "Armorer: Slay All Evil Until the End",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Armorer squads using Sharp and Laceration mechanics.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-a-armorer",
+                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "sharpDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-a-armorer-lacer",
+                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "lacerationDmgPct",
+                  "amount": 20
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-b-armorer",
+                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "sharpDmgPct",
+                  "amount": 25
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-b-armorer-lacer",
+                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "scope": "team",
+                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "stat": "lacerationDmgPct",
+                  "amount": 20
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

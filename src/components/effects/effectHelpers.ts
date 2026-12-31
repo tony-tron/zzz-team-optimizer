@@ -383,6 +383,7 @@ export function cloneEffectFilter(
     ...(filter.actions ? { actions: [...filter.actions] } : {}),
     ...(filter.tags ? { tags: [...filter.tags] } : {}),
     ...(filter.assistTypes ? { assistTypes: [...filter.assistTypes] } : {}),
+    ...(filter.characterNames ? { characterNames: [...filter.characterNames] } : {}),
   };
 }
 
@@ -761,6 +762,10 @@ function buildFilterConditionParts(filter?: EffectFilter): string[] {
     );
     parts.push(terms.length === 1 ? terms[0]! : `(${terms.join(' || ')})`);
   }
+  if (filter.characterNames && filter.characterNames.length > 0) {
+    const terms = filter.characterNames.map((n) => `name == ${JSON.stringify(n)}`);
+    parts.push(terms.length === 1 ? `(${terms[0]!})` : `(${terms.join(' || ')})`);
+  }
 
   return parts;
 }
@@ -927,6 +932,7 @@ export function formatBriefFilterLabel(filter?: EffectFilter): string {
   }
   if (filter.assistTypes?.length) parts.push(filter.assistTypes.join('/'));
   if (filter.tags?.length) parts.push(filter.tags.join('/'));
+  if (filter.characterNames?.length) parts.push(filter.characterNames.join('/'));
   return parts.length > 0 ? parts.join(', ') : 'Unfiltered';
 }
 
