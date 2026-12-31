@@ -1005,7 +1005,7 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(detailUnrankedHtml).toContain('2/3 built');
   });
 
-  it('renders Build Ease badge and note on W1 sigWEngine card when buildEase metadata is present', () => {
+  it('renders tappable Build Ease badge without redundant inline text on W1 sigWEngine card', () => {
     const highEaseChar = cloneChar('norma');
     const highEaseHtml = renderToStaticMarkup(
       createElement(CharacterInvestmentSection, {
@@ -1021,8 +1021,9 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     );
     expect(highEaseHtml).toContain('data-testid="build-ease-badge"');
     expect(highEaseHtml).toContain('data-build-ease="high"');
+    expect(highEaseHtml).toContain('data-tooltip-trigger="true"');
     expect(highEaseHtml).toContain('High Build Ease');
-    expect(highEaseHtml).toContain('Build ease:');
+    expect(highEaseHtml).not.toContain('Build ease:');
 
     const noEaseChar = cloneChar('soldier-11');
     const noEaseHtml = renderToStaticMarkup(

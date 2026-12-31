@@ -934,15 +934,6 @@ export function CharacterInvestmentSection({
                     ) : null}
                   </div>
 
-                  {entry.key === 'sigWEngine' &&
-                  (entry.modifier.buildEase === 'high' ||
-                    entry.modifier.buildEase === 'moderate') &&
-                  entry.modifier.buildEaseNote?.trim() ? (
-                    <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                      Build ease: {entry.modifier.buildEaseNote.trim()}
-                    </p>
-                  ) : null}
-
                   {expanded && effects.length > 0 ? (
                     <div className="mt-2 space-y-1.5 border-t border-[var(--border-default)] pt-2">
                       {entry.status === 'missing-penalty' ? (
