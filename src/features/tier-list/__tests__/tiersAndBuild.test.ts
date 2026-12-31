@@ -69,6 +69,7 @@ import {
   filterWhoToBuildRecommendations,
   formatEndgameSignedPct,
   formatPullUpgradeBadgeLabel,
+  getPullOptionBuildEase,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
@@ -2609,6 +2610,87 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
         onlyReleased: false,
       }).map((d) => d.id)
     ).toEqual([duoCross.id, duoWithUnreleased.id]);
+  });
+
+  it('surfaces Build Ease info only for pull options that acquire W1 from W0 on S-Ranks', () => {
+    const norma = CHARS_BY_ID.get('norma')!;
+    const miyabi = CHARS_BY_ID.get('miyabi')!;
+    const pyrois = CHARS_BY_ID.get('pyrois')!;
+    const m0w0 = {
+      mindscape: 0 as const,
+      wEnginePhase: 0 as const,
+      hasSigWEngine: false,
+    };
+    const m0w1 = {
+      mindscape: 0 as const,
+      wEnginePhase: 1 as const,
+      hasSigWEngine: true,
+    };
+    const m0w2 = {
+      mindscape: 0 as const,
+      wEnginePhase: 2 as const,
+      hasSigWEngine: true,
+    };
+    const m1w0 = {
+      mindscape: 1 as const,
+      wEnginePhase: 0 as const,
+      hasSigWEngine: false,
+    };
+    const m1w1 = {
+      mindscape: 1 as const,
+      wEnginePhase: 1 as const,
+      hasSigWEngine: true,
+    };
+
+    const w1Ease = getPullOptionBuildEase(
+      { upgradeKind: 'sigWEngine', fromInvestment: m0w0, toInvestment: m0w1 },
+      norma
+    );
+    expect(w1Ease?.level).toBe('high');
+    expect(w1Ease?.label).toBe('High Build Ease');
+    expect(w1Ease?.note.length).toBeGreaterThan(0);
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'sigWEngine', fromInvestment: m0w1, toInvestment: m0w2 },
+        norma
+      )
+    ).toBeNull();
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'comboUpgrade', fromInvestment: m0w0, toInvestment: m1w1 },
+        miyabi
+      )?.level
+    ).toBe('high');
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'newAgent', fromInvestment: null, toInvestment: m0w1 },
+        norma
+      )?.level
+    ).toBe('high');
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'newAgent', fromInvestment: null, toInvestment: m0w0 },
+        norma
+      )
+    ).toBeNull();
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'mindscape', fromInvestment: m0w0, toInvestment: m1w0 },
+        norma
+      )
+    ).toBeNull();
+
+    expect(
+      getPullOptionBuildEase(
+        { upgradeKind: 'newAgent', fromInvestment: null, toInvestment: m0w1 },
+        pyrois
+      )
+    ).toBeNull();
   });
 });
 

@@ -6709,7 +6709,9 @@
             "stat": "stunBuildupPct",
             "amount": 8
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "Only Defense W-Engine with 18% Impact mainstat (avoids borrowing an off-role Stun engine)"
       },
       "wEnginePhases": {
         "2": {
@@ -7766,7 +7768,9 @@
             "amount": 16,
             "note": "Net Combat Impact & Elation cap comfort over W0 Hellfire Gears W1"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "18% Impact + 25% Combat Impact eases his 270 Impact Elation cap without tight EX timing"
       },
       "wEnginePhases": {
         "2": {
@@ -8665,7 +8669,9 @@
             "amount": 20,
             "note": "Marginal Ice DMG edge over W0 Anomaly W-Engines accounting for DMG% saturation"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "Only Anomaly W-Engine with 24% CR mainstat; unlocks her 80% CR Core cap and CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -10420,7 +10426,9 @@
             "stat": "critRatePct",
             "amount": 24
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "24% CR mainstat drastically eases her 90% CR Aftershock Daze cap (no W0 CR Stun options)"
       },
       "wEnginePhases": {
         "2": {
@@ -11514,7 +11522,9 @@
             "amount": 15,
             "label": "Qingming Birdcage Ult/EX Sheer DMG (75% skill share)"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+20% CRIT Rate passive + 30% HP mainstat eases Crit Ratio tuning and frees CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -12085,8 +12095,24 @@
             "stat": "stunBuildupPct",
             "amount": 5,
             "label": "Roaring Fur-nace Net Daze Gain over Hellfire Gears W1"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "stunBuildupPct",
+            "amount": 5,
+            "label": "Roaring Fur-nace 30% ATK Mainstat Frees Impact Disc 6 & P6 Cap"
+          },
+          {
+            "type": "statEffect",
+            "scope": "team",
+            "stat": "critDmgPct",
+            "amount": 6,
+            "label": "Roaring Fur-nace 3,400 ATK Core Squad CRIT DMG Cap Relief"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "30% ATK mainstat solves her 3,400 ATK + 50% CR (King of the Summit) squeeze and frees Impact Disc 6"
       },
       "wEnginePhases": {
         "2": {
@@ -12626,12 +12652,21 @@
           },
           {
             "type": "statEffect",
-            "scope": "self",
+            "scope": "team",
             "stat": "anomalyBuildupPct",
-            "amount": 8,
-            "label": "Metanukimorphosis +30 AM Core Cap"
+            "amount": 3,
+            "label": "Metanukimorphosis 200 AM Core Cap (Squad Anomaly Buildup Ceiling)"
+          },
+          {
+            "type": "statEffect",
+            "scope": "team",
+            "stat": "anomalyDmgPct",
+            "amount": 4,
+            "label": "Metanukimorphosis 200 AM Core Cap (Squad Anomaly/Disorder DMG Ceiling)"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "30% ATK mainstat + 30 AM caps her 200 AM passive and eases 3,000 ATK with AP Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -13576,8 +13611,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
-            "amount": 15,
-            "label": "Bellicose Blaze Net CRIT Rate over W0"
+            "amount": 20,
+            "label": "Bellicose Blaze +20% CRIT Rate over ER W0 Drill Rig S5"
           },
           {
             "type": "statEffect",
@@ -13592,8 +13627,17 @@
             "stat": "energyRegen",
             "amount": 0.25,
             "label": "Bellicose Blaze Net 60% ER Core Cap Value"
+          },
+          {
+            "type": "statEffect",
+            "scope": "team",
+            "stat": "flatAtk",
+            "amount": 35,
+            "label": "Bellicose Blaze 60% ER Core 3.7 ER Squad ATK Cap Relief"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "60% ER mainstat + 20% CR passive hits her 3.7 ER Core ATK cap without sacrificing Crit stats"
       },
       "wEnginePhases": {
         "2": {
@@ -13873,8 +13917,17 @@
             "stat": "dmgBonusPct",
             "amount": 6,
             "label": "Dreamlit Hearth Net Squad DMG over Weeping Cradle W1"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "energyRegen",
+            "amount": 0.18,
+            "label": "Dreamlit Hearth 30% HP Mainstat Frees ER Disc 6 + 0.4/s ER"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "Only Support W-Engine with 30% HP mainstat; caps her 24,000 HP Sheer Force buff and frees ER Disc 6"
       },
       "wEnginePhases": {
         "2": {
@@ -14469,7 +14522,9 @@
             "amount": 5,
             "label": "Kraken's Cradle Net S-Rank HP%"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+20% CRIT Rate passive + 30% HP mainstat eases Crit Ratio tuning and frees CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -14753,8 +14808,24 @@
             "stat": "energyRegen",
             "amount": 0.2,
             "label": "Yesterday Calls Net Off-Field Energy Regen over Hellfire Gears W1"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "stunBuildupPct",
+            "amount": 6,
+            "label": "Yesterday Calls 24% CR Mainstat -> 100% CR Impact Cap Ceiling"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "critRatePct",
+            "amount": 20,
+            "label": "Yesterday Calls 24% CR Mainstat Personal Crit"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "24% CR mainstat cuts CR substat rolls roughly in half toward her 100% CR (+100 Impact) Core cap"
       },
       "wEnginePhases": {
         "2": {
@@ -15056,7 +15127,9 @@
             "amount": 5,
             "label": "Wrathful Vajra Net S-Rank HP%"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+20% CRIT Rate passive + 30% HP mainstat eases Crit Ratio tuning and frees CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -16627,8 +16700,17 @@
             "stat": "anomalyProficiency",
             "amount": 45,
             "label": "Neon Fantasies Net AP & AM Impact over Hellfire Gears W1"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "anomalyBuildupPct",
+            "amount": 6,
+            "label": "Neon Fantasies 30% AM Mainstat Buildup Edge over Impact W0"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "Only Stun W-Engine with 30% Anomaly Mastery mainstat (feeds Core Impact and Anomaly buildup together)"
       },
       "wEnginePhases": {
         "2": {
@@ -16912,8 +16994,8 @@
             "type": "statEffect",
             "scope": "self",
             "stat": "critRatePct",
-            "amount": 16,
-            "label": "Serpentine Seeker Net CRIT Rate over Drill Rig S5"
+            "amount": 24,
+            "label": "Serpentine Seeker +25% CRIT Rate (Frees CD Disc 4 over Drill Rig S5)"
           },
           {
             "type": "statEffect",
@@ -16928,8 +17010,22 @@
             "stat": "energyRegen",
             "amount": 0.08,
             "label": "Serpentine Seeker Net 60% vs 50% ER Mainstat Edge"
+          },
+          {
+            "type": "statEffect",
+            "scope": "perMatchingAgent",
+            "filter": {
+              "attributes": [
+                "Electric"
+              ]
+            },
+            "stat": "defShredPct",
+            "amount": 3,
+            "label": "Serpentine Seeker 60% ER Core 3.68 ER Electric DEF Shred Cap"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "60% ER mainstat + 25% CR passive caps her 3.68 ER Core DEF Shred while freeing CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -17220,12 +17316,19 @@
             "scope": "self",
             "stat": "dmgBonusPct",
             "amount": 6,
-            "label": "Frostfall Sickle Net Ice DMG over Fusion Compiler W1",
             "filter": {
               "attributes": [
                 "Ice"
               ]
-            }
+            },
+            "label": "Frostfall Sickle Net Ice DMG over Fusion Compiler W1"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "anomalyBuildupPct",
+            "amount": 7,
+            "label": "Frostfall Sickle 30 AM Mainstat Buildup & Core Cap Ceiling"
           }
         ]
       },
@@ -17539,7 +17642,9 @@
             "amount": 5,
             "label": "Starlight Rider Faceplate Net S-Rank HP%"
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+20% CRIT Rate passive + 30% HP mainstat eases Crit Ratio tuning and frees CD Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -17833,7 +17938,9 @@
             "amount": 12,
             "label": "Joyau Dore Vortex & Windswept +14% DMG (calibrated)"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "60% ER mainstat reaches her 2.88 ER Core Passive cap without off-role ER stat-sticks"
       },
       "wEnginePhases": {
         "2": {
@@ -18394,8 +18501,24 @@
             "stat": "resShredPct",
             "amount": 15,
             "label": "Chief Sidekick 15% Fire RES Ignore"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "critRatePct",
+            "amount": 24,
+            "label": "Chief Sidekick 24% CR Mainstat (Core CR→CD/Daze Cap)"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "stunBuildupPct",
+            "amount": 10,
+            "label": "Chief Sidekick +30 Impact & Core CR→Daze Cap Ceiling"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "24% CR mainstat eases her 80–100% CR Core conversion cap on a Stunner (no W0 CR Stun options)"
       },
       "wEnginePhases": {
         "2": {
@@ -18685,7 +18808,9 @@
             "amount": 20,
             "label": "Ode of Resurrected Wings Refringe +20% Anomaly DMG"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "743 Base ATK + 36% ATK mainstat hits her 4,000 ATK buff cap while keeping an AP Disc 4"
       },
       "wEnginePhases": {
         "2": {
@@ -19292,7 +19417,9 @@
               ]
             }
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+25% CRIT Rate passive relieves heavy CR substat pressure compared to DEF-only Catty Luck"
       },
       "wEnginePhases": {
         "2": {
@@ -19626,8 +19753,24 @@
             "stat": "resShredPct",
             "amount": 15,
             "label": "Crimson Moon Casket Self 15% Wind RES Ignore"
+          },
+          {
+            "type": "statEffect",
+            "scope": "team",
+            "stat": "critDmgPct",
+            "amount": 6,
+            "label": "Crimson Moon Casket 100% CR Core Squad Buff Cap Relief"
+          },
+          {
+            "type": "statEffect",
+            "scope": "self",
+            "stat": "stunBuildupPct",
+            "amount": 8,
+            "label": "Crimson Moon Casket 60% ER Core Impact Cap & +16% Daze Edge"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "60% ER mainstat + 24% CR passive solves her dual 3.12 ER and 100% CR Core buff caps"
       },
       "wEnginePhases": {
         "2": {
@@ -19965,7 +20108,9 @@
             "value": 0.15,
             "label": "Plume of Rebirth 30 AM -> 100% Squad Anomaly CRIT Rate Cap"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "Only Anomaly W-Engine providing 30 AM needed to reach her 255 AM (100% squad Anomaly CRIT) cap"
       },
       "wEnginePhases": {
         "2": {
@@ -20270,7 +20415,9 @@
             "amount": 16,
             "label": "Incarcerating Grip 16% Wind RES Ignore"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "24% CR mainstat + passive CR covers his 0% Core CR and eases his 100% CR ATK cap"
       },
       "wEnginePhases": {
         "2": {
@@ -20596,7 +20743,9 @@
               ]
             }
           }
-        ]
+        ],
+        "buildEase": "moderate",
+        "buildEaseNote": "+20% CRIT Rate passive relieves heavy CR substat pressure compared to DEF-only Catty Luck"
       },
       "wEnginePhases": {
         "2": {
@@ -21246,7 +21395,9 @@
             "value": 0.2,
             "label": "Requiem Araneae 60% ER -> 2.88 ER Cap (+60 AM via AA)"
           }
-        ]
+        ],
+        "buildEase": "high",
+        "buildEaseNote": "60% ER mainstat reaches her 2.88 ER Additional Ability cap without off-role ER stat-sticks"
       },
       "wEnginePhases": {
         "2": {

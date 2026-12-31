@@ -78,6 +78,7 @@ import {
   Tabs,
   ThemeToggle,
   TierStamp,
+  TooltipChip,
   WhatsNewModal,
   compareVersionStrings,
   countUnreadChangelogEntries,
@@ -338,27 +339,28 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     expect(isChangelogEntryNew('3.2.10', '3.2.10')).toBe(false);
     expect(isChangelogEntryNew('3.2.11', undefined)).toBe(true);
 
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.6')).toBe(0);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.5')).toBe(1);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.4')).toBe(2);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.3')).toBe(3);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.2')).toBe(4);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.1')).toBe(5);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3')).toBe(6);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.9')).toBe(7);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.8')).toBe(8);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.7')).toBe(9);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.6')).toBe(10);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.5')).toBe(11);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.4')).toBe(12);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.3')).toBe(13);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.2')).toBe(14);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.1')).toBe(15);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2')).toBe(16);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(17);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(18);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(19);
-    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(21);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.7')).toBe(0);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.6')).toBe(1);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.5')).toBe(2);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.4')).toBe(3);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.3')).toBe(4);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.2')).toBe(5);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3.1')).toBe(6);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.3')).toBe(7);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.9')).toBe(8);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.8')).toBe(9);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.7')).toBe(10);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.6')).toBe(11);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.5')).toBe(12);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.4')).toBe(13);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.3')).toBe(14);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.2')).toBe(15);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2.1')).toBe(16);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.2')).toBe(17);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.1')).toBe(18);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '4.0')).toBe(19);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.11')).toBe(20);
+    expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, '3.2.9')).toBe(22);
     expect(countUnreadChangelogEntries(CANONICAL_CHANGELOG, undefined)).toBe(
       CANONICAL_CHANGELOG.entries.length
     );
@@ -631,5 +633,65 @@ describe('Theme Toggle, Changelog & Street-Tech UI Components', () => {
     };
     walk(srcRoot);
     expect(offenders).toEqual([]);
+  });
+
+  it('renders tooltipped Badges and TooltipChip as tappable buttons with InfoIcon while keeping passive Badges as spans', () => {
+    const plainHtml = renderToStaticMarkup(
+      createElement(Badge, { variant: 'default' }, 'Plain')
+    );
+    expect(plainHtml).toMatch(/^<span\b/);
+    expect(plainHtml).not.toContain('data-tooltip-trigger="true"');
+    expect(plainHtml).not.toContain('<svg');
+
+    const tappableHtml = renderToStaticMarkup(
+      createElement(
+        Badge,
+        { variant: 'success', title: 'Solves 100% CR cap' },
+        'High Build Ease'
+      )
+    );
+    expect(tappableHtml).toMatch(/^<button\b/);
+    expect(tappableHtml).toContain('type="button"');
+    expect(tappableHtml).toContain('data-tooltip-trigger="true"');
+    expect(tappableHtml).toContain('aria-expanded="false"');
+    expect(tappableHtml).toContain('title="Solves 100% CR cap"');
+    expect(tappableHtml).toContain('High Build Ease');
+    expect(tappableHtml).toContain('<svg');
+
+    const passiveHtml = renderToStaticMarkup(
+      createElement(
+        Badge,
+        {
+          variant: 'warning',
+          dot: true,
+          interactiveTooltip: false,
+          title: 'Currently rate-up',
+        },
+        'UP'
+      )
+    );
+    expect(passiveHtml).toMatch(/^<span\b/);
+    expect(passiveHtml).not.toContain('data-tooltip-trigger="true"');
+    expect(passiveHtml).toContain('>UP<');
+
+    const chipHtml = renderToStaticMarkup(
+      createElement(
+        TooltipChip,
+        { tooltip: 'Detailed score breakdown' },
+        '+12.4% Score'
+      )
+    );
+    expect(chipHtml).toMatch(/^<button\b/);
+    expect(chipHtml).toContain('data-tooltip-trigger="true"');
+    expect(chipHtml).toContain('title="Detailed score breakdown"');
+    expect(chipHtml).toContain('+12.4% Score');
+    expect(chipHtml).toContain('<svg');
+
+    const tooltipSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/TooltipPopover.tsx'),
+      'utf8'
+    );
+    expect(tooltipSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(tooltipSource).not.toMatch(/\beval\s*\(/);
   });
 });

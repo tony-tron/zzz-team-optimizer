@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   SpecialtyBadge,
+  TooltipChip,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
 import { CANONICAL_ROTATIONS } from '@/data';
@@ -54,6 +55,7 @@ import {
   formatEndgameSignedPct,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
+  getPullOptionBuildEase,
   isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
   type EndgamePullSortBy,
@@ -1017,6 +1019,7 @@ export function EndgameWhoToBuildPanel({
             const expanded = expandedDiffId === item.id;
             const isVertical = item.category === 'vertical';
             const badgeLabel = formatPullUpgradeBadgeLabel(item, char);
+            const buildEase = getPullOptionBuildEase(item, char);
             const hasCombinedBreakdown = Boolean(
               item.perPresetBreakdown && item.perPresetBreakdown.length >= 2
             );
@@ -1105,6 +1108,17 @@ export function EndgameWhoToBuildPanel({
                           {item.costLabel}
                         </Badge>
                       ) : null}
+                      {buildEase ? (
+                        <Badge
+                          variant={buildEase.level === 'high' ? 'success' : 'default'}
+                          size="sm"
+                          data-testid="build-ease-badge"
+                          data-build-ease={buildEase.level}
+                          title={buildEase.note}
+                        >
+                          {buildEase.label}
+                        </Badge>
+                      ) : null}
                       <Badge
                         variant={char.rank === 'S' ? 'accent' : 'default'}
                         size="sm"
@@ -1148,47 +1162,53 @@ export function EndgameWhoToBuildPanel({
                     <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs sm:shrink-0 sm:justify-end">
                       {scorePct !== null ? (
                         <>
-                          <span
+                          <TooltipChip
                             data-testid="endgame-card-delta-pct"
-                            title={`Score ${item.baselineSortScore.toFixed(2)} → ${item.newSortScore.toFixed(2)} (${formatSignedDelta(item.deltaSortScore)})`}
+                            tooltip={`Score ${item.baselineSortScore.toFixed(2)} → ${item.newSortScore.toFixed(2)} (${formatSignedDelta(item.deltaSortScore)})`}
                             className={`rounded-sm px-2 py-0.5 font-bold ${
                               item.deltaSortScore > 0.001
                                 ? 'bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)]'
                                 : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
                             }`}
                           >
-                            {formatEndgameSignedPct(scorePct)}{' '}
-                            <span className="font-normal opacity-80">
-                              ({formatSignedDelta(item.deltaSortScore)} Score)
+                            <span>
+                              {formatEndgameSignedPct(scorePct)}{' '}
+                              <span className="font-normal opacity-80">
+                                ({formatSignedDelta(item.deltaSortScore)} Score)
+                              </span>
                             </span>
-                          </span>
-                          <span
-                            title={`Total Strength ${item.baselineTotalStrength.toFixed(2)} → ${item.newTotalStrength.toFixed(2)} (${formatSignedDelta(item.deltaTotalStrength)})`}
+                          </TooltipChip>
+                          <TooltipChip
+                            tooltip={`Total Strength ${item.baselineTotalStrength.toFixed(2)} → ${item.newTotalStrength.toFixed(2)} (${formatSignedDelta(item.deltaTotalStrength)})`}
                             className={`rounded-sm px-2 py-0.5 font-semibold ${
                               item.deltaTotalStrength > 0.001
                                 ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
                                 : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
                             }`}
                           >
-                            {totalPct !== null
-                              ? formatEndgameSignedPct(totalPct)
-                              : formatSignedDelta(item.deltaTotalStrength)}{' '}
-                            Total
-                          </span>
+                            <span>
+                              {totalPct !== null
+                                ? formatEndgameSignedPct(totalPct)
+                                : formatSignedDelta(item.deltaTotalStrength)}{' '}
+                              Total
+                            </span>
+                          </TooltipChip>
                           {showPerPullBadge ? (
-                            <span
-                              title={`${formatSignedDelta(item.deltaSortScorePerPull)} Score / Pull`}
+                            <TooltipChip
+                              tooltip={`${formatSignedDelta(item.deltaSortScorePerPull)} Score / Pull`}
                               className={`rounded-sm px-2 py-0.5 font-semibold ${
                                 item.deltaSortScorePerPull > 0.001
                                   ? 'bg-[color-mix(in_srgb,var(--status-info)_14%,transparent)] text-[var(--status-info)]'
                                   : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
                               }`}
                             >
-                              {scorePctPerPull !== null
-                                ? formatEndgameSignedPct(scorePctPerPull)
-                                : formatSignedDelta(item.deltaSortScorePerPull)}{' '}
-                              / Pull
-                            </span>
+                              <span>
+                                {scorePctPerPull !== null
+                                  ? formatEndgameSignedPct(scorePctPerPull)
+                                  : formatSignedDelta(item.deltaSortScorePerPull)}{' '}
+                                / Pull
+                              </span>
+                            </TooltipChip>
                           ) : null}
                         </>
                       ) : (

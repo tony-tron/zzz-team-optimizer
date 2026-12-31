@@ -32,6 +32,7 @@ export {
   getCharacterSigWEngineName,
   getOptionFocusCellDelta,
   getOptionFocusCellDeltaPerPull,
+  getPullOptionBuildEase,
   getTopAccountStrengthCellGains,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,

@@ -426,12 +426,20 @@ export function CharacterInvestmentSection({
     if (nextMod.effects && nextMod.effects.length > 0) {
       cleaned.effects = nextMod.effects;
     }
+    if (nextMod.buildEase === 'high' || nextMod.buildEase === 'moderate') {
+      cleaned.buildEase = nextMod.buildEase;
+    }
+    if (nextMod.buildEaseNote && nextMod.buildEaseNote.trim().length > 0) {
+      cleaned.buildEaseNote = nextMod.buildEaseNote.trim();
+    }
 
     if (
       !cleaned.summary &&
       !cleaned.baseStrengthDelta &&
       !cleaned.tagsToAdd &&
-      !cleaned.effects
+      !cleaned.effects &&
+      !cleaned.buildEase &&
+      !cleaned.buildEaseNote
     ) {
       const canonicalHas =
         target === 'sigWEngine'
@@ -884,6 +892,31 @@ export function CharacterInvestmentSection({
                       <span className="text-[var(--text-primary)]">
                         {entry.modifier.summary || `${effects.length} effect(s)`}
                       </span>
+
+                      {entry.key === 'sigWEngine' &&
+                      (entry.modifier.buildEase === 'high' ||
+                        entry.modifier.buildEase === 'moderate') ? (
+                        <Badge
+                          variant={
+                            entry.modifier.buildEase === 'high'
+                              ? 'success'
+                              : 'default'
+                          }
+                          size="sm"
+                          data-testid="build-ease-badge"
+                          data-build-ease={entry.modifier.buildEase}
+                          title={
+                            entry.modifier.buildEaseNote?.trim() ||
+                            (entry.modifier.buildEase === 'high'
+                              ? 'Significantly reduces Drive Disc substat/cap requirements'
+                              : 'Eases Drive Disc substat tuning')
+                          }
+                        >
+                          {entry.modifier.buildEase === 'high'
+                            ? 'High Build Ease'
+                            : 'Eases Build'}
+                        </Badge>
+                      ) : null}
                     </div>
 
                     {effects.length > 0 ? (

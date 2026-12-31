@@ -12,6 +12,7 @@ import {
   SegmentedControl,
   SpecialtyBadge,
   TierStamp,
+  TooltipChip,
   type FilterPillOption,
 } from '@/components/ui';
 import { useActionFeedback, useOptimizer } from '@/context';
@@ -74,6 +75,7 @@ import {
   getCharacterSigWEngineName,
   getOptionFocusCellDelta,
   getOptionFocusCellDeltaPerPull,
+  getPullOptionBuildEase,
   getTopAccountStrengthCellGains,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,
@@ -347,6 +349,7 @@ export function PullUpgradeOptionCard({
   const { rank, option: opt, character } = item;
   const isVertical = opt.category === 'vertical';
   const badgeLabel = formatPullUpgradeBadgeLabel(opt, character);
+  const buildEase = getPullOptionBuildEase(opt, character);
   const topTeams = opt.topImprovedTeams.slice(0, 3);
 
   const asBefore = opt.accountStrengthBefore ?? 0;
@@ -477,6 +480,17 @@ export function PullUpgradeOptionCard({
                   {opt.costLabel}
                 </Badge>
               ) : null}
+              {buildEase ? (
+                <Badge
+                  variant={buildEase.level === 'high' ? 'success' : 'default'}
+                  size="sm"
+                  data-testid="build-ease-badge"
+                  data-build-ease={buildEase.level}
+                  title={buildEase.note}
+                >
+                  {buildEase.label}
+                </Badge>
+              ) : null}
               {isOnBannerPullOption(character, opt.upgradeKind) ? (
                 <Badge
                   variant="warning"
@@ -556,13 +570,15 @@ export function PullUpgradeOptionCard({
                 {opt.deltaTierScoreBaselinePct !== undefined &&
                 opt.baselineInvestmentLabel &&
                 Math.abs(opt.deltaTierScoreBaselinePct - deltaTierPct) >= 0.05 ? (
-                  <span
+                  <TooltipChip
+                    tooltip="Incremental % relative to this agent's default baseline (matches Roster sheet)"
                     className="font-mono-num text-[11px] text-[var(--text-muted)]"
-                    title="Incremental % relative to this agent's default baseline (matches Roster sheet)"
                   >
-                    {formatSignedPercent(opt.deltaTierScoreBaselinePct, 1)} from{' '}
-                    {opt.baselineInvestmentLabel} baseline
-                  </span>
+                    <span>
+                      {formatSignedPercent(opt.deltaTierScoreBaselinePct, 1)} from{' '}
+                      {opt.baselineInvestmentLabel} baseline
+                    </span>
+                  </TooltipChip>
                 ) : null}
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {hasTierShift ? (
@@ -673,14 +689,15 @@ export function PullUpgradeOptionCard({
                 </div>
               ) : null}
               {exceedsBaselineCeiling ? (
-                <div
+                <TooltipChip
                   data-testid="tier-score-ceiling-caption"
-                  title="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
-                  className="mt-0.5 inline-flex cursor-help items-center gap-1 text-[10px] font-medium text-[var(--status-info)]"
+                  tooltip="Vertical upgrades use fixed baseline denominators from your current Built roster so even your #1 agent shows real % growth rather than clamping to 1.000."
+                  showInfoIcon={false}
+                  className="mt-0.5 text-[10px] font-medium text-[var(--status-info)]"
                 >
                   <InfoIcon size={11} className="shrink-0" />
                   <span>Exceeds 1.000 baseline ceiling</span>
-                </div>
+                </TooltipChip>
               ) : null}
             </div>
 

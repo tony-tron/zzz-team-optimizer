@@ -221,6 +221,7 @@ export function AgentShortlistPicker({
                             variant="warning"
                             size="sm"
                             dot
+                            interactiveTooltip={false}
                             title="Currently rate-up on Exclusive & W-Engine Signal Search"
                           >
                             UP

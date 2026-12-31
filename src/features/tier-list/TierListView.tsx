@@ -296,6 +296,7 @@ export function TierBoardTile({
                 variant="warning"
                 size="sm"
                 dot
+                interactiveTooltip={false}
                 data-testid="on-banner-badge"
                 title="Currently rate-up on Exclusive & W-Engine Signal Search"
               >
@@ -325,6 +326,7 @@ export function TierBoardTile({
               variant={investmentBadge.isBaseline ? 'outline' : 'info'}
               size="sm"
               mono
+              interactiveTooltip={false}
               title={investmentBadge.title}
             >
               {investmentBadge.label}

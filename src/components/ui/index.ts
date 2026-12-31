@@ -90,4 +90,12 @@ export {
   isChangelogEntryNew,
   type WhatsNewModalProps,
 } from './WhatsNewModal';
+export {
+  FloatingTooltipPopover,
+  TooltipChip,
+  useFloatingTooltip,
+  type FloatingTooltipPopoverProps,
+  type TooltipChipProps,
+  type TooltipPopoverPosition,
+} from './TooltipPopover';
 export * from './InvestmentModeToggle';

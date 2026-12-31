@@ -781,6 +781,16 @@ export function validateInvestmentTierEntry(
   if (mod.effects !== undefined) {
     errors.push(...validateEffectBlockArray(mod.effects, `${pathLabel}.effects`));
   }
+  if (
+    mod.buildEase !== undefined &&
+    mod.buildEase !== 'high' &&
+    mod.buildEase !== 'moderate'
+  ) {
+    errors.push(`${pathLabel}.buildEase must be "high" or "moderate".`);
+  }
+  if (mod.buildEaseNote !== undefined && typeof mod.buildEaseNote !== 'string') {
+    errors.push(`${pathLabel}.buildEaseNote must be a string.`);
+  }
   return errors;
 }
 
