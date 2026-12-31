@@ -8,6 +8,12 @@ import {
   DEFAULT_TIER_LIST_PARAMS,
   LATEST_DATA_VERSION,
 } from '@/data';
+import {
+  buildCharRuntimeParams,
+  computeTeamScoreBreakdown,
+  createFormulaCacheContext,
+  createOptimizerEngine,
+} from '@/engine';
 import { validateCharacterSchema } from '@/schema';
 import {
   ASSIST_TYPES,
@@ -184,10 +190,10 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.3.6 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.3.6');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(69);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.3.6');
+  it('loads changelog history starting at v4.3.7 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.3.7');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(70);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.3.7');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent).toBe(0.01);
     expect(DEFAULT_TIER_LIST_PARAMS.topTeamAggregation).toBe('mean');
@@ -333,6 +339,92 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
         expect(expression, `${source}: unparenthesized NumDefensiveAssist >= 2`).toMatch(
           /\(\s*NumDefensiveAssist\s*>=\s*2\s*\)/
         );
+      }
+    }
+  });
+
+  it('validates canonical buildEase metadata and preserves strict W0..W5 monotonicity on recalibrated S-Ranks', () => {
+    let highCount = 0;
+    let moderateCount = 0;
+    for (const char of CANONICAL_CHARACTERS) {
+      const sig = char.investmentModifiers?.sigWEngine;
+      if (!sig || Array.isArray(sig)) continue;
+      if (sig.buildEase !== undefined) {
+        expect(['high', 'moderate'], `${char.id} invalid buildEase`).toContain(
+          sig.buildEase
+        );
+        expect(
+          typeof sig.buildEaseNote === 'string' && sig.buildEaseNote.trim().length > 0,
+          `${char.id} missing buildEaseNote`
+        ).toBe(true);
+        if (sig.buildEase === 'high') highCount++;
+        if (sig.buildEase === 'moderate') moderateCount++;
+      }
+    }
+    expect(highCount).toBe(18);
+    expect(moderateCount).toBe(18);
+
+    const engine = createOptimizerEngine();
+    engine.init(
+      CANONICAL_CHARACTERS,
+      CANONICAL_CHARACTERS.map((c) => c.id),
+      [],
+      12,
+      { applyInvestments: false }
+    );
+    const recalibratedIds = [
+      'norma',
+      'dialyn',
+      'ju-fufu',
+      'roxy',
+      'cissia',
+      'yuzuha',
+      'promeia',
+      'nangong',
+      'lucia',
+      'orphie-and-magus',
+    ];
+    for (const id of recalibratedIds) {
+      const topTeam = engine.queryTeams({
+        includeCharacterIds: [id],
+        onlyIncludeBuilt: false,
+        onlyIncludeReleased: false,
+        offset: 0,
+        limit: 1,
+      }).teams[0]!;
+      const trio = topTeam.characterIds.map(
+        (cid) => CHARACTERS_BY_ID.get(cid)!
+      ) as [
+        (typeof CANONICAL_CHARACTERS)[number],
+        (typeof CANONICAL_CHARACTERS)[number],
+        (typeof CANONICAL_CHARACTERS)[number],
+      ];
+      const scores: number[] = [];
+      for (const phase of [0, 1, 2, 3, 4, 5] as const) {
+        const params = trio.map((ch, idx) =>
+          buildCharRuntimeParams(ch, idx, {
+            investment:
+              ch.id === id
+                ? { mindscape: 0, wEnginePhase: phase, hasSigWEngine: phase >= 1 }
+                : undefined,
+            applyInvestments: true,
+          })
+        ) as [
+          ReturnType<typeof buildCharRuntimeParams>,
+          ReturnType<typeof buildCharRuntimeParams>,
+          ReturnType<typeof buildCharRuntimeParams>,
+        ];
+        const res = computeTeamScoreBreakdown(params, [], {
+          cacheCtx: createFormulaCacheContext(),
+          rosterSize: 3,
+        });
+        scores.push(res.totalStrength);
+      }
+      for (let w = 1; w <= 5; w++) {
+        expect(
+          scores[w]!,
+          `${id} expected W${w} (${scores[w]}) > W${w - 1} (${scores[w - 1]})`
+        ).toBeGreaterThan(scores[w - 1]!);
       }
     }
   });

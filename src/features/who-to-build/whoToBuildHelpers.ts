@@ -5,9 +5,11 @@ import {
   EXPECTED_PULLS_LIMITED_WENGINE,
   defaultInvestmentForCharacter,
   getEffectiveAgentInvestment,
+  getSigWEngineBuildEase,
   isFreeInvestmentCharacter,
   isStandardSRankBaseline,
   resolveWEnginePhase,
+  type SigWEngineBuildEaseInfo,
 } from '@/engine';
 import {
   formatEndgamePresetShortTag,
@@ -254,6 +256,39 @@ export function getCharacterSigWEngineName(
     return sigObj.wEngineName.trim();
   }
   return undefined;
+}
+
+export function getPullOptionBuildEase(
+  option: {
+    upgradeKind: PullUpgradeKind;
+    fromInvestment: ResolvedAgentInvestment | null;
+    toInvestment: ResolvedAgentInvestment;
+  },
+  character: Character
+): SigWEngineBuildEaseInfo | null {
+  const ease = getSigWEngineBuildEase(character);
+  if (!ease) return null;
+  const fromW = option.fromInvestment
+    ? resolveWEnginePhase(option.fromInvestment, 0)
+    : 0;
+  const toW = resolveWEnginePhase(option.toInvestment, 0);
+  if (
+    (option.upgradeKind === 'sigWEngine' ||
+      option.upgradeKind === 'comboUpgrade') &&
+    fromW === 0 &&
+    toW >= 1
+  ) {
+    return ease;
+  }
+  if (
+    option.upgradeKind === 'newAgent' &&
+    !isFreeInvestmentCharacter(character) &&
+    character.rank === 'S' &&
+    toW >= 1
+  ) {
+    return ease;
+  }
+  return null;
 }
 
 export function formatAgentInvestmentShort(

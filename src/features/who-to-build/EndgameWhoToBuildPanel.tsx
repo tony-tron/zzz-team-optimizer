@@ -54,6 +54,7 @@ import {
   formatEndgameSignedPct,
   formatPullUpgradeBadgeLabel,
   getCharacterSigWEngineName,
+  getPullOptionBuildEase,
   isOnBannerPullOption,
   mergeAndSortEndgamePullOptions,
   type EndgamePullSortBy,
@@ -1017,6 +1018,7 @@ export function EndgameWhoToBuildPanel({
             const expanded = expandedDiffId === item.id;
             const isVertical = item.category === 'vertical';
             const badgeLabel = formatPullUpgradeBadgeLabel(item, char);
+            const buildEase = getPullOptionBuildEase(item, char);
             const hasCombinedBreakdown = Boolean(
               item.perPresetBreakdown && item.perPresetBreakdown.length >= 2
             );
@@ -1103,6 +1105,17 @@ export function EndgameWhoToBuildPanel({
                           }
                         >
                           {item.costLabel}
+                        </Badge>
+                      ) : null}
+                      {buildEase ? (
+                        <Badge
+                          variant={buildEase.level === 'high' ? 'success' : 'default'}
+                          size="sm"
+                          data-testid="build-ease-badge"
+                          data-build-ease={buildEase.level}
+                          title={buildEase.note}
+                        >
+                          {buildEase.label}
                         </Badge>
                       ) : null}
                       <Badge

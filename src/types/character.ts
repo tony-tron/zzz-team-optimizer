@@ -155,11 +155,15 @@ export type InvestmentEntryKey =
   | MindscapeTierKey
   | PotentialEntryKey;
 
+export type WEngineBuildEaseLevel = 'high' | 'moderate';
+
 export interface InvestmentTierModifier {
   summary?: string;
   baseStrengthDelta?: number;
   tagsToAdd?: string[];
   effects?: EffectBlock[];
+  buildEase?: WEngineBuildEaseLevel;
+  buildEaseNote?: string;
 }
 
 export interface InvestmentModifiers {

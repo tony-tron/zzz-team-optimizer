@@ -21,6 +21,7 @@ import {
   type PotentialTierKey,
   type ResolvedAgentInvestment,
   type TeamAgentInvestmentEntryBreakdown,
+  type WEngineBuildEaseLevel,
   type WEnginePhase,
   type WEngineRefinementEntryKey,
   type WEngineTierKey,
@@ -312,6 +313,33 @@ export function normalizeInvestmentTierModifier(
     return { effects: entry as EffectBlock[] };
   }
   return entry as InvestmentTierModifier;
+}
+
+export interface SigWEngineBuildEaseInfo {
+  level: WEngineBuildEaseLevel;
+  label: string;
+  note: string;
+}
+
+export function getSigWEngineBuildEase(
+  character: Pick<Character, 'investmentModifiers'>
+): SigWEngineBuildEaseInfo | null {
+  const mod = normalizeInvestmentTierModifier(
+    getWEnginePhaseModifierEntry(character.investmentModifiers, 1)
+  );
+  if (mod.buildEase !== 'high' && mod.buildEase !== 'moderate') {
+    return null;
+  }
+  const trimmedNote = mod.buildEaseNote?.trim();
+  return {
+    level: mod.buildEase,
+    label: mod.buildEase === 'high' ? 'High Build Ease' : 'Eases Build',
+    note:
+      trimmedNote ||
+      (mod.buildEase === 'high'
+        ? 'Significantly reduces Drive Disc substat/cap requirements'
+        : 'Eases Drive Disc substat tuning'),
+  };
 }
 
 export interface ResolvedActiveInvestment {

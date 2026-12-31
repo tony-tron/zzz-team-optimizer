@@ -74,6 +74,7 @@ import {
   getCharacterSigWEngineName,
   getOptionFocusCellDelta,
   getOptionFocusCellDeltaPerPull,
+  getPullOptionBuildEase,
   getTopAccountStrengthCellGains,
   getUnbuiltCandidateIds,
   isOnBannerPullOption,
@@ -347,6 +348,7 @@ export function PullUpgradeOptionCard({
   const { rank, option: opt, character } = item;
   const isVertical = opt.category === 'vertical';
   const badgeLabel = formatPullUpgradeBadgeLabel(opt, character);
+  const buildEase = getPullOptionBuildEase(opt, character);
   const topTeams = opt.topImprovedTeams.slice(0, 3);
 
   const asBefore = opt.accountStrengthBefore ?? 0;
@@ -475,6 +477,17 @@ export function PullUpgradeOptionCard({
                   }
                 >
                   {opt.costLabel}
+                </Badge>
+              ) : null}
+              {buildEase ? (
+                <Badge
+                  variant={buildEase.level === 'high' ? 'success' : 'default'}
+                  size="sm"
+                  data-testid="build-ease-badge"
+                  data-build-ease={buildEase.level}
+                  title={buildEase.note}
+                >
+                  {buildEase.label}
                 </Badge>
               ) : null}
               {isOnBannerPullOption(character, opt.upgradeKind) ? (

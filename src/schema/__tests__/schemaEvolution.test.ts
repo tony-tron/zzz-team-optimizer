@@ -522,4 +522,51 @@ describe('Maintainer Canonical Update Helpers', () => {
     expect(errs.some((e) => e.includes('potentials["0"]'))).toBe(true);
     expect(errs.some((e) => e.includes('potentials["7"]'))).toBe(true);
   });
+
+  it('validates sigWEngine.buildEase and buildEaseNote fields cleanly', () => {
+    const ellen = CANONICAL_CHARACTERS.find((c) => c.id === 'ellen')!;
+    const validHigh: Character = {
+      ...ellen,
+      investmentModifiers: {
+        ...ellen.investmentModifiers,
+        sigWEngine: {
+          summary: 'High ease test',
+          buildEase: 'high',
+          buildEaseNote: 'Frees Disc 4',
+        },
+      },
+    };
+    const validModerate: Character = {
+      ...ellen,
+      investmentModifiers: {
+        ...ellen.investmentModifiers,
+        sigWEngine: {
+          summary: 'Moderate ease test',
+          buildEase: 'moderate',
+          buildEaseNote: 'Eases substats',
+        },
+      },
+    };
+    expect(validateCharacterSchema(validHigh)).toEqual([]);
+    expect(validateCharacterSchema(validModerate)).toEqual([]);
+
+    const invalidChar = {
+      ...ellen,
+      investmentModifiers: {
+        ...ellen.investmentModifiers,
+        sigWEngine: {
+          summary: 'Invalid ease test',
+          buildEase: 'extreme',
+          buildEaseNote: 123,
+        },
+      },
+    } as unknown as Character;
+    const errs = validateCharacterSchema(invalidChar);
+    expect(
+      errs.some((e) => e.includes('sigWEngine.buildEase must be "high" or "moderate"'))
+    ).toBe(true);
+    expect(errs.some((e) => e.includes('sigWEngine.buildEaseNote must be a string'))).toBe(
+      true
+    );
+  });
 });

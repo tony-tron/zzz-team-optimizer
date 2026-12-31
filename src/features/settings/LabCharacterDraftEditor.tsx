@@ -358,6 +358,12 @@ function cleanTierModifier(
   if (tier.effects && tier.effects.length > 0) {
     next.effects = tier.effects;
   }
+  if (tier.buildEase === 'high' || tier.buildEase === 'moderate') {
+    next.buildEase = tier.buildEase;
+  }
+  if (tier.buildEaseNote && tier.buildEaseNote.trim().length > 0) {
+    next.buildEaseNote = tier.buildEaseNote.trim();
+  }
   return Object.keys(next).length > 0 ? next : null;
 }
 

@@ -1004,4 +1004,40 @@ describe('Investment Badges & CharacterInvestmentSection Baseline UI', () => {
     expect(detailUnrankedHtml).toContain('character-unranked-helper');
     expect(detailUnrankedHtml).toContain('2/3 built');
   });
+
+  it('renders Build Ease badge and note on W1 sigWEngine card when buildEase metadata is present', () => {
+    const highEaseChar = cloneChar('norma');
+    const highEaseHtml = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        character: highEaseChar,
+        canonicalCharacter: highEaseChar,
+        investment: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+        applyInvestments: true,
+        customizedFields: [],
+        onSetOverride: () => {},
+        onResetField: () => {},
+        onPreviewBlock: previewEffectBlock,
+      })
+    );
+    expect(highEaseHtml).toContain('data-testid="build-ease-badge"');
+    expect(highEaseHtml).toContain('data-build-ease="high"');
+    expect(highEaseHtml).toContain('High Build Ease');
+    expect(highEaseHtml).toContain('Build ease:');
+
+    const noEaseChar = cloneChar('soldier-11');
+    const noEaseHtml = renderToStaticMarkup(
+      createElement(CharacterInvestmentSection, {
+        character: noEaseChar,
+        canonicalCharacter: noEaseChar,
+        investment: { mindscape: 0, wEnginePhase: 1, hasSigWEngine: true },
+        applyInvestments: true,
+        customizedFields: [],
+        onSetOverride: () => {},
+        onResetField: () => {},
+        onPreviewBlock: previewEffectBlock,
+      })
+    );
+    expect(noEaseHtml).not.toContain('data-testid="build-ease-badge"');
+    expect(noEaseHtml).not.toContain('Build ease:');
+  });
 });
