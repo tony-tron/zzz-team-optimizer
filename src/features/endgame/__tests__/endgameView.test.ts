@@ -818,6 +818,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       createElement(StageSlotCard, {
         slot: {
           ...daSlot0,
+          stunDmgMultPct: 125,
           dazeBarPct: 120,
           pinnedCharacterIds: ['miyabi'],
           bannedCharacterIds: ['nicole'],
@@ -831,7 +832,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       })
     );
     expect(condensedSlotHtml).toContain('stage-slot-summary-1');
-    expect(condensedSlotHtml).toContain('150% Stun');
+    expect(condensedSlotHtml).toContain('125% Stun');
     expect(condensedSlotHtml).toContain('120% Daze');
     expect(condensedSlotHtml).toContain('Pin: Miyabi');
     expect(condensedSlotHtml).toContain('Ban: Nicole');
