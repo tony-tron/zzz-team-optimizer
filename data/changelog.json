@@ -8,10 +8,12 @@
       "categories": [
         "rotations"
       ],
-      "summary": "Updated endgame rotation presets (2 presets).",
+      "summary": "Updated Deadly Assault for v3.4.3 and refreshed Threshold Simulation Daze profiles.",
       "details": [
-        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Miasmic: Terror Raptor / Ionized: Kafka)",
-        "Updated Deadly Assault (Kusarikku / Typhon Destroyer / Etheric Other: Truvia)"
+        "Updated Deadly Assault to Kusarikku (Fire/Electric weak, Ice res 40%), Typhon Destroyer (Electric/Wind weak, Fire res 20%), and Etheric Other: Truvia (Fire weak, Ice res 40%).",
+        "Added Deadly Assault buff options: Peak (1+ Defense: squad DEF +15% & Fire RES ignore 10%; Armorer CRIT: +300 Decibels & Sharp DMG +15%), Ionization (Anomaly DMG +10% & Disorder DMG +30%; Electric Anomaly: DEF -25% & All-Attribute RES -10%), and Flame Bloom (Anomaly Fire/Ether Buildup +15%; Anomaly CRIT: +20 Energy & Anomaly DMG +15%).",
+        "Refreshed boss Daze bar ratios on Threshold Simulation (Easy Mode Node 4; Myriad Endgame Nodes 1, 3, and 4).",
+        "Kept Shiyu Defense — Frontier 5 aligned with live v3.4.2 (Mirage Archer Unit / Metamorphosed: Tepes / Miasmic: Thracian) and retained Sacrifice: Heretic Jester boss mechanics in Annihilation Simulacrum."
       ]
     },
     {

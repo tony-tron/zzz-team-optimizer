@@ -182,7 +182,7 @@
       "mode": "shiyu-frontier-5",
       "name": "Shiyu Defense — Frontier 5",
       "version": "3.4.2",
-      "updatedAt": "2027-01-01",
+      "updatedAt": "2026-12-25",
       "active": true,
       "teamCount": 3,
       "slots": [
@@ -226,20 +226,18 @@
         },
         {
           "id": "slot-2",
-          "name": "Miasmic: Terror Raptor",
-          "bossName": "Miasmic: Terror Raptor",
+          "name": "Metamorphosed: Tepes",
+          "bossName": "Metamorphosed: Tepes",
           "weak": [
             "Fire",
             "Electric"
           ],
           "resistant": [
-            "Ether",
-            "Physical"
+            "Ice"
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 125,
-          "dazeBarPct": 80,
           "effects": [
             {
               "type": "statEffect",
@@ -309,18 +307,19 @@
         },
         {
           "id": "slot-3",
-          "name": "Ionized: Kafka",
-          "bossName": "Ionized: Kafka",
+          "name": "Miasmic: Thracian",
+          "bossName": "Miasmic: Thracian",
           "weak": [
-            "Fire"
+            "Ether",
+            "Wind"
           ],
           "resistant": [
-            "Ice",
-            "Physical"
+            "Electric"
           ],
           "resistantDmgPct": 20,
-          "stunDurationSec": 7,
-          "stunDmgMultPct": 200,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 80,
           "effects": [
             {
               "type": "statEffect",
@@ -390,8 +389,77 @@
           "dazeBarPct": 105,
           "effects": [
             {
-              "type": "formula",
-              "expression": "-TotalAnomalyDamage*0.4 + (Min(1, NumDefensiveAssist*0.5)*2 + StunBuffUptime(30)*2)*LacerationDamageBonusBenefit*0.1 + Min(1, NumDefensiveAssist*0.5) + Tags.includes('CounterAssist')*0.5"
+              "type": "statEffect",
+              "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -40%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": -40
+            },
+            {
+              "type": "statEffect",
+              "label": "Stun Window: Laceration DMG +20% (30s)",
+              "scope": "fieldTimeDistributed",
+              "trigger": {
+                "kind": "uptime",
+                "source": "stun",
+                "durationSec": 30
+              },
+              "stat": "lacerationDmgPct",
+              "amount": 20
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 10,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 10,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
+            },
+            {
+              "type": "statEffect",
+              "label": "Counter Assist Mechanic Bonus",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CounterAssist"
+              },
+              "stat": "flatScore",
+              "amount": 0.5
             }
           ]
         },
@@ -413,6 +481,7 @@
           "effects": [
             {
               "type": "formula",
+              "label": "Parry / Stun Burst Window (Defensive Assist + Chain/Ultimate)",
               "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25"
             }
           ]
@@ -485,13 +554,68 @@
         {
           "id": "buff-peak",
           "name": "Peak",
-          "description": "Agents' DEF increases by 10%, and their attacks ignore 10% of enemy Fire RES on hit. • When an Armorer specialty Agent triggers a critical hit, they restore 300 Decibels, and their Sharp DMG increases by 10% for 15s. Repeated triggers reset the duration. The Decibel generation effect can trigger once every 15s.",
+          "description": "When a Defense specialty Agent is in the squad, the whole squad's DEF increases by 15%, and attacks ignore 10% of enemy Fire DMG RES on hit. This effect cannot stack. • After an Armorer specialty Agent triggers a critical hit, they restore 300 Decibels, and their Sharp DMG increases by 15% for 15s. Repeated triggers reset the duration. The Decibel recovery effect can trigger once every 15s.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-peak-opt-1",
-              "label": "TODO Unrecognized Buff (Peak) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "1+ Defense · Squad DEF +15%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "defPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "1+ Defense · Fire RES Ignore +10%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
+              },
+              "filter": {
+                "attributes": [
+                  "Fire"
+                ]
+              },
+              "stat": "resShredPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer CRIT: +300 Decibels (15s CD)",
+              "scope": "bestMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "decibels",
+              "amount": 300
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer CRIT: Sharp DMG +15% (15s)",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sharpDmgPct",
+              "amount": 15
             }
           ]
         },
@@ -501,10 +625,29 @@
           "description": "Anomaly specialty Agents' Attribute Anomaly DMG increases by 10%, and Disorder DMG increases by 30%. • When an Agent inflicts an Electric Attribute Anomaly on an enemy, the enemy's DEF is reduced by 25%, and All-Attribute RES is reduced by 10% for 15s. Repeated triggers reset the duration.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-ionization-opt-2",
-              "label": "TODO Unrecognized Buff (Ionization) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Anomaly · Attribute Anomaly DMG +10%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 10
+            },
+            {
+              "type": "formula",
+              "label": "Anomaly · Disorder DMG +30%",
+              "expression": "(NumAnomaly >= 1) * DisorderFocus * 0.3"
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: DEF Shred +25%, All-Attribute RES Shred +10% (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * AnomalyBuffUptime(15) * (DefenseShredBenefit * 0.25 + ResistanceShredBenefit * 0.1)"
             }
           ]
         },
@@ -514,10 +657,45 @@
           "description": "Anomaly specialty Agents' Fire and Ether Anomaly Buildup Rate increase by 15%. • When an Agent deals Attribute Anomaly DMG and triggers a critical hit, the whole squad recovers 20 Energy, and Attribute Anomaly DMG increases by 15% for 20s. This effect can trigger once every 20s.",
           "effects": [
             {
-              "type": "flat",
-              "id": "todo-flamebloom-opt-3",
-              "label": "TODO Unrecognized Buff (Flame Bloom) — review and replace with calibrated Tier 1 EffectBlocks",
-              "value": 0
+              "type": "statEffect",
+              "label": "Anomaly · Fire & Ether Anomaly Buildup +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ],
+                "attributes": [
+                  "Fire",
+                  "Ether"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly CRIT: Squad +20 Energy (20s CD)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
+              },
+              "stat": "energyRegen",
+              "amount": 0.8
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly CRIT: Squad Anomaly DMG +15% (20s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 15
             }
           ]
         }
@@ -1846,7 +2024,44 @@
           "stunDurationSec": 12,
           "stunDmgMultPct": 125,
           "dazeBarPct": 100,
-          "effects": []
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-def-shred",
+              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "defShredPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-crit-dmg",
+              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-parry-daze",
+              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 25
+            }
+          ]
         }
       ]
     },
@@ -2243,6 +2458,42 @@
           "stunDmgMultPct": 125,
           "dazeBarPct": 100,
           "effects": [
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-def-shred",
+              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "defShredPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-crit-dmg",
+              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-parry-daze",
+              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 25
+            },
             {
               "type": "statEffect",
               "id": "as-331-vivian-abloom-s3",
