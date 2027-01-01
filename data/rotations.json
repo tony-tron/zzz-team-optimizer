@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "rotations": [
     {
       "id": "shiyu-f4-current",
@@ -367,25 +367,26 @@
       "id": "deadly-assault-current",
       "mode": "deadly-assault",
       "name": "Deadly Assault",
-      "version": "3.4.2",
-      "updatedAt": "2026-12-20",
+      "version": "3.4.3",
+      "updatedAt": "2027-01-01",
       "active": true,
       "teamCount": 3,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Newborn Chain - Nameless Kelim",
-          "bossName": "Newborn Chain - Nameless Kelim",
+          "name": "Kusarikku",
+          "bossName": "Kusarikku",
           "weak": [
-            "Fire"
+            "Fire",
+            "Electric"
           ],
           "resistant": [
             "Ice"
           ],
           "resistantDmgPct": 40,
           "stunDurationSec": 12,
-          "stunDmgMultPct": 125,
-          "dazeBarPct": 110,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 105,
           "effects": [
             {
               "type": "statEffect",
@@ -399,17 +400,39 @@
             },
             {
               "type": "statEffect",
-              "label": "Stun Laceration Buffs",
+              "label": "Stun Window: Laceration DMG +20% (30s)",
               "scope": "fieldTimeDistributed",
               "trigger": {
-                "kind": "stunWindow"
+                "kind": "uptime",
+                "source": "stun",
+                "durationSec": 30
               },
               "stat": "lacerationDmgPct",
-              "amount": 15
+              "amount": 20
             },
             {
               "type": "statEffect",
-              "label": "Control Skill Shutdown: Stun DMG Mult +35% & Laceration DMG +30% if 2+ Defensive Assists",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 10,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
               "scope": "team",
               "trigger": {
                 "kind": "squadThreshold",
@@ -417,12 +440,12 @@
                 "op": ">=",
                 "value": 2
               },
-              "stat": "stunDmgMultPct",
-              "amount": 35,
+              "stat": "flatScore",
+              "amount": 0.5,
               "additionalBonuses": [
                 {
                   "stat": "lacerationDmgPct",
-                  "amount": 30,
+                  "amount": 10,
                   "scope": "fieldTimeDistributed"
                 }
               ]
@@ -442,234 +465,131 @@
         },
         {
           "id": "slot-2",
-          "name": "Ye Shiyuan the Thrall",
-          "bossName": "Ye Shiyuan the Thrall",
+          "name": "Typhon Destroyer",
+          "bossName": "Typhon Destroyer",
           "weak": [
-            "Ice",
-            "Physical",
+            "Electric",
             "Wind"
           ],
           "resistant": [
-            "Electric"
+            "Fire"
           ],
-          "resistantDmgPct": 40,
+          "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 200,
+          "dazeBarPct": 80,
           "effects": [
             {
-              "type": "statEffect",
-              "label": "Anti-Anomaly Boss Mechanic (Anomaly Buildup -45%)",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyBuildupPct",
-              "amount": -45
-            },
-            {
-              "type": "statEffect",
-              "label": "Sobek Anomaly-Immune Phase (Effective Anomaly DMG -25%)",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "anomalyDmgPct",
-              "amount": -25
-            },
-            {
-              "type": "statEffect",
-              "label": "Self-Sacrifice (DEF Shred +24%)",
-              "scope": "team",
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "defShredPct",
-              "amount": 24
-            },
-            {
-              "type": "statEffect",
-              "label": "Stun Window: CRIT DMG +50%",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "critDmgPct",
-              "amount": 50
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 1
-              },
-              "stat": "flatScore",
-              "amount": 0.5
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 2
-              },
-              "stat": "flatScore",
-              "amount": 0.5
+              "type": "formula",
+              "label": "Parry / Stun Burst Window (Defensive Assist + Chain/Ultimate)",
+              "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25"
             }
           ]
         },
         {
           "id": "slot-3",
-          "name": "Girtablullu",
-          "bossName": "Girtablullu",
+          "name": "Etheric Other: Truvia",
+          "bossName": "Etheric Other: Truvia",
           "weak": [
-            "Wind"
+            "Fire"
           ],
-          "resistant": [],
-          "stunDurationSec": 12,
+          "resistant": [
+            "Ice"
+          ],
+          "resistantDmgPct": 40,
+          "stunDurationSec": 15,
           "stunDmgMultPct": 150,
-          "dazeBarPct": 120,
+          "dazeBarPct": 115,
           "effects": [
             {
               "type": "statEffect",
-              "label": "Per Attribute Anomaly: Anomaly DMG +7.5% & Vortex DMG +extra 5% (10s ×3 stacks)",
+              "label": "Anomaly Buildup +10%",
               "scope": "team",
               "trigger": {
-                "kind": "uptime",
-                "source": "perAttributeAnomaly",
-                "durationSec": 10,
-                "stacks": 3
+                "kind": "always"
               },
-              "stat": "anomalyDmgPct",
-              "amount": 7.5,
-              "additionalBonuses": [
-                {
-                  "stat": "anomalyDmgPct",
-                  "amount": 5,
-                  "filter": {
-                    "attributes": [
-                      "Wind"
-                    ]
-                  }
-                }
-              ]
+              "stat": "anomalyBuildupPct",
+              "amount": 10
             },
             {
               "type": "statEffect",
-              "label": "Corruptive Barrier Shadow: +15% Daze on Anomaly (15s CD ×2)",
+              "label": "Anomaly (10s) / Stun (20s): Anomaly DMG +30%",
               "scope": "team",
               "trigger": {
                 "kind": "uptime",
                 "source": "anomaly",
-                "durationSec": 15,
-                "stacks": 2
+                "durationSec": 10,
+                "additionalSources": [
+                  {
+                    "source": "stun",
+                    "durationSec": 20
+                  }
+                ]
               },
-              "stat": "flatDazePct",
-              "amount": 15
+              "stat": "anomalyDmgPct",
+              "amount": 30
             },
             {
               "type": "statEffect",
-              "label": "Stun Laceration: Anomaly Buildup +15% & Stun DMG Mult +30%",
+              "label": "Anomaly (10s) / Stun (20s): Anomaly Buildup +5%",
               "scope": "team",
               "trigger": {
-                "kind": "stunWindow"
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 10,
+                "additionalSources": [
+                  {
+                    "source": "stun",
+                    "durationSec": 20
+                  }
+                ]
               },
               "stat": "anomalyBuildupPct",
-              "amount": 15,
-              "additionalBonuses": [
-                {
-                  "stat": "stunDmgMultPct",
-                  "amount": 30
-                }
-              ]
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 1
-              },
-              "stat": "flatScore",
-              "amount": 0.5
-            },
-            {
-              "type": "statEffect",
-              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 2
-              },
-              "stat": "flatScore",
-              "amount": 0.5
+              "amount": 5
             }
           ]
         }
       ],
       "buffOptions": [
         {
-          "id": "buff-pierce",
-          "name": "Pierce",
-          "description": "Armorer specialty Agents gain 25% Fire DMG and 25% Sharp DMG. After an attack hits an enemy, it increases their Stun DMG Multiplier by 15% for 10s. Repeated triggers reset the duration, and this effect cannot stack. • When an Agent triggers Maim, they restore 300 Decibels. This effect can trigger once every 10s.",
+          "id": "buff-peak",
+          "name": "Peak",
+          "description": "When a Defense specialty Agent is in the squad, the whole squad's DEF increases by 15%, and attacks ignore 10% of enemy Fire DMG RES on hit. This effect cannot stack. • After an Armorer specialty Agent triggers a critical hit, they restore 300 Decibels, and their Sharp DMG increases by 15% for 15s. Repeated triggers reset the duration. The Decibel recovery effect can trigger once every 15s.",
           "effects": [
             {
               "type": "statEffect",
-              "label": "Armorer · Fire DMG +25%",
-              "scope": "perMatchingAgent",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ],
-                "attributes": [
-                  "Fire"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "dmgBonusPct",
-              "amount": 25
-            },
-            {
-              "type": "statEffect",
-              "label": "Armorer · Sharp DMG +25%",
-              "scope": "fieldTimeDistributed",
-              "filter": {
-                "specialties": [
-                  "Armorer"
-                ]
-              },
-              "trigger": {
-                "kind": "always"
-              },
-              "stat": "sharpDmgPct",
-              "amount": 25
-            },
-            {
-              "type": "statEffect",
-              "label": "On Hit: Stun DMG Multiplier +15% (10s)",
+              "label": "1+ Defense · Squad DEF +15%",
               "scope": "team",
               "trigger": {
-                "kind": "always"
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
               },
-              "stat": "stunDmgMultPct",
+              "stat": "defPct",
               "amount": 15
             },
             {
               "type": "statEffect",
-              "label": "Maim: +300 Decibels (10s CD)",
+              "label": "1+ Defense · Fire RES Ignore +10%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
+              },
+              "filter": {
+                "attributes": [
+                  "Fire"
+                ]
+              },
+              "stat": "resShredPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer CRIT: +300 Decibels (15s CD)",
               "scope": "bestMatchingAgent",
               "filter": {
                 "specialties": [
@@ -681,90 +601,101 @@
               },
               "stat": "decibels",
               "amount": 300
-            }
-          ]
-        },
-        {
-          "id": "buff-ruinveil",
-          "name": "Ruinveil",
-          "description": "Stun specialty Agents' Daze increases by 15%. • After an Agent uses Ultimate, their DMG dealt increases by 30%, and CRIT DMG increases by 40% for 30s. Repeated triggers reset the duration.",
-          "effects": [
+            },
             {
               "type": "statEffect",
-              "label": "Stun · Daze +15%",
-              "scope": "perMatchingAgent",
+              "label": "Armorer CRIT: Sharp DMG +15% (15s)",
+              "scope": "fieldTimeDistributed",
               "filter": {
                 "specialties": [
-                  "Stun"
+                  "Armorer"
                 ]
               },
               "trigger": {
                 "kind": "always"
               },
-              "stat": "stunBuildupPct",
+              "stat": "sharpDmgPct",
               "amount": 15
-            },
-            {
-              "type": "statEffect",
-              "label": "After Ultimate: Agent DMG +30% (30s)",
-              "scope": "perMatchingAgent",
-              "trigger": {
-                "kind": "uptime",
-                "source": "ultimate",
-                "durationSec": 30,
-                "perAgent": true
-              },
-              "stat": "dmgBonusPct",
-              "amount": 30
-            },
-            {
-              "type": "statEffect",
-              "label": "After Ultimate: Agent CRIT DMG +40% (30s)",
-              "scope": "perMatchingAgent",
-              "trigger": {
-                "kind": "uptime",
-                "source": "ultimate",
-                "durationSec": 30,
-                "perAgent": true
-              },
-              "stat": "critDmgPct",
-              "amount": 40
             }
           ]
         },
         {
-          "id": "buff-reversesurge",
-          "name": "Reverse Surge",
-          "description": "If there are 2/3 Anomaly specialty Agents in your squad, the whole squad's ATK increases by 10%/20% respectively. • When an Agent inflicts an Attribute Anomaly on an enemy, the whole squad recovers 10 Energy. This effect can trigger once every 15s.",
+          "id": "buff-ionization",
+          "name": "Ionization",
+          "description": "Anomaly specialty Agents' Attribute Anomaly DMG increases by 10%, and Disorder DMG increases by 30%. • When an Agent inflicts an Electric Attribute Anomaly on an enemy, the enemy's DEF is reduced by 25%, and All-Attribute RES is reduced by 10% for 15s. Repeated triggers reset the duration.",
           "effects": [
             {
               "type": "statEffect",
-              "label": "2/3 Anomaly · Squad ATK +10%/+20%",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadCountTable",
-                "specialty": "Anomaly",
-                "values": [
-                  0,
-                  0,
-                  0.5,
-                  1
+              "label": "Anomaly · Attribute Anomaly DMG +10%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
                 ]
               },
-              "stat": "atkPct",
-              "amount": 20
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 10
+            },
+            {
+              "type": "formula",
+              "label": "Anomaly · Disorder DMG +30%",
+              "expression": "(NumAnomaly >= 1) * DisorderFocus * 0.3"
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: DEF Shred +25%, All-Attribute RES Shred +10% (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * AnomalyBuffUptime(15) * (DefenseShredBenefit * 0.25 + ResistanceShredBenefit * 0.1)"
+            }
+          ]
+        },
+        {
+          "id": "buff-flamebloom",
+          "name": "Flame Bloom",
+          "description": "Anomaly specialty Agents' Fire and Ether Anomaly Buildup Rate increase by 15%. • When an Agent deals Attribute Anomaly DMG and triggers a critical hit, the whole squad recovers 20 Energy, and Attribute Anomaly DMG increases by 15% for 20s. This effect can trigger once every 20s.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anomaly · Fire & Ether Anomaly Buildup +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ],
+                "attributes": [
+                  "Fire",
+                  "Ether"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 15
             },
             {
               "type": "statEffect",
-              "label": "Anomaly: Squad +10 Energy (15s CD)",
+              "label": "Anomaly CRIT: Squad +20 Energy (20s CD)",
               "scope": "team",
               "trigger": {
-                "kind": "uptime",
-                "source": "anomaly",
-                "durationSec": 15
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
               },
               "stat": "energyRegen",
-              "amount": 0.5
+              "amount": 0.8
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly CRIT: Squad Anomaly DMG +15% (20s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 15
             }
           ]
         }
@@ -1139,7 +1070,7 @@
       "name": "Threshold Simulation · Easy Mode · Node 4",
       "subtitle": "Easy Mode",
       "version": "0.0.0",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "active": true,
       "teamCount": 4,
       "slots": [
@@ -1190,7 +1121,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 7,
           "stunDmgMultPct": 200,
-          "dazeBarPct": 95,
+          "dazeBarPct": 90,
           "effects": []
         },
         {
@@ -1278,7 +1209,7 @@
       "name": "Threshold Simulation · Myriad Endgame · Node 1",
       "subtitle": "Myriad Endgame",
       "version": "2.6.1",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "startDate": "2026-02-05",
       "active": true,
       "teamCount": 4,
@@ -1347,7 +1278,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
-          "dazeBarPct": 95,
+          "dazeBarPct": 90,
           "effects": [
             {
               "type": "formula",
@@ -1627,7 +1558,7 @@
       "name": "Threshold Simulation · Myriad Endgame · Node 3",
       "subtitle": "Myriad Endgame",
       "version": "2.6.1",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "startDate": "2026-02-05",
       "active": true,
       "teamCount": 5,
@@ -1646,7 +1577,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 150,
-          "dazeBarPct": 95,
+          "dazeBarPct": 90,
           "effects": [
             {
               "type": "statEffect",
@@ -1824,7 +1755,7 @@
       "name": "Threshold Simulation · Myriad Endgame · Node 4",
       "subtitle": "Myriad Endgame",
       "version": "2.6.1",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "startDate": "2026-02-05",
       "active": true,
       "teamCount": 5,
@@ -1894,7 +1825,7 @@
           "resistantDmgPct": 20,
           "stunDurationSec": 7,
           "stunDmgMultPct": 200,
-          "dazeBarPct": 95,
+          "dazeBarPct": 90,
           "effects": []
         },
         {
@@ -1972,9 +1903,9 @@
       "mode": "annihilation-simulacrum",
       "subMode": "standard",
       "name": "Annihilation Simulacrum · Standard",
-      "subtitle": "Season 2 (v3.3)",
+      "subtitle": "3.3 Phase 1",
       "version": "3.3.1",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "startDate": "2026-10-20",
       "active": true,
       "teamCount": 3,
@@ -2139,9 +2070,9 @@
       "mode": "annihilation-simulacrum",
       "subMode": "extreme",
       "name": "Annihilation Simulacrum · Extreme",
-      "subtitle": "Season 2 (v3.3) · 12 Trial Pool",
+      "subtitle": "3.3 Phase 1 · 12 Trial Pool",
       "version": "3.3.1",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "startDate": "2026-10-20",
       "active": true,
       "teamCount": 3,

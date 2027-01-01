@@ -62,9 +62,9 @@ describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
     expect(shiyu5.slots).toHaveLength(3);
     expect(deadly.teamCount).toBe(3);
     expect(deadly.buffOptions?.map((b) => b.name)).toEqual([
-      'Pierce',
-      'Ruinveil',
-      'Reverse Surge',
+      'Peak',
+      'Ionization',
+      'Flame Bloom',
     ]);
     expect(threshold.teamCount).toBe(5);
     expect(threshold.slots).toHaveLength(5);
@@ -74,10 +74,10 @@ describe('Endgame Preset Cloning & Custom-Slot Resizing (1..5)', () => {
       (r) => r.id === 'deadly-assault-current'
     )!;
     const deadlyCopy = cloneEndgamePreset(deadly);
-    deadlyCopy.slots[0]!.weak.push('Electric');
+    deadlyCopy.slots[0]!.weak.push('Ether');
     deadlyCopy.slots[0]!.name = 'Custom Boss Override';
-    expect(canonicalDeadly.slots[0]!.weak).not.toContain('Electric');
-    expect(canonicalDeadly.slots[0]!.name).toBe('Newborn Chain - Nameless Kelim');
+    expect(canonicalDeadly.slots[0]!.weak).not.toContain('Ether');
+    expect(canonicalDeadly.slots[0]!.name).toBe('Kusarikku');
 
     expect(isPresetModified(deadly, canonicalDeadly)).toBe(false);
     expect(isPresetModified(deadlyCopy, canonicalDeadly)).toBe(true);
@@ -556,9 +556,9 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       ])
     ).toBe('deadly-assault');
 
-    // Current 3.4.2 canonical dataset has Shiyu F5 updated on 2026-12-25 vs DA on 2026-12-20
+    // Current 3.4.3 canonical dataset has DA updated on 2027-01-01 vs Shiyu F5 on 2026-12-25
     expect(getLatestEndgameMode(CANONICAL_ROTATIONS.rotations)).toBe(
-      'shiyu-frontier-5'
+      'deadly-assault'
     );
   });
 
@@ -610,7 +610,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(buffCollapsedHtml).toContain('buff-options-editor');
     expect(buffCollapsedHtml).toContain('buff-options-summary-strip');
     expect(buffCollapsedHtml).toContain('Dup: ON');
-    expect(buffCollapsedHtml).toContain('Pierce');
+    expect(buffCollapsedHtml).toContain('Peak');
 
     const buffExpandedHtml = renderToStaticMarkup(
       createElement(BuffOptionsEditor, {
@@ -622,7 +622,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       })
     );
     expect(buffExpandedHtml).toContain('Allow Duplicate Buffs: ON');
-    expect(buffExpandedHtml).toContain('Pierce');
+    expect(buffExpandedHtml).toContain('Peak');
   });
 
   it('evaluates Endgame stage & selectable buff breakdowns with exact solver parity and renders TeamBreakdownDrawer cleanly', async () => {
@@ -750,13 +750,13 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       if (sIdx === 0) {
         expect(stageBd.resistantDmgPct).toBe(40);
         expect(stageBd.stunDurationSec).toBe(12);
-        expect(stageBd.stunDmgMultPct).toBe(125);
+        expect(stageBd.stunDmgMultPct).toBe(150);
       } else if (sIdx === 1) {
-        expect(stageBd.resistantDmgPct).toBe(40);
+        expect(stageBd.resistantDmgPct).toBe(20);
         expect(stageBd.stunDurationSec).toBe(12);
         expect(stageBd.stunDmgMultPct).toBe(200);
       } else if (sIdx === 2) {
-        expect(stageBd.stunDurationSec).toBe(12);
+        expect(stageBd.stunDurationSec).toBe(15);
         expect(stageBd.stunDmgMultPct).toBe(150);
       }
       expect(
@@ -805,8 +805,8 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(daDrawerHtml).toContain('endgame-stage-breakdown');
     expect(daDrawerHtml).toContain('endgame-boss-stun-profile-breakdown');
     expect(daDrawerHtml).toContain('Boss Stun Profile');
-    expect(daDrawerHtml).toContain('12s Stun · 125% Mult');
-    expect(daDrawerHtml).toContain('110% Daze');
+    expect(daDrawerHtml).toContain('12s Stun · 150% Mult');
+    expect(daDrawerHtml).toContain('105% Daze');
     expect(daDrawerHtml).toContain('Resist (40% DMG):');
     expect(daDrawerHtml).toContain('endgame-selectable-buff-breakdown');
     expect(daDrawerHtml).toContain('All Selectable Buff Options on This Squad');
@@ -818,6 +818,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       createElement(StageSlotCard, {
         slot: {
           ...daSlot0,
+          stunDmgMultPct: 125,
           dazeBarPct: 120,
           pinnedCharacterIds: ['miyabi'],
           bannedCharacterIds: ['nicole'],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "buffs": [
     {
       "id": "aberration",
@@ -424,6 +424,54 @@
       ]
     },
     {
+      "id": "flame-bloom",
+      "name": "Flame Bloom",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Fire & Ether Anomaly Buildup +15%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ],
+            "attributes": [
+              "Fire",
+              "Ether"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyBuildupPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly CRIT: Squad +20 Energy (20s CD)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "energyRegen",
+          "amount": 0.8
+        },
+        {
+          "type": "statEffect",
+          "label": "Anomaly CRIT: Squad Anomaly DMG +15% (20s)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CritAnomaly"
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 15
+        }
+      ]
+    },
+    {
       "id": "focus-energy",
       "name": "Focus Energy",
       "category": "stageBuff",
@@ -670,6 +718,38 @@
         {
           "type": "formula",
           "expression": "(BasicAttackDamage + DodgeCounterDamage + EXSpecialAttackDamage + DashAttackDamage) * 0.3 + (0.25 * AttackBenefit + CritDamageBenefit * 0.1) * 2"
+        }
+      ]
+    },
+    {
+      "id": "ionization",
+      "name": "Ionization",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Anomaly · Attribute Anomaly DMG +10%",
+          "scope": "perMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Anomaly"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 10
+        },
+        {
+          "type": "formula",
+          "label": "Anomaly · Disorder DMG +30%",
+          "expression": "(NumAnomaly >= 1) * DisorderFocus * 0.3"
+        },
+        {
+          "type": "formula",
+          "label": "Electric Anomaly: DEF Shred +25%, All-Attribute RES Shred +10% (15s)",
+          "expression": "Min(1, ElectricAnomalyBuildup) * AnomalyBuffUptime(15) * (DefenseShredBenefit * 0.25 + ResistanceShredBenefit * 0.1)"
         }
       ]
     },
@@ -967,6 +1047,74 @@
         {
           "type": "formula",
           "expression": "HPBenefit*1.2 + UltimateDamage*0.4 + UltimateBuffUptime(20) * (EXSpecialFocus*0.15 + (EtherDamage+FireDamage)*0.4)"
+        }
+      ]
+    },
+    {
+      "id": "peak",
+      "name": "Peak",
+      "category": "stageBuff",
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "1+ Defense · Squad DEF +15%",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "numDefense",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "defPct",
+          "amount": 15
+        },
+        {
+          "type": "statEffect",
+          "label": "1+ Defense · Fire RES Ignore +10%",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "numDefense",
+            "op": ">=",
+            "value": 1
+          },
+          "filter": {
+            "attributes": [
+              "Fire"
+            ]
+          },
+          "stat": "resShredPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer CRIT: +300 Decibels (15s CD)",
+          "scope": "bestMatchingAgent",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "decibels",
+          "amount": 300
+        },
+        {
+          "type": "statEffect",
+          "label": "Armorer CRIT: Sharp DMG +15% (15s)",
+          "scope": "fieldTimeDistributed",
+          "filter": {
+            "specialties": [
+              "Armorer"
+            ]
+          },
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sharpDmgPct",
+          "amount": 15
         }
       ]
     },
@@ -1939,8 +2087,77 @@
       "stunDmgMultPct": 150,
       "effects": [
         {
-          "type": "formula",
-          "expression": "-TotalAnomalyDamage*0.4 + (Min(1, NumDefensiveAssist*0.5)*2 + StunBuffUptime(30)*2)*LacerationDamageBonusBenefit*0.1 + Min(1, NumDefensiveAssist*0.5) + Tags.includes('CounterAssist')*0.5"
+          "type": "statEffect",
+          "label": "Anti-Anomaly Boss Mechanic (Anomaly DMG -40%)",
+          "scope": "team",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "anomalyDmgPct",
+          "amount": -40
+        },
+        {
+          "type": "statEffect",
+          "label": "Stun Window: Laceration DMG +20% (30s)",
+          "scope": "fieldTimeDistributed",
+          "trigger": {
+            "kind": "uptime",
+            "source": "stun",
+            "durationSec": 30
+          },
+          "stat": "lacerationDmgPct",
+          "amount": 20
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatScore",
+          "amount": 0.5,
+          "additionalBonuses": [
+            {
+              "stat": "lacerationDmgPct",
+              "amount": 10,
+              "scope": "fieldTimeDistributed"
+            }
+          ]
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 0.5,
+          "additionalBonuses": [
+            {
+              "stat": "lacerationDmgPct",
+              "amount": 10,
+              "scope": "fieldTimeDistributed"
+            }
+          ]
+        },
+        {
+          "type": "statEffect",
+          "label": "Counter Assist Mechanic Bonus",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CounterAssist"
+          },
+          "stat": "flatScore",
+          "amount": 0.5
         }
       ],
       "subtitle": "Boss Mechanics"
@@ -2590,6 +2807,7 @@
         },
         {
           "type": "formula",
+          "label": "Parry / Stun Burst Window (Defensive Assist + Chain/Ultimate)",
           "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25"
         }
       ],
