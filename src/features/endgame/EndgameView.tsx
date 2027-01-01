@@ -92,6 +92,10 @@ export function EndgameView(): JSX.Element {
   );
   const [eventActIndex, setEventActIndex] = useState<number>(1);
   const [eventStageId, setEventStageId] = useState<string | null>(null);
+  const [stageExpandSignal, setStageExpandSignal] = useState<{
+    expanded: boolean;
+    nonce: number;
+  } | null>(null);
 
   const activeEvent = useMemo(() => {
     if (activeEvents.length === 0) return null;
@@ -1031,47 +1035,7 @@ export function EndgameView(): JSX.Element {
         </div>
       </Card>
 
-      {/* Per-Stage Configuration Cards Grid */}
-      <section aria-label="Stage Configurations" className={stageGridClass}>
-        {currentPreset.slots.map((slot, index) => (
-          <StageSlotCard
-            key={`${currentPreset.id}-${slot.id}-${index}`}
-            slot={slot}
-            slotIndex={index}
-            characters={characters}
-            charactersById={charactersById}
-            builtIdSet={builtIdSet}
-            allowedCharacterIds={currentPreset.allowedCharacterIds}
-            crossStagePinConflicts={crossStagePinConflicts}
-            baselineSlot={canonicalBaseline?.slots[index] ?? null}
-            onChange={(nextSlot) => handleUpdateSlot(index, nextSlot)}
-          />
-        ))}
-      </section>
-
-      {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
-      {showBuffOptions ? (
-        <BuffOptionsEditor
-          buffOptions={currentPreset.buffOptions ?? []}
-          allowDuplicateBuffOptions={
-            currentPreset.allowDuplicateBuffOptions !== false
-          }
-          onChangeBuffOptions={(nextOpts) =>
-            updateCurrentPreset((prev) => ({
-              ...prev,
-              buffOptions: nextOpts,
-            }))
-          }
-          onChangeAllowDuplicates={(allow) =>
-            updateCurrentPreset((prev) => ({
-              ...prev,
-              allowDuplicateBuffOptions: allow,
-            }))
-          }
-        />
-      ) : null}
-
-      {/* Solver Results */}
+      {/* Solver Results (Prioritized Above Stage Setup) */}
       <DistinctTeamsResultsList
         slots={currentPreset.slots}
         buffOptions={showBuffOptions ? currentPreset.buffOptions : undefined}
@@ -1094,6 +1058,90 @@ export function EndgameView(): JSX.Element {
         onClearMinStrength={() => setMinStrengthInput('')}
         onClearPinsAndBans={handleClearAllPinsAndBans}
       />
+
+      {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
+      {showBuffOptions ? (
+        <BuffOptionsEditor
+          key={`buffs-${resolvedTab}`}
+          buffOptions={currentPreset.buffOptions ?? []}
+          allowDuplicateBuffOptions={
+            currentPreset.allowDuplicateBuffOptions !== false
+          }
+          defaultOpen={resolvedTab === 'custom'}
+          onChangeBuffOptions={(nextOpts) =>
+            updateCurrentPreset((prev) => ({
+              ...prev,
+              buffOptions: nextOpts,
+            }))
+          }
+          onChangeAllowDuplicates={(allow) =>
+            updateCurrentPreset((prev) => ({
+              ...prev,
+              allowDuplicateBuffOptions: allow,
+            }))
+          }
+        />
+      ) : null}
+
+      {/* Per-Stage Configuration Cards Grid (Condensed by Default on Canonical Presets) */}
+      <section aria-label="Stage Configurations" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-xs font-bold tracking-wider uppercase text-[var(--text-secondary)]">
+              Stage Configurations
+            </h2>
+            <Badge variant="outline" size="sm" mono>
+              {currentPreset.slots.length}{' '}
+              {currentPreset.slots.length === 1 ? 'stage' : 'stages'}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setStageExpandSignal((prev) => ({
+                  expanded: true,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }))
+              }
+            >
+              Expand All
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setStageExpandSignal((prev) => ({
+                  expanded: false,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }))
+              }
+            >
+              Condense All
+            </Button>
+          </div>
+        </div>
+
+        <div className={stageGridClass}>
+          {currentPreset.slots.map((slot, index) => (
+            <StageSlotCard
+              key={`${currentPreset.id}-${slot.id}-${index}`}
+              slot={slot}
+              slotIndex={index}
+              characters={characters}
+              charactersById={charactersById}
+              builtIdSet={builtIdSet}
+              allowedCharacterIds={currentPreset.allowedCharacterIds}
+              crossStagePinConflicts={crossStagePinConflicts}
+              baselineSlot={canonicalBaseline?.slots[index] ?? null}
+              defaultExpanded={resolvedTab === 'custom'}
+              expandAllSignal={stageExpandSignal}
+              onChange={(nextSlot) => handleUpdateSlot(index, nextSlot)}
+            />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

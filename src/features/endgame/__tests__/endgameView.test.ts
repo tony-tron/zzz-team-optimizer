@@ -342,9 +342,17 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     for (const slot of f5Preset.slots) {
       expect(html).toContain(slot.name);
     }
-    expect(html).toContain('Apply Boss / Stage Preset');
-    expect(html).toContain('Pin Agents');
-    expect(html).toContain('Ban Agents');
+    expect(html).toContain('stage-slot-summary-1');
+    expect(html).toContain('Expand All');
+    expect(html).toContain('Condense All');
+    expect(html).not.toContain('Apply Boss / Stage Preset');
+    expect(html).not.toContain('Pin Agents');
+    expect(html).not.toContain('Ban Agents');
+    // Results section must appear above Stage Configurations
+    const resultsIdx = html.indexOf('distinct-teams-results');
+    const stagesIdx = html.indexOf('stage-slot-card-1');
+    expect(resultsIdx).toBeGreaterThan(-1);
+    expect(stagesIdx).toBeGreaterThan(resultsIdx);
   });
 
   it('provides helpers for Shiyu, Threshold Simulation, Annihilation Simulacrum, and active limited events', () => {
@@ -591,7 +599,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(cardHtml).toContain('formula-chip-bar');
     expect(cardHtml).toContain('element-weakness-bar');
 
-    const buffHtml = renderToStaticMarkup(
+    const buffCollapsedHtml = renderToStaticMarkup(
       createElement(BuffOptionsEditor, {
         buffOptions: deadly.buffOptions ?? [],
         allowDuplicateBuffOptions: true,
@@ -599,10 +607,22 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
         onChangeAllowDuplicates: () => {},
       })
     );
+    expect(buffCollapsedHtml).toContain('buff-options-editor');
+    expect(buffCollapsedHtml).toContain('buff-options-summary-strip');
+    expect(buffCollapsedHtml).toContain('Dup: ON');
+    expect(buffCollapsedHtml).toContain('Pierce');
 
-    expect(buffHtml).toContain('buff-options-editor');
-    expect(buffHtml).toContain('Allow Duplicate Buffs: ON');
-    expect(buffHtml).toContain('Pierce');
+    const buffExpandedHtml = renderToStaticMarkup(
+      createElement(BuffOptionsEditor, {
+        buffOptions: deadly.buffOptions ?? [],
+        allowDuplicateBuffOptions: true,
+        defaultOpen: true,
+        onChangeBuffOptions: () => {},
+        onChangeAllowDuplicates: () => {},
+      })
+    );
+    expect(buffExpandedHtml).toContain('Allow Duplicate Buffs: ON');
+    expect(buffExpandedHtml).toContain('Pierce');
   });
 
   it('evaluates Endgame stage & selectable buff breakdowns with exact solver parity and renders TeamBreakdownDrawer cleanly', async () => {
@@ -794,6 +814,29 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
       expect(daDrawerHtml).toContain(opt.name);
     }
 
+    const condensedSlotHtml = renderToStaticMarkup(
+      createElement(StageSlotCard, {
+        slot: {
+          ...daSlot0,
+          dazeBarPct: 120,
+          pinnedCharacterIds: ['miyabi'],
+          bannedCharacterIds: ['nicole'],
+        },
+        slotIndex: 0,
+        characters: CANONICAL_CHARACTERS,
+        charactersById: charsById,
+        builtIdSet: builtSet,
+        crossStagePinConflicts: new Map(),
+        onChange: () => {},
+      })
+    );
+    expect(condensedSlotHtml).toContain('stage-slot-summary-1');
+    expect(condensedSlotHtml).toContain('125% Stun');
+    expect(condensedSlotHtml).toContain('120% Daze');
+    expect(condensedSlotHtml).toContain('Pin: Miyabi');
+    expect(condensedSlotHtml).toContain('Ban: Nicole');
+    expect(condensedSlotHtml).not.toContain('data-slot-daze-bar="120"');
+
     const slotCardHtml = renderToStaticMarkup(
       createElement(StageSlotCard, {
         slot: {
@@ -805,6 +848,7 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
         charactersById: charsById,
         builtIdSet: builtSet,
         crossStagePinConflicts: new Map(),
+        defaultExpanded: true,
         onChange: () => {},
       })
     );
