@@ -1,7 +1,18 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.4.1",
+  "latestVersion": "4.4.2",
   "entries": [
+    {
+      "version": "4.4.2",
+      "date": "2027-01-01",
+      "categories": [
+        "rotations"
+      ],
+      "summary": "Updated endgame rotation presets (1 preset).",
+      "details": [
+        "Updated Shiyu Defense — Frontier 5 (Mirage Archer Unit / Miasmic: Terror Raptor / Ionized: Kafka)"
+      ]
+    },
     {
       "version": "4.4.1",
       "date": "2027-01-01",

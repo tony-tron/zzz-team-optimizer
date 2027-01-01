@@ -182,7 +182,7 @@
       "mode": "shiyu-frontier-5",
       "name": "Shiyu Defense — Frontier 5",
       "version": "3.4.2",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "active": true,
       "teamCount": 3,
       "slots": [
@@ -226,18 +226,20 @@
         },
         {
           "id": "slot-2",
-          "name": "Metamorphosed: Tepes",
-          "bossName": "Metamorphosed: Tepes",
+          "name": "Miasmic: Terror Raptor",
+          "bossName": "Miasmic: Terror Raptor",
           "weak": [
             "Fire",
             "Electric"
           ],
           "resistant": [
-            "Ice"
+            "Ether",
+            "Physical"
           ],
           "resistantDmgPct": 20,
           "stunDurationSec": 12,
           "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
           "effects": [
             {
               "type": "statEffect",
@@ -307,19 +309,18 @@
         },
         {
           "id": "slot-3",
-          "name": "Miasmic: Thracian",
-          "bossName": "Miasmic: Thracian",
+          "name": "Ionized: Kafka",
+          "bossName": "Ionized: Kafka",
           "weak": [
-            "Ether",
-            "Wind"
+            "Fire"
           ],
           "resistant": [
-            "Electric"
+            "Ice",
+            "Physical"
           ],
           "resistantDmgPct": 20,
-          "stunDurationSec": 12,
-          "stunDmgMultPct": 150,
-          "dazeBarPct": 80,
+          "stunDurationSec": 7,
+          "stunDmgMultPct": 200,
           "effects": [
             {
               "type": "statEffect",
@@ -934,7 +935,7 @@
       "name": "Threshold Simulation · Easy Mode · Node 3",
       "subtitle": "Easy Mode",
       "version": "0.0.0",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "active": true,
       "teamCount": 4,
       "slots": [
@@ -1002,9 +1003,9 @@
           "effects": [
             {
               "type": "formula",
+              "label": "Parry / Stun Burst Window (Defensive Assist + Chain/Ultimate)",
               "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25",
-              "id": "typhon-destroyer-0",
-              "label": "Typhon Destroyer"
+              "id": "typhon-destroyer-0"
             }
           ]
         }
@@ -2024,44 +2025,7 @@
           "stunDurationSec": 12,
           "stunDmgMultPct": 125,
           "dazeBarPct": 100,
-          "effects": [
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-def-shred",
-              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "defShredPct",
-              "amount": 22.5
-            },
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-crit-dmg",
-              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "critDmgPct",
-              "amount": 22.5
-            },
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-parry-daze",
-              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 1
-              },
-              "stat": "flatDazePct",
-              "amount": 25
-            }
-          ]
+          "effects": []
         }
       ]
     },
@@ -2458,42 +2422,6 @@
           "stunDmgMultPct": 125,
           "dazeBarPct": 100,
           "effects": [
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-def-shred",
-              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "defShredPct",
-              "amount": 22.5
-            },
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-crit-dmg",
-              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
-              "scope": "team",
-              "trigger": {
-                "kind": "stunWindow"
-              },
-              "stat": "critDmgPct",
-              "amount": 22.5
-            },
-            {
-              "type": "statEffect",
-              "id": "heretic-jester-as-parry-daze",
-              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
-              "scope": "team",
-              "trigger": {
-                "kind": "squadThreshold",
-                "metric": "defensiveAssist",
-                "op": ">=",
-                "value": 1
-              },
-              "stat": "flatDazePct",
-              "amount": 25
-            },
             {
               "type": "statEffect",
               "id": "as-331-vivian-abloom-s3",
