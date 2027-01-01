@@ -85,10 +85,18 @@ export interface PromoteReleasedResult {
   updatedCharacters: Character[];
 }
 
+export interface UpstreamBannerAgentRecord {
+  id?: string;
+  name: string;
+  bannerEndDate?: string;
+  endDate?: string;
+}
+
 export interface SyncBannerResult {
   changed: boolean;
   addedBannerCharacterIds: string[];
   removedBannerCharacterIds: string[];
+  updatedBannerEndDateCharacterIds: string[];
   updatedCharacters: Character[];
 }
 
@@ -97,6 +105,7 @@ export interface ScaffoldAgentsResult {
   promotedCharacterIds: string[];
   addedBannerCharacterIds: string[];
   removedBannerCharacterIds: string[];
+  updatedBannerEndDateCharacterIds: string[];
   updatedPotentialCharacterIds: string[];
   updatedCharacters: Character[];
   changelogEntry: ChangelogEntry | null;
@@ -528,20 +537,29 @@ export function promoteReleasedAgents(
   };
 }
 
+const BANNER_ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizeBannerEndDate(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return BANNER_ISO_DATE_RE.test(trimmed) ? trimmed : undefined;
+}
+
 export function syncBannerAgents(
   existingCharacters: readonly Character[],
-  bannerAgents: readonly { id?: string; name: string }[]
+  bannerAgents: readonly UpstreamBannerAgentRecord[]
 ): SyncBannerResult {
   if (!Array.isArray(bannerAgents) || bannerAgents.length === 0) {
     return {
       changed: false,
       addedBannerCharacterIds: [],
       removedBannerCharacterIds: [],
+      updatedBannerEndDateCharacterIds: [],
       updatedCharacters: [...existingCharacters],
     };
   }
 
-  const activeBannerIds = new Set<string>();
+  const activeBannerEndDates = new Map<string, string | undefined>();
   for (const record of bannerAgents) {
     if (!record || typeof record.name !== 'string') continue;
     const cleanName = record.name.trim();
@@ -552,36 +570,60 @@ export function syncBannerAgents(
       existingCharacters
     );
     if (!matched || matched.rank !== 'S') continue;
-    activeBannerIds.add(matched.id);
+
+    const incomingEndDate =
+      normalizeBannerEndDate(record.bannerEndDate) ??
+      normalizeBannerEndDate(record.endDate);
+    if (!activeBannerEndDates.has(matched.id)) {
+      activeBannerEndDates.set(matched.id, incomingEndDate);
+    } else if (incomingEndDate) {
+      const prevEndDate = activeBannerEndDates.get(matched.id);
+      if (!prevEndDate || incomingEndDate > prevEndDate) {
+        activeBannerEndDates.set(matched.id, incomingEndDate);
+      }
+    }
   }
 
   // Fail-safe: never clear existing onBanner flags if none of the upstream entries matched.
-  if (activeBannerIds.size === 0) {
+  if (activeBannerEndDates.size === 0) {
     return {
       changed: false,
       addedBannerCharacterIds: [],
       removedBannerCharacterIds: [],
+      updatedBannerEndDateCharacterIds: [],
       updatedCharacters: [...existingCharacters],
     };
   }
 
   const addedBannerCharacterIds: string[] = [];
   const removedBannerCharacterIds: string[] = [];
+  const updatedBannerEndDateCharacterIds: string[] = [];
   const updatedCharacters: Character[] = existingCharacters.map((char) => {
-    const shouldBeOnBanner = activeBannerIds.has(char.id);
-    if (shouldBeOnBanner) {
+    if (activeBannerEndDates.has(char.id)) {
+      const nextEndDate = activeBannerEndDates.get(char.id);
+      const { bannerEndDate: prevEndDate, ...rest } = char;
+      const normalizedPrevEndDate = prevEndDate ?? undefined;
       if (char.onBanner !== true) {
         addedBannerCharacterIds.push(char.id);
-        return formatCharacterKeyOrder({ ...char, onBanner: true });
+      } else if (normalizedPrevEndDate !== nextEndDate) {
+        updatedBannerEndDateCharacterIds.push(char.id);
       }
-      return formatCharacterKeyOrder(char);
+      return formatCharacterKeyOrder({
+        ...rest,
+        onBanner: true,
+        ...(nextEndDate ? { bannerEndDate: nextEndDate } : {}),
+      } as Character);
     }
 
-    if (char.onBanner !== undefined) {
+    if (char.onBanner !== undefined || char.bannerEndDate !== undefined) {
       if (char.onBanner === true) {
         removedBannerCharacterIds.push(char.id);
       }
-      const { onBanner: _omitted, ...rest } = char;
+      const {
+        onBanner: _omittedOnBanner,
+        bannerEndDate: _omittedBannerEndDate,
+        ...rest
+      } = char;
       return formatCharacterKeyOrder(rest as Character);
     }
 
@@ -589,12 +631,15 @@ export function syncBannerAgents(
   });
 
   const changed =
-    addedBannerCharacterIds.length > 0 || removedBannerCharacterIds.length > 0;
+    addedBannerCharacterIds.length > 0 ||
+    removedBannerCharacterIds.length > 0 ||
+    updatedBannerEndDateCharacterIds.length > 0;
 
   return {
     changed,
     addedBannerCharacterIds,
     removedBannerCharacterIds,
+    updatedBannerEndDateCharacterIds,
     updatedCharacters: changed ? updatedCharacters : [...existingCharacters],
   };
 }
@@ -607,7 +652,7 @@ export function scaffoldMissingAgents(
     nextVersion?: string;
     upstreamPotentials?: readonly UpstreamPotentialRecord[];
     releasedAgents?: readonly { id?: string; name: string }[];
-    bannerAgents?: readonly { id?: string; name: string }[];
+    bannerAgents?: readonly UpstreamBannerAgentRecord[];
   } = {}
 ): ScaffoldAgentsResult {
   const today = options.date ?? new Date().toISOString().slice(0, 10);
@@ -710,6 +755,7 @@ export function scaffoldMissingAgents(
       promotedCharacterIds: [],
       addedBannerCharacterIds: [],
       removedBannerCharacterIds: [],
+      updatedBannerEndDateCharacterIds: [],
       updatedPotentialCharacterIds: [],
       updatedCharacters: [...existingCharacters],
       changelogEntry: null,
@@ -732,10 +778,14 @@ export function scaffoldMissingAgents(
   const promotedNames = finalPromotedCharacters.map((c) => c.name);
   const addedBannerIds = bannerResult.addedBannerCharacterIds;
   const removedBannerIds = bannerResult.removedBannerCharacterIds;
+  const updatedBannerEndDateIds = bannerResult.updatedBannerEndDateCharacterIds;
   const addedBannerCharacters = addedBannerIds
     .map((id) => updatedById.get(id))
     .filter((c): c is Character => Boolean(c));
   const removedBannerCharacters = removedBannerIds
+    .map((id) => updatedById.get(id))
+    .filter((c): c is Character => Boolean(c));
+  const updatedBannerEndDateCharacters = updatedBannerEndDateIds
     .map((id) => updatedById.get(id))
     .filter((c): c is Character => Boolean(c));
   const potentialIds = potentialResult.updatedPotentialCharacterIds;
@@ -770,6 +820,7 @@ export function scaffoldMissingAgents(
       ...promotedIds,
       ...addedBannerIds,
       ...removedBannerIds,
+      ...updatedBannerEndDateIds,
       ...potentialIds,
     ])
   );
@@ -782,8 +833,14 @@ export function scaffoldMissingAgents(
       (c) =>
         `Promoted ${c.name} (${c.id}) from unreleased (released: false) to released (released: true).`
     ),
-    ...addedBannerCharacters.map(
-      (c) => `Marked ${c.name} (${c.id}) as onBanner: true (active UP banner).`
+    ...addedBannerCharacters.map((c) => {
+      const endSuffix = c.bannerEndDate ? ` (ends ${c.bannerEndDate})` : '';
+      return `Marked ${c.name} (${c.id}) as onBanner: true${endSuffix} (active UP banner).`;
+    }),
+    ...updatedBannerEndDateCharacters.map((c) =>
+      c.bannerEndDate
+        ? `Updated bannerEndDate for ${c.name} (${c.id}) to ${c.bannerEndDate}.`
+        : `Cleared bannerEndDate for ${c.name} (${c.id}).`
     ),
     ...removedBannerCharacters.map(
       (c) => `Cleared onBanner flag from ${c.name} (${c.id}) (banner ended).`
@@ -845,8 +902,16 @@ export function scaffoldMissingAgents(
         sigName && sigName !== 'TODO Signature W-Engine'
           ? ` · Sig W-Engine: ${sigName}`
           : '';
+      const endSuffix = c.bannerEndDate ? ` (ends ${c.bannerEndDate})` : '';
       prSections.push(
-        `- **${c.name}** (\`${c.id}\`) — Added \`onBanner: true\`${sigSuffix}`
+        `- **${c.name}** (\`${c.id}\`) — Added \`onBanner: true\`${endSuffix}${sigSuffix}`
+      );
+    }
+    for (const c of updatedBannerEndDateCharacters) {
+      prSections.push(
+        c.bannerEndDate
+          ? `- **${c.name}** (\`${c.id}\`) — Updated \`bannerEndDate\` to \`${c.bannerEndDate}\``
+          : `- **${c.name}** (\`${c.id}\`) — Cleared \`bannerEndDate\``
       );
     }
     for (const c of removedBannerCharacters) {
@@ -928,6 +993,7 @@ export function scaffoldMissingAgents(
     promotedCharacterIds: promotedIds,
     addedBannerCharacterIds: addedBannerIds,
     removedBannerCharacterIds: removedBannerIds,
+    updatedBannerEndDateCharacterIds: updatedBannerEndDateIds,
     updatedPotentialCharacterIds: potentialIds,
     updatedCharacters: finalUpdatedCharacters,
     changelogEntry,
@@ -1460,7 +1526,7 @@ export function parseFandomCurrentBannerPages(htmlPayload: unknown): string[] {
   return pages;
 }
 
-export function parseFandomBannerFeaturedSRanks(wikitextPayload: unknown): string[] {
+function extractFandomWikitext(wikitextPayload: unknown): string {
   let wikitext = '';
   if (typeof wikitextPayload === 'string') {
     wikitext = wikitextPayload;
@@ -1502,15 +1568,43 @@ export function parseFandomBannerFeaturedSRanks(wikitextPayload: unknown): strin
         '';
     }
   }
+  return wikitext;
+}
 
+function stripFandomMarkup(wikitext: string): string {
+  return wikitext
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '')
+    .replace(/<ref[^/]*\/>/gi, '');
+}
+
+export function parseFandomBannerEndDate(wikitextPayload: unknown): string | undefined {
+  const wikitext = extractFandomWikitext(wikitextPayload);
+  if (!wikitext) {
+    return undefined;
+  }
+
+  const stripped = stripFandomMarkup(wikitext);
+  const timeEndMatch = /\|\s*time_end\s*=\s*(\d{4}-\d{2}-\d{2})/i.exec(stripped);
+  if (timeEndMatch?.[1]) {
+    return timeEndMatch[1];
+  }
+
+  const durationMatch = /[–-]\s*(\d{4})\/(\d{2})\/(\d{2})/.exec(stripped);
+  if (durationMatch?.[1] && durationMatch[2] && durationMatch[3]) {
+    return `${durationMatch[1]}-${durationMatch[2]}-${durationMatch[3]}`;
+  }
+
+  return undefined;
+}
+
+export function parseFandomBannerFeaturedSRanks(wikitextPayload: unknown): string[] {
+  const wikitext = extractFandomWikitext(wikitextPayload);
   if (!wikitext) {
     return [];
   }
 
-  const stripped = wikitext
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '')
-    .replace(/<ref[^/]*\/>/gi, '');
+  const stripped = stripFandomMarkup(wikitext);
 
   const names: string[] = [];
   const seen = new Set<string>();
@@ -1546,7 +1640,7 @@ export function parseFandomBannerFeaturedSRanks(wikitextPayload: unknown): strin
 }
 
 export async function fetchUpstreamBannerAgents(): Promise<
-  Array<{ id?: string; name: string }>
+  UpstreamBannerAgentRecord[]
 > {
   const customFeedUrl = process.env.ZZZ_BANNER_FEED_URL?.trim();
   const headers = {
@@ -1583,19 +1677,31 @@ export async function fetchUpstreamBannerAgents(): Promise<
       return [];
     }
 
-    const parsed: Array<{ id?: string; name: string }> = [];
+    const parsed: UpstreamBannerAgentRecord[] = [];
     for (const entry of rawEntries) {
       if (typeof entry === 'string' && entry.trim()) {
         parsed.push({ name: entry.trim() });
       } else if (entry && typeof entry === 'object') {
-        const obj = entry as { id?: unknown; name?: unknown };
+        const obj = entry as {
+          id?: unknown;
+          name?: unknown;
+          bannerEndDate?: unknown;
+          endDate?: unknown;
+        };
         const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : undefined;
         const name =
           typeof obj.name === 'string' && obj.name.trim()
             ? obj.name.trim()
             : id ?? '';
+        const bannerEndDate =
+          normalizeBannerEndDate(obj.bannerEndDate) ??
+          normalizeBannerEndDate(obj.endDate);
         if (name) {
-          parsed.push(id ? { id, name } : { name });
+          parsed.push({
+            ...(id ? { id } : {}),
+            name,
+            ...(bannerEndDate ? { bannerEndDate } : {}),
+          });
         }
       }
     }
@@ -1639,22 +1745,36 @@ export async function fetchUpstreamBannerAgents(): Promise<
     pageTitles.map((title) => fetchJsonOptional(buildFandomWikitextUrl(title), headers))
   );
 
-  const agents: Array<{ name: string }> = [];
-  const seenAgents = new Set<string>();
+  const agentsByKey = new Map<string, UpstreamBannerAgentRecord>();
   for (const res of bannerResults) {
     if (!res.ok) {
       continue;
     }
+    const bannerEndDate = parseFandomBannerEndDate(res.data);
     for (const name of parseFandomBannerFeaturedSRanks(res.data)) {
       const key = normalizeNameKey(name);
-      if (key && !seenAgents.has(key)) {
-        seenAgents.add(key);
-        agents.push({ name });
+      if (!key) {
+        continue;
+      }
+      const existing = agentsByKey.get(key);
+      if (!existing) {
+        agentsByKey.set(key, {
+          name,
+          ...(bannerEndDate ? { bannerEndDate } : {}),
+        });
+      } else if (
+        bannerEndDate &&
+        (!existing.bannerEndDate || bannerEndDate > existing.bannerEndDate)
+      ) {
+        agentsByKey.set(key, {
+          ...existing,
+          bannerEndDate,
+        });
       }
     }
   }
 
-  return agents;
+  return Array.from(agentsByKey.values());
 }
 
 async function runCli(): Promise<void> {
@@ -1689,7 +1809,7 @@ async function runCli(): Promise<void> {
   let upstreamAgents: UpstreamAgentRecord[] = [];
   let upstreamPotentials: UpstreamPotentialRecord[] = [];
   let releasedAgents: Array<{ id?: string; name: string }> = [];
-  let bannerAgents: Array<{ id?: string; name: string }> = [];
+  let bannerAgents: UpstreamBannerAgentRecord[] = [];
 
   if (fixturePath) {
     const rawFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as unknown;
@@ -1700,7 +1820,7 @@ async function runCli(): Promise<void> {
         agents?: UpstreamAgentRecord[];
         potentials?: UpstreamPotentialRecord[];
         releasedAgents?: Array<{ id?: string; name: string }>;
-        bannerAgents?: Array<{ id?: string; name: string }>;
+        bannerAgents?: UpstreamBannerAgentRecord[];
       };
       upstreamAgents = Array.isArray(obj.agents) ? obj.agents : [];
       upstreamPotentials = Array.isArray(obj.potentials) ? obj.potentials : [];
@@ -1746,7 +1866,8 @@ async function runCli(): Promise<void> {
     result.promotedCharacterIds.length === 0 &&
     result.updatedPotentialCharacterIds.length === 0 &&
     result.addedBannerCharacterIds.length === 0 &&
-    result.removedBannerCharacterIds.length === 0
+    result.removedBannerCharacterIds.length === 0 &&
+    result.updatedBannerEndDateCharacterIds.length === 0
   ) {
     console.log(
       '[check-new-agents] All upstream agents, Awakened Potentials, and active S-Rank banners are already tracked in data/characters.json.'
@@ -1767,6 +1888,11 @@ async function runCli(): Promise<void> {
   if (result.addedBannerCharacterIds.length > 0) {
     console.log(
       `[check-new-agents] Added onBanner: true to ${result.addedBannerCharacterIds.join(', ')}`
+    );
+  }
+  if (result.updatedBannerEndDateCharacterIds.length > 0) {
+    console.log(
+      `[check-new-agents] Updated bannerEndDate on ${result.updatedBannerEndDateCharacterIds.join(', ')}`
     );
   }
   if (result.removedBannerCharacterIds.length > 0) {

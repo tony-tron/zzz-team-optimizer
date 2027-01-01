@@ -569,4 +569,37 @@ describe('Maintainer Canonical Update Helpers', () => {
       true
     );
   });
+
+  it('validates bannerEndDate format and requires onBanner: true', () => {
+    const alice = CHARACTERS_BY_ID.get('alice')!;
+    const validChar: Character = {
+      ...alice,
+      onBanner: true,
+      bannerEndDate: '2027-01-12',
+    };
+    expect(validateCharacterSchema(validChar)).toEqual([]);
+
+    const malformedDate: Character = {
+      ...alice,
+      onBanner: true,
+      bannerEndDate: '2027/01/12',
+    };
+    expect(
+      validateCharacterSchema(malformedDate).some((e) =>
+        e.includes('bannerEndDate must be a YYYY-MM-DD string')
+      )
+    ).toBe(true);
+
+    const { onBanner: _omitted, ...withoutBanner } = alice;
+    const orphanEndDate: Character = {
+      ...withoutBanner,
+      onBanner: false,
+      bannerEndDate: '2027-01-12',
+    };
+    expect(
+      validateCharacterSchema(orphanEndDate).some((e) =>
+        e.includes('bannerEndDate may only be set when onBanner is true')
+      )
+    ).toBe(true);
+  });
 });

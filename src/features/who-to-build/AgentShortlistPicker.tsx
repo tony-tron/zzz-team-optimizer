@@ -15,7 +15,11 @@ import {
   SearchIcon,
   SpecialtyIcon,
 } from '@/icons';
-import type { Character } from '@/types';
+import {
+  getOnBannerTooltip,
+  isCharacterOnBanner,
+  type Character,
+} from '@/types';
 
 export interface AgentShortlistPickerProps {
   characters: readonly Character[];
@@ -216,13 +220,13 @@ export function AgentShortlistPicker({
                           className="text-[var(--text-secondary)]"
                         />
                         <span className="truncate font-medium">{char.name}</span>
-                        {char.rank === 'S' && char.onBanner ? (
+                        {isCharacterOnBanner(char) ? (
                           <Badge
                             variant="warning"
                             size="sm"
                             dot
                             interactiveTooltip={false}
-                            title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                            title={getOnBannerTooltip(char)}
                           >
                             UP
                           </Badge>
@@ -263,7 +267,7 @@ export function AgentShortlistPicker({
                   <AttributeIcon attribute={char.attribute} size={13} />
                 ) : null}
                 <span>{label}</span>
-                {char?.rank === 'S' && char.onBanner ? (
+                {char && isCharacterOnBanner(char) ? (
                   <Badge variant="warning" size="sm">
                     UP
                   </Badge>

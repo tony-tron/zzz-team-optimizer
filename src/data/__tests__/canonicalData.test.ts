@@ -24,6 +24,7 @@ import {
   SPECIALTIES,
   getDerivedDamageFocus,
   getEffectiveDamageBonusBenefit,
+  isCharacterOnBanner,
   type EffectBlock,
 } from '@/types';
 
@@ -220,10 +221,10 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
     }
   });
 
-  it('loads changelog history starting at v4.4.1 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.4.1');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(72);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.4.1');
+  it('loads changelog history starting at v4.4.2 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.4.2');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(73);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.4.2');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent).toBe(0.01);
     expect(DEFAULT_TIER_LIST_PARAMS.topTeamAggregation).toBe('mean');
@@ -233,11 +234,47 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
 
   it('marks only featured S-Rank agents with onBanner: true', () => {
     const onBannerChars = CANONICAL_CHARACTERS.filter((c) => c.onBanner === true);
-    expect(onBannerChars.map((c) => c.id)).toEqual(['sunbringer', 'robin']);
+    expect(onBannerChars.map((c) => c.id)).toEqual([
+      'alice',
+      'sunbringer',
+      'robin',
+      'kafka',
+    ]);
     for (const char of onBannerChars) {
       expect(char.rank).toBe('S');
       expect(char.released).toBe(true);
     }
+    expect(CHARACTERS_BY_ID.get('kafka')?.released).toBe(true);
+    expect(CHARACTERS_BY_ID.get('alice')?.bannerEndDate).toBe('2027-01-12');
+    expect(CHARACTERS_BY_ID.get('sunbringer')?.bannerEndDate).toBe('2027-01-12');
+    expect(CHARACTERS_BY_ID.get('robin')?.bannerEndDate).toBe('2027-01-12');
+    expect(CHARACTERS_BY_ID.get('kafka')?.bannerEndDate).toBe('2027-01-21');
+
+    expect(
+      CANONICAL_CHARACTERS.filter((c) => isCharacterOnBanner(c, '2027-01-01')).map(
+        (c) => c.id
+      )
+    ).toEqual(['alice', 'sunbringer', 'robin', 'kafka']);
+    expect(
+      CANONICAL_CHARACTERS.filter((c) => isCharacterOnBanner(c, '2027-01-12')).map(
+        (c) => c.id
+      )
+    ).toEqual(['alice', 'sunbringer', 'robin', 'kafka']);
+    expect(
+      CANONICAL_CHARACTERS.filter((c) => isCharacterOnBanner(c, '2027-01-13')).map(
+        (c) => c.id
+      )
+    ).toEqual(['kafka']);
+    expect(
+      CANONICAL_CHARACTERS.filter((c) => isCharacterOnBanner(c, '2027-01-21')).map(
+        (c) => c.id
+      )
+    ).toEqual(['kafka']);
+    expect(
+      CANONICAL_CHARACTERS.filter((c) => isCharacterOnBanner(c, '2027-01-22')).map(
+        (c) => c.id
+      )
+    ).toEqual([]);
   });
 
   it('assigns valid S/A rank, investmentModifiers, W2-W5 overclock phases, Trigger M0W0 balance, and Pyrois free M6W5 baseline across all 65 canonical characters', () => {

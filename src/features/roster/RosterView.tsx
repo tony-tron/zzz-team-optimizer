@@ -37,6 +37,8 @@ import {
   ATTRIBUTES,
   SPECIALTIES,
   getDerivedDamageFocus,
+  getOnBannerTooltip,
+  isCharacterOnBanner,
   type Attribute,
   type Character,
   type CharacterTierEntry,
@@ -699,13 +701,13 @@ export function RosterView(): JSX.Element {
                       </Badge>
                     );
                   })()}
-                  {char.rank === 'S' && char.onBanner ? (
+                  {isCharacterOnBanner(char) ? (
                     <Badge
                       variant="warning"
                       size="sm"
                       dot
                       data-testid="on-banner-badge"
-                      title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                      title={getOnBannerTooltip(char)}
                     >
                       UP
                     </Badge>

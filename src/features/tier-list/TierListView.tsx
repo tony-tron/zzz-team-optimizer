@@ -45,6 +45,8 @@ import {
 import {
   ATTRIBUTES,
   SPECIALTIES,
+  getOnBannerTooltip,
+  isCharacterOnBanner,
   type AgentInvestment,
   type Attribute,
   type Character,
@@ -291,14 +293,14 @@ export function TierBoardTile({
                 <span>Built</span>
               </span>
             ) : null}
-            {character.rank === 'S' && character.onBanner ? (
+            {isCharacterOnBanner(character) ? (
               <Badge
                 variant="warning"
                 size="sm"
                 dot
                 interactiveTooltip={false}
                 data-testid="on-banner-badge"
-                title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                title={getOnBannerTooltip(character)}
               >
                 UP
               </Badge>
@@ -1053,13 +1055,13 @@ export function TierListView(): JSX.Element {
                           Built
                         </Badge>
                       ) : null}
-                      {character.rank === 'S' && character.onBanner ? (
+                      {isCharacterOnBanner(character) ? (
                         <Badge
                           variant="warning"
                           size="sm"
                           dot
                           data-testid="on-banner-badge"
-                          title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                          title={getOnBannerTooltip(character)}
                         >
                           UP
                         </Badge>
@@ -1275,13 +1277,13 @@ export function TierListView(): JSX.Element {
                                 Built
                               </Badge>
                             ) : null}
-                            {character.rank === 'S' && character.onBanner ? (
+                            {isCharacterOnBanner(character) ? (
                               <Badge
                                 variant="warning"
                                 size="sm"
                                 dot
                                 data-testid="on-banner-badge"
-                                title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                                title={getOnBannerTooltip(character)}
                               >
                                 UP
                               </Badge>

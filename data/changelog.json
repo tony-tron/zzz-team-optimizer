@@ -1,7 +1,27 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.4.1",
+  "latestVersion": "4.4.2",
   "entries": [
+    {
+      "version": "4.4.2",
+      "date": "2027-01-01",
+      "categories": [
+        "characters",
+        "ui"
+      ],
+      "affectedCharacterIds": [
+        "alice",
+        "sunbringer",
+        "robin",
+        "kafka"
+      ],
+      "summary": "Marked Kafka as released, updated active UP banners (Sunbringer, Robin, Alice, Kafka), and added per-banner end dates.",
+      "details": [
+        "Marked Kafka as released following her v3.4 debut and finalized her Requiem Araneae and Mindscape (M1–M6) descriptions.",
+        "Added Kafka (UP through Jan 21) and Alice (UP through Jan 12) as active S-Rank UP banners alongside Sunbringer and Robin (both UP through Jan 12).",
+        "Added per-banner end dates to UP badges and automatic expiration so staggered banners remain accurate as each channel closes."
+      ]
+    },
     {
       "version": "4.4.1",
       "date": "2027-01-01",

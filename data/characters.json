@@ -12856,6 +12856,8 @@
     "id": "alice",
     "name": "Alice",
     "released": true,
+    "onBanner": true,
+    "bannerEndDate": "2027-01-12",
     "rank": "S",
     "specialty": "Anomaly",
     "attribute": "Physical",
@@ -20621,6 +20623,7 @@
     "name": "Sunbringer",
     "released": true,
     "onBanner": true,
+    "bannerEndDate": "2027-01-12",
     "rank": "S",
     "specialty": "Armorer",
     "attribute": "Fire",
@@ -20988,6 +20991,7 @@
     "name": "Robin",
     "released": true,
     "onBanner": true,
+    "bannerEndDate": "2027-01-12",
     "rank": "S",
     "specialty": "Defense",
     "attribute": "Ether",
@@ -21251,7 +21255,9 @@
   {
     "id": "kafka",
     "name": "Kafka",
-    "released": false,
+    "released": true,
+    "onBanner": true,
+    "bannerEndDate": "2027-01-21",
     "rank": "S",
     "specialty": "Anomaly",
     "attribute": "Electric",
@@ -21358,7 +21364,7 @@
     "investmentModifiers": {
       "sigWEngineName": "Requiem Araneae",
       "sigWEngine": {
-        "summary": "60% ER sub-stat caps AA (+140 AM); EX stacks +90 AP (30x3), +35% Electric DMG & +15% Disorder DMG at 3 stacks (net over W0 A/S baseline; tentative beta).",
+        "summary": "60% ER sub-stat caps AA (+140 AM); EX stacks +90 AP (30x3), +35% DMG & +15% Disorder DMG at 3 stacks (net over W0 A/S baseline).",
         "effects": [
           {
             "type": "statEffect",
@@ -21378,7 +21384,7 @@
             },
             "stat": "dmgBonusPct",
             "amount": 16,
-            "label": "Requiem Araneae 3-Stack +35% Electric DMG (Net Over W0)"
+            "label": "Requiem Araneae 3-Stack +35% DMG (Net Over W0)"
           },
           {
             "type": "statEffect",
@@ -21401,7 +21407,7 @@
       },
       "wEnginePhases": {
         "2": {
-          "summary": "W2 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W1",
+          "summary": "W2 Overclock: +4.2 net AP, +2.4% DMG, +2.1% Disorder DMG over W1",
           "effects": [
             {
               "type": "statEffect",
@@ -21421,7 +21427,7 @@
               },
               "stat": "dmgBonusPct",
               "amount": 2.4,
-              "label": "Requiem Araneae W2 Overclock (+2.4% Electric DMG)"
+              "label": "Requiem Araneae W2 Overclock (+2.4% DMG)"
             },
             {
               "type": "statEffect",
@@ -21436,7 +21442,7 @@
           ]
         },
         "3": {
-          "summary": "W3 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W2",
+          "summary": "W3 Overclock: +4.2 net AP, +2.4% DMG, +2.1% Disorder DMG over W2",
           "effects": [
             {
               "type": "statEffect",
@@ -21456,7 +21462,7 @@
               },
               "stat": "dmgBonusPct",
               "amount": 2.4,
-              "label": "Requiem Araneae W3 Overclock (+2.4% Electric DMG)"
+              "label": "Requiem Araneae W3 Overclock (+2.4% DMG)"
             },
             {
               "type": "statEffect",
@@ -21471,7 +21477,7 @@
           ]
         },
         "4": {
-          "summary": "W4 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W3",
+          "summary": "W4 Overclock: +4.2 net AP, +2.4% DMG, +2.1% Disorder DMG over W3",
           "effects": [
             {
               "type": "statEffect",
@@ -21491,7 +21497,7 @@
               },
               "stat": "dmgBonusPct",
               "amount": 2.4,
-              "label": "Requiem Araneae W4 Overclock (+2.4% Electric DMG)"
+              "label": "Requiem Araneae W4 Overclock (+2.4% DMG)"
             },
             {
               "type": "statEffect",
@@ -21506,7 +21512,7 @@
           ]
         },
         "5": {
-          "summary": "W5 Overclock: +4.2 net AP, +2.4% Electric DMG, +2.1% Disorder DMG over W4",
+          "summary": "W5 Overclock: +4.2 net AP, +2.4% DMG, +2.1% Disorder DMG over W4",
           "effects": [
             {
               "type": "statEffect",
@@ -21526,7 +21532,7 @@
               },
               "stat": "dmgBonusPct",
               "amount": 2.4,
-              "label": "Requiem Araneae W5 Overclock (+2.4% Electric DMG)"
+              "label": "Requiem Araneae W5 Overclock (+2.4% DMG)"
             },
             {
               "type": "statEffect",
@@ -21543,7 +21549,7 @@
       },
       "mindscapes": {
         "1": {
-          "summary": "Squad Disorder DMG +25%, Lightning Surge ignores 15% All RES, Ult refunds +10 Energy (tentative beta).",
+          "summary": "Squad Disorder DMG +25%, Lightning Surge ignores 15% All RES, Ult refunds +10 Energy.",
           "effects": [
             {
               "type": "statEffect",
@@ -21580,7 +21586,7 @@
           ]
         },
         "2": {
-          "summary": "+35 Anomaly Proficiency & +25% DMG (tentative beta).",
+          "summary": "+35 Anomaly Proficiency & +25% DMG.",
           "effects": [
             {
               "type": "statEffect",
@@ -21605,7 +21611,7 @@
           ]
         },
         "3": {
-          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2 (tentative beta).",
+          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2.",
           "effects": [
             {
               "type": "flat",
@@ -21615,7 +21621,7 @@
           ]
         },
         "4": {
-          "summary": "Chain Attack heavy hit on Stunned Anomaly target triggers 60% Disorder Lightning Surge once per Stun (tentative beta).",
+          "summary": "Chain Attack heavy hit on Stunned Anomaly target triggers 60% Disorder Lightning Surge once per Stun.",
           "effects": [
             {
               "type": "statEffect",
@@ -21637,7 +21643,7 @@
           ]
         },
         "5": {
-          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2 (tentative beta).",
+          "summary": "Basic Attack, Dodge, Assist, Special Attack, and Chain Attack Lv. +2.",
           "effects": [
             {
               "type": "flat",
@@ -21647,7 +21653,7 @@
           ]
         },
         "6": {
-          "summary": "6 EXs per Overture; Recitative & Surge ignore 30% DEF; Ult halves next 6 EX Energy cost & +45% Recitative Buildup Rate (tentative beta).",
+          "summary": "6 EXs per Overture; Recitative & Surge ignore 30% DEF; Ult halves next 6 EX Energy cost & +45% Recitative Buildup Rate.",
           "effects": [
             {
               "type": "statEffect",

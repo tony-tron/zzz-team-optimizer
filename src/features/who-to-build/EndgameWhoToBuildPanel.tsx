@@ -23,18 +23,19 @@ import {
 } from '@/icons';
 import { cloneValue } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import type {
-  AgentInvestment,
-  Attribute,
-  DistinctTeamsCombination,
-  DistinctTeamsRequest,
-  EndgamePreset,
-  EndgamePresetBreakdownEntry,
-  EndgameTierListPresetInput,
-  EndgameWhoToBuildResult,
-  ResolvedAgentInvestment,
-  Specialty,
-  SynergyDuoRecommendation,
+import {
+  getOnBannerTooltip,
+  type AgentInvestment,
+  type Attribute,
+  type DistinctTeamsCombination,
+  type DistinctTeamsRequest,
+  type EndgamePreset,
+  type EndgamePresetBreakdownEntry,
+  type EndgameTierListPresetInput,
+  type EndgameWhoToBuildResult,
+  type ResolvedAgentInvestment,
+  type Specialty,
+  type SynergyDuoRecommendation,
 } from '@/types';
 import { EndgameRotationDrawer } from './EndgameRotationDrawer';
 import {
@@ -1142,7 +1143,7 @@ export function EndgameWhoToBuildPanel({
                           size="sm"
                           dot
                           data-testid="on-banner-badge"
-                          title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                          title={getOnBannerTooltip(char)}
                         >
                           UP
                         </Badge>

@@ -34,7 +34,10 @@ import {
 } from '@/icons';
 import {
   KNOWN_TAGS,
+  formatBannerEndDateShort,
   getDerivedDamageFocus,
+  getOnBannerTooltip,
+  isCharacterOnBanner,
   type AgentInvestment,
   type Character,
   type CharacterInvestmentBreakdownResult,
@@ -523,15 +526,18 @@ export function CharacterDetailPanel({
               <h3 className="font-display text-lg font-bold tracking-wide text-[var(--text-primary)]">
                 {character.name}
               </h3>
-              {character.rank === 'S' && character.onBanner ? (
+              {isCharacterOnBanner(character) ? (
                 <Badge
                   variant="warning"
                   size="sm"
                   dot
                   data-testid="on-banner-badge"
-                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                  title={getOnBannerTooltip(character)}
                 >
-                  UP
+                  {(() => {
+                    const end = formatBannerEndDateShort(character.bannerEndDate);
+                    return end ? `UP · Ends ${end}` : 'UP';
+                  })()}
                 </Badge>
               ) : null}
               {!character.released ? (

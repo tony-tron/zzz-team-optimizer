@@ -193,6 +193,7 @@ export interface Character {
   name: string;
   released: boolean;
   onBanner?: boolean;
+  bannerEndDate?: string;
   rank: AgentRank;
   specialty: Specialty;
   attribute: Attribute;
@@ -220,6 +221,70 @@ export interface Character {
   benefits: CharacterBenefits;
 
   investmentModifiers?: InvestmentModifiers;
+}
+
+const BANNER_ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const BANNER_SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+export function isCharacterOnBanner(
+  character: Pick<Character, 'rank' | 'onBanner' | 'bannerEndDate'>,
+  referenceDateIso?: string
+): boolean {
+  if (character.rank !== 'S' || character.onBanner !== true) return false;
+  if (
+    typeof character.bannerEndDate === 'string' &&
+    BANNER_ISO_DATE_RE.test(character.bannerEndDate)
+  ) {
+    const today =
+      referenceDateIso && BANNER_ISO_DATE_RE.test(referenceDateIso)
+        ? referenceDateIso
+        : new Date().toISOString().slice(0, 10);
+    return today <= character.bannerEndDate;
+  }
+  return true;
+}
+
+export function formatBannerEndDateShort(bannerEndDate?: string): string | null {
+  if (typeof bannerEndDate !== 'string' || !BANNER_ISO_DATE_RE.test(bannerEndDate)) {
+    return null;
+  }
+  const [, monthStr, dayStr] = bannerEndDate.split('-');
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  if (
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+  return `${BANNER_SHORT_MONTHS[month - 1]} ${day}`;
+}
+
+export function getOnBannerTooltip(
+  character: Pick<Character, 'bannerEndDate'>
+): string {
+  const shortDate = formatBannerEndDateShort(character.bannerEndDate);
+  if (shortDate) {
+    return `Currently rate-up on Exclusive & W-Engine Signal Search (ends ${shortDate})`;
+  }
+  return 'Currently rate-up on Exclusive & W-Engine Signal Search';
 }
 
 export function getDerivedDamageFocus(breakdown: DamageBreakdown): number {

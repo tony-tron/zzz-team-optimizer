@@ -44,6 +44,8 @@ import { useMergedCharacters, useUserProfile } from '@/state';
 import {
   ATTRIBUTES,
   SPECIALTIES,
+  getOnBannerTooltip,
+  isCharacterOnBanner,
   type AgentInvestment,
   type Attribute,
   type GeneralPullAdvisorResult,
@@ -151,7 +153,7 @@ function RecommendationCard({
                   size="sm"
                   dot
                   data-testid="on-banner-badge"
-                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                  title={getOnBannerTooltip(character)}
                 >
                   UP
                 </Badge>
@@ -497,7 +499,7 @@ export function PullUpgradeOptionCard({
                   size="sm"
                   dot
                   data-testid="on-banner-badge"
-                  title="Currently rate-up on Exclusive & W-Engine Signal Search"
+                  title={getOnBannerTooltip(character)}
                 >
                   UP
                 </Badge>
@@ -1011,8 +1013,7 @@ export function WhoToBuildView(): JSX.Element {
     pullSortMode === 'total' ? 'deltaSortScore' : 'deltaSortScorePerPull';
 
   const onBannerCount = useMemo(
-    () =>
-      characters.filter((c) => c.rank === 'S' && c.onBanner === true).length,
+    () => characters.filter((c) => isCharacterOnBanner(c)).length,
     [characters]
   );
 

@@ -15,28 +15,29 @@ import {
   formatEndgamePresetShortTag,
   getActiveEndgameThreeTeamRotations,
 } from '@/features/tier-list/tierListHelpers';
-import type {
-  AccountBenchmarkConfig,
-  AccountStrengthSummary,
-  AgentInvestment,
-  Attribute,
-  Character,
-  DistinctTeamsCombination,
-  EndgamePreset,
-  EndgamePresetBreakdownEntry,
-  EndgameVerticalUpgradeEntry,
-  EndgameWhoToBuildEntry,
-  MindscapeLevel,
-  PullAdvisorCategory,
-  PullUpgradeKind,
-  PullUpgradeOption,
-  ResolvedAgentInvestment,
-  Specialty,
-  SynergyDuoRecommendation,
-  TierListResult,
-  WEnginePhase,
-  WhatIfSimulationResult,
-  WhoToBuildRecommendation,
+import {
+  isCharacterOnBanner,
+  type AccountBenchmarkConfig,
+  type AccountStrengthSummary,
+  type AgentInvestment,
+  type Attribute,
+  type Character,
+  type DistinctTeamsCombination,
+  type EndgamePreset,
+  type EndgamePresetBreakdownEntry,
+  type EndgameVerticalUpgradeEntry,
+  type EndgameWhoToBuildEntry,
+  type MindscapeLevel,
+  type PullAdvisorCategory,
+  type PullUpgradeKind,
+  type PullUpgradeOption,
+  type ResolvedAgentInvestment,
+  type Specialty,
+  type SynergyDuoRecommendation,
+  type TierListResult,
+  type WEnginePhase,
+  type WhatIfSimulationResult,
+  type WhoToBuildRecommendation,
 } from '@/types';
 
 export const COMBINED_SD5_DA_PRESET_ID = 'combined-sd5-da';
@@ -510,10 +511,11 @@ export function filterWhatIfPoolCharacters(
 }
 
 export function isOnBannerPullOption(
-  character: Pick<Character, 'rank' | 'onBanner'>,
-  upgradeKind?: PullUpgradeKind
+  character: Pick<Character, 'rank' | 'onBanner' | 'bannerEndDate'>,
+  upgradeKind?: PullUpgradeKind,
+  referenceDateIso?: string
 ): boolean {
-  if (character.rank !== 'S' || character.onBanner !== true) return false;
+  if (!isCharacterOnBanner(character, referenceDateIso)) return false;
   if (upgradeKind === 'potential') return false;
   return true;
 }

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OptimizerProvider } from '@/context';
 import {
   CANONICAL_CHARACTERS,
@@ -2107,8 +2107,19 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
 });
 
 describe('On Banner (UP) S-Rank Filtering & Badges', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('identifies featured S-Rank pull options only (excluding A-Ranks and free Potentials)', () => {
     const sunbringer = CHARS_BY_ID.get('sunbringer')!;
+    const alice = CHARS_BY_ID.get('alice')!;
+    const kafka = CHARS_BY_ID.get('kafka')!;
     const miyabi = CHARS_BY_ID.get('miyabi')!;
     const anby = CHARS_BY_ID.get('anby')!;
 
@@ -2124,6 +2135,16 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     expect(
       isOnBannerPullOption({ rank: anby.rank, onBanner: true }, 'mindscape')
     ).toBe(false);
+
+    // Staggered bannerEndDate auto-expiry
+    expect(isOnBannerPullOption(sunbringer, 'newAgent', '2027-01-12')).toBe(true);
+    expect(isOnBannerPullOption(alice, 'newAgent', '2027-01-12')).toBe(true);
+    expect(isOnBannerPullOption(kafka, 'newAgent', '2027-01-12')).toBe(true);
+    expect(isOnBannerPullOption(sunbringer, 'newAgent', '2027-01-13')).toBe(false);
+    expect(isOnBannerPullOption(alice, 'newAgent', '2027-01-13')).toBe(false);
+    expect(isOnBannerPullOption(kafka, 'newAgent', '2027-01-13')).toBe(true);
+    expect(isOnBannerPullOption(kafka, 'newAgent', '2027-01-21')).toBe(true);
+    expect(isOnBannerPullOption(kafka, 'newAgent', '2027-01-22')).toBe(false);
   });
 
   it('filters General Meta and Endgame Impact recommendations strictly by onlyOnBanner for S-Ranks only', () => {
@@ -2285,7 +2306,7 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
       })
     );
     expect(wtbHtml).toContain('data-testid="wtb-on-banner-toggle"');
-    expect(wtbHtml).toContain('On Banner (UP) (2)');
+    expect(wtbHtml).toContain('On Banner (UP) (4)');
     expect(wtbHtml).toContain(
       'For 2-agent package deals, check Synergy Duos in the What-If Pull Simulator.'
     );
@@ -2293,11 +2314,13 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     const sunbringer = CHARS_BY_ID.get('sunbringer')!;
     const miyabi = CHARS_BY_ID.get('miyabi')!;
     const robin = CHARS_BY_ID.get('robin')!;
+    const kafka = CHARS_BY_ID.get('kafka')!;
     const tierChars = [
       ...SAMPLE_CHARS.slice(0, 4),
       sunbringer,
       miyabi,
       robin,
+      kafka,
     ];
     const tierIds = tierChars.map((c) => c.id);
     const tierEngine = createOptimizerEngine();
@@ -2317,6 +2340,9 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     const sunbringerEntry = tierEntries.find(
       (entry) => entry.character.id === sunbringer.id
     )!;
+    const kafkaEntry = tierEntries.find(
+      (entry) => entry.character.id === kafka.id
+    )!;
     const miyabiEntry = tierEntries.find(
       (entry) => entry.character.id === miyabi.id
     )!;
@@ -2324,6 +2350,15 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     const sunbringerTileHtml = renderToStaticMarkup(
       createElement(TierBoardTile, {
         item: sunbringerEntry,
+        charactersById: CHARS_BY_ID,
+        investmentBadge: null,
+        onOpenDetail: () => {},
+        onJumpTeam: () => {},
+      })
+    );
+    const kafkaTileHtml = renderToStaticMarkup(
+      createElement(TierBoardTile, {
+        item: kafkaEntry,
         charactersById: CHARS_BY_ID,
         investmentBadge: null,
         onOpenDetail: () => {},
@@ -2341,6 +2376,10 @@ describe('On Banner (UP) S-Rank Filtering & Badges', () => {
     );
     expect(sunbringerTileHtml).toContain('data-testid="on-banner-badge"');
     expect(sunbringerTileHtml).toContain('>UP<');
+    expect(sunbringerTileHtml).toContain('ends Jan 12');
+    expect(kafkaTileHtml).toContain('data-testid="on-banner-badge"');
+    expect(kafkaTileHtml).toContain('>UP<');
+    expect(kafkaTileHtml).toContain('ends Jan 21');
     expect(miyabiTileHtml).not.toContain('data-testid="on-banner-badge"');
 
     const sharedOptionBase = {

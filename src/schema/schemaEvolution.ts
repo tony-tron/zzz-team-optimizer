@@ -1119,6 +1119,7 @@ const SCALAR_TOP_FIELDS: readonly (keyof Character)[] = [
   'name',
   'released',
   'onBanner',
+  'bannerEndDate',
   'rank',
   'specialty',
   'attribute',
@@ -1332,6 +1333,17 @@ export function validateCharacterSchema(char: Character): string[] {
   }
   if (char.onBanner !== undefined && typeof char.onBanner !== 'boolean') {
     errors.push('onBanner must be a boolean when defined.');
+  }
+  if (char.bannerEndDate !== undefined) {
+    if (
+      typeof char.bannerEndDate !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(char.bannerEndDate)
+    ) {
+      errors.push('bannerEndDate must be a YYYY-MM-DD string when defined.');
+    }
+    if (char.onBanner !== true) {
+      errors.push('bannerEndDate may only be set when onBanner is true.');
+    }
   }
   if (char.rank !== 'S' && char.rank !== 'A') {
     errors.push(`rank "${String(char.rank)}" must be "S" or "A".`);

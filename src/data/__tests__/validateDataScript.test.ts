@@ -12,6 +12,7 @@ import { validateCharacterSchema } from '@/schema';
 import {
   matchExistingCharacter,
   parseEnkaAvatars,
+  parseFandomBannerEndDate,
   parseFandomBannerFeaturedSRanks,
   parseFandomCurrentBannerPages,
   parseFandomPlayableAgents,
@@ -1072,6 +1073,37 @@ describe('Active S-Rank UP Banner Syncing', () => {
     expect(parseFandomBannerFeaturedSRanks(queryWikitextPayload)).toEqual([
       'Hoshimi Miyabi',
     ]);
+
+    const kafkaWikitextPayload = {
+      parse: {
+        wikitext: {
+          '*': [
+            '{{Signal Search Infobox',
+            "|name     = Final Act's Nocturne 2027-01-01",
+            '|time_end = 2027-01-21 14:59:59',
+            '}}',
+          ].join('\n'),
+        },
+      },
+    };
+    const aliceWikitextPayload = {
+      parse: {
+        wikitext: {
+          '*': [
+            '{{Signal Search Infobox',
+            '|name     = Sworn to Noble Courage 2027-01-01',
+            '|time_end = 2027-01-12 14:59:59',
+            '}}',
+          ].join('\n'),
+        },
+      },
+    };
+    expect(parseFandomBannerEndDate(kafkaWikitextPayload)).toBe('2027-01-21');
+    expect(parseFandomBannerEndDate(aliceWikitextPayload)).toBe('2027-01-12');
+    expect(
+      parseFandomBannerEndDate('* 2027/01/01 12:00 (server time) – 2027/01/21 14:59 (server time)')
+    ).toBe('2027-01-21');
+    expect(parseFandomBannerEndDate('no date here')).toBeUndefined();
   });
 
   it('syncs onBanner only on matched S-Rank agents, clears ended banners, fails safe on empty feeds, and passes validateRepositoryData', () => {
@@ -1079,6 +1111,7 @@ describe('Active S-Rank UP Banner Syncing', () => {
     expect(emptySafe.changed).toBe(false);
     expect(emptySafe.addedBannerCharacterIds).toEqual([]);
     expect(emptySafe.removedBannerCharacterIds).toEqual([]);
+    expect(emptySafe.updatedBannerEndDateCharacterIds).toEqual([]);
 
     const aRankOnlySafe = syncBannerAgents(CANONICAL_CHARACTERS, [
       { name: 'Anby Demara' },
@@ -1087,27 +1120,37 @@ describe('Active S-Rank UP Banner Syncing', () => {
     expect(aRankOnlySafe.changed).toBe(false);
     expect(
       aRankOnlySafe.updatedCharacters.filter((c) => c.onBanner === true).map((c) => c.id)
-    ).toEqual(['sunbringer', 'robin']);
+    ).toEqual(['alice', 'sunbringer', 'robin', 'kafka']);
 
     const rotated = scaffoldMissingAgents(CANONICAL_CHARACTERS, [], {
       date: '2026-12-16',
       nextVersion: '4.2.10',
       bannerAgents: [
-        { name: 'Sunbringer' },
-        { name: 'Hoshimi Miyabi' },
-        { name: 'Anby Demara' },
+        { name: 'Sunbringer', bannerEndDate: '2027-01-28' },
+        { name: 'Hoshimi Miyabi', bannerEndDate: '2027-02-10' },
+        { name: 'Anby Demara', bannerEndDate: '2027-02-10' },
       ],
     });
 
     expect(rotated.addedBannerCharacterIds).toEqual(['miyabi']);
-    expect(rotated.removedBannerCharacterIds).toEqual(['robin']);
+    expect(rotated.updatedBannerEndDateCharacterIds).toEqual(['sunbringer']);
+    expect(rotated.removedBannerCharacterIds).toEqual(['alice', 'robin', 'kafka']);
 
     const byId = new Map(rotated.updatedCharacters.map((c) => [c.id, c]));
     expect(byId.get('sunbringer')?.onBanner).toBe(true);
+    expect(byId.get('sunbringer')?.bannerEndDate).toBe('2027-01-28');
     expect(byId.get('miyabi')?.onBanner).toBe(true);
+    expect(byId.get('miyabi')?.bannerEndDate).toBe('2027-02-10');
+    expect(byId.get('alice')?.onBanner).toBeUndefined();
+    expect(byId.get('alice')?.bannerEndDate).toBeUndefined();
     expect(byId.get('robin')?.onBanner).toBeUndefined();
+    expect(byId.get('robin')?.bannerEndDate).toBeUndefined();
+    expect(byId.get('kafka')?.onBanner).toBeUndefined();
+    expect(byId.get('kafka')?.bannerEndDate).toBeUndefined();
     expect(byId.get('anby')?.onBanner).toBeUndefined();
     expect(rotated.prBody).toContain('Active S-Rank UP Banners Updated (`onBanner: true`)');
+    expect(rotated.prBody).toContain('ends 2027-02-10');
+    expect(rotated.prBody).toContain('Updated `bannerEndDate` to `2027-01-28`');
     expect(rotated.prBody).toContain(
       'Review newly featured UP / rerun S-Rank agent(s) & Signature W-Engines'
     );

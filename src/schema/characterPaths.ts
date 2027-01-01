@@ -198,6 +198,7 @@ const ACTION_DAMAGE_TYPE_SET: ReadonlySet<string> = new Set(ACTION_DAMAGE_TYPES)
 
 const OPTIONAL_CHARACTER_PATHS: ReadonlySet<string> = new Set([
   'onBanner',
+  'bannerEndDate',
   'extraSynergy',
   'traits',
   'traits.anomalySubtype',
@@ -236,6 +237,7 @@ export const VALID_CHARACTER_FIELD_PATHS: ReadonlySet<string> = new Set([
   'name',
   'released',
   'onBanner',
+  'bannerEndDate',
   'rank',
   'specialty',
   'attribute',
@@ -938,6 +940,11 @@ export function validateCharacterOverrideValue(fieldPath: string, value: unknown
     case 'traits.ignoreStunWindowForMultiplier':
       if (fieldPath !== 'released' && (value === undefined || value === null)) return [];
       return typeof value === 'boolean' ? [] : [`${fieldPath} must be a boolean.`];
+    case 'bannerEndDate':
+      if (value === undefined || value === null) return [];
+      return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? []
+        : ['bannerEndDate must be a YYYY-MM-DD string.'];
     case 'rank':
       return AGENT_RANK_SET.has(String(value)) ? [] : [`Invalid rank "${String(value)}".`];
     case 'specialty':
@@ -1103,6 +1110,7 @@ export function formatCharacterKeyOrder(character: Character): Character {
     'name',
     'released',
     'onBanner',
+    'bannerEndDate',
     'rank',
     'specialty',
     'attribute',
