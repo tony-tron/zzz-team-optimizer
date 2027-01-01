@@ -1035,54 +1035,6 @@ export function EndgameView(): JSX.Element {
         </div>
       </Card>
 
-      {/* Solver Results (Prioritized Above Stage Setup) */}
-      <DistinctTeamsResultsList
-        slots={currentPreset.slots}
-        buffOptions={showBuffOptions ? currentPreset.buffOptions : undefined}
-        allowDuplicateBuffOptions={
-          currentPreset.allowDuplicateBuffOptions !== false
-        }
-        allowedCharacterIds={currentPreset.allowedCharacterIds}
-        allowAgentReuseAcrossSlots={currentPreset.allowAgentReuseAcrossSlots}
-        trialInvestmentMode={currentPreset.trialInvestmentMode}
-        onlyIncludeBuilt={isTrialMode ? false : onlyIncludeBuilt}
-        onlyIncludeReleased={onlyIncludeReleased}
-        minTeamStrength={parsedMinStrength}
-        maxOptions={maxOptions}
-        characters={characters}
-        charactersById={charactersById}
-        builtIdSet={builtIdSet}
-        onSolveMetaChange={setSolveMeta}
-        onPreviewAllAgents={() => setOnlyIncludeBuilt(false)}
-        onIncludeUnreleased={() => setOnlyIncludeReleased(false)}
-        onClearMinStrength={() => setMinStrengthInput('')}
-        onClearPinsAndBans={handleClearAllPinsAndBans}
-      />
-
-      {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
-      {showBuffOptions ? (
-        <BuffOptionsEditor
-          key={`buffs-${resolvedTab}`}
-          buffOptions={currentPreset.buffOptions ?? []}
-          allowDuplicateBuffOptions={
-            currentPreset.allowDuplicateBuffOptions !== false
-          }
-          defaultOpen={resolvedTab === 'custom'}
-          onChangeBuffOptions={(nextOpts) =>
-            updateCurrentPreset((prev) => ({
-              ...prev,
-              buffOptions: nextOpts,
-            }))
-          }
-          onChangeAllowDuplicates={(allow) =>
-            updateCurrentPreset((prev) => ({
-              ...prev,
-              allowDuplicateBuffOptions: allow,
-            }))
-          }
-        />
-      ) : null}
-
       {/* Per-Stage Configuration Cards Grid (Condensed by Default on Canonical Presets) */}
       <section aria-label="Stage Configurations" className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -1142,6 +1094,54 @@ export function EndgameView(): JSX.Element {
           ))}
         </div>
       </section>
+
+      {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
+      {showBuffOptions ? (
+        <BuffOptionsEditor
+          key={`buffs-${resolvedTab}`}
+          buffOptions={currentPreset.buffOptions ?? []}
+          allowDuplicateBuffOptions={
+            currentPreset.allowDuplicateBuffOptions !== false
+          }
+          defaultOpen={resolvedTab === 'custom'}
+          onChangeBuffOptions={(nextOpts) =>
+            updateCurrentPreset((prev) => ({
+              ...prev,
+              buffOptions: nextOpts,
+            }))
+          }
+          onChangeAllowDuplicates={(allow) =>
+            updateCurrentPreset((prev) => ({
+              ...prev,
+              allowDuplicateBuffOptions: allow,
+            }))
+          }
+        />
+      ) : null}
+
+      {/* Solver Results */}
+      <DistinctTeamsResultsList
+        slots={currentPreset.slots}
+        buffOptions={showBuffOptions ? currentPreset.buffOptions : undefined}
+        allowDuplicateBuffOptions={
+          currentPreset.allowDuplicateBuffOptions !== false
+        }
+        allowedCharacterIds={currentPreset.allowedCharacterIds}
+        allowAgentReuseAcrossSlots={currentPreset.allowAgentReuseAcrossSlots}
+        trialInvestmentMode={currentPreset.trialInvestmentMode}
+        onlyIncludeBuilt={isTrialMode ? false : onlyIncludeBuilt}
+        onlyIncludeReleased={onlyIncludeReleased}
+        minTeamStrength={parsedMinStrength}
+        maxOptions={maxOptions}
+        characters={characters}
+        charactersById={charactersById}
+        builtIdSet={builtIdSet}
+        onSolveMetaChange={setSolveMeta}
+        onPreviewAllAgents={() => setOnlyIncludeBuilt(false)}
+        onIncludeUnreleased={() => setOnlyIncludeReleased(false)}
+        onClearMinStrength={() => setMinStrengthInput('')}
+        onClearPinsAndBans={handleClearAllPinsAndBans}
+      />
     </div>
   );
 }

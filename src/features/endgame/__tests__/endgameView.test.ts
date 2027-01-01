@@ -348,11 +348,11 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(html).not.toContain('Apply Boss / Stage Preset');
     expect(html).not.toContain('Pin Agents');
     expect(html).not.toContain('Ban Agents');
-    // Results section must appear above Stage Configurations
+    // Stage Configurations must appear above Optimal Clear results
     const resultsIdx = html.indexOf('distinct-teams-results');
     const stagesIdx = html.indexOf('stage-slot-card-1');
-    expect(resultsIdx).toBeGreaterThan(-1);
-    expect(stagesIdx).toBeGreaterThan(resultsIdx);
+    expect(stagesIdx).toBeGreaterThan(-1);
+    expect(resultsIdx).toBeGreaterThan(stagesIdx);
   });
 
   it('provides helpers for Shiyu, Threshold Simulation, Annihilation Simulacrum, and active limited events', () => {

@@ -13,7 +13,7 @@
       "summary": "Added Threshold Simulation, Annihilation Simulacrum, and Opening Act: Enter the Knight event presets.",
       "details": [
         "Reorganized the Stages tab into Shiyu Defense (Frontier 5 and 4), Deadly Assault, Threshold Simulation (Easy Mode and Hard Mode: Myriad Endgame), Annihilation Simulacrum (Standard and Extreme), limited-time Events, and Custom setups.",
-        "Prioritized Optimal Clear results above Stage Configurations and condensed canonical stage cards and selectable buff options to compact summaries by default (click Edit to adjust boss elements, stun profiles, formulas, or pins/bans).",
+        "Condensed canonical stage cards and selectable buff options to compact summaries by default above Optimal Clear (click Edit to adjust boss elements, stun profiles, formulas, or pins/bans).",
         "Added Annihilation Simulacrum Season 2 (v3.3) with independent per-boss recommendations (agent reuse allowed), Lv.60 M0W1 trial baseline evaluation, and Extreme Mode's 12-agent trial pool and trial bonuses.",
         "Added Opening Act: Enter the Knight (v3.4, active through January 13, 2027) lightweight 2-squad commission presets grouped across Acts 1–4, with an Event badge on the Stages tab that clears once viewed.",
         "Added clean shareable URLs for each stage mode and active event."
