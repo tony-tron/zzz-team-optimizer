@@ -26,6 +26,7 @@ import {
 export interface BuffOptionsEditorProps {
   buffOptions: readonly SelectableBuffOption[];
   allowDuplicateBuffOptions: boolean;
+  defaultOpen?: boolean;
   onChangeBuffOptions: (next: SelectableBuffOption[]) => void;
   onChangeAllowDuplicates: (allow: boolean) => void;
 }
@@ -33,11 +34,12 @@ export interface BuffOptionsEditorProps {
 export function BuffOptionsEditor({
   buffOptions,
   allowDuplicateBuffOptions,
+  defaultOpen = false,
   onChangeBuffOptions,
   onChangeAllowDuplicates,
 }: BuffOptionsEditorProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [sectionOpen, setSectionOpen] = useState<boolean>(true);
+  const [sectionOpen, setSectionOpen] = useState<boolean>(defaultOpen);
 
   const toggleExpanded = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -63,84 +65,117 @@ export function BuffOptionsEditor({
   return (
     <Card
       variant="default"
-      padding="md"
+      padding={sectionOpen ? 'md' : 'sm'}
       data-testid="buff-options-editor"
-      className="space-y-3"
+      className={sectionOpen ? 'space-y-3' : 'space-y-2'}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <SparklesIcon size={16} className="text-[var(--accent-primary-text)]" />
-          <h2 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <SparklesIcon size={15} className="shrink-0 text-[var(--accent-primary-text)]" />
+          <h2 className="font-display text-xs font-bold tracking-wider text-[var(--text-primary)] sm:text-sm">
             Selectable Buff Options
           </h2>
-          <Badge variant="accent" mono>
+          <Badge variant="accent" size="sm" mono>
             {buffOptions.length} option{buffOptions.length === 1 ? '' : 's'}
           </Badge>
-          <span className="text-xs text-[var(--text-secondary)]">
-            Solver assigns the highest-value buff per stage
-          </span>
+          {!sectionOpen ? (
+            <Badge variant="outline" size="sm">
+              Dup: {allowDuplicateBuffOptions ? 'ON' : 'OFF'}
+            </Badge>
+          ) : (
+            <span className="text-xs text-[var(--text-secondary)]">
+              Solver assigns the highest-value buff per stage
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={allowDuplicateBuffOptions}
-            onClick={() => onChangeAllowDuplicates(!allowDuplicateBuffOptions)}
-            className={[
-              'st-touch-adaptive inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
-              allowDuplicateBuffOptions
-                ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
-                : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-            ].join(' ')}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                allowDuplicateBuffOptions
-                  ? 'bg-[var(--accent-primary-text)]'
-                  : 'bg-[var(--border-strong)]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>Allow Duplicate Buffs: {allowDuplicateBuffOptions ? 'ON' : 'OFF'}</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sectionOpen ? (
+            <>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={allowDuplicateBuffOptions}
+                onClick={() => onChangeAllowDuplicates(!allowDuplicateBuffOptions)}
+                className={[
+                  'st-touch-adaptive inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors',
+                  allowDuplicateBuffOptions
+                    ? 'border-[var(--border-active)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    allowDuplicateBuffOptions
+                      ? 'bg-[var(--accent-primary-text)]'
+                      : 'bg-[var(--border-strong)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>Allow Duplicate Buffs: {allowDuplicateBuffOptions ? 'ON' : 'OFF'}</span>
+              </button>
 
-          <SampleBuffPicker
-            presentation="drawer"
-            initialCategory="stageBuff"
-            triggerLabel="Import Buff Preset"
-            title="Import Selectable Stage Buff Option"
-            onApplyEffects={(appliedEffects, meta) => {
-              if (appliedEffects.length === 0 && meta.presets.length === 0) return;
-              const nextOpt = createBuffOptionFromApplyMeta(appliedEffects, meta);
-              setSectionOpen(true);
-              onChangeBuffOptions([...buffOptions, nextOpt]);
-            }}
-          />
+              <SampleBuffPicker
+                presentation="drawer"
+                initialCategory="stageBuff"
+                triggerLabel="Import Buff Preset"
+                title="Import Selectable Stage Buff Option"
+                onApplyEffects={(appliedEffects, meta) => {
+                  if (appliedEffects.length === 0 && meta.presets.length === 0) return;
+                  const nextOpt = createBuffOptionFromApplyMeta(appliedEffects, meta);
+                  setSectionOpen(true);
+                  onChangeBuffOptions([...buffOptions, nextOpt]);
+                }}
+              />
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleAddBlank}
+                leftIcon={<PlusIcon size={14} />}
+              >
+                Add Buff
+              </Button>
+            </>
+          ) : null}
 
           <Button
-            variant="primary"
-            size="sm"
-            onClick={handleAddBlank}
-            leftIcon={<PlusIcon size={14} />}
-          >
-            Add Buff
-          </Button>
-
-          <Button
-            variant="ghost"
+            variant={sectionOpen ? 'secondary' : 'outline'}
             size="sm"
             onClick={() => setSectionOpen((prev) => !prev)}
             aria-expanded={sectionOpen}
             rightIcon={
-              sectionOpen ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />
+              sectionOpen ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />
             }
           >
-            {sectionOpen ? 'Collapse' : 'Expand'}
+            {sectionOpen ? 'Done' : 'Edit'}
           </Button>
         </div>
       </div>
+
+      {/* Collapsed 1-Line Summary Chip Strip */}
+      {!sectionOpen && buffOptions.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          data-testid="buff-options-summary-strip"
+        >
+          {buffOptions.map((opt) => (
+            <Badge
+              key={opt.id}
+              variant="secondary"
+              size="sm"
+              title={
+                opt.effects.length > 0
+                  ? opt.effects.map((e) => formatEffectBlockSummary(e)).join(' · ')
+                  : opt.description ?? opt.name
+              }
+            >
+              {opt.name}
+            </Badge>
+          ))}
+        </div>
+      ) : null}
 
       {sectionOpen ? (
         buffOptions.length === 0 ? (

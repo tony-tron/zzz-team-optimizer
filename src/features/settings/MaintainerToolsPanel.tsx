@@ -19,6 +19,7 @@ import {
   resetAllEndgameSessionModes,
   useEndgameSessionState,
   validateEndgamePresetForExport,
+  type CoreRotationMode,
 } from '@/features/endgame';
 import { CheckIcon, CodeIcon, ResetIcon, WarningIcon } from '@/icons';
 import {
@@ -27,7 +28,7 @@ import {
   validateCharacterSchema,
 } from '@/schema';
 import { useMergedCharacters, useUserProfile } from '@/state';
-import type { Character, EndgameMode } from '@/types';
+import type { Character } from '@/types';
 
 export interface MaintainerSchemaReport {
   totalCount: number;
@@ -109,7 +110,7 @@ async function copyText(text: string): Promise<boolean> {
 export function MaintainerToolsPanel(): JSX.Element {
   const { exportOverridesAsJson, exportMergedCharactersAsJson } = useUserProfile();
   const { characters } = useMergedCharacters();
-  const { presetsByMode } = useEndgameSessionState();
+  const { presetsByMode, presetsById } = useEndgameSessionState();
 
   const [targetVersion, setTargetVersion] = useState<string>(() =>
     suggestNextPatchVersion(LATEST_DATA_VERSION)
@@ -118,7 +119,7 @@ export function MaintainerToolsPanel(): JSX.Element {
     new Date().toISOString().slice(0, 10)
   );
   const [selectedExportMode, setSelectedExportMode] =
-    useState<EndgameMode>('deadly-assault');
+    useState<'shiyu-frontier-4' | 'shiyu-frontier-5' | 'deadly-assault' | 'custom'>('deadly-assault');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [showSchemaDetails, setShowSchemaDetails] = useState<boolean>(false);
 
@@ -128,12 +129,12 @@ export function MaintainerToolsPanel(): JSX.Element {
   );
 
   const rotationsDiff = useMemo(
-    () => diffCanonicalRotations(CANONICAL_ROTATIONS, presetsByMode),
-    [presetsByMode]
+    () => diffCanonicalRotations(CANONICAL_ROTATIONS, presetsByMode, presetsById),
+    [presetsByMode, presetsById]
   );
 
   const rotationValidationErrors = useMemo(() => {
-    const modesToCheck: readonly EndgameMode[] = [
+    const modesToCheck: readonly ('shiyu-frontier-4' | 'shiyu-frontier-5' | 'deadly-assault' | 'custom')[] = [
       'shiyu-frontier-4',
       'shiyu-frontier-5',
       'deadly-assault',
@@ -149,9 +150,10 @@ export function MaintainerToolsPanel(): JSX.Element {
       exportMergedRotationsJson(
         CANONICAL_ROTATIONS,
         presetsByMode,
-        targetDate.trim() || undefined
+        targetDate.trim() || undefined,
+        presetsById
       ),
-    [presetsByMode, targetDate]
+    [presetsByMode, presetsById, targetDate]
   );
 
   const selectedPresetJson = useMemo(
@@ -474,7 +476,7 @@ export function MaintainerToolsPanel(): JSX.Element {
               aria-label="Select endgame mode preset to copy"
               value={selectedExportMode}
               onChange={(e) =>
-                setSelectedExportMode(e.target.value as EndgameMode)
+                setSelectedExportMode(e.target.value as CoreRotationMode)
               }
               className="min-h-[34px] rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
             >

@@ -278,6 +278,12 @@ function buildPerCharFilterParts(
     );
     parts.push(checks.length === 1 ? checks[0]! : `(${checks.join(' || ')})`);
   }
+  if (filter.characterNames && filter.characterNames.length > 0) {
+    const checks = filter.characterNames.map(
+      (n) => `name == ${JSON.stringify(n)}`
+    );
+    parts.push(checks.length === 1 ? `(${checks[0]!})` : `(${checks.join(' || ')})`);
+  }
   return parts;
 }
 
@@ -344,7 +350,8 @@ function buildSingleStatEffectFormula(
       Boolean(filter?.attributes?.length) ||
       Boolean(filter?.actions?.length) ||
       Boolean(filter?.tags?.length) ||
-      Boolean(filter?.assistTypes?.length);
+      Boolean(filter?.assistTypes?.length) ||
+      Boolean(filter?.characterNames?.length);
 
     const trig = block.trigger;
     const isStunWin = trig?.kind === 'stunWindow';
@@ -433,7 +440,8 @@ function buildSingleStatEffectFormula(
       Boolean(filter?.attributes?.length) ||
       Boolean(filter?.actions?.length) ||
       Boolean(filter?.tags?.length) ||
-      Boolean(filter?.assistTypes?.length);
+      Boolean(filter?.assistTypes?.length) ||
+      Boolean(filter?.characterNames?.length);
     if (block.scope === 'team' && !hasFilter) {
       const core = `${winScaleExpr} * (TotalDamageFocus + LacerationDamageBonusBenefit) * ${effCalStr}`;
       return wrapWithTrigger(core, triggerExpr);
@@ -489,7 +497,8 @@ function buildSingleStatEffectFormula(
     Boolean(perAgentUptimeExpr) ||
     Boolean(filter?.specialties?.length) ||
     Boolean(filter?.tags?.length) ||
-    Boolean(filter?.assistTypes?.length);
+    Boolean(filter?.assistTypes?.length) ||
+    Boolean(filter?.characterNames?.length);
 
   // Team Scope (no agent-level filtering)
   if (block.scope === 'team' && !hasAgentOnlyFilter) {
@@ -966,7 +975,8 @@ function tryCompileFastStatEffect(
     Boolean(filter?.attributes?.length) ||
     hasActions ||
     Boolean(filter?.tags?.length) ||
-    Boolean(filter?.assistTypes?.length);
+    Boolean(filter?.assistTypes?.length) ||
+    Boolean(filter?.characterNames?.length);
 
   if (block.stat === 'flatScore') {
     if (block.scope === 'team' && !hasFilter) {
@@ -1104,9 +1114,13 @@ function tryCompileFastStatEffect(
       ? filter.assistTypes.map((a) => makePerCharFieldGetter(ASSIST_CHAR_FLAG[a]))
       : null;
     const tagNeedles = filter?.tags?.length ? filter.tags.slice() : null;
+    const nameSet = filter?.characterNames?.length
+      ? new Set(filter.characterNames)
+      : null;
 
     const matchChar = (p: PerCharRuntimeContext): number => {
       if (selfName && p.name !== selfName) return 0;
+      if (nameSet && !nameSet.has(p.name)) return 0;
       let mult = 1;
       if (specGetters) {
         let sSum = 0;
@@ -1507,6 +1521,7 @@ function summarizeTrigger(trigger?: EffectTrigger): string {
 function summarizeFilter(filter?: EffectFilter): string {
   if (!filter) return '';
   const parts: string[] = [];
+  if (filter.characterNames?.length) parts.push(filter.characterNames.join('/'));
   if (filter.attributes?.length) parts.push(filter.attributes.join('/'));
   if (filter.specialties?.length) parts.push(filter.specialties.join('/'));
   if (filter.actions?.length) parts.push(filter.actions.join('/'));

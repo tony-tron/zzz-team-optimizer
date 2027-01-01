@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   buildNavUrlFromLocation,
   normalizeNavState,
+  parseNavStateFromLocation,
   parseNavStateFromSearch,
 } from '../index';
+import { CANONICAL_EVENTS, CANONICAL_ROTATIONS } from '@/data';
+import { resolveRouteSeoMeta } from '@/seo/routeMeta';
 import { OptimizerProvider, useOptimizer } from '@/context';
 import { UserProfileProvider } from '@/state';
 
@@ -48,6 +51,8 @@ describe('navigationHistory URL synchronization helpers', () => {
   it('parses valid URL query params and falls back safely on invalid values', () => {
     expect(parseNavStateFromSearch('', 'roster')).toEqual({
       tab: 'roster',
+      endgameTab: 'shiyu-defense',
+      eventSlug: null,
       agentId: null,
       settingsSection: 'general',
       whoToBuildMode: 'general',
@@ -60,7 +65,9 @@ describe('navigationHistory URL synchronization helpers', () => {
       )
     ).toEqual({
       tab: 'settings',
-      agentId: null, // agentId only valid when tab === 'roster'
+      endgameTab: 'shiyu-defense',
+      eventSlug: null,
+      agentId: null,
       settingsSection: 'maintainer',
       whoToBuildMode: 'endgame',
     });
@@ -69,6 +76,8 @@ describe('navigationHistory URL synchronization helpers', () => {
       parseNavStateFromSearch('?tab=roster&agent=miyabi', 'teams')
     ).toEqual({
       tab: 'roster',
+      endgameTab: 'shiyu-defense',
+      eventSlug: null,
       agentId: 'miyabi',
       settingsSection: 'general',
       whoToBuildMode: 'general',
@@ -81,6 +90,8 @@ describe('navigationHistory URL synchronization helpers', () => {
       )
     ).toEqual({
       tab: 'tier-list',
+      endgameTab: 'shiyu-defense',
+      eventSlug: null,
       agentId: null,
       settingsSection: 'general',
       whoToBuildMode: 'general',
@@ -90,20 +101,48 @@ describe('navigationHistory URL synchronization helpers', () => {
       parseNavStateFromSearch('?tab=settings&section=lab', 'roster')
     ).toEqual({
       tab: 'settings',
+      endgameTab: 'shiyu-defense',
+      eventSlug: null,
       agentId: null,
       settingsSection: 'lab',
       whoToBuildMode: 'general',
     });
   });
 
-  it('builds canonical app URLs while preserving unrelated query params like Firebase oobCode', () => {
+  it('parses clean canonical pathnames and honors legacy ?tab= links', () => {
+    expect(
+      parseNavStateFromLocation('/stages/annihilation-simulacrum', '')
+    ).toMatchObject({
+      tab: 'endgame',
+      endgameTab: 'annihilation-simulacrum',
+      eventSlug: null,
+    });
+    expect(
+      parseNavStateFromLocation('/stages/event/opening-act-enter-the-knight', '')
+    ).toMatchObject({
+      tab: 'endgame',
+      endgameTab: 'event',
+      eventSlug: 'opening-act-enter-the-knight',
+    });
+    expect(parseNavStateFromLocation('/tier-list', '')).toMatchObject({
+      tab: 'tier-list',
+    });
+    expect(
+      parseNavStateFromLocation('/', '?tab=teams')
+    ).toMatchObject({
+      tab: 'teams',
+    });
+  });
+
+  it('builds clean canonical path URLs while preserving unrelated query params like Firebase oobCode', () => {
     const baseHref =
-      'https://example.com/?mode=signIn&oobCode=SECRET123&tab=teams#section';
+      'https://example.com/old?mode=signIn&oobCode=SECRET123&tab=teams#section';
 
     const rosterHomeUrl = buildNavUrlFromLocation(
       baseHref,
       normalizeNavState({ tab: 'roster', agentId: null })
     );
+    expect(rosterHomeUrl.startsWith('/?')).toBe(true);
     expect(rosterHomeUrl).toContain('mode=signIn');
     expect(rosterHomeUrl).toContain('oobCode=SECRET123');
     expect(rosterHomeUrl).not.toContain('tab=');
@@ -114,15 +153,37 @@ describe('navigationHistory URL synchronization helpers', () => {
       baseHref,
       normalizeNavState({ tab: 'roster', agentId: 'miyabi' })
     );
-    expect(rosterAgentUrl).toContain('tab=roster');
+    expect(rosterAgentUrl.startsWith('/?')).toBe(true);
     expect(rosterAgentUrl).toContain('agent=miyabi');
     expect(rosterAgentUrl).toContain('oobCode=SECRET123');
+
+    const asUrl = buildNavUrlFromLocation(
+      baseHref,
+      normalizeNavState({
+        tab: 'endgame',
+        endgameTab: 'annihilation-simulacrum',
+      })
+    );
+    expect(asUrl.startsWith('/stages/annihilation-simulacrum?')).toBe(true);
+    expect(asUrl).not.toContain('tab=');
+    expect(asUrl).toContain('oobCode=SECRET123');
+
+    const evUrl = buildNavUrlFromLocation(
+      baseHref,
+      normalizeNavState({
+        tab: 'endgame',
+        endgameTab: 'event',
+        eventSlug: 'opening-act-enter-the-knight',
+      })
+    );
+    expect(evUrl.startsWith('/stages/event/opening-act-enter-the-knight?')).toBe(true);
+    expect(evUrl).toContain('oobCode=SECRET123');
 
     const wtbEndgameUrl = buildNavUrlFromLocation(
       baseHref,
       normalizeNavState({ tab: 'who-to-build', whoToBuildMode: 'endgame' })
     );
-    expect(wtbEndgameUrl).toContain('tab=who-to-build');
+    expect(wtbEndgameUrl.startsWith('/who-to-build?')).toBe(true);
     expect(wtbEndgameUrl).toContain('wtb=endgame');
     expect(wtbEndgameUrl).toContain('oobCode=SECRET123');
 
@@ -130,16 +191,38 @@ describe('navigationHistory URL synchronization helpers', () => {
       baseHref,
       normalizeNavState({ tab: 'settings', settingsSection: 'lab' })
     );
-    expect(settingsLabUrl).toContain('tab=settings');
+    expect(settingsLabUrl.startsWith('/settings?')).toBe(true);
     expect(settingsLabUrl).toContain('section=lab');
     expect(settingsLabUrl).toContain('oobCode=SECRET123');
+  });
 
-    const settingsMaintainerUrl = buildNavUrlFromLocation(
-      baseHref,
-      normalizeNavState({ tab: 'settings', settingsSection: 'maintainer' })
+  it('resolves rich SEO metadata for stage modes and active events', () => {
+    const asMeta = resolveRouteSeoMeta(
+      { tab: 'endgame', endgameTab: 'annihilation-simulacrum' },
+      CANONICAL_ROTATIONS,
+      CANONICAL_EVENTS,
+      '2026-12-31'
     );
-    expect(settingsMaintainerUrl).toContain('tab=settings');
-    expect(settingsMaintainerUrl).toContain('section=maintainer');
-    expect(settingsMaintainerUrl).toContain('oobCode=SECRET123');
+    expect(asMeta.canonicalUrl).toBe(
+      'https://zzz-team-optimizer.web.app/stages/annihilation-simulacrum'
+    );
+    expect(asMeta.title).toContain('Annihilation Simulacrum');
+    expect(asMeta.bodyHtml).toContain('Haytor');
+    expect(asMeta.bodyHtml).toContain('Vivian');
+
+    const evMeta = resolveRouteSeoMeta(
+      {
+        tab: 'endgame',
+        endgameTab: 'event',
+        eventSlug: 'opening-act-enter-the-knight',
+      },
+      CANONICAL_ROTATIONS,
+      CANONICAL_EVENTS,
+      '2026-12-31'
+    );
+    expect(evMeta.canonicalUrl).toBe(
+      'https://zzz-team-optimizer.web.app/stages/event/opening-act-enter-the-knight'
+    );
+    expect(evMeta.bodyHtml).toContain('Sunny Village');
   });
 });

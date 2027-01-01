@@ -10,7 +10,16 @@ import {
   type ReactNode,
 } from 'react';
 import type { AppNavTabId } from '@/components/layout';
+import {
+  CANONICAL_EVENTS,
+  CANONICAL_ROTATIONS,
+  getActiveLimitedEvents,
+} from '@/data';
 import { deepEqualValues } from '@/schema';
+import {
+  resolveRouteSeoMeta,
+  type EndgameNavTab,
+} from '@/seo/routeMeta';
 import { useAuthSync, useMergedCharacters, useUserProfile } from '@/state';
 import type {
   AbBalanceDiffRequest,
@@ -36,7 +45,7 @@ import {
   areNavStatesEqual,
   buildNavUrlFromLocation,
   normalizeNavState,
-  parseNavStateFromSearch,
+  parseNavStateFromLocation,
   type AppNavHistoryState,
   type SettingsNavSection,
   type WhoToBuildNavMode,
@@ -55,6 +64,9 @@ export interface OptimizerContextValue {
   tierByCharacterId: ReadonlyMap<string, CharacterTierEntry>;
   activeTab: AppNavTabId;
   setActiveTab: (tab: AppNavTabId) => void;
+  activeEndgameTab: EndgameNavTab;
+  activeEventSlug: string | null;
+  setActiveEndgameTab: (tab: EndgameNavTab, eventSlug?: string | null) => void;
   selectedCharacterId: string | null;
   openCharacterDetail: (characterId: string) => void;
   closeCharacterDetail: () => void;
@@ -110,25 +122,56 @@ function areStringArraysEqual(a: readonly string[], b: readonly string[]): boole
   return true;
 }
 
+function sanitizeEventEndgameState(state: AppNavHistoryState): AppNavHistoryState {
+  if (state.tab !== 'endgame' || state.endgameTab !== 'event') return state;
+  const activeEvents = getActiveLimitedEvents();
+  if (activeEvents.length === 0) {
+    return { ...state, endgameTab: 'shiyu-defense', eventSlug: null };
+  }
+  if (state.eventSlug && activeEvents.some((e) => e.slug === state.eventSlug)) {
+    return state;
+  }
+  return { ...state, eventSlug: activeEvents[0]!.slug };
+}
+
 function createInitialNavState(
   initialTab?: AppNavTabId,
   initialWhoToBuildMode?: WhoToBuildNavMode
 ): AppNavHistoryState {
   if (initialTab || initialWhoToBuildMode) {
-    return normalizeNavState(
-      {
-        tab: initialTab,
-        ...(initialWhoToBuildMode
-          ? { whoToBuildMode: initialWhoToBuildMode }
-          : {}),
-      },
-      initialTab ?? 'roster'
+    return sanitizeEventEndgameState(
+      normalizeNavState(
+        {
+          tab: initialTab,
+          ...(initialWhoToBuildMode
+            ? { whoToBuildMode: initialWhoToBuildMode }
+            : {}),
+        },
+        initialTab ?? 'roster'
+      )
     );
   }
   if (typeof window !== 'undefined') {
-    return parseNavStateFromSearch(window.location.search, 'roster');
+    return sanitizeEventEndgameState(
+      parseNavStateFromLocation(
+        window.location.pathname,
+        window.location.search,
+        'roster'
+      )
+    );
   }
   return normalizeNavState(null, 'roster');
+}
+
+function upsertHeadMeta(
+  selector: string,
+  createEl: () => HTMLElement,
+  apply: (el: HTMLElement) => void
+): void {
+  const existing = document.head.querySelector(selector) as HTMLElement | null;
+  const el = existing ?? createEl();
+  apply(el);
+  if (!existing) document.head.appendChild(el);
 }
 
 export function OptimizerProvider({
@@ -164,6 +207,12 @@ export function OptimizerProvider({
     []
   );
   const [activeTab, setActiveTabState] = useState<AppNavTabId>(initialNavState.tab);
+  const [activeEndgameTab, setActiveEndgameTabState] = useState<EndgameNavTab>(
+    initialNavState.endgameTab
+  );
+  const [activeEventSlug, setActiveEventSlugState] = useState<string | null>(
+    initialNavState.eventSlug
+  );
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(
     initialNavState.agentId
   );
@@ -433,11 +482,19 @@ export function OptimizerProvider({
       const stateCandidate = (
         event.state as { zzzNav?: Partial<AppNavHistoryState> } | null
       )?.zzzNav;
-      const next = stateCandidate
-        ? normalizeNavState(stateCandidate, initialTab ?? 'roster')
-        : parseNavStateFromSearch(window.location.search, initialTab ?? 'roster');
+      const next = sanitizeEventEndgameState(
+        stateCandidate
+          ? normalizeNavState(stateCandidate, initialTab ?? 'roster')
+          : parseNavStateFromLocation(
+              window.location.pathname,
+              window.location.search,
+              initialTab ?? 'roster'
+            )
+      );
       navStateRef.current = next;
       setActiveTabState(next.tab);
+      setActiveEndgameTabState(next.endgameTab);
+      setActiveEventSlugState(next.eventSlug);
       setSelectedCharacterId(next.agentId);
       setSettingsSectionState(next.settingsSection);
       setWhoToBuildModeState(next.whoToBuildMode);
@@ -449,14 +506,78 @@ export function OptimizerProvider({
     };
   }, [initialTab]);
 
+  // Keep document title, description, Open Graph, and canonical URL synced to active view
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.head) return;
+    const meta = resolveRouteSeoMeta(
+      {
+        tab: activeTab,
+        endgameTab: activeEndgameTab,
+        eventSlug: activeEventSlug,
+      },
+      CANONICAL_ROTATIONS,
+      CANONICAL_EVENTS
+    );
+    document.title = meta.title;
+    upsertHeadMeta(
+      'meta[name="description"]',
+      () => {
+        const m = document.createElement('meta');
+        m.name = 'description';
+        return m;
+      },
+      (el) => el.setAttribute('content', meta.description)
+    );
+    upsertHeadMeta(
+      'meta[property="og:title"]',
+      () => {
+        const m = document.createElement('meta');
+        m.setAttribute('property', 'og:title');
+        return m;
+      },
+      (el) => el.setAttribute('content', meta.title)
+    );
+    upsertHeadMeta(
+      'meta[property="og:description"]',
+      () => {
+        const m = document.createElement('meta');
+        m.setAttribute('property', 'og:description');
+        return m;
+      },
+      (el) => el.setAttribute('content', meta.description)
+    );
+    upsertHeadMeta(
+      'meta[property="og:url"]',
+      () => {
+        const m = document.createElement('meta');
+        m.setAttribute('property', 'og:url');
+        return m;
+      },
+      (el) => el.setAttribute('content', meta.canonicalUrl)
+    );
+    upsertHeadMeta(
+      'link[rel="canonical"]',
+      () => {
+        const l = document.createElement('link');
+        l.rel = 'canonical';
+        return l;
+      },
+      (el) => el.setAttribute('href', meta.canonicalUrl)
+    );
+  }, [activeTab, activeEndgameTab, activeEventSlug]);
+
   const commitNavigation = useCallback(
     (updater: (prev: AppNavHistoryState) => AppNavHistoryState) => {
-      const next = normalizeNavState(updater(navStateRef.current), 'roster');
+      const next = sanitizeEventEndgameState(
+        normalizeNavState(updater(navStateRef.current), 'roster')
+      );
       if (areNavStatesEqual(navStateRef.current, next)) {
         return;
       }
       navStateRef.current = next;
       setActiveTabState(next.tab);
+      setActiveEndgameTabState(next.endgameTab);
+      setActiveEventSlugState(next.eventSlug);
       setSelectedCharacterId(next.agentId);
       setSettingsSectionState(next.settingsSection);
       setWhoToBuildModeState(next.whoToBuildMode);
@@ -481,6 +602,22 @@ export function OptimizerProvider({
       commitNavigation((prev) => ({
         ...prev,
         tab,
+        agentId: null,
+      }));
+    },
+    [commitNavigation]
+  );
+
+  const setActiveEndgameTab = useCallback(
+    (endgameTab: EndgameNavTab, eventSlug?: string | null) => {
+      commitNavigation((prev) => ({
+        ...prev,
+        tab: 'endgame',
+        endgameTab,
+        eventSlug:
+          endgameTab === 'event'
+            ? (eventSlug !== undefined ? eventSlug : prev.eventSlug)
+            : null,
         agentId: null,
       }));
     },
@@ -592,6 +729,9 @@ export function OptimizerProvider({
       tierByCharacterId,
       activeTab,
       setActiveTab,
+      activeEndgameTab,
+      activeEventSlug,
+      setActiveEndgameTab,
       selectedCharacterId,
       openCharacterDetail,
       closeCharacterDetail,
@@ -620,6 +760,9 @@ export function OptimizerProvider({
       tierByCharacterId,
       activeTab,
       setActiveTab,
+      activeEndgameTab,
+      activeEventSlug,
+      setActiveEndgameTab,
       selectedCharacterId,
       openCharacterDetail,
       closeCharacterDetail,

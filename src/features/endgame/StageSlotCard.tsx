@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   EffectBlockListEditor,
   ElementWeaknessBar,
@@ -6,7 +6,7 @@ import {
   formatBossCombatProfileSubtext,
   formatEffectBlockSummary,
 } from '@/components/effects';
-import { Badge, Button, Card } from '@/components/ui';
+import { AttributeBadge, Badge, Button, Card } from '@/components/ui';
 import {
   FORMULA_SYMBOL_DOCS,
   lintFormula,
@@ -20,6 +20,24 @@ import {
   cloneStageSlot,
   isStageSlotModified,
 } from './endgameHelpers';
+
+function formatCondensedStunProfile(slot: EndgameStageSlot): string | null {
+  const dur = slot.stunDurationSec ?? 12;
+  const mult = slot.stunDmgMultPct ?? 150;
+  const daze = slot.dazeBarPct ?? 100;
+  const parts: string[] = [];
+  if (dur !== 12 && mult !== 150) {
+    parts.push(`${dur}s · ${mult}% Stun`);
+  } else if (mult !== 150) {
+    parts.push(`${mult}% Stun`);
+  } else if (dur !== 12) {
+    parts.push(`${dur}s Stun`);
+  }
+  if (daze !== 100) {
+    parts.push(`${daze}% Daze`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
 
 interface ClampedNumericInputProps {
   value: number;
@@ -90,9 +108,12 @@ export interface StageSlotCardProps {
   characters: readonly Character[];
   charactersById: ReadonlyMap<string, Character>;
   builtIdSet: ReadonlySet<string>;
+  allowedCharacterIds?: readonly string[];
   crossStagePinConflicts: ReadonlyMap<string, number[]>;
   baselineSlot?: EndgameStageSlot | null;
+  defaultExpanded?: boolean;
   defaultEffectsExpanded?: boolean;
+  expandAllSignal?: { expanded: boolean; nonce: number } | null;
   onChange: (nextSlot: EndgameStageSlot) => void;
 }
 
@@ -102,33 +123,66 @@ export function StageSlotCard({
   characters,
   charactersById,
   builtIdSet,
+  allowedCharacterIds,
   crossStagePinConflicts,
   baselineSlot,
+  defaultExpanded,
   defaultEffectsExpanded = false,
+  expandAllSignal = null,
   onChange,
 }: StageSlotCardProps) {
+  const selectableCharacters =
+    allowedCharacterIds && allowedCharacterIds.length > 0
+      ? characters.filter((c) => allowedCharacterIds.includes(c.id))
+      : characters;
+  const [isExpanded, setIsExpanded] = useState<boolean>(
+    defaultExpanded ?? defaultEffectsExpanded
+  );
   const [effectsExpanded, setEffectsExpanded] = useState<boolean>(
     defaultEffectsExpanded
   );
 
+  const lastSignalNonceRef = useRef<number>(expandAllSignal?.nonce ?? 0);
+
+  useEffect(() => {
+    if (expandAllSignal && expandAllSignal.nonce !== lastSignalNonceRef.current) {
+      lastSignalNonceRef.current = expandAllSignal.nonce;
+      setIsExpanded(expandAllSignal.expanded);
+    }
+  }, [expandAllSignal]);
+
   const activeEffectsCount = slot.effects.filter((e) => e.enabled !== false).length;
   const isSlotModified = isStageSlotModified(slot, baselineSlot);
+  const condensedStunText = formatCondensedStunProfile(slot);
+  const pinnedIds = slot.pinnedCharacterIds ?? [];
+  const bannedIds = slot.bannedCharacterIds ?? [];
+  const hasCondensedMetaRow =
+    slot.weak.length > 0 ||
+    slot.resistant.length > 0 ||
+    Boolean(condensedStunText) ||
+    pinnedIds.length > 0 ||
+    bannedIds.length > 0;
 
   return (
     <Card
       variant="default"
-      padding="md"
+      padding={isExpanded ? 'md' : 'sm'}
       hazardAccent
       data-testid={`stage-slot-card-${slotIndex + 1}`}
-      className={`@container min-w-0 flex flex-col gap-3 ${effectsExpanded ? 'col-span-full' : ''}`}
+      className={`@container min-w-0 flex flex-col ${isExpanded ? 'gap-3' : 'gap-2'} ${isExpanded && effectsExpanded ? 'col-span-full' : ''}`}
     >
-      {/* Header: Stage Badge + Editable Stage / Boss Name + SampleBuffPicker */}
+      {/* Header: Stage Badge + Name (compact or editable) + Edit Toggle */}
       <div className="space-y-2 pt-0.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="chamfer-sm bg-[var(--accent-primary)] px-2 py-0.5 font-display text-xs font-bold tracking-wider text-[var(--accent-primary-ink)]">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span className="chamfer-sm shrink-0 bg-[var(--accent-primary)] px-2 py-0.5 font-display text-xs font-bold tracking-wider text-[var(--accent-primary-ink)]">
               STAGE {slotIndex + 1}
             </span>
+            {!isExpanded ? (
+              <span className="truncate font-display text-sm font-bold text-[var(--text-primary)]">
+                {slot.name || `Stage ${slotIndex + 1}`}
+              </span>
+            ) : null}
             {slot.bossName && slot.bossName !== slot.name ? (
               <Badge variant="secondary" size="sm">
                 Boss: {slot.bossName}
@@ -150,65 +204,173 @@ export function StageSlotCard({
                 leftIcon={<ResetIcon size={13} />}
                 aria-label={`Reset Stage ${slotIndex + 1} to canonical`}
               >
-                Reset Stage
+                Reset
               </Button>
             ) : null}
 
-            <SampleBuffPicker
-              presentation="drawer"
-              triggerLabel="Apply Boss / Stage Preset"
-              title={`Stage ${slotIndex + 1} — Boss & Buff Presets`}
-              onApplyEffects={(effects, meta) =>
-                onChange(applySampleBuffToSlot(slot, effects, meta))
+            {isExpanded ? (
+              <SampleBuffPicker
+                presentation="drawer"
+                triggerLabel="Apply Boss / Stage Preset"
+                title={`Stage ${slotIndex + 1} — Boss & Buff Presets`}
+                onApplyEffects={(effects, meta) =>
+                  onChange(applySampleBuffToSlot(slot, effects, meta))
+                }
+              />
+            ) : null}
+
+            <Button
+              variant={isExpanded ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              aria-expanded={isExpanded}
+              aria-label={
+                isExpanded
+                  ? `Hide Stage ${slotIndex + 1} editor`
+                  : `Edit Stage ${slotIndex + 1}`
               }
-            />
+              rightIcon={
+                isExpanded ? (
+                  <ChevronUpIcon size={13} />
+                ) : (
+                  <ChevronDownIcon size={13} />
+                )
+              }
+            >
+              {isExpanded ? 'Done' : 'Edit'}
+            </Button>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor={`stage-name-${slot.id}-${slotIndex}`}
-            className="text-xs font-semibold text-[var(--text-secondary)]"
-          >
-            Stage / Boss Name
-          </label>
-          <input
-            id={`stage-name-${slot.id}-${slotIndex}`}
-            type="text"
-            value={slot.name}
-            onChange={(e) =>
-              onChange({
-                ...slot,
-                name: e.target.value,
-              })
-            }
-            placeholder={`Stage ${slotIndex + 1} / Boss name...`}
-            className="st-touch-adaptive min-h-[40px] w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-active)] focus:outline-none"
-          />
-        </div>
+        {/* Condensed Summary Body */}
+        {!isExpanded ? (
+          <div className="space-y-2" data-testid={`stage-slot-summary-${slotIndex + 1}`}>
+            {hasCondensedMetaRow ? (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {slot.weak.length > 0 ? (
+                  <span className="inline-flex flex-wrap items-center gap-1 rounded-sm border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-1.5 py-0.5 text-[var(--status-success)]">
+                    <span className="font-semibold">Weak:</span>
+                    {slot.weak.map((attr) => (
+                      <AttributeBadge key={attr} attribute={attr} size="sm" />
+                    ))}
+                  </span>
+                ) : null}
+
+                {slot.resistant.length > 0 ? (
+                  <span className="inline-flex flex-wrap items-center gap-1 rounded-sm border border-[color-mix(in_srgb,var(--status-danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_10%,transparent)] px-1.5 py-0.5 text-[var(--status-danger)]">
+                    <span className="font-semibold">
+                      Resist{slot.resistantDmgPct === 40 ? ' (-40%)' : ''}:
+                    </span>
+                    {slot.resistant.map((attr) => (
+                      <AttributeBadge key={attr} attribute={attr} size="sm" />
+                    ))}
+                  </span>
+                ) : null}
+
+                {condensedStunText ? (
+                  <Badge variant="outline" size="sm" mono>
+                    {condensedStunText}
+                  </Badge>
+                ) : null}
+
+                {pinnedIds.map((id) => {
+                  const conflict = crossStagePinConflicts.has(id);
+                  return (
+                    <Badge
+                      key={`pin-${id}`}
+                      variant={conflict ? 'danger' : 'accent'}
+                      size="sm"
+                    >
+                      Pin: {charactersById.get(id)?.name ?? id}
+                    </Badge>
+                  );
+                })}
+
+                {bannedIds.map((id) => (
+                  <Badge key={`ban-${id}`} variant="danger" size="sm">
+                    Ban: {charactersById.get(id)?.name ?? id}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+
+            {slot.effects.length > 0 ? (
+              <div className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                  <MathFormulaIcon size={12} className="text-[var(--accent-primary-text)]" />
+                  <span className="font-display tracking-wider uppercase">
+                    Stage Effects &amp; Mechanics
+                  </span>
+                  <span className="font-mono-num">
+                    ({activeEffectsCount}/{slot.effects.length})
+                  </span>
+                </div>
+                {slot.effects.map((eff, idx) => (
+                  <div
+                    key={eff.id ?? `condensed-summary-${idx}`}
+                    className={[
+                      'truncate text-xs',
+                      eff.enabled === false
+                        ? 'text-[var(--text-muted)] line-through'
+                        : 'text-[var(--text-secondary)]',
+                    ].join(' ')}
+                    title={formatEffectBlockSummary(eff)}
+                  >
+                    • {formatEffectBlockSummary(eff)}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={`stage-name-${slot.id}-${slotIndex}`}
+              className="text-xs font-semibold text-[var(--text-secondary)]"
+            >
+              Stage / Boss Name
+            </label>
+            <input
+              id={`stage-name-${slot.id}-${slotIndex}`}
+              type="text"
+              value={slot.name}
+              onChange={(e) =>
+                onChange({
+                  ...slot,
+                  name: e.target.value,
+                })
+              }
+              placeholder={`Stage ${slotIndex + 1} / Boss name...`}
+              className="st-touch-adaptive min-h-[40px] w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-active)] focus:outline-none"
+            />
+          </div>
+        )}
       </div>
 
-      {/* 7-Attribute Weakness & Resistance Bar */}
-      <ElementWeaknessBar
-        weak={slot.weak}
-        resistant={slot.resistant}
-        resistantDmgPct={slot.resistantDmgPct ?? 20}
-        label="Stage Weak / Resist"
-        onChange={({ weak, resistant }) =>
-          onChange({
-            ...slot,
-            weak,
-            resistant,
-            ...(resistant.length === 0 ? { resistantDmgPct: undefined } : {}),
-          })
-        }
-        onChangeResistantDmgPct={(pct) =>
-          onChange({
-            ...slot,
-            resistantDmgPct: pct,
-          })
-        }
-      />
+      {/* Expanded Full Editor Controls */}
+      {isExpanded ? (
+        <>
+          {/* 7-Attribute Weakness & Resistance Bar */}
+          <ElementWeaknessBar
+            weak={slot.weak}
+            resistant={slot.resistant}
+            resistantDmgPct={slot.resistantDmgPct ?? 20}
+            label="Stage Weak / Resist"
+            onChange={({ weak, resistant }) =>
+              onChange({
+                ...slot,
+                weak,
+                resistant,
+                ...(resistant.length === 0 ? { resistantDmgPct: undefined } : {}),
+              })
+            }
+            onChangeResistantDmgPct={(pct) =>
+              onChange({
+                ...slot,
+                resistantDmgPct: pct,
+              })
+            }
+          />
 
       {/* Boss Combat Profile (Stun Window & Multiplier, outside Stage Effects) */}
       <div
@@ -444,16 +606,18 @@ export function StageSlotCard({
         ) : null}
       </div>
 
-      {/* Per-Stage Pin (up to 3) & Ban Agents */}
-      <AgentChipSelector
-        slot={slot}
-        slotIndex={slotIndex}
-        characters={characters}
-        charactersById={charactersById}
-        builtIdSet={builtIdSet}
-        crossStagePinConflicts={crossStagePinConflicts}
-        onChange={onChange}
-      />
+          {/* Per-Stage Pin (up to 3) & Ban Agents */}
+          <AgentChipSelector
+            slot={slot}
+            slotIndex={slotIndex}
+            characters={selectableCharacters}
+            charactersById={charactersById}
+            builtIdSet={builtIdSet}
+            crossStagePinConflicts={crossStagePinConflicts}
+            onChange={onChange}
+          />
+        </>
+      ) : null}
     </Card>
   );
 }

@@ -31,6 +31,7 @@ export interface TeamBreakdownDrawerProps {
   assignment: DistinctTeamsSlotAssignment | null;
   slot?: EndgameStageSlot | null;
   buffOptions?: readonly SelectableBuffOption[];
+  trialInvestmentMode?: 'm0w1';
   charactersById: ReadonlyMap<string, Character>;
   builtIdSet: ReadonlySet<string>;
   initialBreakdown?: TeamScoreBreakdown | null;
@@ -121,6 +122,7 @@ export function TeamBreakdownDrawer({
   assignment,
   slot,
   buffOptions,
+  trialInvestmentMode,
   charactersById,
   builtIdSet,
   initialBreakdown,
@@ -148,8 +150,9 @@ export function TeamBreakdownDrawer({
         ? { buffOptions: [...buffOptions] }
         : {}),
       ...(chosenBuffOptionId !== undefined ? { chosenBuffOptionId } : {}),
+      ...(trialInvestmentMode !== undefined ? { trialInvestmentMode } : {}),
     };
-  }, [assignment, slot, buffOptions, chosenBuffOptionId]);
+  }, [assignment, slot, buffOptions, chosenBuffOptionId, trialInvestmentMode]);
 
   useEffect(() => {
     setExpandedOptId(null);
@@ -275,9 +278,14 @@ export function TeamBreakdownDrawer({
           {/* Stage Clear Equation Banner */}
           <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
-                Stage Clear Score
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-xs font-bold tracking-wider text-[var(--text-secondary)]">
+                  Stage Clear Score
+                </span>
+                {trialInvestmentMode === 'm0w1' ? (
+                  <Badge variant="info">Trial Lv.60 M0W1</Badge>
+                ) : null}
+              </div>
               {assignment.chosenBuffOptionName ? (
                 <Badge variant="accent">
                   Buff: {assignment.chosenBuffOptionName} (

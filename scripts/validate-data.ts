@@ -23,6 +23,7 @@ import {
   type EffectBlock,
   type EndgameMode,
   type InvestmentTierModifier,
+  type LimitedEventsCatalog,
   type RotationsCatalog,
   type SampleBuffCategory,
   type SampleBuffsCatalog,
@@ -32,6 +33,7 @@ export interface DataValidationReport {
   ok: boolean;
   checkedCharacters: number;
   checkedRotations: number;
+  checkedEvents: number;
   checkedSampleBuffs: number;
   checkedChangelogEntries: number;
   checkedAssets: number;
@@ -44,8 +46,12 @@ const VALID_ENDGAME_MODES = new Set<EndgameMode>([
   'shiyu-frontier-4',
   'shiyu-frontier-5',
   'deadly-assault',
+  'threshold-simulation',
+  'annihilation-simulacrum',
+  'event',
   'custom',
 ]);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_SAMPLE_BUFF_CATEGORIES = new Set<SampleBuffCategory>([
   'stageBuff',
   'bossMechanic',
@@ -443,6 +449,53 @@ export function validateRepositoryData(
             }
           }
         }
+
+        if (preset.allowedCharacterIds !== undefined) {
+          if (!Array.isArray(preset.allowedCharacterIds)) {
+            errors.push(
+              `rotations.json[${presetLabel}].allowedCharacterIds must be an array.`
+            );
+          } else {
+            for (const cid of preset.allowedCharacterIds) {
+              if (!characterIds.has(cid)) {
+                errors.push(
+                  `rotations.json[${presetLabel}].allowedCharacterIds references unknown character "${String(cid)}".`
+                );
+              }
+            }
+          }
+        }
+
+        if (
+          preset.trialInvestmentMode !== undefined &&
+          preset.trialInvestmentMode !== 'm0w1'
+        ) {
+          errors.push(
+            `rotations.json[${presetLabel}].trialInvestmentMode must be "m0w1".`
+          );
+        }
+
+        if (preset.trialAgentBuffs !== undefined) {
+          if (!Array.isArray(preset.trialAgentBuffs)) {
+            errors.push(
+              `rotations.json[${presetLabel}].trialAgentBuffs must be an array.`
+            );
+          } else {
+            for (const entry of preset.trialAgentBuffs) {
+              if (!entry?.characterId || !characterIds.has(entry.characterId)) {
+                errors.push(
+                  `rotations.json[${presetLabel}].trialAgentBuffs references unknown character "${String(entry?.characterId)}".`
+                );
+              }
+              validateEffectListStrict(
+                entry?.effects,
+                `rotations.json[${presetLabel}].trialAgentBuffs[${entry?.characterId ?? '?'}].effects`,
+                errors,
+                warnings
+              );
+            }
+          }
+        }
       }
     }
   }
@@ -625,6 +678,95 @@ export function validateRepositoryData(
     }
   }
 
+  // 4b. Validate data/events.json (optional if absent in fixture roots, validated whenever present)
+  let checkedEvents = 0;
+  const eventsPath = path.join(dataDir, 'events.json');
+  if (fs.existsSync(eventsPath)) {
+    const eventsRaw = readJsonFile<LimitedEventsCatalog>(eventsPath, errors);
+    if (eventsRaw !== null) {
+      if (eventsRaw.schemaVersion !== 1) {
+        errors.push('data/events.json schemaVersion must equal 1.');
+      }
+      if (typeof eventsRaw.updatedAt !== 'string' || !eventsRaw.updatedAt.trim()) {
+        errors.push('data/events.json updatedAt must be a non-empty string.');
+      }
+      if (!Array.isArray(eventsRaw.events)) {
+        errors.push('data/events.json events must be an array.');
+      } else {
+        const slugs = new Set<string>();
+        const eventIds = new Set<string>();
+        for (const ev of eventsRaw.events) {
+          checkedEvents++;
+          const evLabel = ev?.id || `events[${checkedEvents - 1}]`;
+          if (!ev?.id || typeof ev.id !== 'string') {
+            errors.push(`events.json[${evLabel}]: id must be non-empty.`);
+          } else if (eventIds.has(ev.id)) {
+            errors.push(`events.json: duplicate event id "${ev.id}".`);
+          } else {
+            eventIds.add(ev.id);
+          }
+          if (!ev?.slug || typeof ev.slug !== 'string' || !/^[a-z0-9-]+$/.test(ev.slug)) {
+            errors.push(`events.json[${evLabel}]: slug must be non-empty kebab-case.`);
+          } else if (slugs.has(ev.slug)) {
+            errors.push(`events.json: duplicate slug "${ev.slug}".`);
+          } else {
+            slugs.add(ev.slug);
+          }
+          if (typeof ev.name !== 'string' || !ev.name.trim()) {
+            errors.push(`events.json[${evLabel}]: name must be non-empty.`);
+          }
+          if (typeof ev.startDate !== 'string' || !ISO_DATE_RE.test(ev.startDate)) {
+            errors.push(`events.json[${evLabel}]: startDate must be YYYY-MM-DD.`);
+          }
+          if (typeof ev.endDate !== 'string' || !ISO_DATE_RE.test(ev.endDate)) {
+            errors.push(`events.json[${evLabel}]: endDate must be YYYY-MM-DD.`);
+          }
+          if (
+            typeof ev.startDate === 'string' &&
+            typeof ev.endDate === 'string' &&
+            ISO_DATE_RE.test(ev.startDate) &&
+            ISO_DATE_RE.test(ev.endDate) &&
+            ev.startDate > ev.endDate
+          ) {
+            errors.push(`events.json[${evLabel}]: startDate must be <= endDate.`);
+          }
+          if (!Array.isArray(ev.stages) || ev.stages.length === 0) {
+            errors.push(`events.json[${evLabel}]: stages must be a non-empty array.`);
+          } else {
+            const stageIds = new Set<string>();
+            for (const st of ev.stages) {
+              const stLabel = `${evLabel}.${st?.id ?? '?'}`;
+              if (!st?.id || typeof st.id !== 'string') {
+                errors.push(`events.json[${stLabel}]: stage id must be non-empty.`);
+              } else if (stageIds.has(st.id)) {
+                errors.push(`events.json[${evLabel}]: duplicate stage id "${st.id}".`);
+              } else {
+                stageIds.add(st.id);
+              }
+              if (st.mode !== 'event') {
+                errors.push(`events.json[${stLabel}]: stage mode must be "event".`);
+              }
+              if (!Array.isArray(st.slots) || st.slots.length !== st.teamCount) {
+                errors.push(
+                  `events.json[${stLabel}]: slots.length (${st.slots?.length ?? 0}) must match teamCount (${st.teamCount}).`
+                );
+              } else {
+                for (const slot of st.slots) {
+                  validateEffectListStrict(
+                    slot.effects,
+                    `events.json[${stLabel}].slots[${slot.id}].effects`,
+                    errors,
+                    warnings
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   // 5. Validate PWA manifest icons & official Attribute / Specialty / Subtype assets
   let checkedAssets = 0;
   const assetPathsToVerify: readonly string[] = [
@@ -652,6 +794,7 @@ export function validateRepositoryData(
     ok: errors.length === 0,
     checkedCharacters,
     checkedRotations,
+    checkedEvents,
     checkedSampleBuffs,
     checkedChangelogEntries,
     checkedAssets,
@@ -670,7 +813,7 @@ function runCli(): void {
 
   const report = validateRepositoryData(rootDir);
   console.log(
-    `[validate:data] Checked ${report.checkedCharacters} characters, ${report.checkedRotations} rotations, ${report.checkedSampleBuffs} sample buffs, ${report.checkedChangelogEntries} changelog entries, ${report.checkedAssets} assets.`
+    `[validate:data] Checked ${report.checkedCharacters} characters, ${report.checkedRotations} rotations, ${report.checkedEvents} events, ${report.checkedSampleBuffs} sample buffs, ${report.checkedChangelogEntries} changelog entries, ${report.checkedAssets} assets.`
   );
   if (report.warnings.length > 0) {
     console.warn(`[validate:data] Warnings (${report.warnings.length}):`);

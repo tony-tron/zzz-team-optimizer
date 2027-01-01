@@ -421,6 +421,14 @@ export function validateEffectFilter(filter: unknown, pathLabel: string): string
       errors.push(`${pathLabel}.filter.assistTypes contains an invalid assist type.`);
     }
   }
+  if (f.characterNames !== undefined) {
+    if (
+      !Array.isArray(f.characterNames) ||
+      !f.characterNames.every((n) => typeof n === 'string' && n.trim().length > 0)
+    ) {
+      errors.push(`${pathLabel}.filter.characterNames must be an array of non-empty strings.`);
+    }
+  }
   return errors;
 }
 

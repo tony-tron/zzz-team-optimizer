@@ -364,9 +364,8 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
     expect(exportedDa.slots[0]!.dazeBarPct).toBe(120);
     expect(exportedDa.slots[0]!.pinnedCharacterIds).toBeUndefined();
     expect(exportedDa.slots[0]!.bannedCharacterIds).toBeUndefined();
-    expect(merged.rotations.some((r) => r.id === 'threshold-sim-5-teams')).toBe(
-      true
-    );
+    expect(merged.rotations.some((r) => r.id === 'ts-hard-node-3')).toBe(true);
+    expect(merged.rotations.some((r) => r.id === 'as-extreme')).toBe(true);
 
     resetAllEndgameSessionModes();
     expect(

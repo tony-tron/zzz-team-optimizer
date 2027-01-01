@@ -2,9 +2,12 @@ import charactersJson from '@data/characters.json';
 import rotationsJson from '@data/rotations.json';
 import sampleBuffsJson from '@data/sampleBuffs.json';
 import changelogJson from '@data/changelog.json';
+import eventsJson from '@data/events.json';
 import type {
   ChangelogCatalog,
   Character,
+  LimitedEventDefinition,
+  LimitedEventsCatalog,
   RotationsCatalog,
   SampleBuffsCatalog,
   TierListParams,
@@ -14,8 +17,20 @@ export const CANONICAL_CHARACTERS = charactersJson as Character[];
 export const CANONICAL_ROTATIONS = rotationsJson as RotationsCatalog;
 export const CANONICAL_SAMPLE_BUFFS = sampleBuffsJson as SampleBuffsCatalog;
 export const CANONICAL_CHANGELOG = changelogJson as ChangelogCatalog;
+export const CANONICAL_EVENTS = eventsJson as LimitedEventsCatalog;
 
 export const LATEST_DATA_VERSION: string = CANONICAL_CHANGELOG.latestVersion;
+
+export function getActiveLimitedEvents(
+  events: readonly LimitedEventDefinition[] = CANONICAL_EVENTS.events,
+  referenceDateIso?: string
+): LimitedEventDefinition[] {
+  const today =
+    referenceDateIso && /^\d{4}-\d{2}-\d{2}$/.test(referenceDateIso)
+      ? referenceDateIso
+      : new Date().toISOString().slice(0, 10);
+  return events.filter((ev) => ev.startDate <= today && today <= ev.endDate);
+}
 
 export const CHARACTERS_BY_ID: ReadonlyMap<string, Character> = new Map(
   CANONICAL_CHARACTERS.map((character) => [character.id, character])

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "rotations": [
     {
       "id": "shiyu-f4-current",
@@ -772,95 +772,629 @@
       "allowDuplicateBuffOptions": true
     },
     {
-      "id": "threshold-sim-5-teams",
-      "mode": "custom",
-      "name": "Threshold Simulation (5 Teams)",
-      "version": "3.2.11",
-      "updatedAt": "2026-12-05",
-      "active": false,
-      "teamCount": 5,
+      "id": "ts-easy-node-1",
+      "mode": "threshold-simulation",
+      "subMode": "easy",
+      "nodeIndex": 1,
+      "nodeLabel": "Node 1 · 2 Teams",
+      "name": "Threshold Simulation · Easy Mode · Node 1",
+      "subtitle": "Easy Mode",
+      "version": "0.0.0",
+      "updatedAt": "2026-12-31",
+      "active": true,
+      "teamCount": 2,
       "slots": [
         {
           "id": "slot-1",
-          "name": "Primordial Nightmare",
-          "bossName": "Primordial Nightmare",
+          "name": "Guardian MK III",
+          "bossName": "Guardian MK III",
           "weak": [
-            "Physical"
+            "Electric"
           ],
           "resistant": [
-            "Ether",
-            "Ice"
+            "Fire"
           ],
-          "resistantDmgPct": 40,
-          "stunDurationSec": 15,
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
           "stunDmgMultPct": 150,
-          "effects": [
-            {
-              "type": "formula",
-              "expression": "-TotalAnomalyDamage*0.3 + CritDamageBenefit*0.6",
-              "label": "Primordial Nightmare"
-            },
-            {
-              "type": "flat",
-              "value": -1,
-              "label": "Final Boss"
-            }
-          ]
+          "dazeBarPct": 80,
+          "effects": []
         },
         {
           "id": "slot-2",
-          "name": "Stage 2",
+          "name": "Notorious: Dead End Butcher",
+          "bossName": "Notorious: Dead End Butcher",
           "weak": [
-            "Fire",
-            "Electric"
-          ],
-          "resistant": [
+            "Ice",
             "Ether"
           ],
-          "effects": []
-        },
-        {
-          "id": "slot-3",
-          "name": "Stage 3",
-          "weak": [
-            "Physical",
-            "Electric"
-          ],
-          "resistant": [
-            "Ether"
-          ],
-          "effects": []
-        },
-        {
-          "id": "slot-4",
-          "name": "Stage 4",
-          "weak": [
-            "Ether"
-          ],
-          "resistant": [
-            "Electric"
-          ],
-          "effects": []
-        },
-        {
-          "id": "slot-5",
-          "name": "Stage 5",
-          "weak": [
-            "Ice"
-          ],
-          "resistant": [
-            "Physical"
-          ],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 90,
           "effects": [
             {
               "type": "formula",
-              "expression": "Min(2, HealingFocus + ShieldFocus)",
-              "label": "Survivability"
+              "expression": "TotalAnomalyDamage * 0.5 + DisorderFocus * 0.25",
+              "id": "notorious-dead-end-butcher-mechanics-0",
+              "label": "Notorious - Dead End Butcher"
             }
           ]
         }
       ],
       "buffOptions": [
+        {
+          "id": "spirit-break",
+          "name": "Spirit Break",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.3 * 0.25 + Min(1, DisorderFocus) * (0.4 + EnergyRegenBenefit * 0.4 + AttackBenefit * 0.625)",
+              "id": "spirit-break-0",
+              "label": "Spirit Break"
+            }
+          ]
+        },
+        {
+          "id": "worn-out",
+          "name": "Worn Out",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "StunUptime * 0.1 + ChainDamage * 0.5 + (StunUptime * 0.1 + ChainFocus * 0.5) * (DamageBonusBenefit * 0.25 + AttackBenefit * 0.5)",
+              "id": "worn-out-0",
+              "label": "Worn Out"
+            }
+          ]
+        },
+        {
+          "id": "chasing-blade",
+          "name": "Chasing Blade",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AftershockDamage * (0.3 + CritDamageBenefit / 3 * 0.25) + Min(1, NumAttack * DefenseShredBenefit * 0.15)",
+              "id": "chasing-blade-0",
+              "label": "Chasing Blade"
+            }
+          ]
+        },
+        {
+          "id": "raging-waves",
+          "name": "Raging Waves",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('(specialty==\"Rupture\") * (iceDamage * resShredBenefit * (tags.includes(\"50%HP\") ? 0.25 : 0.1))') + Tags.includes(\"EtherVeil\") * (SheerDamage * 0.2 + CritDamageBenefit * 0.3)",
+              "id": "raging-waves-0",
+              "label": "Raging Waves"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-easy-node-2",
+      "mode": "threshold-simulation",
+      "subMode": "easy",
+      "nodeIndex": 2,
+      "nodeLabel": "Node 2 · 3 Teams",
+      "name": "Threshold Simulation · Easy Mode · Node 2",
+      "subtitle": "Easy Mode",
+      "version": "0.0.0",
+      "updatedAt": "2026-12-31",
+      "active": true,
+      "teamCount": 3,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Lumberjack",
+          "bossName": "Lumberjack",
+          "weak": [
+            "Electric"
+          ],
+          "resistant": [
+            "Ice",
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Notorious: Armored Hati",
+          "bossName": "Notorious: Armored Hati",
+          "weak": [
+            "Ice",
+            "Ether"
+          ],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 50,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Notorious: Pompey",
+          "bossName": "Notorious: Pompey",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "(Min(1, NumDefensiveAssist*0.5) + ChainBuffUptime(20/3)) * (CritDamageBenefit*0.15)*3 - TotalAnomalyDamage*0.3",
+              "id": "notorious-pompey-mechanics-0",
+              "label": "Notorious - Pompey"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "aberration",
+          "name": "Aberration",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.2 + TotalAnomalyDamage * 0.2 + DisorderFocus * 0.4",
+              "id": "aberration-0",
+              "label": "Aberration"
+            }
+          ]
+        },
+        {
+          "id": "final-assault",
+          "name": "Final Assault",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "UltimateFocus * 0.1 + UltimateDamage * 0.3 + DefenseShredBenefit * 0.15",
+              "id": "final-assault-0",
+              "label": "Final Assault"
+            }
+          ]
+        },
+        {
+          "id": "lingering-illness",
+          "name": "Lingering Illness",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "(StunUptime * 0.25 + ChainFocus * 0.25) * Min(2, 1 + AttackBenefit * 0.15 + CritDamageBenefit * 0.15)",
+              "id": "lingering-illness-0",
+              "label": "Lingering Illness"
+            }
+          ]
+        },
+        {
+          "id": "raging-waves",
+          "name": "Raging Waves",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('(specialty==\"Rupture\") * (iceDamage * resShredBenefit * (tags.includes(\"50%HP\") ? 0.25 : 0.1))') + Tags.includes(\"EtherVeil\") * (SheerDamage * 0.2 + CritDamageBenefit * 0.3)",
+              "id": "raging-waves-0",
+              "label": "Raging Waves"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-easy-node-3",
+      "mode": "threshold-simulation",
+      "subMode": "easy",
+      "nodeIndex": 3,
+      "nodeLabel": "Node 3 · 4 Teams",
+      "name": "Threshold Simulation · Easy Mode · Node 3",
+      "subtitle": "Easy Mode",
+      "version": "0.0.0",
+      "updatedAt": "2026-12-31",
+      "active": true,
+      "teamCount": 4,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Newborn Dullahan",
+          "bossName": "Newborn Dullahan",
+          "weak": [
+            "Ice",
+            "Ether"
+          ],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 75,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Greta: Energized",
+          "bossName": "Greta: Energized",
+          "weak": [
+            "Fire"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Rampant Brute & Troublemaker: Wanted Enforcer",
+          "bossName": "Rampant Brute & Troublemaker: Wanted Enforcer",
+          "weak": [
+            "Fire",
+            "Physical"
+          ],
+          "resistant": [
+            "Ice"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 75,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Typhon Destroyer",
+          "bossName": "Typhon Destroyer",
+          "weak": [
+            "Electric"
+          ],
+          "resistant": [
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 80,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "Min(1.5, NumDefensiveAssist * 0.5 + StunUptime * 0.25) * (1 + ChainDamage + UltimateDamage) * 0.25",
+              "id": "typhon-destroyer-0",
+              "label": "Typhon Destroyer"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "aberration",
+          "name": "Aberration",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.2 + TotalAnomalyDamage * 0.2 + DisorderFocus * 0.4",
+              "id": "aberration-0",
+              "label": "Aberration"
+            }
+          ]
+        },
+        {
+          "id": "worn-out",
+          "name": "Worn Out",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "StunUptime * 0.1 + ChainDamage * 0.5 + (StunUptime * 0.1 + ChainFocus * 0.5) * (DamageBonusBenefit * 0.25 + AttackBenefit * 0.5)",
+              "id": "worn-out-0",
+              "label": "Worn Out"
+            }
+          ]
+        },
+        {
+          "id": "combined-attack",
+          "name": "Combined Attack",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "CritDamageBenefit * (NumAttack >= 2 ? 0.6 : NumAttack == 1 ? 0.2 : 0) + PerChar('electric * (exSpecialAttack + ultimate) * 0.2 + attack * damageFocus * 0.3')",
+              "id": "combined-attack-0",
+              "label": "Combined Attack"
+            }
+          ]
+        },
+        {
+          "id": "raging-waves",
+          "name": "Raging Waves",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('(specialty==\"Rupture\") * (iceDamage * resShredBenefit * (tags.includes(\"50%HP\") ? 0.25 : 0.1))') + Tags.includes(\"EtherVeil\") * (SheerDamage * 0.2 + CritDamageBenefit * 0.3)",
+              "id": "raging-waves-0",
+              "label": "Raging Waves"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-easy-node-4",
+      "mode": "threshold-simulation",
+      "subMode": "easy",
+      "nodeIndex": 4,
+      "nodeLabel": "Node 4 · 4 Teams",
+      "name": "Threshold Simulation · Easy Mode · Node 4",
+      "subtitle": "Easy Mode",
+      "version": "0.0.0",
+      "updatedAt": "2026-12-31",
+      "active": true,
+      "teamCount": 4,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Shielded Defender",
+          "bossName": "Shielded Defender",
+          "weak": [
+            "Fire",
+            "Physical"
+          ],
+          "resistant": [
+            "Electric",
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 75,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Friday",
+          "bossName": "Friday",
+          "weak": [
+            "Electric"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Doppelganger: Komano Manato",
+          "bossName": "Doppelganger: Komano Manato",
+          "weak": [
+            "Ice"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 7,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 95,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Miasma Priest",
+          "bossName": "Miasma Priest",
+          "weak": [
+            "Ether"
+          ],
+          "resistant": [
+            "Ice"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "-(TotalAnomalyBuildup+TotalAnomalyDamage)*0.2 + CritDamageBenefit*0.6 + (NumDefensiveAssist >= 2)",
+              "id": "miasma-priest-mechanics-0",
+              "label": "Miasma Priest"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "interrupt",
+          "name": "Interrupt",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "(BasicAttackDamage + DodgeCounterDamage + EXSpecialAttackDamage + DashAttackDamage) * 0.3 + (0.25 * AttackBenefit + CritDamageBenefit * 0.1) * 2",
+              "id": "interrupt-0",
+              "label": "Interrupt"
+            }
+          ]
+        },
+        {
+          "id": "graceful-mastery",
+          "name": "Graceful Mastery",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.05 + TotalAnomalyDamage * 0.15 + Min(1, TotalAnomalyBuildup* 0.375) * (0.15 * UltimateFocus * 0.5 + AttackBenefit * 0.75)",
+              "id": "graceful-mastery-0",
+              "label": "Graceful Mastery"
+            }
+          ]
+        },
+        {
+          "id": "clarity",
+          "name": "Clarity",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "HPBenefit + SheerDamage * 0.15",
+              "id": "clarity-0",
+              "label": "Clarity"
+            }
+          ]
+        },
+        {
+          "id": "raging-waves",
+          "name": "Raging Waves",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "PerChar('(specialty==\"Rupture\") * (iceDamage * resShredBenefit * (tags.includes(\"50%HP\") ? 0.25 : 0.1))') + Tags.includes(\"EtherVeil\") * (SheerDamage * 0.2 + CritDamageBenefit * 0.3)",
+              "id": "raging-waves-0",
+              "label": "Raging Waves"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-hard-node-1",
+      "mode": "threshold-simulation",
+      "subMode": "hard",
+      "nodeIndex": 1,
+      "nodeLabel": "Node 1 · 4 Teams",
+      "name": "Threshold Simulation · Myriad Endgame · Node 1",
+      "subtitle": "Myriad Endgame",
+      "version": "2.6.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-02-05",
+      "active": true,
+      "teamCount": 4,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Typhon Challenger",
+          "bossName": "Typhon Challenger",
+          "weak": [
+            "Fire",
+            "Physical"
+          ],
+          "resistant": [
+            "Electric",
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 75,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Sacrifice: Covenant Guardian",
+          "bossName": "Sacrifice: Covenant Guardian",
+          "weak": [
+            "Fire",
+            "Physical"
+          ],
+          "resistant": [
+            "Ice",
+            "Wind"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 100,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Palicus",
+          "bossName": "Palicus",
+          "weak": [
+            "Ice",
+            "Ether"
+          ],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 55,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Wandering Hunter",
+          "bossName": "Wandering Hunter",
+          "weak": [
+            "Ice",
+            "Fire"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "-DefenseShredBenefit * 0.4 + SheerDamage * 0.35",
+              "id": "wandering-hunter-mechanics-0",
+              "label": "Wandering Hunter"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "aberration",
+          "name": "Aberration",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.2 + TotalAnomalyDamage * 0.2 + DisorderFocus * 0.4",
+              "id": "aberration-0",
+              "label": "Aberration"
+            }
+          ]
+        },
+        {
+          "id": "pinnacle",
+          "name": "Pinnacle",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "SheerDamage * 0.1 + NumRupture * 0.1 + Tags.includes('EtherVeil') * (SheerDamage * 0.3 + StunUptime * 0.25)",
+              "id": "pinnacle-0",
+              "label": "Pinnacle"
+            }
+          ]
+        },
+        {
+          "id": "overwhelming-might",
+          "name": "Overwhelming Might",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "HPBenefit*1.2 + UltimateDamage*0.4 + UltimateBuffUptime(20) * (EXSpecialFocus*0.15 + (EtherDamage+FireDamage)*0.4)",
+              "id": "overwhelming-might-0",
+              "label": "Overwhelming Might"
+            }
+          ]
+        },
         {
           "id": "tempering-body",
           "name": "Tempering Body",
@@ -868,7 +1402,389 @@
             {
               "type": "formula",
               "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')",
+              "id": "tempering-body-0",
               "label": "Tempering Body"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-hard-node-2",
+      "mode": "threshold-simulation",
+      "subMode": "hard",
+      "nodeIndex": 2,
+      "nodeLabel": "Node 2 · 4 Teams",
+      "name": "Threshold Simulation · Myriad Endgame · Node 2",
+      "subtitle": "Myriad Endgame",
+      "version": "2.6.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-02-05",
+      "active": true,
+      "teamCount": 4,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Miasma Ravager: Avarus",
+          "bossName": "Miasma Ravager: Avarus",
+          "weak": [
+            "Fire",
+            "Ether"
+          ],
+          "resistant": [
+            "Ice"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 90,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Sacrifice: Heretic Jester",
+          "bossName": "Sacrifice: Heretic Jester",
+          "weak": [
+            "Electric",
+            "Physical"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Miasmic: Abyssal Enforcer",
+          "bossName": "Miasmic: Abyssal Enforcer",
+          "weak": [
+            "Physical",
+            "Wind"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 7,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Ye Shiyuan the Thrall",
+          "bossName": "Ye Shiyuan the Thrall",
+          "weak": [
+            "Ice",
+            "Physical"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 100,
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anti-Anomaly Boss Mechanic (Anomaly Buildup -45%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": -45,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-0"
+            },
+            {
+              "type": "statEffect",
+              "label": "Sobek Anomaly-Immune Phase (Effective Anomaly DMG -25%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": -25,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-1"
+            },
+            {
+              "type": "statEffect",
+              "label": "Self-Sacrifice (DEF Shred +24%)",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "defShredPct",
+              "amount": 24,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-2"
+            },
+            {
+              "type": "statEffect",
+              "label": "Stun Window: CRIT DMG +50%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 50,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-3"
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-4"
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5,
+              "id": "ye-shiyuan-the-thrall-mechanics-2-5"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "transformation-charge",
+          "name": "Transformation Charge",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "(EtherAnomalyBuildup + PhysicalAnomalyBuildup) * 0.1 + TotalAnomalyDamage * 0.5",
+              "id": "transformation-charge-0",
+              "label": "Transformation Charge"
+            }
+          ]
+        },
+        {
+          "id": "sonata",
+          "name": "Sonata",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "(UltimateDamage + EXSpecialAttackDamage) * 0.5 + 0.25",
+              "id": "sonata-0",
+              "label": "Sonata"
+            }
+          ]
+        },
+        {
+          "id": "focus-energy",
+          "name": "Focus Energy",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AttackBenefit*0.4 + StunDamageMultiplierOutsideWindow(0.3) + Tags.includes('EtherVeil') * PerChar('resShredBenefit*physicalDamage*0.1 + defShredBenefit*0.15')",
+              "id": "focus-energy-0",
+              "label": "Focus Energy"
+            }
+          ]
+        },
+        {
+          "id": "tempering-body",
+          "name": "Tempering Body",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')",
+              "id": "tempering-body-0",
+              "label": "Tempering Body"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-hard-node-3",
+      "mode": "threshold-simulation",
+      "subMode": "hard",
+      "nodeIndex": 3,
+      "nodeLabel": "Node 3 (Ending A) · 5 Teams",
+      "name": "Threshold Simulation · Myriad Endgame · Node 3",
+      "subtitle": "Myriad Endgame",
+      "version": "2.6.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-02-05",
+      "active": true,
+      "teamCount": 5,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Haytor",
+          "bossName": "Haytor",
+          "weak": [
+            "Ice",
+            "Fire"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 95,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-sheer",
+              "label": "Clone defeat: Sheer DMG received +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-stun-mult",
+              "label": "Clone defeat: Stun DMG Multiplier +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-chain-parry",
+              "label": "Chain Parry (Defensive Assist bonus)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 15
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
+          "name": "Miasmic: Heavy Striker & Miasmic: Lightfoot Rover",
+          "bossName": "Miasmic: Heavy Striker & Miasmic: Lightfoot Rover",
+          "weak": [
+            "Electric",
+            "Physical"
+          ],
+          "resistant": [
+            "Ice",
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 10,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 75,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Miasma Walker: Scorpse",
+          "bossName": "Miasma Walker: Scorpse",
+          "weak": [
+            "Ether",
+            "Physical"
+          ],
+          "resistant": [
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 105,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Miasmic: The Defector",
+          "bossName": "Miasmic: The Defector",
+          "weak": [
+            "Fire",
+            "Physical"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-5",
+          "name": "Discordant Solo: Vesper",
+          "bossName": "Discordant Solo: Vesper",
+          "weak": [
+            "Ether"
+          ],
+          "resistant": [
+            "Ice",
+            "Fire"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 15,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 115,
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup*0.0375 + TotalAnomalyDamage*0.3 + Min(1, EtherVeilFocus)*StunDamageMultiplierOutsideWindow(0.3) + (NumDefensiveAssist >= 2)",
+              "id": "discordant-solo-vesper-mechanics-0",
+              "label": "Discordant Solo - Vesper"
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "aberration",
+          "name": "Aberration",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "TotalAnomalyBuildup * 0.2 + TotalAnomalyDamage * 0.2 + DisorderFocus * 0.4",
+              "id": "aberration-0",
+              "label": "Aberration"
+            }
+          ]
+        },
+        {
+          "id": "meditation",
+          "name": "Meditation",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "HPBenefit * 1.2 + UltimateDamage * 0.4 + UltimateBuffUptime(20) * ((EtherDamage + IceDamage) * 0.4 + EXSpecialFocus * 0.15)",
+              "id": "meditation-0",
+              "label": "Meditation"
             }
           ]
         },
@@ -879,10 +1795,127 @@
             {
               "type": "formula",
               "expression": "AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + PerChar('ether*resShredBenefit*0.1')) + TotalAnomalyDamage*0.15 + PerChar('tags.includes(\"Abloom\")*damageFocus*0.15 + (chainFocus+ultimateFocus)*anomalyBuildup*0.05')",
+              "id": "blazing-sweep-0",
               "label": "Blazing Sweep"
             }
           ]
         },
+        {
+          "id": "tempering-body",
+          "name": "Tempering Body",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')",
+              "id": "tempering-body-0",
+              "label": "Tempering Body"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "ts-hard-node-4",
+      "mode": "threshold-simulation",
+      "subMode": "hard",
+      "nodeIndex": 4,
+      "nodeLabel": "Node 4 (Ending B) · 5 Teams",
+      "name": "Threshold Simulation · Myriad Endgame · Node 4",
+      "subtitle": "Myriad Endgame",
+      "version": "2.6.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-02-05",
+      "active": true,
+      "teamCount": 5,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Miasmic: Terror Raptor",
+          "bossName": "Miasmic: Terror Raptor",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": [
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-2",
+          "name": "Lockspring",
+          "bossName": "Lockspring",
+          "weak": [
+            "Electric",
+            "Physical"
+          ],
+          "resistant": [
+            "Ice",
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 105,
+          "effects": []
+        },
+        {
+          "id": "slot-3",
+          "name": "Miasmic: Thracian",
+          "bossName": "Miasmic: Thracian",
+          "weak": [
+            "Ether",
+            "Wind"
+          ],
+          "resistant": [
+            "Electric"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 80,
+          "effects": []
+        },
+        {
+          "id": "slot-4",
+          "name": "Miasmic: Komano Manato",
+          "bossName": "Miasmic: Komano Manato",
+          "weak": [
+            "Ice"
+          ],
+          "resistant": [
+            "Physical"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 7,
+          "stunDmgMultPct": 200,
+          "dazeBarPct": 95,
+          "effects": []
+        },
+        {
+          "id": "slot-5",
+          "name": "Primordial Nightmare: \"The Creator\"",
+          "bossName": "Primordial Nightmare: \"The Creator\"",
+          "weak": [
+            "Physical"
+          ],
+          "resistant": [
+            "Ice",
+            "Ether"
+          ],
+          "resistantDmgPct": 20,
+          "stunDurationSec": 15,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 105,
+          "effects": []
+        }
+      ],
+      "buffOptions": [
         {
           "id": "artful",
           "name": "Artful",
@@ -890,6 +1923,7 @@
             {
               "type": "formula",
               "expression": "DamageBonusBenefit * 0.1 + PhysicalDamage * 0.1 + HasAttributeAnomaly * DefenseShredBenefit * 0.1 + DisorderFocus * DefenseShredBenefit * 0.15",
+              "id": "artful-0",
               "label": "Artful"
             }
           ]
@@ -901,7 +1935,707 @@
             {
               "type": "formula",
               "expression": "SheerDamage * 0.1 + NumRupture * 0.1 + Tags.includes('EtherVeil') * (SheerDamage * 0.3 + StunUptime * 0.25)",
+              "id": "pinnacle-0",
               "label": "Pinnacle"
+            }
+          ]
+        },
+        {
+          "id": "blazing-sweep",
+          "name": "Blazing Sweep",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "AnomalyBuffUptime(15)*(ResistanceShredBenefit*0.1 + PerChar('ether*resShredBenefit*0.1')) + TotalAnomalyDamage*0.15 + PerChar('tags.includes(\"Abloom\")*damageFocus*0.15 + (chainFocus+ultimateFocus)*anomalyBuildup*0.05')",
+              "id": "blazing-sweep-0",
+              "label": "Blazing Sweep"
+            }
+          ]
+        },
+        {
+          "id": "tempering-body",
+          "name": "Tempering Body",
+          "effects": [
+            {
+              "type": "formula",
+              "expression": "DamageBonusBenefit * 0.2 + ResistanceShredBenefit* 0.1 + PerChar('(specialty==\"Attack\") * (damageFocus*0.25 + basicAttack*0.4 + defShredBenefit*0.3)')",
+              "id": "tempering-body-0",
+              "label": "Tempering Body"
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "as-standard",
+      "mode": "annihilation-simulacrum",
+      "subMode": "standard",
+      "name": "Annihilation Simulacrum · Standard",
+      "subtitle": "Season 2 (v3.3)",
+      "version": "3.3.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-10-20",
+      "active": true,
+      "teamCount": 3,
+      "allowAgentReuseAcrossSlots": true,
+      "trialInvestmentMode": "m0w1",
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Haytor",
+          "bossName": "Haytor",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 100,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-sheer",
+              "label": "Clone defeat: Sheer DMG received +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-stun-mult",
+              "label": "Clone defeat: Stun DMG Multiplier +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-chain-parry",
+              "label": "Chain Parry (Defensive Assist bonus)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 15
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
+          "name": "Infernal Revenant",
+          "bossName": "Infernal Revenant",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 115,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-parry-daze",
+              "label": "Molten Crystal Barrier: Defensive Assist Daze",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 20
+            },
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-ice-anom",
+              "label": "Molten Crystal Barrier: Ice Anomaly Buildup +25%",
+              "scope": "team",
+              "filter": {
+                "attributes": [
+                  "Ice"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-snapfreeze",
+              "label": "Snapfreeze: Anomaly refresh bonus during Stun",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 12
+              },
+              "stat": "dmgBonusPct",
+              "amount": 15
+            }
+          ]
+        },
+        {
+          "id": "slot-3",
+          "name": "Sacrifice: Heretic Jester",
+          "bossName": "Sacrifice: Heretic Jester",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 100,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-def-shred",
+              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "defShredPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-crit-dmg",
+              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-parry-daze",
+              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "as-extreme",
+      "mode": "annihilation-simulacrum",
+      "subMode": "extreme",
+      "name": "Annihilation Simulacrum · Extreme",
+      "subtitle": "Season 2 (v3.3) · 12 Trial Pool",
+      "version": "3.3.1",
+      "updatedAt": "2026-12-31",
+      "startDate": "2026-10-20",
+      "active": true,
+      "teamCount": 3,
+      "allowAgentReuseAcrossSlots": true,
+      "trialInvestmentMode": "m0w1",
+      "allowedCharacterIds": [
+        "vivian",
+        "yuzuha",
+        "lucia",
+        "yidhari",
+        "banyue",
+        "sunna",
+        "aria",
+        "nangong",
+        "sigrid",
+        "roxy",
+        "phoenix",
+        "severian"
+      ],
+      "trialAgentBuffs": [
+        {
+          "characterId": "vivian",
+          "characterName": "Vivian",
+          "description": "Abloom DMG and Disorder DMG increase by 202.5%.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "as-331-vivian-abloom",
+              "label": "Trial Buff (Vivian): Abloom DMG +202.5%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Vivian"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 202.5
+            },
+            {
+              "type": "formula",
+              "id": "as-331-vivian-disorder",
+              "label": "Trial Buff (Vivian): Disorder DMG +202.5%",
+              "expression": "(PerChar('(name == \"Vivian\")') > 0) * DisorderFocus * 1.0125"
+            }
+          ]
+        },
+        {
+          "characterId": "yidhari",
+          "characterName": "Yidhari",
+          "description": "Sheer DMG increases by 35.1%.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "as-331-yidhari-sheer",
+              "label": "Trial Buff (Yidhari): Sheer DMG +35.1%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Yidhari"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 35.1
+            }
+          ]
+        },
+        {
+          "characterId": "banyue",
+          "characterName": "Banyue",
+          "description": "Sheer DMG dealt by Basic Attack and EX Special Attack increase by 109.4%.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "as-331-banyue-sheer",
+              "label": "Trial Buff (Banyue): Basic & EX Special Sheer DMG +109.4%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Banyue"
+                ],
+                "actions": [
+                  "basicAttack",
+                  "exSpecialAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 109.4
+            }
+          ]
+        },
+        {
+          "characterId": "aria",
+          "characterName": "Aria",
+          "description": "Abloom DMG increases by 17.3%.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "as-331-aria-abloom",
+              "label": "Trial Buff (Aria): Abloom DMG +17.3%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Aria"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 17.3
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Haytor",
+          "bossName": "Haytor",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 100,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-sheer",
+              "label": "Clone defeat: Sheer DMG received +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-clone-stun-mult",
+              "label": "Clone defeat: Stun DMG Multiplier +30%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "stunDmgMultPct",
+              "amount": 30
+            },
+            {
+              "type": "statEffect",
+              "id": "haytor-as-chain-parry",
+              "label": "Chain Parry (Defensive Assist bonus)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-vivian-abloom-s1",
+              "label": "Trial Buff (Vivian): Abloom DMG +202.5%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Vivian"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 202.5
+            },
+            {
+              "type": "formula",
+              "id": "as-331-vivian-disorder-s1",
+              "label": "Trial Buff (Vivian): Disorder DMG +202.5%",
+              "expression": "(PerChar('(name == \"Vivian\")') > 0) * DisorderFocus * 1.0125"
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-yidhari-sheer-s1",
+              "label": "Trial Buff (Yidhari): Sheer DMG +35.1%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Yidhari"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 35.1
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-banyue-sheer-s1",
+              "label": "Trial Buff (Banyue): Basic & EX Special Sheer DMG +109.4%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Banyue"
+                ],
+                "actions": [
+                  "basicAttack",
+                  "exSpecialAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 109.4
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-aria-abloom-s1",
+              "label": "Trial Buff (Aria): Abloom DMG +17.3%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Aria"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 17.3
+            }
+          ]
+        },
+        {
+          "id": "slot-2",
+          "name": "Infernal Revenant",
+          "bossName": "Infernal Revenant",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 150,
+          "dazeBarPct": 115,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-parry-daze",
+              "label": "Molten Crystal Barrier: Defensive Assist Daze",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 20
+            },
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-ice-anom",
+              "label": "Molten Crystal Barrier: Ice Anomaly Buildup +25%",
+              "scope": "team",
+              "filter": {
+                "attributes": [
+                  "Ice"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "id": "infernal-rev-as-snapfreeze",
+              "label": "Snapfreeze: Anomaly refresh bonus during Stun",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "anomaly",
+                "durationSec": 12
+              },
+              "stat": "dmgBonusPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-vivian-abloom-s2",
+              "label": "Trial Buff (Vivian): Abloom DMG +202.5%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Vivian"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 202.5
+            },
+            {
+              "type": "formula",
+              "id": "as-331-vivian-disorder-s2",
+              "label": "Trial Buff (Vivian): Disorder DMG +202.5%",
+              "expression": "(PerChar('(name == \"Vivian\")') > 0) * DisorderFocus * 1.0125"
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-yidhari-sheer-s2",
+              "label": "Trial Buff (Yidhari): Sheer DMG +35.1%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Yidhari"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 35.1
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-banyue-sheer-s2",
+              "label": "Trial Buff (Banyue): Basic & EX Special Sheer DMG +109.4%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Banyue"
+                ],
+                "actions": [
+                  "basicAttack",
+                  "exSpecialAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 109.4
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-aria-abloom-s2",
+              "label": "Trial Buff (Aria): Abloom DMG +17.3%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Aria"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 17.3
+            }
+          ]
+        },
+        {
+          "id": "slot-3",
+          "name": "Sacrifice: Heretic Jester",
+          "bossName": "Sacrifice: Heretic Jester",
+          "weak": [],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 100,
+          "effects": [
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-def-shred",
+              "label": "Magic Box Parry (Stun): DEF Shred +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "defShredPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-crit-dmg",
+              "label": "Magic Box Parry (Stun): CRIT DMG +22.5%",
+              "scope": "team",
+              "trigger": {
+                "kind": "stunWindow"
+              },
+              "stat": "critDmgPct",
+              "amount": 22.5
+            },
+            {
+              "type": "statEffect",
+              "id": "heretic-jester-as-parry-daze",
+              "label": "Magic Box & Knife Parry (Defensive Assist Daze)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatDazePct",
+              "amount": 25
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-vivian-abloom-s3",
+              "label": "Trial Buff (Vivian): Abloom DMG +202.5%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Vivian"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 202.5
+            },
+            {
+              "type": "formula",
+              "id": "as-331-vivian-disorder-s3",
+              "label": "Trial Buff (Vivian): Disorder DMG +202.5%",
+              "expression": "(PerChar('(name == \"Vivian\")') > 0) * DisorderFocus * 1.0125"
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-yidhari-sheer-s3",
+              "label": "Trial Buff (Yidhari): Sheer DMG +35.1%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Yidhari"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sheerDmgPct",
+              "amount": 35.1
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-banyue-sheer-s3",
+              "label": "Trial Buff (Banyue): Basic & EX Special Sheer DMG +109.4%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Banyue"
+                ],
+                "actions": [
+                  "basicAttack",
+                  "exSpecialAttack"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "dmgBonusPct",
+              "amount": 109.4
+            },
+            {
+              "type": "statEffect",
+              "id": "as-331-aria-abloom-s3",
+              "label": "Trial Buff (Aria): Abloom DMG +17.3%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "characterNames": [
+                  "Aria"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "abloomDmgPct",
+              "amount": 17.3
             }
           ]
         }

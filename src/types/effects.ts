@@ -18,6 +18,7 @@ export interface EffectFilter {
   actions?: ActionDamageType[];
   tags?: string[];
   assistTypes?: AssistType[];
+  characterNames?: string[];
 }
 
 export type UptimeSource =

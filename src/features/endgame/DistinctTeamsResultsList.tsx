@@ -29,6 +29,9 @@ export interface DistinctTeamsResultsListProps {
   slots: readonly EndgameStageSlot[];
   buffOptions?: readonly SelectableBuffOption[];
   allowDuplicateBuffOptions: boolean;
+  allowedCharacterIds?: readonly string[];
+  allowAgentReuseAcrossSlots?: boolean;
+  trialInvestmentMode?: 'm0w1';
   onlyIncludeBuilt: boolean;
   onlyIncludeReleased: boolean;
   minTeamStrength?: number;
@@ -52,6 +55,9 @@ export function DistinctTeamsResultsList({
   slots,
   buffOptions,
   allowDuplicateBuffOptions,
+  allowedCharacterIds,
+  allowAgentReuseAcrossSlots,
+  trialInvestmentMode,
   onlyIncludeBuilt,
   onlyIncludeReleased,
   minTeamStrength,
@@ -98,7 +104,12 @@ export function DistinctTeamsResultsList({
             ? { buffOptions: [...buffOptions] }
             : {}),
           allowDuplicateBuffOptions,
-          onlyIncludeBuilt,
+          ...(allowedCharacterIds && allowedCharacterIds.length > 0
+            ? { allowedCharacterIds: [...allowedCharacterIds] }
+            : {}),
+          ...(allowAgentReuseAcrossSlots ? { allowAgentReuseAcrossSlots: true } : {}),
+          ...(trialInvestmentMode ? { trialInvestmentMode } : {}),
+          onlyIncludeBuilt: trialInvestmentMode === 'm0w1' ? false : onlyIncludeBuilt,
           onlyIncludeReleased,
           ...(typeof minTeamStrength === 'number' && Number.isFinite(minTeamStrength)
             ? { minTeamStrength }
@@ -140,6 +151,9 @@ export function DistinctTeamsResultsList({
     slots,
     buffOptions,
     allowDuplicateBuffOptions,
+    allowedCharacterIds,
+    allowAgentReuseAcrossSlots,
+    trialInvestmentMode,
     onlyIncludeBuilt,
     onlyIncludeReleased,
     minTeamStrength,
@@ -152,10 +166,12 @@ export function DistinctTeamsResultsList({
       slots,
       characters,
       builtIdSet,
-      onlyIncludeBuilt,
+      onlyIncludeBuilt: trialInvestmentMode === 'm0w1' ? false : onlyIncludeBuilt,
       onlyIncludeReleased,
       minTeamStrength,
       candidateTeamsEvaluated: result.candidateTeamsEvaluated,
+      allowedCharacterIds,
+      allowAgentReuseAcrossSlots,
     });
   }, [
     result,
@@ -165,9 +181,19 @@ export function DistinctTeamsResultsList({
     onlyIncludeBuilt,
     onlyIncludeReleased,
     minTeamStrength,
+    allowedCharacterIds,
+    allowAgentReuseAcrossSlots,
+    trialInvestmentMode,
   ]);
 
   const hasAnyBuffOptions = Boolean(buffOptions && buffOptions.length > 0);
+  const visibleCombinations = useMemo(() => {
+    if (!result) return [];
+    if (allowAgentReuseAcrossSlots) {
+      return result.combinations.slice(0, 1);
+    }
+    return result.combinations;
+  }, [result, allowAgentReuseAcrossSlots]);
 
   return (
     <section
@@ -180,8 +206,13 @@ export function DistinctTeamsResultsList({
         <div className="flex flex-wrap items-center gap-2">
           <EndgameIcon size={18} className="text-[var(--accent-primary-text)]" />
           <h2 className="font-display text-base font-bold tracking-wider text-[var(--text-primary)]">
-            Optimal Non-Overlapping Clears
+            {allowAgentReuseAcrossSlots
+              ? 'Best Team Per Boss (Reuse Allowed)'
+              : 'Optimal Non-Overlapping Clears'}
           </h2>
+          {trialInvestmentMode === 'm0w1' ? (
+            <Badge variant="info">Trial Lv.60 M0W1</Badge>
+          ) : null}
           {result ? (
             <Badge variant="accent" mono>
               {result.combinations.length} result
@@ -317,9 +348,9 @@ export function DistinctTeamsResultsList({
       ) : null}
 
       {/* Ranked Combination Cards */}
-      {result && result.combinations.length > 0 ? (
+      {result && visibleCombinations.length > 0 ? (
         <div className="space-y-3">
-          {result.combinations.map((combo) => {
+          {visibleCombinations.map((combo) => {
             const isTop = combo.rank === 1;
             return (
               <Card
@@ -525,6 +556,101 @@ export function DistinctTeamsResultsList({
         </div>
       ) : null}
 
+      {/* Per-Boss Ranked Top Teams (Reuse-Allowed Modes like Annihilation Simulacrum) */}
+      {allowAgentReuseAcrossSlots &&
+      result &&
+      result.perSlotTopAssignments &&
+      result.perSlotTopAssignments.length > 0 ? (
+        <div
+          className="space-y-3 pt-2"
+          data-testid="per-boss-top-teams"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-bold tracking-wider text-[var(--text-primary)]">
+              Top Trial Teams Per Boss
+            </h3>
+            <span className="text-xs text-[var(--text-secondary)]">
+              Each boss is solved independently — the same agents can clear multiple bosses.
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            {result.perSlotTopAssignments.map((slotTeams, sIdx) => {
+              const slot = slots[sIdx];
+              const slotTitle = slot?.bossName || slot?.name || `Boss ${sIdx + 1}`;
+              return (
+                <Card
+                  key={slot?.id ?? `boss-${sIdx}`}
+                  variant="subtle"
+                  padding="sm"
+                  className="space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] pb-1.5">
+                    <span className="font-display text-xs font-bold tracking-wide text-[var(--text-primary)]">
+                      Boss {sIdx + 1}: {slotTitle}
+                    </span>
+                    <Badge variant="outline" mono>
+                      Top {slotTeams.length}
+                    </Badge>
+                  </div>
+                  <div className="space-y-1.5">
+                    {slotTeams.map((assignment, rankIdx) => (
+                      <div
+                        key={`${assignment.slotId}-${assignment.teamId}-${rankIdx}`}
+                        className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 text-xs space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-num font-bold text-[var(--accent-primary-text)]">
+                            #{rankIdx + 1} · {assignment.effectiveStrength.toFixed(2)}
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setSelectedBreakdownTarget({
+                                assignment,
+                                slotIndex: sIdx,
+                              })
+                            }
+                          >
+                            Breakdown
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {assignment.characterIds.map((cid) => {
+                            const char = charactersById.get(cid);
+                            return (
+                              <button
+                                key={cid}
+                                type="button"
+                                onClick={() => openCharacterDetail(cid)}
+                                className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--border-active)]"
+                              >
+                                <span>{char?.name ?? cid}</span>
+                                {char ? (
+                                  <AttributeBadge
+                                    attribute={char.attribute}
+                                    size="sm"
+                                    iconOnly
+                                  />
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                          Base {assignment.baseStrength.toFixed(2)} + Stage{' '}
+                          {formatSignedNumber(assignment.slotBonus)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       {/* Endgame Stage & Team Score Breakdown Adaptive Drawer */}
       <TeamBreakdownDrawer
         assignment={selectedBreakdownTarget?.assignment ?? null}
@@ -538,6 +664,7 @@ export function DistinctTeamsResultsList({
             : null
         }
         buffOptions={buffOptions}
+        trialInvestmentMode={trialInvestmentMode}
         charactersById={charactersById}
         builtIdSet={builtIdSet}
         onClose={() => setSelectedBreakdownTarget(null)}

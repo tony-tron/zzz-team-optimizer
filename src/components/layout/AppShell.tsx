@@ -303,10 +303,15 @@ export function AppShell({
                       {tab.badge !== undefined ? (
                         <span
                           className={[
-                            'font-mono-num rounded-sm px-1.5 py-0.5 text-xs leading-none',
+                            'rounded-sm px-1.5 py-0.5 leading-none',
+                            typeof tab.badge === 'string'
+                              ? 'text-[10px] font-bold uppercase tracking-wide'
+                              : 'font-mono-num text-xs',
                             active
                               ? 'bg-black/15 text-current'
-                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
+                              : typeof tab.badge === 'string'
+                                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
                           ].join(' ')}
                         >
                           {tab.badge}
@@ -383,7 +388,14 @@ export function AppShell({
                       {tab.shortLabel}
                     </span>
                     {tab.badge !== undefined ? (
-                      <span className="font-mono-num absolute top-1 right-1 rounded-sm bg-[var(--accent-primary)] px-1 text-xs font-bold leading-none text-[var(--accent-primary-ink)]">
+                      <span
+                        className={[
+                          'absolute top-1 right-1 rounded-sm bg-[var(--accent-primary)] px-1 py-0.5 font-bold leading-none text-[var(--accent-primary-ink)]',
+                          typeof tab.badge === 'string'
+                            ? 'text-[9px] uppercase tracking-tight'
+                            : 'font-mono-num text-xs',
+                        ].join(' ')}
+                      >
                         {tab.badge}
                       </span>
                     ) : null}
@@ -494,6 +506,18 @@ export function AppShell({
                       aria-hidden="true"
                       className="absolute inset-x-2 top-0 h-0.5 bg-[var(--border-active)]"
                     />
+                  ) : null}
+                  {tab.badge !== undefined ? (
+                    <span
+                      className={[
+                        'absolute top-0.5 right-1 rounded-sm bg-[var(--accent-primary)] px-1 py-0.5 font-bold leading-none text-[var(--accent-primary-ink)]',
+                        typeof tab.badge === 'string'
+                          ? 'text-[9px] uppercase tracking-tight'
+                          : 'font-mono-num text-[10px]',
+                      ].join(' ')}
+                    >
+                      {tab.badge}
+                    </span>
                   ) : null}
                   {tab.icon}
                   <span className="max-w-full truncate pb-0.5 text-[12px] leading-tight tracking-tight">

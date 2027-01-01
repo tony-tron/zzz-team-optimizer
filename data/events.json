@@ -1,0 +1,1098 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-31",
+  "events": [
+    {
+      "id": "opening-act-enter-the-knight",
+      "slug": "opening-act-enter-the-knight",
+      "name": "Opening Act: Enter the Knight",
+      "version": "3.4",
+      "startDate": "2026-12-02",
+      "endDate": "2027-01-13",
+      "description": "Version 3.4 limited-time combat event featuring 4 Acts and 12 two-squad commissions built around archetype stage bonuses.",
+      "caveat": "Lightweight approximation: the actual event uses 2-squad relay combat with a Heat Gauge, cross-squad Bonds, Contractual Emblems, partial 1–2 agent squads, and independent Owned vs. Trial lockouts across commissions within an Act. These presets approximate per-commission 2-squad drafting using each stage's favored combat archetype.",
+      "stages": [
+        {
+          "id": "oak-1-1",
+          "mode": "event",
+          "actIndex": 1,
+          "actName": "Sunny Village",
+          "commissionType": "primary",
+          "archetype": "Attack",
+          "name": "Attack: Strange Shifts Hit the Countryside",
+          "subtitle": "Act 1 · Sunny Village",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Attack-focused squads with crit & direct damage output.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "dmgBonusPct",
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "dmgBonusPct",
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-1-2",
+          "mode": "event",
+          "actIndex": 1,
+          "actName": "Sunny Village",
+          "commissionType": "primary",
+          "archetype": "Rupture",
+          "name": "Rupture: Turmoil in the Wilds",
+          "subtitle": "Act 1 · Sunny Village",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Rupture squads dealing Sheer DMG.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-a-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sheerDmgPct",
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-a-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-b-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sheerDmgPct",
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-b-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-1",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "primary",
+          "archetype": "Stun",
+          "name": "Stun: Corruption Surges With the Murky Tide",
+          "subtitle": "Act 2 · Valley at Dusk",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Stun squads with fast Daze buildup and burst Stun windows.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-daze",
+                  "label": "Stun Stage Bond: Daze +45%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "stunBuildupPct",
+                  "amount": 45
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-bond-1",
+                  "label": "Stun Stage Bond (1+ Stun): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.1
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-bond-2",
+                  "label": "Stun Stage Bond (2+ Stun): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.6
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-daze",
+                  "label": "Stun Stage Bond: Daze +45%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "stunBuildupPct",
+                  "amount": 45
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-bond-1",
+                  "label": "Stun Stage Bond (1+ Stun): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.1
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-bond-2",
+                  "label": "Stun Stage Bond (2+ Stun): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.6
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-2",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "primary",
+          "archetype": "Abloom",
+          "name": "Abloom: The Troll Comes From a Dead End",
+          "subtitle": "Act 2 · Valley at Dusk",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Abloom & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-2-a-abloom",
+                  "label": "Abloom Stage Bond: Abloom DMG +75%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "abloomDmgPct",
+                  "amount": 75
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-2-b-abloom",
+                  "label": "Abloom Stage Bond: Abloom DMG +75%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "abloomDmgPct",
+                  "amount": 75
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-2-3",
+          "mode": "event",
+          "actIndex": 2,
+          "actName": "Valley at Dusk",
+          "commissionType": "secondary",
+          "name": "Scale the Towering Cliff",
+          "subtitle": "Act 2 · Valley at Dusk (Optional)",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Optional Secondary commission with no primary stage bond bonus.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            }
+          ]
+        },
+        {
+          "id": "oak-3-1",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Disorder",
+          "name": "Disorder: Infiltrate the Rotters' Nest",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors multi-attribute Disorder & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-a-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "anomalyDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-3-1-a-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-a-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-b-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "anomalyDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-3-1-b-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-b-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-2",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Rupture",
+          "name": "Rupture: Night Raid on the Slumberer's Den",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Rupture squads dealing Sheer DMG.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-a-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sheerDmgPct",
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-a-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-b-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sheerDmgPct",
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-b-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-3",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "primary",
+          "archetype": "Armorer",
+          "name": "Armorer: Down the Path of the Unseen",
+          "subtitle": "Act 3 · Shadow of the Dark Forest",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Armorer squads using Sharp and Laceration mechanics.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-a-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sharpDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-a-armorer-lacer",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "lacerationDmgPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-b-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sharpDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-3-b-armorer-lacer",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "lacerationDmgPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-3-4",
+          "mode": "event",
+          "actIndex": 3,
+          "actName": "Shadow of the Dark Forest",
+          "commissionType": "secondary",
+          "name": "Escape the Labyrinth Barrier",
+          "subtitle": "Act 3 · Shadow of the Dark Forest (Optional)",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Optional Secondary commission with no primary stage bond bonus.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": []
+            }
+          ]
+        },
+        {
+          "id": "oak-4-1",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Attack",
+          "name": "Attack: Stepping Into the Forbidden Realm of Nightmares",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Attack-focused squads with crit & direct damage output.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "dmgBonusPct",
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
+                  "stat": "dmgBonusPct",
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-4-2",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Disorder",
+          "name": "Disorder: Into the Cage of Fallen Dreams",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors multi-attribute Disorder & Anomaly squads.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-a-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "anomalyDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-4-2-a-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-a-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-b-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "anomalyDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "formula",
+                  "id": "oak-4-2-b-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-b-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oak-4-3",
+          "mode": "event",
+          "actIndex": 4,
+          "actName": "City of Adversity",
+          "commissionType": "primary",
+          "archetype": "Armorer",
+          "name": "Armorer: Slay All Evil Until the End",
+          "subtitle": "Act 4 · City of Adversity",
+          "version": "3.4",
+          "updatedAt": "2026-12-31",
+          "startDate": "2026-12-02",
+          "endDate": "2027-01-13",
+          "active": true,
+          "teamCount": 2,
+          "stageNote": "Favors Armorer squads using Sharp and Laceration mechanics.",
+          "slots": [
+            {
+              "id": "squad-a",
+              "name": "Squad A (Frontline)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-a-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sharpDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-a-armorer-lacer",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "lacerationDmgPct",
+                  "amount": 35
+                }
+              ]
+            },
+            {
+              "id": "squad-b",
+              "name": "Squad B (Relay)",
+              "weak": [],
+              "resistant": [],
+              "effects": [
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-b-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "sharpDmgPct",
+                  "amount": 40
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-3-b-armorer-lacer",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "lacerationDmgPct",
+                  "amount": 35
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

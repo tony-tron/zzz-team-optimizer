@@ -40,10 +40,12 @@ import {
   buildCharRuntimeParams,
   clearFormulaCacheContext,
   createFormulaCacheContext,
+  defaultInvestmentForCharacter,
   evalAgentPredicate,
   formatInvestmentSummaryLabel,
   getEffectiveAgentInvestment,
   isAdditionalAbilityActive,
+  isFreeInvestmentCharacter,
   orderTeamIndices,
   TeamInstance,
   type CharRuntimeParams,
@@ -556,6 +558,13 @@ export class OptimizerEngine {
   private sortedValidMasksFlat: Uint32Array = new Uint32Array(0);
   private sortedValidCharIndices: Uint16Array = new Uint16Array(0);
 
+  private trialM0W1ParamsVersion = -1;
+  private trialM0W1CharParams: CharRuntimeParams[] | null = null;
+  private trialM0W1CacheCtx: FormulaCacheContext | null = null;
+  private trialM0W1ScoresVersion = -1;
+  private trialM0W1TeamStrengths: Float64Array | null = null;
+  private trialM0W1SortedValidTeamIds: Int32Array | null = null;
+
   init(
     characters: readonly Character[],
     builtIds: readonly string[],
@@ -1059,12 +1068,17 @@ export class OptimizerEngine {
       ? new Set(highlightedCharacterIds)
       : undefined;
 
+    const useTrialM0W1 = stageContext?.trialInvestmentMode === 'm0w1';
+    const trialSnap = useTrialM0W1 ? this.ensureTrialM0W1Params() : null;
+    const activeParams = trialSnap ? trialSnap.charParams : this.charParams;
+    const activeCacheCtx = trialSnap ? trialSnap.cacheCtx : this.cacheCtx;
+
     return computeTeamScoreBreakdown(
-      [this.charParams[i0]!, this.charParams[i1]!, this.charParams[i2]!],
+      [activeParams[i0]!, activeParams[i1]!, activeParams[i2]!],
       this.universalEffects,
       {
         teamId,
-        cacheCtx: this.cacheCtx,
+        cacheCtx: activeCacheCtx,
         rosterSize: this.characters.length,
         highlightedIds,
         includeTeamStats,
@@ -1617,7 +1631,9 @@ export class OptimizerEngine {
     onlyIncludeBuilt: boolean;
     onlyIncludeReleased: boolean;
     overrideBuiltMask?: Uint32Array;
+    allowedMask?: Uint32Array;
     minStrength?: number;
+    trialInvestmentMode?: 'm0w1';
   }): Int32Array {
     const built = options.overrideBuiltMask ?? this.builtMask;
     const allowed = cloneMask(this.allMask);
@@ -1631,10 +1647,17 @@ export class OptimizerEngine {
         allowed[w]! &= this.releasedMask[w]!;
       }
     }
+    if (options.allowedMask) {
+      for (let w = 0; w < this.wordCount; w++) {
+        allowed[w]! &= options.allowedMask[w]!;
+      }
+    }
 
-    const validIds = this.sortedValidTeamIds;
+    const useTrial = options.trialInvestmentMode === 'm0w1';
+    const trialSnap = useTrial ? this.ensureTrialM0W1Scores() : null;
+    const validIds = trialSnap ? trialSnap.sortedValidTeamIds : this.sortedValidTeamIds;
+    const strengths = trialSnap ? trialSnap.teamStrengths : this.teamStrengths;
     const len = validIds.length;
-    const strengths = this.teamStrengths;
     const minStr = options.minStrength;
     const masksFlat = this.teamMasksFlat;
     const wordCount = this.wordCount;
@@ -1657,6 +1680,112 @@ export class OptimizerEngine {
       if (ok) out.push(teamId);
     }
     return Int32Array.from(out);
+  }
+
+  private ensureTrialM0W1Params(): {
+    charParams: CharRuntimeParams[];
+    cacheCtx: FormulaCacheContext;
+  } {
+    if (
+      this.trialM0W1ParamsVersion === this.mutationVersion &&
+      this.trialM0W1CharParams &&
+      this.trialM0W1CacheCtx
+    ) {
+      return {
+        charParams: this.trialM0W1CharParams,
+        cacheCtx: this.trialM0W1CacheCtx,
+      };
+    }
+    const n = this.characters.length;
+    const trialParams = new Array<CharRuntimeParams>(n);
+    for (let i = 0; i < n; i++) {
+      const char = this.characters[i]!;
+      const baseline = defaultInvestmentForCharacter(char);
+      const trialInv: AgentInvestment =
+        char.rank === 'S' && !isFreeInvestmentCharacter(char)
+          ? {
+              mindscape: 0,
+              wEnginePhase: 1,
+              hasSigWEngine: true,
+              ...(baseline.potential !== undefined
+                ? { potential: baseline.potential }
+                : {}),
+            }
+          : baseline;
+      trialParams[i] = buildCharRuntimeParams(char, i, {
+        investment: trialInv,
+        applyInvestments: true,
+        calibrationOverrides: this.calibrationOverrides,
+        engineOverrides: this.engineOverrides,
+      });
+    }
+    const cacheCtx = createFormulaCacheContext();
+    this.trialM0W1CharParams = trialParams;
+    this.trialM0W1CacheCtx = cacheCtx;
+    this.trialM0W1ParamsVersion = this.mutationVersion;
+    return { charParams: trialParams, cacheCtx };
+  }
+
+  private ensureTrialM0W1Scores(): {
+    teamStrengths: Float64Array;
+    sortedValidTeamIds: Int32Array;
+  } {
+    if (
+      this.trialM0W1ScoresVersion === this.mutationVersion &&
+      this.trialM0W1TeamStrengths &&
+      this.trialM0W1SortedValidTeamIds
+    ) {
+      return {
+        teamStrengths: this.trialM0W1TeamStrengths,
+        sortedValidTeamIds: this.trialM0W1SortedValidTeamIds,
+      };
+    }
+    const { charParams, cacheCtx } = this.ensureTrialM0W1Params();
+    const total = this.totalCombinations;
+    const strengths = new Float64Array(total);
+    const validIds = new Int32Array(total);
+    const rosterSize = this.characters.length;
+    for (let teamId = 0; teamId < total; teamId++) {
+      const off = teamId * 3;
+      const p0 = charParams[this.teamCharIndices[off]!]!;
+      const p1 = charParams[this.teamCharIndices[off + 1]!]!;
+      const p2 = charParams[this.teamCharIndices[off + 2]!]!;
+      const team = new TeamInstance(
+        p0,
+        p1,
+        p2,
+        cacheCtx,
+        rosterSize,
+        this.engineOverrides
+      );
+      strengths[teamId] = this.computeFastStrengthForTeam(team, p0, p1, p2);
+      validIds[teamId] = teamId;
+    }
+    validIds.sort((a, b) => {
+      const diff = strengths[b]! - strengths[a]!;
+      return diff !== 0 ? diff : a - b;
+    });
+    this.trialM0W1TeamStrengths = strengths;
+    this.trialM0W1SortedValidTeamIds = validIds;
+    this.trialM0W1ScoresVersion = this.mutationVersion;
+    return { teamStrengths: strengths, sortedValidTeamIds: validIds };
+  }
+
+  getTrialM0W1TeamStrengths(): Float64Array {
+    return this.ensureTrialM0W1Scores().teamStrengths;
+  }
+
+  buildTrialM0W1TeamInstance(teamId: number): TeamInstance {
+    const { charParams, cacheCtx } = this.ensureTrialM0W1Params();
+    const off = teamId * 3;
+    return new TeamInstance(
+      charParams[this.teamCharIndices[off]!]!,
+      charParams[this.teamCharIndices[off + 1]!]!,
+      charParams[this.teamCharIndices[off + 2]!]!,
+      cacheCtx,
+      this.characters.length,
+      this.engineOverrides
+    );
   }
 
   buildTeamInstance(teamId: number): TeamInstance {

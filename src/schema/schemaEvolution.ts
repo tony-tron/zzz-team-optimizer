@@ -121,6 +121,9 @@ const VALID_ENDGAME_MODES: ReadonlySet<EndgameMode> = new Set([
   'shiyu-frontier-4',
   'shiyu-frontier-5',
   'deadly-assault',
+  'threshold-simulation',
+  'annihilation-simulacrum',
+  'event',
   'custom',
 ]);
 const ATTRIBUTE_SET: ReadonlySet<string> = new Set(ATTRIBUTES);

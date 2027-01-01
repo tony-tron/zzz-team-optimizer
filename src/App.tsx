@@ -16,8 +16,16 @@ import {
   TabActiveProvider,
   useOptimizer,
 } from '@/context';
-import { CANONICAL_CHANGELOG, LATEST_DATA_VERSION } from '@/data';
-import { EndgameView } from '@/features/endgame';
+import {
+  CANONICAL_CHANGELOG,
+  LATEST_DATA_VERSION,
+  getActiveLimitedEvents,
+} from '@/data';
+import {
+  EndgameView,
+  hasUnseenActiveEvent,
+  useEndgameSessionState,
+} from '@/features/endgame';
 import { RosterView } from '@/features/roster';
 import { AuthModal, SettingsView } from '@/features/settings';
 import { TeamsExplorerView } from '@/features/teams';
@@ -56,15 +64,25 @@ export function App(): JSX.Element {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState<boolean>(false);
 
+  const activeEvents = useMemo(() => getActiveLimitedEvents(), []);
+  const { seenEventIds } = useEndgameSessionState();
+  const hasUnseenEvent = useMemo(
+    () => hasUnseenActiveEvent(activeEvents, seenEventIds),
+    [activeEvents, seenEventIds]
+  );
+
   const tabs = useMemo<readonly AppNavTabItem[]>(
     () =>
       APP_NAV_TABS.map((tab) => {
         if ((tab.id === 'roster' || tab.id === 'settings') && conflictCount > 0) {
           return { ...tab, badge: conflictCount };
         }
+        if (tab.id === 'endgame' && hasUnseenEvent) {
+          return { ...tab, badge: 'Event' };
+        }
         return tab;
       }),
-    [conflictCount]
+    [conflictCount, hasUnseenEvent]
   );
 
   const whatsNewCount = useMemo(
