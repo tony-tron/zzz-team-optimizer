@@ -37,13 +37,53 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-1-1-a-attack",
-                  "label": "Attack Stage Bonus: Attack DMG +35%",
-                  "scope": "perMatchingAgent",
-                  "filter": { "specialties": ["Attack"] },
-                  "trigger": { "kind": "always" },
+                  "id": "oak-1-1-a-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "dmgBonusPct",
-                  "amount": 35
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-a-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
                 }
               ]
             },
@@ -55,13 +95,53 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-1-1-b-attack",
-                  "label": "Attack Stage Bonus: Attack DMG +35%",
-                  "scope": "perMatchingAgent",
-                  "filter": { "specialties": ["Attack"] },
-                  "trigger": { "kind": "always" },
+                  "id": "oak-1-1-b-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "dmgBonusPct",
-                  "amount": 35
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-1-b-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
                 }
               ]
             }
@@ -92,12 +172,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-1-2-a-rupture",
-                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "id": "oak-1-2-a-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sheerDmgPct",
-                  "amount": 35
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-a-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
                 }
               ]
             },
@@ -109,12 +208,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-1-2-b-rupture",
-                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "id": "oak-1-2-b-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sheerDmgPct",
-                  "amount": 35
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-1-2-b-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
                 }
               ]
             }
@@ -145,21 +263,45 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-2-1-a-stun-buildup",
-                  "label": "Stun Stage Bonus: Daze +25%",
+                  "id": "oak-2-1-a-stun-daze",
+                  "label": "Stun Stage Bond: Daze +45%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "stunBuildupPct",
-                  "amount": 25
+                  "amount": 45
                 },
                 {
                   "type": "statEffect",
-                  "id": "oak-2-1-a-stun-mult",
-                  "label": "Stun Stage Bonus: Stun DMG Mult +35%",
+                  "id": "oak-2-1-a-stun-bond-1",
+                  "label": "Stun Stage Bond (1+ Stun): Relay Score Bonus",
                   "scope": "team",
-                  "trigger": { "kind": "stunWindow" },
-                  "stat": "stunDmgMultPct",
-                  "amount": 35
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.1
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-a-stun-bond-2",
+                  "label": "Stun Stage Bond (2+ Stun): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.6
                 }
               ]
             },
@@ -171,21 +313,45 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-2-1-b-stun-buildup",
-                  "label": "Stun Stage Bonus: Daze +25%",
+                  "id": "oak-2-1-b-stun-daze",
+                  "label": "Stun Stage Bond: Daze +45%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "stunBuildupPct",
-                  "amount": 25
+                  "amount": 45
                 },
                 {
                   "type": "statEffect",
-                  "id": "oak-2-1-b-stun-mult",
-                  "label": "Stun Stage Bonus: Stun DMG Mult +35%",
+                  "id": "oak-2-1-b-stun-bond-1",
+                  "label": "Stun Stage Bond (1+ Stun): Relay Score Bonus",
                   "scope": "team",
-                  "trigger": { "kind": "stunWindow" },
-                  "stat": "stunDmgMultPct",
-                  "amount": 35
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.1
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-2-1-b-stun-bond-2",
+                  "label": "Stun Stage Bond (2+ Stun): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numStun",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.6
                 }
               ]
             }
@@ -217,11 +383,13 @@
                 {
                   "type": "statEffect",
                   "id": "oak-2-2-a-abloom",
-                  "label": "Abloom Stage Bonus: Abloom DMG +45%",
+                  "label": "Abloom Stage Bond: Abloom DMG +75%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "abloomDmgPct",
-                  "amount": 45
+                  "amount": 75
                 }
               ]
             },
@@ -234,11 +402,13 @@
                 {
                   "type": "statEffect",
                   "id": "oak-2-2-b-abloom",
-                  "label": "Abloom Stage Bonus: Abloom DMG +45%",
+                  "label": "Abloom Stage Bond: Abloom DMG +75%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "abloomDmgPct",
-                  "amount": 45
+                  "amount": 75
                 }
               ]
             }
@@ -301,18 +471,37 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-1-a-anom-dmg",
-                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "id": "oak-3-1-a-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "anomalyDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "formula",
-                  "id": "oak-3-1-a-disorder",
-                  "label": "Disorder Stage Bonus: Disorder Synergy",
-                  "expression": "DisorderFocus * 0.4"
+                  "id": "oak-3-1-a-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-a-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
                 }
               ]
             },
@@ -324,18 +513,37 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-1-b-anom-dmg",
-                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "id": "oak-3-1-b-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "anomalyDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "formula",
-                  "id": "oak-3-1-b-disorder",
-                  "label": "Disorder Stage Bonus: Disorder Synergy",
-                  "expression": "DisorderFocus * 0.4"
+                  "id": "oak-3-1-b-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-1-b-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
                 }
               ]
             }
@@ -366,12 +574,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-2-a-rupture",
-                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "id": "oak-3-2-a-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sheerDmgPct",
-                  "amount": 35
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-a-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
                 }
               ]
             },
@@ -383,12 +610,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-2-b-rupture",
-                  "label": "Rupture Stage Bonus: Sheer DMG +35%",
+                  "id": "oak-3-2-b-rupture-sheer",
+                  "label": "Rupture Stage Bond: Sheer DMG +90%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sheerDmgPct",
-                  "amount": 35
+                  "amount": 90
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-3-2-b-rupture-bond",
+                  "label": "Rupture Stage Bond (1+ Rupture): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numRupture",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.5
                 }
               ]
             }
@@ -419,21 +665,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-3-a-armorer",
-                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "id": "oak-3-3-a-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sharpDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "statEffect",
                   "id": "oak-3-3-a-armorer-lacer",
-                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "lacerationDmgPct",
-                  "amount": 20
+                  "amount": 35
                 }
               ]
             },
@@ -445,21 +701,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-3-3-b-armorer",
-                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "id": "oak-3-3-b-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sharpDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "statEffect",
                   "id": "oak-3-3-b-armorer-lacer",
-                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "lacerationDmgPct",
-                  "amount": 20
+                  "amount": 35
                 }
               ]
             }
@@ -522,13 +788,53 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-1-a-attack",
-                  "label": "Attack Stage Bonus: Attack DMG +35%",
-                  "scope": "perMatchingAgent",
-                  "filter": { "specialties": ["Attack"] },
-                  "trigger": { "kind": "always" },
+                  "id": "oak-4-1-a-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "dmgBonusPct",
-                  "amount": 35
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-a-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
                 }
               ]
             },
@@ -540,13 +846,53 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-1-b-attack",
-                  "label": "Attack Stage Bonus: Attack DMG +35%",
-                  "scope": "perMatchingAgent",
-                  "filter": { "specialties": ["Attack"] },
-                  "trigger": { "kind": "always" },
+                  "id": "oak-4-1-b-attack-dmg",
+                  "label": "Attack Stage Bond: Attack DMG +65% & CRIT DMG +45%",
+                  "scope": "bestMatchingAgent",
+                  "filter": {
+                    "specialties": [
+                      "Attack"
+                    ]
+                  },
+                  "trigger": {
+                    "kind": "always"
+                  },
                   "stat": "dmgBonusPct",
-                  "amount": 35
+                  "amount": 65,
+                  "additionalBonuses": [
+                    {
+                      "stat": "critDmgPct",
+                      "amount": 45
+                    }
+                  ]
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack-bond-1",
+                  "label": "Attack Stage Bond (1+ Attack): Relay Score Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 1
+                  },
+                  "stat": "flatScore",
+                  "amount": 1.2
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-1-b-attack-bond-2",
+                  "label": "Attack Stage Bond (2+ Attack): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAttack",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.4
                 }
               ]
             }
@@ -577,18 +923,37 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-2-a-anom-dmg",
-                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "id": "oak-4-2-a-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "anomalyDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "formula",
-                  "id": "oak-4-2-a-disorder",
-                  "label": "Disorder Stage Bonus: Disorder Synergy",
-                  "expression": "DisorderFocus * 0.4"
+                  "id": "oak-4-2-a-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-a-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
                 }
               ]
             },
@@ -600,18 +965,37 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-2-b-anom-dmg",
-                  "label": "Disorder Stage Bonus: Anomaly DMG +25%",
+                  "id": "oak-4-2-b-disorder-anom",
+                  "label": "Disorder Stage Bond: Anomaly DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "always" },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "anomalyDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "formula",
-                  "id": "oak-4-2-b-disorder",
-                  "label": "Disorder Stage Bonus: Disorder Synergy",
-                  "expression": "DisorderFocus * 0.4"
+                  "id": "oak-4-2-b-disorder-focus",
+                  "label": "Disorder Stage Bond: Disorder Synergy",
+                  "expression": "DisorderFocus * 0.6"
+                },
+                {
+                  "type": "statEffect",
+                  "id": "oak-4-2-b-disorder-bond-2",
+                  "label": "Disorder Stage Bond (2+ Anomaly): Tier Bonus",
+                  "scope": "team",
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numAnomaly",
+                    "op": ">=",
+                    "value": 2
+                  },
+                  "stat": "flatScore",
+                  "amount": 0.5
                 }
               ]
             }
@@ -642,21 +1026,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-3-a-armorer",
-                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "id": "oak-4-3-a-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sharpDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "statEffect",
                   "id": "oak-4-3-a-armorer-lacer",
-                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "lacerationDmgPct",
-                  "amount": 20
+                  "amount": 35
                 }
               ]
             },
@@ -668,21 +1062,31 @@
               "effects": [
                 {
                   "type": "statEffect",
-                  "id": "oak-4-3-b-armorer",
-                  "label": "Armorer Stage Bonus: Sharp DMG +25%",
+                  "id": "oak-4-3-b-armorer-sharp",
+                  "label": "Armorer Stage Bond: Sharp DMG +40%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "sharpDmgPct",
-                  "amount": 25
+                  "amount": 40
                 },
                 {
                   "type": "statEffect",
                   "id": "oak-4-3-b-armorer-lacer",
-                  "label": "Armorer Stage Bonus: Laceration DMG +20%",
+                  "label": "Armorer Stage Bond: Laceration DMG +35%",
                   "scope": "team",
-                  "trigger": { "kind": "squadThreshold", "metric": "numArmorer", "op": ">=", "value": 1 },
+                  "trigger": {
+                    "kind": "squadThreshold",
+                    "metric": "numArmorer",
+                    "op": ">=",
+                    "value": 1
+                  },
                   "stat": "lacerationDmgPct",
-                  "amount": 20
+                  "amount": 35
                 }
               ]
             }
