@@ -7,13 +7,22 @@
       "date": "2027-01-01",
       "categories": [
         "rotations",
+        "characters",
+        "engine",
         "ui"
       ],
-      "summary": "Added Trial and Adversity mode tabs to Deadly Assault with Integrated: Stagnant Aberrant for v3.4.3.",
+      "affectedCharacterIds": [
+        "claret",
+        "sunbringer",
+        "robin"
+      ],
+      "summary": "Added Trial and Adversity mode tabs to Deadly Assault with Integrated: Stagnant Aberrant for v3.4.3, plus dual-Armorer and Lumiflux Anomaly scoring fixes.",
       "details": [
         "Added a Trial (3 Teams) vs Adversity (1 Team) selector under Deadly Assault, defaulting to Trial.",
         "Added v3.4.3 Adversity boss Integrated: Stagnant Aberrant (Fire/Electric weak, 125% Stun DMG Multiplier, 130% Daze bar) with Blight Mark, Maim Sharp DMG, Impaired/Shutdown, and Counter Assist mechanics alongside Peak, Ionization, and Flame Bloom buffs.",
-        "Made Deadly Assault — Adversity selectable as an individual target rotation in the Endgame Who To Build advisor."
+        "Made Deadly Assault — Adversity selectable as an individual target rotation in the Endgame Who To Build advisor.",
+        "Fixed Lumiflux Anomaly buildup (Remielle) counting as its own attribute toward multi-attribute Anomaly boss stacks such as Blight Mark and Shadow.",
+        "Adjusted Claret, Sunbringer, and Robin squad Laceration and Sharp DMG buffs so dual-Armorer teams share on-field Laceration scaling without double-counting."
       ]
     },
     {

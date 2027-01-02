@@ -19335,7 +19335,16 @@
     "synergyBonus": [
       {
         "type": "formula",
-        "expression": "ContaminationBuffUptime(18)*0.5 + LacerationDamageBonusBenefit*0.25"
+        "expression": "ContaminationBuffUptime(18)*0.5"
+      },
+      {
+        "type": "statEffect",
+        "scope": "fieldTimeDistributed",
+        "trigger": {
+          "kind": "always"
+        },
+        "stat": "lacerationDmgPct",
+        "amount": 25
       }
     ],
     "teamSynergy": [
@@ -20657,7 +20666,7 @@
     "synergyBonus": [
       {
         "type": "statEffect",
-        "scope": "team",
+        "scope": "fieldTimeDistributed",
         "trigger": {
           "kind": "always"
         },
@@ -21078,7 +21087,7 @@
         "effects": [
           {
             "type": "statEffect",
-            "scope": "team",
+            "scope": "fieldTimeDistributed",
             "stat": "lacerationDmgPct",
             "amount": 6,
             "label": "Iridescent Starsong Squad +15% Laceration DMG (calibrated)"
@@ -21098,7 +21107,7 @@
           "effects": [
             {
               "type": "statEffect",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "stat": "lacerationDmgPct",
               "amount": 0.9,
               "label": "Iridescent Starsong W2 Overclock (+0.9% Laceration DMG)"
@@ -21117,7 +21126,7 @@
           "effects": [
             {
               "type": "statEffect",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "stat": "lacerationDmgPct",
               "amount": 0.9,
               "label": "Iridescent Starsong W3 Overclock (+0.9% Laceration DMG)"
@@ -21136,7 +21145,7 @@
           "effects": [
             {
               "type": "statEffect",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "stat": "lacerationDmgPct",
               "amount": 0.9,
               "label": "Iridescent Starsong W4 Overclock (+0.9% Laceration DMG)"
@@ -21155,7 +21164,7 @@
           "effects": [
             {
               "type": "statEffect",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "stat": "lacerationDmgPct",
               "amount": 0.9,
               "label": "Iridescent Starsong W5 Overclock (+0.9% Laceration DMG)"
@@ -21237,7 +21246,7 @@
           "effects": [
             {
               "type": "statEffect",
-              "scope": "team",
+              "scope": "fieldTimeDistributed",
               "stat": "sharpDmgPct",
               "amount": 15,
               "label": "M6 Guardian Aria Squad +15% Sharp DMG"

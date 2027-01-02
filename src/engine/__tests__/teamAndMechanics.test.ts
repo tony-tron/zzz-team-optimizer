@@ -80,6 +80,21 @@ describe('Team Ordering, Special Mechanics & 6-Sum Scoring', () => {
       6
     );
     expect(ysgTeam.StunDamageMultiplier(0.3)).toBeCloseTo(0.05 * 3 * 0.3, 6);
+
+    // Lumiflux (Remielle) counts as its own attribute in PerAttributeAnomalyBuffUptime
+    const remielle = buildCharRuntimeParams(cloneChar('remielle'), 0);
+    const phoenix = buildCharRuntimeParams(cloneChar('phoenix'), 1);
+    const velina = buildCharRuntimeParams(cloneChar('velina'), 2);
+    const tripleAnomTeam = createTeam([remielle, phoenix, velina]);
+    expect(tripleAnomTeam.LumifluxAnomalyBuildup).toBeGreaterThan(0);
+    expect(tripleAnomTeam.FireAnomalyBuildup).toBeGreaterThan(0);
+    expect(tripleAnomTeam.WindAnomalyBuildup).toBeGreaterThan(0);
+    expect(tripleAnomTeam.PerAttributeAnomalyBuffUptime(10)).toBeCloseTo(
+      Math.min(1, (tripleAnomTeam.LumifluxAnomalyBuildup * 10) / 60) +
+        Math.min(1, (tripleAnomTeam.FireAnomalyBuildup * 10) / 60) +
+        Math.min(1, (tripleAnomTeam.WindAnomalyBuildup * 10) / 60),
+      6
+    );
   });
 
   it('counts Sunbringer genesisFlare as Fire and applies Armorer 3x Laceration / 1.5x Sharp multipliers', () => {

@@ -1635,6 +1635,7 @@ export class TeamInstance implements TeamRuntimeContext {
       this.FrostAnomalyBuildup || 0,
       this.ElectricAnomalyBuildup || 0,
       this.WindAnomalyBuildup || 0,
+      this.LumifluxAnomalyBuildup || 0,
     ].sort((a, b) => b - a);
 
     let totalUptime = 0;

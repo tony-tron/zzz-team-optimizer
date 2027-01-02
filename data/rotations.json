@@ -751,7 +751,26 @@
             },
             {
               "type": "statEffect",
-              "label": "Impaired / Shutdown (1+ Defensive Assist): AP +20 & Laceration DMG +7.5% (15s)",
+              "label": "Impaired / Shutdown: AP +40 & Laceration DMG +15% (15s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "stun",
+                "durationSec": 15
+              },
+              "stat": "anomalyProficiency",
+              "amount": 40,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 15,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
               "scope": "team",
               "trigger": {
                 "kind": "squadThreshold",
@@ -760,22 +779,11 @@
                 "value": 1
               },
               "stat": "flatScore",
-              "amount": 0.5,
-              "additionalBonuses": [
-                {
-                  "stat": "anomalyProficiency",
-                  "amount": 20
-                },
-                {
-                  "stat": "lacerationDmgPct",
-                  "amount": 7.5,
-                  "scope": "fieldTimeDistributed"
-                }
-              ]
+              "amount": 0.5
             },
             {
               "type": "statEffect",
-              "label": "Impaired / Shutdown (2+ Defensive Assists): AP +20 & Laceration DMG +7.5% (15s)",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
               "scope": "team",
               "trigger": {
                 "kind": "squadThreshold",
@@ -784,18 +792,7 @@
                 "value": 2
               },
               "stat": "flatScore",
-              "amount": 0.5,
-              "additionalBonuses": [
-                {
-                  "stat": "anomalyProficiency",
-                  "amount": 20
-                },
-                {
-                  "stat": "lacerationDmgPct",
-                  "amount": 7.5,
-                  "scope": "fieldTimeDistributed"
-                }
-              ]
+              "amount": 0.5
             },
             {
               "type": "statEffect",
