@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "4.4.2",
+  "latestVersion": "4.4.3",
   "entries": [
+    {
+      "version": "4.4.3",
+      "date": "2027-01-01",
+      "categories": [
+        "rotations",
+        "ui"
+      ],
+      "summary": "Added Trial and Adversity mode tabs to Deadly Assault with Integrated: Stagnant Aberrant for v3.4.3.",
+      "details": [
+        "Added a Trial (3 Teams) vs Adversity (1 Team) selector under Deadly Assault, defaulting to Trial.",
+        "Added v3.4.3 Adversity boss Integrated: Stagnant Aberrant (Fire/Electric weak, 125% Stun DMG Multiplier, 130% Daze bar) with Blight Mark, Maim Sharp DMG, Impaired/Shutdown, and Counter Assist mechanics alongside Peak, Ionization, and Flame Bloom buffs.",
+        "Made Deadly Assault — Adversity selectable as an individual target rotation in the Endgame Who To Build advisor."
+      ]
+    },
     {
       "version": "4.4.2",
       "date": "2027-01-01",

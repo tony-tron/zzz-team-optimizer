@@ -208,7 +208,9 @@ export function DistinctTeamsResultsList({
           <h2 className="font-display text-base font-bold tracking-wider text-[var(--text-primary)]">
             {allowAgentReuseAcrossSlots
               ? 'Best Team Per Boss (Reuse Allowed)'
-              : 'Optimal Non-Overlapping Clears'}
+              : slots.length === 1
+                ? 'Optimal Clear Teams'
+                : 'Optimal Non-Overlapping Clears'}
           </h2>
           {trialInvestmentMode === 'm0w1' ? (
             <Badge variant="info">Trial Lv.60 M0W1</Badge>
@@ -227,9 +229,11 @@ export function DistinctTeamsResultsList({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-          <span className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 font-mono-num">
-            Composite = 50% Min + 50% Avg
-          </span>
+          {slots.length > 1 ? (
+            <span className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 font-mono-num">
+              Composite = 50% Min + 50% Avg
+            </span>
+          ) : null}
           {result ? (
             <span className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 font-mono-num">
               {result.candidateTeamsEvaluated.toLocaleString()} candidates ·{' '}
@@ -246,7 +250,11 @@ export function DistinctTeamsResultsList({
         <Card variant="subtle" padding="lg">
           <div className="flex items-center justify-center gap-2 py-6 text-xs text-[var(--text-secondary)]">
             <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-primary-text)] border-t-transparent" />
-            <span>Running branch-and-bound solver across {slots.length} stages...</span>
+            <span>
+              {slots.length === 1
+                ? 'Finding top teams for stage...'
+                : `Running branch-and-bound solver across ${slots.length} stages...`}
+            </span>
           </div>
         </Card>
       ) : null}
@@ -282,7 +290,9 @@ export function DistinctTeamsResultsList({
                   {emptyDiagnosis.headline}
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Branch-and-bound returned 0 distinct {slots.length}-team clears under the current constraints.
+                  {slots.length === 1
+                    ? 'No valid 1-team clear matched the current constraints.'
+                    : `Branch-and-bound returned 0 distinct ${slots.length}-team clears under the current constraints.`}
                 </p>
               </div>
             </div>
@@ -381,32 +391,45 @@ export function DistinctTeamsResultsList({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <div className="rounded-sm border border-[var(--border-active)] bg-[var(--accent-primary-soft)] px-2.5 py-1">
-                      <span className="text-xs text-[var(--text-secondary)]">
-                        Composite Score:{' '}
-                      </span>
-                      <span className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
-                        {combo.sortScore.toFixed(2)}
-                      </span>
-                    </div>
+                    {combo.assignments.length === 1 ? (
+                      <div className="rounded-sm border border-[var(--border-active)] bg-[var(--accent-primary-soft)] px-2.5 py-1">
+                        <span className="text-xs text-[var(--text-secondary)]">
+                          Effective Score:{' '}
+                        </span>
+                        <span className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
+                          {combo.sortScore.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="rounded-sm border border-[var(--border-active)] bg-[var(--accent-primary-soft)] px-2.5 py-1">
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            Composite Score:{' '}
+                          </span>
+                          <span className="font-mono-num text-sm font-bold text-[var(--accent-primary-text)]">
+                            {combo.sortScore.toFixed(2)}
+                          </span>
+                        </div>
 
-                    <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1">
-                      <span className="text-xs text-[var(--text-secondary)]">
-                        Total:{' '}
-                      </span>
-                      <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-                        {combo.totalStrength.toFixed(2)}
-                      </span>
-                    </div>
+                        <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1">
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            Total:{' '}
+                          </span>
+                          <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                            {combo.totalStrength.toFixed(2)}
+                          </span>
+                        </div>
 
-                    <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1">
-                      <span className="text-xs text-[var(--text-secondary)]">
-                        Min Chamber:{' '}
-                      </span>
-                      <span className="font-mono-num text-sm font-bold text-[var(--status-info)]">
-                        {combo.minStrength.toFixed(2)}
-                      </span>
-                    </div>
+                        <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1">
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            Min Chamber:{' '}
+                          </span>
+                          <span className="font-mono-num text-sm font-bold text-[var(--status-info)]">
+                            {combo.minStrength.toFixed(2)}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 

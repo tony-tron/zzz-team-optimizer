@@ -1106,10 +1106,15 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       'shiyu-frontier-5',
       'deadly-assault',
     ]);
-    expect(catalog.individualPresets.map((p) => p.mode)).toEqual([
-      'deadly-assault',
-      'shiyu-frontier-5',
-      'shiyu-frontier-4',
+    expect(catalog.combinedPair.map((p) => p.id)).toEqual([
+      'shiyu-f5-current',
+      'deadly-assault-current',
+    ]);
+    expect(catalog.individualPresets.map((p) => p.id)).toEqual([
+      'deadly-assault-current',
+      'deadly-assault-adversity',
+      'shiyu-f5-current',
+      'shiyu-f4-current',
     ]);
 
     // 5. Combined SD5 + DA Endgame unified All Pulls merge preserves perPresetBreakdown and sorts cleanly
@@ -1483,9 +1488,29 @@ describe('2-Lens Pull Advisor (General Meta Tier-Score + Combined SD5+DA Endgame
       `<option value="${COMBINED_SD5_DA_PRESET_ID}" selected="">${COMBINED_SD5_DA_PRESET_NAME}</option>`
     );
     expect(rotationDrawerHtml).toContain('Deadly Assault (3-team)');
+    expect(rotationDrawerHtml).toContain('Deadly Assault — Adversity (1-team)');
     expect(rotationDrawerHtml).toContain('Shiyu Defense — Frontier 5 (3-team)');
     expect(rotationDrawerHtml).toContain('Shiyu Defense — Frontier 4 (2-team)');
     expect(rotationDrawerHtml).toContain('Edit Presets in Endgame');
+
+    // Verify 1-team Adversity advisor evaluation completes cleanly
+    const advPreset = presetCatalog.individualPresets.find(
+      (p) => p.id === 'deadly-assault-adversity'
+    )!;
+    const advAdvisor = computeEndgameWhoToBuild(engine, {
+      presetId: advPreset.id,
+      presetName: advPreset.name,
+      request: {
+        slots: advPreset.slots,
+        buffOptions: advPreset.buffOptions,
+        allowDuplicateBuffOptions: advPreset.allowDuplicateBuffOptions,
+        onlyIncludeBuilt: true,
+        onlyIncludeReleased: false,
+        maxOptions: 1,
+      },
+      includeUnreleased: true,
+    });
+    expect(advAdvisor.recommendations.length).toBeGreaterThan(0);
 
     // Impact-based X-Ray focus includes all roles (Support/Stun/etc.) with positive pillar delta
     const sampleAdvisor = computeGeneralPullAdvisor(engine, {

@@ -367,7 +367,7 @@ describe('SampleBuffPicker Filtering & Boss Grouping', () => {
     const bossMechs = filterSampleBuffs(all, { category: 'bossMechanic' });
 
     expect(stageBuffs.length).toBe(95);
-    expect(bossMechs.length).toBe(57);
+    expect(bossMechs.length).toBe(59);
 
     const butcher = filterSampleBuffs(all, {
       category: 'bossMechanic',
@@ -564,7 +564,7 @@ describe('SSR Smoke Rendering of All 6 Effect Components', () => {
       })
     );
     expect(html).toContain('Stage Buffs (95)');
-    expect(html).toContain('Boss Mechanics (57)');
+    expect(html).toContain('Boss Mechanics (59)');
     expect(html).toContain('Apply Full Boss (Elements + Mechanics)');
     expect(html).toContain('Newborn Chain - Nameless Kelim');
     expect(html).toContain('40% DMG RES (20% Daze/Anom) · 12s Stun · 125% Mult');

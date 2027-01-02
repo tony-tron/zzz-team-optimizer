@@ -16,6 +16,7 @@ import {
   diffCanonicalRotations,
   exportMergedRotationsJson,
   exportSingleEndgamePresetJson,
+  getDeadlyAssaultPreset,
   resetAllEndgameSessionModes,
   useEndgameSessionState,
   validateEndgamePresetForExport,
@@ -119,7 +120,7 @@ export function MaintainerToolsPanel(): JSX.Element {
     new Date().toISOString().slice(0, 10)
   );
   const [selectedExportMode, setSelectedExportMode] =
-    useState<'shiyu-frontier-4' | 'shiyu-frontier-5' | 'deadly-assault' | 'custom'>('deadly-assault');
+    useState<CoreRotationMode | 'custom' | 'deadly-assault-adversity'>('deadly-assault');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [showSchemaDetails, setShowSchemaDetails] = useState<boolean>(false);
 
@@ -133,17 +134,28 @@ export function MaintainerToolsPanel(): JSX.Element {
     [presetsByMode, presetsById]
   );
 
+  const adversityPreset = useMemo(
+    () =>
+      presetsById['deadly-assault-adversity'] ??
+      getDeadlyAssaultPreset('adversity', CANONICAL_ROTATIONS.rotations),
+    [presetsById]
+  );
+
   const rotationValidationErrors = useMemo(() => {
-    const modesToCheck: readonly ('shiyu-frontier-4' | 'shiyu-frontier-5' | 'deadly-assault' | 'custom')[] = [
+    const modesToCheck: readonly (CoreRotationMode | 'custom')[] = [
       'shiyu-frontier-4',
       'shiyu-frontier-5',
       'deadly-assault',
       'custom',
     ];
-    return modesToCheck.flatMap((m) =>
+    const baseErrors = modesToCheck.flatMap((m) =>
       validateEndgamePresetForExport(presetsByMode[m])
     );
-  }, [presetsByMode]);
+    const advErrors = adversityPreset
+      ? validateEndgamePresetForExport(adversityPreset)
+      : [];
+    return [...baseErrors, ...advErrors];
+  }, [presetsByMode, adversityPreset]);
 
   const mergedRotationsJson = useMemo(
     () =>
@@ -156,10 +168,14 @@ export function MaintainerToolsPanel(): JSX.Element {
     [presetsByMode, presetsById, targetDate]
   );
 
-  const selectedPresetJson = useMemo(
-    () => exportSingleEndgamePresetJson(presetsByMode[selectedExportMode]),
-    [presetsByMode, selectedExportMode]
-  );
+  const selectedPresetJson = useMemo(() => {
+    if (selectedExportMode === 'deadly-assault-adversity') {
+      return adversityPreset
+        ? exportSingleEndgamePresetJson(adversityPreset)
+        : '';
+    }
+    return exportSingleEndgamePresetJson(presetsByMode[selectedExportMode]);
+  }, [presetsByMode, selectedExportMode, adversityPreset]);
 
   const changelogSnippetJson = useMemo(() => {
     const snippet = formatChangelogSnippet(
@@ -435,7 +451,7 @@ export function MaintainerToolsPanel(): JSX.Element {
                 variant={rotationsDiff.hasChanges ? 'accent' : 'default'}
                 mono
               >
-                {rotationsDiff.modifiedModes.length} Modified
+                {rotationsDiff.modifiedPresetIds.length} Modified
               </Badge>
               {rotationValidationErrors.length > 0 ? (
                 <Badge variant="danger" mono>
@@ -452,7 +468,7 @@ export function MaintainerToolsPanel(): JSX.Element {
 
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             {rotationsDiff.hasChanges
-              ? `Local stage overrides differ from canonical data in: ${rotationsDiff.modifiedModes.join(', ')}. Ephemeral pins and bans are stripped automatically.`
+              ? `Local stage overrides differ from canonical data in: ${rotationsDiff.modifiedPresetIds.join(', ')}. Ephemeral pins and bans are stripped automatically.`
               : 'Stage overrides are persisted in localStorage across reloads. Edit any Endgame stage to export merged JSON for '}
             {!rotationsDiff.hasChanges ? (
               <>
@@ -476,11 +492,19 @@ export function MaintainerToolsPanel(): JSX.Element {
               aria-label="Select endgame mode preset to copy"
               value={selectedExportMode}
               onChange={(e) =>
-                setSelectedExportMode(e.target.value as CoreRotationMode)
+                setSelectedExportMode(
+                  e.target.value as
+                    | CoreRotationMode
+                    | 'custom'
+                    | 'deadly-assault-adversity'
+                )
               }
               className="min-h-[34px] rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-active)] focus:outline-none"
             >
-              <option value="deadly-assault">Deadly Assault</option>
+              <option value="deadly-assault">Deadly Assault (Trial)</option>
+              <option value="deadly-assault-adversity">
+                Deadly Assault (Adversity)
+              </option>
               <option value="shiyu-frontier-5">Shiyu Frontier 5</option>
               <option value="shiyu-frontier-4">Shiyu Frontier 4</option>
               <option value="custom">Custom</option>

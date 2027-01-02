@@ -197,9 +197,14 @@ export function EndgameTargetRotationBar({
                 </p>
               ) : activeSinglePreset ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  {activeSinglePreset.teamCount}-team disjoint stage check ·{' '}
-                  {activeSinglePreset.slots.length} boss matchups &amp;
-                  selectable stage buffs
+                  {activeSinglePreset.teamCount === 1
+                    ? `1-team stage check · 1 boss matchup${
+                        activeSinglePreset.buffOptions &&
+                        activeSinglePreset.buffOptions.length > 0
+                          ? ' & selectable stage buffs'
+                          : ''
+                      }`
+                    : `${activeSinglePreset.teamCount}-team disjoint stage check · ${activeSinglePreset.slots.length} boss matchups & selectable stage buffs`}
                 </p>
               ) : null}
             </div>

@@ -703,10 +703,13 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       enemiesPayload,
       referenceDate: '2026-12-08',
     })!;
-    expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault')?.slots).toHaveLength(3);
+    expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault' && r.subMode === 'trial')?.slots).toHaveLength(3);
+    expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault' && r.subMode === 'adversity')?.slots).toHaveLength(1);
+    expect(feedDec8.rotations.find((r) => r.mode === 'deadly-assault' && r.subMode === 'adversity')?.slots[0]?.name).toBe('Integrated: Kusarikku');
     const seedDa = {
       id: 'deadly-assault-current',
       mode: 'deadly-assault' as const,
+      subMode: 'trial',
       name: 'Deadly Assault',
       version: '3.4.1',
       updatedAt: '2026-12-05',
@@ -716,6 +719,19 @@ describe('validateRepositoryData & automation workflow scripts', () => {
         { id: 'slot-1', name: 'Newborn Chain - ???', bossName: 'Newborn Chain - ???', weak: ['Fire' as const], resistant: ['Ice' as const], effects: [] },
         { id: 'slot-2', name: 'Phaethon of the Scorched Horizon', bossName: 'Phaethon of the Scorched Horizon', weak: ['Ice' as const, 'Wind' as const], resistant: ['Physical' as const], effects: [] },
         { id: 'slot-3', name: 'Etheric Other - Truvia', bossName: 'Etheric Other - Truvia', weak: ['Fire' as const], resistant: ['Ice' as const], effects: [] },
+      ],
+    };
+    const seedDaAdv = {
+      id: 'deadly-assault-adversity',
+      mode: 'deadly-assault' as const,
+      subMode: 'adversity',
+      name: 'Deadly Assault — Adversity',
+      version: '3.4.1',
+      updatedAt: '2026-12-05',
+      active: true,
+      teamCount: 1 as const,
+      slots: [
+        { id: 'slot-1', name: 'Integrated: Kusarikku', bossName: 'Integrated: Kusarikku', weak: ['Fire' as const], resistant: [], effects: [] },
       ],
     };
     const pre341Rotations = {
@@ -750,6 +766,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
           ],
         },
         seedDa,
+        seedDaAdv,
       ],
     };
     const resDec8 = reconcileUpstreamRotations(
@@ -783,7 +800,7 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       resDec11.updatedCatalog.rotations.find((r) => r.mode === 'shiyu-frontier-5')?.slots.map((s) => s.name)
     ).toEqual(['Metamorphosed: Tepes', 'Miasma Ravager: Avarus', 'Airspace Sentinel']);
     expect(
-      resDec11.updatedCatalog.rotations.find((r) => r.mode === 'deadly-assault')?.updatedAt
+      resDec11.updatedCatalog.rotations.find((r) => r.mode === 'deadly-assault' && r.subMode === 'trial')?.updatedAt
     ).toBe('2026-12-05');
     expect(resDec11.prBody).toContain('DEF +15%, Sharp DMG +20%. • Ignore 20% Fire RES.');
 
@@ -835,13 +852,17 @@ describe('validateRepositoryData & automation workflow scripts', () => {
     );
     expect(resDec18.changed).toBe(true);
     const daDec18 = resDec18.updatedCatalog.rotations.find(
-      (r) => r.mode === 'deadly-assault'
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'trial'
+    )!;
+    const daAdvDec18 = resDec18.updatedCatalog.rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'adversity'
     )!;
     expect(daDec18.slots.map((s) => s.name)).toEqual([
       'Newborn Chain - Nameless Kelim',
       'Ye Shiyuan the Thrall',
       'Girtablullu',
     ]);
+    expect(daAdvDec18.slots.map((s) => s.name)).toEqual(['Integrated: Kusarikku']);
     expect(daDec18.slots[0]!.resistantDmgPct).toBe(40);
     expect(daDec18.slots[0]!.stunDurationSec).toBe(12);
     expect(daDec18.slots[0]!.stunDmgMultPct).toBe(125);
@@ -865,6 +886,68 @@ describe('validateRepositoryData & automation workflow scripts', () => {
       { date: '2026-12-18', nextVersion: '4.3.6' }
     );
     expect(resDec18Canonical.changed).toBe(true);
+
+    // Verify Adversity boss 33400 (Integrated: Stagnant Aberrant) resolves cleanly with zero TODOs
+    const feed33400 = buildBuhflipRotationFeed({
+      sdPayload: [],
+      daPayload: {
+        '3.4.3': {
+          versionName: '3.4 Phase 3',
+          versionTime: '01/01/2027 - 15/01/2027',
+          versionDazeMult: [100, 100, 100, 100],
+          versionBuffIDs: ['69000094', '69000095', '69000096'],
+          versionEnemies: [
+            { id: '34300', desc: 0 },
+            { id: '29300', desc: 0 },
+            { id: '27300', desc: 0 },
+            {
+              id: '33400',
+              desc: 0,
+              customElementMult: [1, 0.8, 0.8, 1, 1, 1],
+            },
+          ],
+        },
+      },
+      buffsPayload: {
+        '69000094': ['Peak', '006', '<li>Peak</li>'],
+        '69000095': ['Ionization', '003', '<li>Ionization</li>'],
+        '69000096': ['Flame Bloom', '003', '<li>Flame Bloom</li>'],
+      },
+      enemiesPayload: {
+        ...enemiesPayload,
+        '33400': {
+          name: 'Integrated: Stagnant Aberrant',
+          elementMult: [1, 1, 1, 1, 1, 1],
+          baseDaze: [9905],
+          stunTime: 12,
+          stunMult: 125,
+        },
+      },
+      referenceDate: '2027-01-05',
+    })!;
+    const res33400 = reconcileUpstreamRotations(
+      { schemaVersion: 1, updatedAt: '2026-12-01', rotations: [] },
+      CANONICAL_SAMPLE_BUFFS,
+      feed33400,
+      { date: '2027-01-05', nextVersion: '4.4.4' }
+    );
+    const adv33400 = res33400.updatedCatalog.rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'adversity'
+    )!;
+    expect(res33400.updatedCatalog.rotations.map((r) => r.id)).toEqual([
+      'deadly-assault-current',
+      'deadly-assault-adversity',
+    ]);
+    expect(adv33400.slots[0]?.weak).toEqual(['Fire', 'Electric']);
+    expect(adv33400.slots[0]?.dazeBarPct).toBe(130);
+    expect(adv33400.slots[0]?.stunDmgMultPct).toBe(125);
+    expect(adv33400.allowDuplicateBuffOptions).toBe(true);
+    expect(
+      adv33400.slots[0]?.effects.every((e) => e.type === 'statEffect')
+    ).toBe(true);
+    expect(
+      res33400.unrecognizedBuffs.some((u) => /Stagnant Aberrant/i.test(u))
+    ).toBe(false);
   });
 
   it('computes relative dazeBarPct, disambiguates upstream enemy/desc variants, and emits TODO for unseen desc indices', () => {
@@ -1306,15 +1389,25 @@ describe('Active S-Rank UP Banner Syncing', () => {
     expect(activeRes.routesWritten).toEqual(
       expect.arrayContaining([
         'stages/shiyu-defense/index.html',
+        'stages/deadly-assault/index.html',
         'stages/threshold-simulation/index.html',
         'stages/annihilation-simulacrum/index.html',
         'stages/event/opening-act-enter-the-knight/index.html',
       ])
     );
 
+    const daSeoHtml = fs.readFileSync(
+      path.join(distDir, 'stages/deadly-assault/index.html'),
+      'utf8'
+    );
+    expect(daSeoHtml).toContain('Trial');
+    expect(daSeoHtml).toContain('Adversity');
+    expect(daSeoHtml).toContain('Integrated: Stagnant Aberrant');
+
     const seenTitles = new Set<string>();
     const checkedFiles = [
       'stages/shiyu-defense/index.html',
+      'stages/deadly-assault/index.html',
       'stages/threshold-simulation/index.html',
       'stages/annihilation-simulacrum/index.html',
       'stages/event/opening-act-enter-the-knight/index.html',
