@@ -174,10 +174,11 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
         r.mode === 'shiyu-frontier-5' ||
         r.mode === 'deadly-assault'
     );
-    expect(coreActive.map((r) => r.mode)).toEqual([
-      'shiyu-frontier-4',
-      'shiyu-frontier-5',
-      'deadly-assault',
+    expect(coreActive.map((r) => `${r.mode}:${r.subMode ?? 'default'}`)).toEqual([
+      'shiyu-frontier-4:default',
+      'shiyu-frontier-5:default',
+      'deadly-assault:trial',
+      'deadly-assault:adversity',
     ]);
 
     const tsEasy = active.filter(
@@ -203,28 +204,37 @@ describe('Rotations, Sample Buffs & Formula Hygiene', () => {
 
     const f4 = coreActive.find((r) => r.mode === 'shiyu-frontier-4');
     const f5 = coreActive.find((r) => r.mode === 'shiyu-frontier-5');
-    const da = coreActive.find((r) => r.mode === 'deadly-assault');
+    const daTrial = coreActive.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'trial'
+    );
+    const daAdv = coreActive.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'adversity'
+    );
 
     expect(f4?.slots).toHaveLength(2);
     expect(f5?.slots).toHaveLength(3);
-    expect(da?.slots).toHaveLength(3);
-    expect(da?.buffOptions).toHaveLength(3);
+    expect(daTrial?.slots).toHaveLength(3);
+    expect(daTrial?.buffOptions).toHaveLength(3);
+    expect(daAdv?.id).toBe('deadly-assault-adversity');
+    expect(daAdv?.slots).toHaveLength(1);
+    expect(daAdv?.slots[0]?.name).toBe('Integrated: Stagnant Aberrant');
+    expect(daAdv?.buffOptions).toHaveLength(3);
   });
 
-  it('loads all 152 Sample Buffs with unique IDs and valid categories', () => {
-    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(152);
+  it('loads all 154 Sample Buffs with unique IDs and valid categories', () => {
+    expect(CANONICAL_SAMPLE_BUFFS.buffs).toHaveLength(154);
     const ids = new Set(CANONICAL_SAMPLE_BUFFS.buffs.map((b) => b.id));
-    expect(ids.size).toBe(152);
+    expect(ids.size).toBe(154);
     for (const buff of CANONICAL_SAMPLE_BUFFS.buffs) {
       expect(['stageBuff', 'bossMechanic']).toContain(buff.category);
       expect(buff.effects.length).toBeGreaterThan(0);
     }
   });
 
-  it('loads changelog history starting at v4.4.2 with default Tier List params', () => {
-    expect(LATEST_DATA_VERSION).toBe('4.4.2');
-    expect(CANONICAL_CHANGELOG.entries).toHaveLength(73);
-    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.4.2');
+  it('loads changelog history starting at v4.4.3 with default Tier List params', () => {
+    expect(LATEST_DATA_VERSION).toBe('4.4.3');
+    expect(CANONICAL_CHANGELOG.entries).toHaveLength(74);
+    expect(CANONICAL_CHANGELOG.entries[0]?.version).toBe('4.4.3');
     expect(DEFAULT_TIER_LIST_PARAMS.metaStrengthThreshold).toBe(12);
     expect(DEFAULT_TIER_LIST_PARAMS.metaAutoTopPercent).toBe(0.01);
     expect(DEFAULT_TIER_LIST_PARAMS.topTeamAggregation).toBe('mean');

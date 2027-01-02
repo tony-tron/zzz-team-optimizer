@@ -1562,6 +1562,11 @@ function makeDirectUptimeGetter(
         push(
           p0.windAnomalyBuildup + p1.windAnomalyBuildup + p2.windAnomalyBuildup
         );
+        push(
+          p0.lumifluxAnomalyBuildup +
+            p1.lumifluxAnomalyBuildup +
+            p2.lumifluxAnomalyBuildup
+        );
         const k = dur / 60;
         const u0 = m0 * k < 1 ? m0 * k : 1;
         const u1 = m1 * k < 1 ? m1 * k : 1;

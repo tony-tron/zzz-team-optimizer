@@ -96,6 +96,7 @@ export interface OptimizerContextValue {
 export interface OptimizerProviderProps {
   children: ReactNode;
   initialTab?: AppNavTabId;
+  initialEndgameTab?: EndgameNavTab;
   initialWhoToBuildMode?: WhoToBuildNavMode;
   forceInThread?: boolean;
 }
@@ -136,13 +137,15 @@ function sanitizeEventEndgameState(state: AppNavHistoryState): AppNavHistoryStat
 
 function createInitialNavState(
   initialTab?: AppNavTabId,
+  initialEndgameTab?: EndgameNavTab,
   initialWhoToBuildMode?: WhoToBuildNavMode
 ): AppNavHistoryState {
-  if (initialTab || initialWhoToBuildMode) {
+  if (initialTab || initialEndgameTab || initialWhoToBuildMode) {
     return sanitizeEventEndgameState(
       normalizeNavState(
         {
           tab: initialTab,
+          ...(initialEndgameTab ? { endgameTab: initialEndgameTab } : {}),
           ...(initialWhoToBuildMode
             ? { whoToBuildMode: initialWhoToBuildMode }
             : {}),
@@ -177,6 +180,7 @@ function upsertHeadMeta(
 export function OptimizerProvider({
   children,
   initialTab,
+  initialEndgameTab,
   initialWhoToBuildMode,
   forceInThread,
 }: OptimizerProviderProps): JSX.Element {
@@ -202,7 +206,7 @@ export function OptimizerProvider({
   const [tierList, setTierList] = useState<TierListResult | null>(null);
 
   const initialNavState = useMemo(
-    () => createInitialNavState(initialTab, initialWhoToBuildMode),
+    () => createInitialNavState(initialTab, initialEndgameTab, initialWhoToBuildMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );

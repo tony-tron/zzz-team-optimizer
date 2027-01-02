@@ -212,15 +212,17 @@ export function buildEndgameAdvisorPresetCatalog(
       ? activeCanonical
       : canonicalRotations.slice(0, 3);
 
-  const modeOrder = (mode: EndgamePreset['mode']): number => {
-    if (mode === 'deadly-assault') return 0;
-    if (mode === 'shiyu-frontier-5') return 1;
-    if (mode === 'shiyu-frontier-4') return 2;
-    return 3;
+  const presetOrder = (preset: EndgamePreset): number => {
+    if (preset.mode === 'deadly-assault') {
+      return preset.subMode === 'adversity' ? 1 : 0;
+    }
+    if (preset.mode === 'shiyu-frontier-5') return 2;
+    if (preset.mode === 'shiyu-frontier-4') return 3;
+    return 4;
   };
 
   const orderedBase = [...baseList].sort(
-    (a, b) => modeOrder(a.mode) - modeOrder(b.mode)
+    (a, b) => presetOrder(a) - presetOrder(b)
   );
   const seen = new Set(orderedBase.map((p) => p.id));
   const individualPresets = [...orderedBase];

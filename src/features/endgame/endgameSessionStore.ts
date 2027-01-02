@@ -517,6 +517,7 @@ export function exportMergedRotationsJson(
       (entry.mode === 'shiyu-frontier-4' ||
         entry.mode === 'shiyu-frontier-5' ||
         entry.mode === 'deadly-assault') &&
+      presetsByMode[entry.mode].id === entry.id &&
       modifiedModeSet.has(entry.mode)
     ) {
       const sanitized = sanitizePresetForCanonicalExport(

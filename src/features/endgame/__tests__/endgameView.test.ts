@@ -30,6 +30,7 @@ import {
   findCrossStagePinConflicts,
   getAnnihilationSimulacrumPreset,
   getCanonicalPresetForMode,
+  getDeadlyAssaultPreset,
   getEndgameSessionPresetById,
   getEventActs,
   getLatestEndgameMode,
@@ -856,5 +857,106 @@ describe('EndgameView & Subcomponents SSR Smoke Render', () => {
     expect(slotCardHtml).toContain('Daze Bar');
     expect(slotCardHtml).toContain('data-slot-daze-bar="120"');
     expect(slotCardHtml).toContain('120% Daze');
+  });
+
+  it('supports Deadly Assault Trial vs Adversity sub-modes (defaults to Trial) with 1-team solver & breakdown parity', async () => {
+    const daTrial = getDeadlyAssaultPreset('trial', CANONICAL_ROTATIONS.rotations)!;
+    const daAdv = getDeadlyAssaultPreset('adversity', CANONICAL_ROTATIONS.rotations)!;
+    expect(daTrial.id).toBe('deadly-assault-current');
+    expect(daTrial.subMode).toBe('trial');
+    expect(daTrial.teamCount).toBe(3);
+    expect(daTrial.slots).toHaveLength(3);
+    expect(daAdv.id).toBe('deadly-assault-adversity');
+    expect(daAdv.subMode).toBe('adversity');
+    expect(daAdv.teamCount).toBe(1);
+    expect(daAdv.slots).toHaveLength(1);
+    expect(daAdv.slots[0]?.name).toBe('Integrated: Stagnant Aberrant');
+    expect(daAdv.buffOptions?.map((b) => b.name)).toEqual([
+      'Peak',
+      'Ionization',
+      'Flame Bloom',
+    ]);
+
+    // SSR on Deadly Assault tab defaults to Trial (3 Teams)
+    const daHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: createDefaultUserProfile(),
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'endgame',
+          initialEndgameTab: 'deadly-assault',
+          forceInThread: true,
+          children: createElement(EndgameView),
+        }),
+      })
+    );
+    expect(daHtml).toContain('Trial (3 Teams)');
+    expect(daHtml).toContain('Adversity (1 Team)');
+    expect(daHtml).toContain('Kusarikku');
+    expect(daHtml).not.toContain('Integrated: Stagnant Aberrant');
+    expect(daHtml).toMatch(/role="radio" aria-checked="true"[^>]*><span>Trial \(3 Teams\)<\/span>/);
+
+    // 1-team Adversity solve & breakdown parity check
+    const allIds = CANONICAL_CHARACTERS.map((c) => c.id);
+    const charsById = new Map(CANONICAL_CHARACTERS.map((c) => [c.id, c]));
+    const builtSet = new Set(allIds);
+    const engine = new OptimizerEngine();
+    engine.init(CANONICAL_CHARACTERS, allIds);
+
+    const advSolve = solveDistinctTeams(engine, {
+      slots: daAdv.slots,
+      buffOptions: daAdv.buffOptions,
+      allowDuplicateBuffOptions: daAdv.allowDuplicateBuffOptions !== false,
+      onlyIncludeBuilt: false,
+      onlyIncludeReleased: true,
+      maxOptions: 5,
+    });
+    expect(advSolve.combinations.length).toBeGreaterThan(0);
+    const top = advSolve.combinations[0]!;
+    expect(top.assignments).toHaveLength(1);
+    expect(top.totalStrength).toBe(top.minStrength);
+    expect(top.sortScore).toBe(top.minStrength);
+
+    const assign = top.assignments[0]!;
+    expect(assign.chosenBuffOptionId).toBeTruthy();
+    const bd = engine.getTeamBreakdown(assign.teamId, true, undefined, {
+      slot: daAdv.slots[0]!,
+      buffOptions: daAdv.buffOptions,
+      chosenBuffOptionId: assign.chosenBuffOptionId,
+    });
+    expect(bd).not.toBeNull();
+    const stageBd = bd!.endgameStage!;
+    expect(stageBd.slotBonus).toBe(assign.slotBonus);
+    expect(stageBd.chosenBuffBonus).toBe(assign.chosenBuffBonus);
+    expect(stageBd.effectiveStrength).toBe(assign.effectiveStrength);
+    expect(stageBd.stunDurationSec).toBe(12);
+    expect(stageBd.stunDmgMultPct).toBe(125);
+    expect(stageBd.dazeBarPct).toBe(130);
+
+    const drawerHtml = renderToStaticMarkup(
+      createElement(UserProfileProvider, {
+        initialProfile: createDefaultUserProfile(),
+        enableFirebaseSync: false,
+        children: createElement(OptimizerProvider, {
+          initialTab: 'endgame',
+          initialEndgameTab: 'deadly-assault',
+          forceInThread: true,
+          children: createElement(TeamBreakdownDrawer, {
+            assignment: assign,
+            slot: daAdv.slots[0]!,
+            buffOptions: daAdv.buffOptions,
+            charactersById: charsById,
+            builtIdSet: builtSet,
+            initialBreakdown: bd,
+            onClose: () => {},
+          }),
+        }),
+      })
+    );
+    expect(drawerHtml).toContain('Integrated: Stagnant Aberrant');
+    expect(drawerHtml).toContain('130% Daze');
+    expect(drawerHtml).toContain('Peak');
+    expect(drawerHtml).toContain('Ionization');
+    expect(drawerHtml).toContain('Flame Bloom');
   });
 });

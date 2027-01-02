@@ -2056,6 +2056,121 @@
       "subtitle": "Boss Mechanics"
     },
     {
+      "id": "integrated-stagnant-aberrant-elements",
+      "name": "Integrated: Stagnant Aberrant",
+      "category": "bossMechanic",
+      "bossGroup": "integrated-stagnant-aberrant",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
+      "dazeBarPct": 130,
+      "upstreamEnemyId": "33400",
+      "upstreamDescIndex": 0,
+      "effects": [
+        {
+          "type": "elementMod",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": []
+        }
+      ],
+      "subtitle": "Element Modifiers"
+    },
+    {
+      "id": "integrated-stagnant-aberrant-mechanics",
+      "name": "Integrated: Stagnant Aberrant",
+      "category": "bossMechanic",
+      "bossGroup": "integrated-stagnant-aberrant",
+      "stunDurationSec": 12,
+      "stunDmgMultPct": 125,
+      "dazeBarPct": 130,
+      "upstreamEnemyId": "33400",
+      "upstreamDescIndex": 0,
+      "effects": [
+        {
+          "type": "statEffect",
+          "label": "Blight Mark: Anomaly DMG +10% per Attribute Anomaly (10s ×3 stacks)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "perAttributeAnomaly",
+            "durationSec": 10,
+            "stacks": 3
+          },
+          "stat": "anomalyDmgPct",
+          "amount": 10
+        },
+        {
+          "type": "statEffect",
+          "label": "Maim Finalization: Sharp DMG +80% (40% ×2 stacks, 60s)",
+          "scope": "fieldTimeDistributed",
+          "trigger": {
+            "kind": "always"
+          },
+          "stat": "sharpDmgPct",
+          "amount": 80
+        },
+        {
+          "type": "statEffect",
+          "label": "Impaired / Shutdown: AP +40 & Laceration DMG +15% (15s)",
+          "scope": "team",
+          "trigger": {
+            "kind": "uptime",
+            "source": "stun",
+            "durationSec": 15
+          },
+          "stat": "anomalyProficiency",
+          "amount": 40,
+          "additionalBonuses": [
+            {
+              "stat": "lacerationDmgPct",
+              "amount": 15,
+              "scope": "fieldTimeDistributed"
+            }
+          ]
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 1
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        },
+        {
+          "type": "statEffect",
+          "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadThreshold",
+            "metric": "defensiveAssist",
+            "op": ">=",
+            "value": 2
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        },
+        {
+          "type": "statEffect",
+          "label": "Control Skill Counter Assist Shutdown Bonus",
+          "scope": "team",
+          "trigger": {
+            "kind": "squadTag",
+            "tag": "CounterAssist"
+          },
+          "stat": "flatScore",
+          "amount": 0.5
+        }
+      ],
+      "subtitle": "Boss Mechanics"
+    },
+    {
       "id": "kusarikku-elements",
       "name": "Kusarikku",
       "category": "bossMechanic",

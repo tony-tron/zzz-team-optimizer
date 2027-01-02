@@ -366,6 +366,7 @@
     {
       "id": "deadly-assault-current",
       "mode": "deadly-assault",
+      "subMode": "trial",
       "name": "Deadly Assault",
       "version": "3.4.3",
       "updatedAt": "2027-01-01",
@@ -546,6 +547,263 @@
               },
               "stat": "anomalyBuildupPct",
               "amount": 5
+            }
+          ]
+        }
+      ],
+      "buffOptions": [
+        {
+          "id": "buff-peak",
+          "name": "Peak",
+          "description": "When a Defense specialty Agent is in the squad, the whole squad's DEF increases by 15%, and attacks ignore 10% of enemy Fire DMG RES on hit. This effect cannot stack. • After an Armorer specialty Agent triggers a critical hit, they restore 300 Decibels, and their Sharp DMG increases by 15% for 15s. Repeated triggers reset the duration. The Decibel recovery effect can trigger once every 15s.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "1+ Defense · Squad DEF +15%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "defPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "1+ Defense · Fire RES Ignore +10%",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "numDefense",
+                "op": ">=",
+                "value": 1
+              },
+              "filter": {
+                "attributes": [
+                  "Fire"
+                ]
+              },
+              "stat": "resShredPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer CRIT: +300 Decibels (15s CD)",
+              "scope": "bestMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "decibels",
+              "amount": 300
+            },
+            {
+              "type": "statEffect",
+              "label": "Armorer CRIT: Sharp DMG +15% (15s)",
+              "scope": "fieldTimeDistributed",
+              "filter": {
+                "specialties": [
+                  "Armorer"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sharpDmgPct",
+              "amount": 15
+            }
+          ]
+        },
+        {
+          "id": "buff-ionization",
+          "name": "Ionization",
+          "description": "Anomaly specialty Agents' Attribute Anomaly DMG increases by 10%, and Disorder DMG increases by 30%. • When an Agent inflicts an Electric Attribute Anomaly on an enemy, the enemy's DEF is reduced by 25%, and All-Attribute RES is reduced by 10% for 15s. Repeated triggers reset the duration.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anomaly · Attribute Anomaly DMG +10%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 10
+            },
+            {
+              "type": "formula",
+              "label": "Anomaly · Disorder DMG +30%",
+              "expression": "(NumAnomaly >= 1) * DisorderFocus * 0.3"
+            },
+            {
+              "type": "formula",
+              "label": "Electric Anomaly: DEF Shred +25%, All-Attribute RES Shred +10% (15s)",
+              "expression": "Min(1, ElectricAnomalyBuildup) * AnomalyBuffUptime(15) * (DefenseShredBenefit * 0.25 + ResistanceShredBenefit * 0.1)"
+            }
+          ]
+        },
+        {
+          "id": "buff-flamebloom",
+          "name": "Flame Bloom",
+          "description": "Anomaly specialty Agents' Fire and Ether Anomaly Buildup Rate increase by 15%. • When an Agent deals Attribute Anomaly DMG and triggers a critical hit, the whole squad recovers 20 Energy, and Attribute Anomaly DMG increases by 15% for 20s. This effect can trigger once every 20s.",
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Anomaly · Fire & Ether Anomaly Buildup +15%",
+              "scope": "perMatchingAgent",
+              "filter": {
+                "specialties": [
+                  "Anomaly"
+                ],
+                "attributes": [
+                  "Fire",
+                  "Ether"
+                ]
+              },
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "anomalyBuildupPct",
+              "amount": 15
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly CRIT: Squad +20 Energy (20s CD)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
+              },
+              "stat": "energyRegen",
+              "amount": 0.8
+            },
+            {
+              "type": "statEffect",
+              "label": "Anomaly CRIT: Squad Anomaly DMG +15% (20s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CritAnomaly"
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 15
+            }
+          ]
+        }
+      ],
+      "allowDuplicateBuffOptions": true
+    },
+    {
+      "id": "deadly-assault-adversity",
+      "mode": "deadly-assault",
+      "subMode": "adversity",
+      "name": "Deadly Assault — Adversity",
+      "version": "3.4.3",
+      "updatedAt": "2027-01-01",
+      "active": true,
+      "teamCount": 1,
+      "slots": [
+        {
+          "id": "slot-1",
+          "name": "Integrated: Stagnant Aberrant",
+          "bossName": "Integrated: Stagnant Aberrant",
+          "weak": [
+            "Fire",
+            "Electric"
+          ],
+          "resistant": [],
+          "stunDurationSec": 12,
+          "stunDmgMultPct": 125,
+          "dazeBarPct": 130,
+          "effects": [
+            {
+              "type": "statEffect",
+              "label": "Blight Mark: Anomaly DMG +10% per Attribute Anomaly (10s ×3 stacks)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "perAttributeAnomaly",
+                "durationSec": 10,
+                "stacks": 3
+              },
+              "stat": "anomalyDmgPct",
+              "amount": 10
+            },
+            {
+              "type": "statEffect",
+              "label": "Maim Finalization: Sharp DMG +80% (40% ×2 stacks, 60s)",
+              "scope": "fieldTimeDistributed",
+              "trigger": {
+                "kind": "always"
+              },
+              "stat": "sharpDmgPct",
+              "amount": 80
+            },
+            {
+              "type": "statEffect",
+              "label": "Impaired / Shutdown: AP +40 & Laceration DMG +15% (15s)",
+              "scope": "team",
+              "trigger": {
+                "kind": "uptime",
+                "source": "stun",
+                "durationSec": 15
+              },
+              "stat": "anomalyProficiency",
+              "amount": 40,
+              "additionalBonuses": [
+                {
+                  "stat": "lacerationDmgPct",
+                  "amount": 15,
+                  "scope": "fieldTimeDistributed"
+                }
+              ]
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (1+ Defensive Assist)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 1
+              },
+              "stat": "flatScore",
+              "amount": 0.5
+            },
+            {
+              "type": "statEffect",
+              "label": "Defensive Assist Bonus (2+ Defensive Assists)",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadThreshold",
+                "metric": "defensiveAssist",
+                "op": ">=",
+                "value": 2
+              },
+              "stat": "flatScore",
+              "amount": 0.5
+            },
+            {
+              "type": "statEffect",
+              "label": "Control Skill Counter Assist Shutdown Bonus",
+              "scope": "team",
+              "trigger": {
+                "kind": "squadTag",
+                "tag": "CounterAssist"
+              },
+              "stat": "flatScore",
+              "amount": 0.5
             }
           ]
         }

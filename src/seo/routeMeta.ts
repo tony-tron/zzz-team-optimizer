@@ -212,13 +212,26 @@ export function resolveRouteSeoMeta(
       };
     }
     if (sub === 'deadly-assault') {
-      const da = rotations.find((r) => r.mode === 'deadly-assault' && r.active);
-      const bosses = da?.slots.map((s) => s.bossName || s.name).join(', ') ?? '';
-      const buffs = da?.buffOptions?.map((b) => b.name).join(', ') ?? '';
-      const heading = 'Deadly Assault Team Optimizer & Buff Solver';
+      const daTrial = rotations.find(
+        (r) =>
+          r.mode === 'deadly-assault' && r.active && r.subMode !== 'adversity'
+      );
+      const daAdversity = rotations.find(
+        (r) =>
+          r.mode === 'deadly-assault' && r.active && r.subMode === 'adversity'
+      );
+      const trialBosses =
+        daTrial?.slots.map((s) => s.bossName || s.name).join(', ') ?? '';
+      const advBosses =
+        daAdversity?.slots.map((s) => s.bossName || s.name).join(', ') ?? '';
+      const buffs =
+        (daTrial?.buffOptions ?? daAdversity?.buffOptions)
+          ?.map((b) => b.name)
+          .join(', ') ?? '';
+      const heading = 'Deadly Assault Team Optimizer — Trial & Adversity';
       const title = `${heading} | ZZZ Team Optimizer`;
-      const description = `Find the strongest 3 non-overlapping teams and selectable buff pairings for Zenless Zone Zero Deadly Assault (${bosses || '3 bosses'}${buffs ? ` — Buffs: ${buffs}` : ''}).`;
-      const bodyHtml = `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>${da ? `<h2>Current Deadly Assault Bosses</h2>${summarizePresetSlotsHtml(da)}` : ''}${buffs ? `<p><strong>Selectable Buffs:</strong> ${escapeHtml(buffs)}</p>` : ''}${navHtml}</main>`;
+      const description = `Find the strongest teams and selectable buff pairings for Zenless Zone Zero Deadly Assault Trial (${trialBosses || '3 bosses'})${advBosses ? ` and Adversity (${advBosses})` : ''}${buffs ? ` — Buffs: ${buffs}` : ''}.`;
+      const bodyHtml = `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>${daTrial ? `<h2>Trial Mode (3 Bosses)</h2>${summarizePresetSlotsHtml(daTrial)}` : ''}${daAdversity ? `<h2>Adversity Mode (1 High-Risk Boss)</h2>${summarizePresetSlotsHtml(daAdversity)}` : ''}${buffs ? `<p><strong>Selectable Buffs:</strong> ${escapeHtml(buffs)}</p>` : ''}${navHtml}</main>`;
       return {
         path,
         canonicalUrl,

@@ -41,6 +41,12 @@ export function getActiveEndgameThreeTeamRotations(
     rotations.find((r) => r.active && r.mode === 'shiyu-frontier-5') ??
     rotations.find((r) => r.mode === 'shiyu-frontier-5');
   const da =
+    rotations.find(
+      (r) => r.active && r.mode === 'deadly-assault' && r.subMode !== 'adversity'
+    ) ??
+    rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode !== 'adversity'
+    ) ??
     rotations.find((r) => r.active && r.mode === 'deadly-assault') ??
     rotations.find((r) => r.mode === 'deadly-assault');
 
@@ -88,7 +94,7 @@ export function formatEndgamePresetShortTag(
     return 'SD4';
   }
   if (combined.includes('deadly assault') || combined.includes('deadly-assault')) {
-    return 'DA';
+    return combined.includes('adversity') ? 'DA-Adv' : 'DA';
   }
   return presetName;
 }

@@ -38,12 +38,14 @@ import {
   cloneEndgamePreset,
   findCrossStagePinConflicts,
   getAnnihilationSimulacrumPreset,
+  getDeadlyAssaultPreset,
   getEventActs,
   getShiyuPreset,
   getThresholdSimulationNodes,
   getThresholdSimulationPreset,
   isPresetModified,
   resizePresetSlots,
+  type DeadlyAssaultSubMode,
   type EndgameTopTabId,
 } from './endgameHelpers';
 import {
@@ -81,10 +83,11 @@ export function EndgameView(): JSX.Element {
     []
   );
 
-  // Sub-mode states (Shiyu defaults to F5, TS defaults to Easy, AS defaults to Standard)
+  // Sub-mode states (Shiyu defaults to F5, DA defaults to Trial, TS defaults to Easy, AS defaults to Standard)
   const [shiyuSubMode, setShiyuSubMode] = useState<'frontier-5' | 'frontier-4'>(
     'frontier-5'
   );
+  const [daSubMode, setDaSubMode] = useState<DeadlyAssaultSubMode>('trial');
   const [tsDifficulty, setTsDifficulty] = useState<'easy' | 'hard'>('easy');
   const [tsNodeIndex, setTsNodeIndex] = useState<number>(1);
   const [asDifficulty, setAsDifficulty] = useState<'standard' | 'extreme'>(
@@ -152,14 +155,22 @@ export function EndgameView(): JSX.Element {
     [shiyuSubMode]
   );
 
-  const canonicalDaPreset = useMemo(
+  const canonicalDaTrialPreset = useMemo(
     () =>
-      CANONICAL_ROTATIONS.rotations.find(
-        (r) => r.mode === 'deadly-assault' && r.active
-      ) ??
+      getDeadlyAssaultPreset('trial', CANONICAL_ROTATIONS.rotations) ??
       CANONICAL_ROTATIONS.rotations.find((r) => r.mode === 'deadly-assault')!,
     []
   );
+
+  const canonicalDaAdversityPreset = useMemo(
+    () => getDeadlyAssaultPreset('adversity', CANONICAL_ROTATIONS.rotations),
+    []
+  );
+
+  const canonicalDaPreset =
+    daSubMode === 'adversity'
+      ? (canonicalDaAdversityPreset ?? canonicalDaTrialPreset)
+      : canonicalDaTrialPreset;
 
   const canonicalAsPreset = useMemo(
     () =>
@@ -215,13 +226,27 @@ export function EndgameView(): JSX.Element {
       ];
     }
     if (resolvedTab === 'deadly-assault') {
+      if (daSubMode === 'adversity' && canonicalDaAdversityPreset) {
+        return (
+          presetsById[canonicalDaAdversityPreset.id] ??
+          canonicalDaAdversityPreset
+        );
+      }
       return presetsByMode['deadly-assault'];
     }
     if (canonicalBaseline) {
       return presetsById[canonicalBaseline.id] ?? canonicalBaseline;
     }
     return presetsByMode.custom;
-  }, [resolvedTab, shiyuSubMode, canonicalBaseline, presetsByMode, presetsById]);
+  }, [
+    resolvedTab,
+    shiyuSubMode,
+    daSubMode,
+    canonicalDaAdversityPreset,
+    canonicalBaseline,
+    presetsByMode,
+    presetsById,
+  ]);
 
   const isEdited =
     canonicalBaseline !== null &&
@@ -292,7 +317,15 @@ export function EndgameView(): JSX.Element {
         updater
       );
     } else if (resolvedTab === 'deadly-assault') {
-      updateEndgameSessionPreset('deadly-assault', updater);
+      if (daSubMode === 'adversity' && canonicalDaAdversityPreset) {
+        updateEndgameSessionPresetById(
+          canonicalDaAdversityPreset.id,
+          canonicalDaAdversityPreset,
+          updater
+        );
+      } else {
+        updateEndgameSessionPreset('deadly-assault', updater);
+      }
     } else if (canonicalBaseline) {
       updateEndgameSessionPresetById(
         canonicalBaseline.id,
@@ -316,7 +349,14 @@ export function EndgameView(): JSX.Element {
         shiyuSubMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5'
       );
     } else if (resolvedTab === 'deadly-assault') {
-      resetEndgameSessionMode('deadly-assault');
+      if (daSubMode === 'adversity' && canonicalDaAdversityPreset) {
+        resetEndgameSessionPresetById(
+          canonicalDaAdversityPreset.id,
+          canonicalDaAdversityPreset
+        );
+      } else {
+        resetEndgameSessionMode('deadly-assault');
+      }
     } else if (canonicalBaseline) {
       resetEndgameSessionPresetById(canonicalBaseline.id, canonicalBaseline);
     }
@@ -381,7 +421,7 @@ export function EndgameView(): JSX.Element {
       {
         id: 'deadly-assault',
         label: 'Deadly Assault',
-        badge: '3T',
+        badge: daSubMode === 'adversity' ? 'Adv' : 'Trial',
       },
       {
         id: 'threshold-simulation',
@@ -409,6 +449,7 @@ export function EndgameView(): JSX.Element {
     return base;
   }, [
     shiyuSubMode,
+    daSubMode,
     tsDifficulty,
     asDifficulty,
     activeEvents.length,
@@ -476,7 +517,9 @@ export function EndgameView(): JSX.Element {
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 {allowReuse
                   ? `Independent per-boss solver across ${currentPreset.teamCount} bosses — the same trial team can clear multiple bosses.`
-                  : `Branch-and-bound solver finding the strongest non-overlapping ${currentPreset.teamCount}-team clear across stage weaknesses, mechanics, pins/bans, and selectable buffs.`}
+                  : currentPreset.teamCount === 1
+                    ? 'Ranks the strongest single-team lineups across boss weaknesses, mechanics, pins/bans, and selectable buffs.'
+                    : `Branch-and-bound solver finding the strongest non-overlapping ${currentPreset.teamCount}-team clear across stage weaknesses, mechanics, pins/bans, and selectable buffs.`}
               </p>
             </div>
 
@@ -545,6 +588,28 @@ export function EndgameView(): JSX.Element {
               />
               <span className="text-xs text-[var(--text-secondary)]">
                 Requires {shiyuSubMode === 'frontier-4' ? 6 : 9} distinct agents with zero overlap.
+              </span>
+            </div>
+          ) : null}
+
+          {/* Deadly Assault Sub-Mode Toggle */}
+          {resolvedTab === 'deadly-assault' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5">
+              <SegmentedControl
+                ariaLabel="Deadly Assault mode"
+                size="sm"
+                value={daSubMode}
+                onChange={setDaSubMode}
+                options={[
+                  { value: 'trial', label: 'Trial (3 Teams)' },
+                  { value: 'adversity', label: 'Adversity (1 Team)' },
+                ]}
+              />
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <InfoIcon size={13} className="shrink-0 text-[var(--status-info)]" />
+                {daSubMode === 'adversity'
+                  ? '1 High-Risk boss unlocked at 9★ Trial — reuse any agents from Trial with the same selectable buffs (30,000 pts for 3★).'
+                  : 'Requires 9 distinct agents across 3 bosses with selectable buffs.'}
               </span>
             </div>
           ) : null}
@@ -1098,7 +1163,7 @@ export function EndgameView(): JSX.Element {
       {/* Selectable Buff Options (Deadly Assault, Threshold Simulation & Custom) */}
       {showBuffOptions ? (
         <BuffOptionsEditor
-          key={`buffs-${resolvedTab}`}
+          key={`buffs-${resolvedTab}-${currentPreset.id}`}
           buffOptions={currentPreset.buffOptions ?? []}
           allowDuplicateBuffOptions={
             currentPreset.allowDuplicateBuffOptions !== false

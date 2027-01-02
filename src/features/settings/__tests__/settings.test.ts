@@ -13,9 +13,11 @@ import {
 import {
   diffCanonicalRotations,
   exportMergedRotationsJson,
+  getDeadlyAssaultPreset,
   getEndgameSessionState,
   resetAllEndgameSessionModes,
   updateEndgameSessionPreset,
+  updateEndgameSessionPresetById,
 } from '@/features/endgame';
 import { createDefaultUserProfile, diffCanonicalCharacters, formatChangelogSnippet } from '@/schema';
 import { UserProfileProvider, applyProfileFieldsRestorePatch } from '@/state';
@@ -360,18 +362,54 @@ describe('AuthModal & SettingsView SSR Smoke Rendering', () => {
         '2026-12-20'
       )
     ) as typeof CANONICAL_ROTATIONS;
-    const exportedDa = merged.rotations.find((r) => r.mode === 'deadly-assault')!;
+    const exportedDa = merged.rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode === 'trial'
+    )!;
+    const exportedDaAdv = merged.rotations.find(
+      (r) => r.id === 'deadly-assault-adversity'
+    )!;
     expect(exportedDa.slots[0]!.dazeBarPct).toBe(120);
     expect(exportedDa.slots[0]!.pinnedCharacterIds).toBeUndefined();
     expect(exportedDa.slots[0]!.bannedCharacterIds).toBeUndefined();
+    expect(exportedDaAdv.teamCount).toBe(1);
+    expect(exportedDaAdv.slots[0]!.name).toBe('Integrated: Stagnant Aberrant');
+    expect(exportedDaAdv.slots[0]!.dazeBarPct).toBe(130);
     expect(merged.rotations.some((r) => r.id === 'ts-hard-node-3')).toBe(true);
     expect(merged.rotations.some((r) => r.id === 'as-extreme')).toBe(true);
+
+    // Adversity edit exports cleanly without altering Trial
+    const canonicalAdv = getDeadlyAssaultPreset('adversity', CANONICAL_ROTATIONS.rotations)!;
+    updateEndgameSessionPresetById(canonicalAdv.id, canonicalAdv, (prev) => ({
+      ...prev,
+      slots: prev.slots.map((s) => ({ ...s, dazeBarPct: 145 })),
+    }));
+    const advDiff = diffCanonicalRotations(
+      CANONICAL_ROTATIONS,
+      getEndgameSessionState().presetsByMode,
+      getEndgameSessionState().presetsById
+    );
+    expect(advDiff.modifiedPresetIds).toContain('deadly-assault-adversity');
+    const mergedWithAdv = JSON.parse(
+      exportMergedRotationsJson(
+        CANONICAL_ROTATIONS,
+        getEndgameSessionState().presetsByMode,
+        '2027-01-02',
+        getEndgameSessionState().presetsById
+      )
+    ) as typeof CANONICAL_ROTATIONS;
+    expect(
+      mergedWithAdv.rotations.find((r) => r.id === 'deadly-assault-adversity')?.slots[0]?.dazeBarPct
+    ).toBe(145);
+    expect(
+      mergedWithAdv.rotations.find((r) => r.id === 'deadly-assault-current')?.slots[0]?.dazeBarPct
+    ).toBe(120);
 
     resetAllEndgameSessionModes();
     expect(
       diffCanonicalRotations(
         CANONICAL_ROTATIONS,
-        getEndgameSessionState().presetsByMode
+        getEndgameSessionState().presetsByMode,
+        getEndgameSessionState().presetsById
       ).hasChanges
     ).toBe(false);
   });

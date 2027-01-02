@@ -71,6 +71,8 @@ export const CUSTOM_TEAM_COUNTS: readonly (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5
 export const MAX_COMBINATIONS_OPTIONS: readonly (10 | 25 | 50)[] = [10, 25, 50];
 export const MAX_PINS_PER_STAGE = 3;
 
+export type DeadlyAssaultSubMode = 'trial' | 'adversity';
+
 export function getShiyuPreset(
   subMode: 'frontier-5' | 'frontier-4' = 'frontier-5',
   rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
@@ -79,6 +81,38 @@ export function getShiyuPreset(
     subMode === 'frontier-4' ? 'shiyu-frontier-4' : 'shiyu-frontier-5',
     rotations
   );
+}
+
+export function getDeadlyAssaultPreset(
+  subMode: DeadlyAssaultSubMode = 'trial',
+  rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
+): EndgamePreset | null {
+  if (subMode === 'adversity') {
+    const match =
+      rotations.find(
+        (r) =>
+          r.mode === 'deadly-assault' &&
+          r.subMode === 'adversity' &&
+          r.active
+      ) ??
+      rotations.find(
+        (r) => r.mode === 'deadly-assault' && r.subMode === 'adversity'
+      );
+    return match ? cloneEndgamePreset(match) : null;
+  }
+  const trialMatch =
+    rotations.find(
+      (r) =>
+        r.mode === 'deadly-assault' &&
+        r.subMode !== 'adversity' &&
+        r.active
+    ) ??
+    rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode !== 'adversity'
+    );
+  return trialMatch
+    ? cloneEndgamePreset(trialMatch)
+    : getCanonicalPresetForMode('deadly-assault', rotations);
 }
 
 export function getThresholdSimulationNodes(
@@ -322,8 +356,20 @@ export function getCanonicalPresetForMode(
   mode: Exclude<EndgameMode, 'custom'>,
   rotations: readonly EndgamePreset[] = CANONICAL_ROTATIONS.rotations
 ): EndgamePreset {
-  const activeMatch = rotations.find((r) => r.mode === mode && r.active);
-  const fallbackMatch = activeMatch ?? rotations.find((r) => r.mode === mode);
+  const activeMatch =
+    mode === 'deadly-assault'
+      ? (rotations.find(
+          (r) =>
+            r.mode === mode && r.subMode !== 'adversity' && r.active
+        ) ?? rotations.find((r) => r.mode === mode && r.active))
+      : rotations.find((r) => r.mode === mode && r.active);
+  const fallbackMatch =
+    activeMatch ??
+    (mode === 'deadly-assault'
+      ? (rotations.find(
+          (r) => r.mode === mode && r.subMode !== 'adversity'
+        ) ?? rotations.find((r) => r.mode === mode))
+      : rotations.find((r) => r.mode === mode));
   if (fallbackMatch) {
     return cloneEndgamePreset(fallbackMatch);
   }
@@ -351,6 +397,13 @@ export function getLatestEndgameMode(
     rotations.find((r) => r.mode === 'shiyu-frontier-5' && r.active) ??
     rotations.find((r) => r.mode === 'shiyu-frontier-5');
   const deadly =
+    rotations.find(
+      (r) =>
+        r.mode === 'deadly-assault' && r.subMode !== 'adversity' && r.active
+    ) ??
+    rotations.find(
+      (r) => r.mode === 'deadly-assault' && r.subMode !== 'adversity'
+    ) ??
     rotations.find((r) => r.mode === 'deadly-assault' && r.active) ??
     rotations.find((r) => r.mode === 'deadly-assault');
 
